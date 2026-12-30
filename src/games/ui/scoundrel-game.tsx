@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { CardFace } from '#/components/card-face'
 import { Change, HitFlash, useChange } from '#/components/change'
 import { Deck, Pile } from '#/components/deck'
-import { Ending, Hero } from '#/components/ending'
+import { Ending, Hero, ToAllGames } from '#/components/ending'
 import { ActionPanel, ConfirmButton, GameFrame, Meter } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { cardName, newSeed, type Card } from '#/games/cards'
@@ -26,20 +26,13 @@ import { changeWaits, travels, withCardMotion } from '#/lib/motion'
 import { recordResult, saveGame, useProfile, useSavedGame } from '#/lib/profile'
 import { playCues } from '#/lib/sound'
 import { useDeal } from '#/lib/use-deal'
+import { useRounds } from '#/lib/use-rounds'
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 export function ScoundrelGame() {
-  const [run, setRun] = useState(0)
-  return (
-    <Run
-      key={run}
-      onRestart={() => {
-        saveGame('scoundrel', null)
-        withCardMotion(() => setRun(run + 1))
-      }}
-    />
-  )
+  const [run, restart] = useRounds('scoundrel')
+  return <Run key={run} onRestart={restart} />
 }
 
 const isFresh = ({ dungeon, discarded, taken, avoidedLast }: ScoundrelState) =>
@@ -145,9 +138,12 @@ function Run({ onRestart }: { onRestart: () => void }) {
             )
           }
           actions={
-            <Button size="large" onClick={onRestart}>
-              New run
-            </Button>
+            <>
+              <ToAllGames />
+              <Button size="large" onClick={onRestart}>
+                New run
+              </Button>
+            </>
           }
         >
           <p>

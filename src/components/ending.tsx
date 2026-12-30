@@ -1,12 +1,14 @@
+import { Link } from '@tanstack/react-router'
 import { cn } from 'cn'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-import { beatLength } from '#/lib/beat'
+import { beatLength, isCalm } from '#/lib/beat'
 import { hushMusic, wakeMusic } from '#/lib/music'
 import { playCues } from '#/lib/sound'
 
 import { ActionPanel } from './game-frame'
 import { PaperEdge } from './paper-edge'
+import { buttonVariants } from './ui/button'
 
 /** Where the sparks of a victory rise, in percent of the width. */
 const SPARKS = [6, 13, 21, 28, 34, 43, 52, 58, 66, 73, 79, 87, 94]
@@ -33,6 +35,7 @@ export function Ending({
   actions: ReactNode
 }) {
   const [open, setOpen] = useState(false)
+  const scene = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -43,7 +46,7 @@ export function Ending({
         playCues([[won ? 'win' : 'lose', won ? 0.5 : 1]])
         if (!won) hushMusic()
       },
-      400 + beatLength() * 2,
+      isCalm() ? 400 : 400 + beatLength() * 2,
     )
     return () => {
       clearTimeout(timer)
@@ -51,7 +54,10 @@ export function Ending({
     }
   }, [won])
   useEffect(() => {
-    if (open) heading.current?.focus({ preventScroll: true })
+    if (!open) return
+    // A modal, so nothing behind the curtain can be reached.
+    scene.current?.showModal()
+    heading.current?.focus({ preventScroll: true })
   }, [open])
 
   return (
@@ -60,11 +66,13 @@ export function Ending({
         <span className="min-h-12" />
       </ActionPanel>
       {open && (
-        <section
+        <dialog
+          ref={scene}
           aria-labelledby="ending"
+          onCancel={(event) => event.preventDefault()}
           style={{ viewTransitionName: 'curtain', viewTransitionClass: 'curtain' }}
           className={cn(
-            'fixed inset-0 z-30 flex flex-col text-center',
+            'fixed inset-0 m-0 flex size-full max-h-none max-w-none flex-col overflow-visible border-0 p-0 text-center text-paper backdrop:hidden',
             won ? 'animate-dawn stage-dawn' : 'animate-dusk stage-dusk',
           )}
         >
@@ -108,10 +116,24 @@ export function Ending({
               </div>
             </div>
           </div>
-          <PaperEdge className="absolute inset-x-0 top-full -mt-px rotate-180 text-night" />
-        </section>
+          <PaperEdge
+            className={cn(
+              'absolute inset-x-0 top-full -mt-px rotate-180',
+              won ? 'text-ground' : 'text-night',
+            )}
+          />
+        </dialog>
       )}
     </>
+  )
+}
+
+/** The way out of a finished game that was played alone. */
+export function ToAllGames() {
+  return (
+    <Link to="/" className={buttonVariants({ variant: 'quiet', size: 'large' })}>
+      All games
+    </Link>
   )
 }
 

@@ -59,8 +59,8 @@ export function useTable(code: string, name: string): TableConnection {
         } else {
           setOnline(true)
           setRefusal(null)
-          const moved = latest?.rev !== message.rev
           // Coming to a running table is not a move.
+          const moved = latest !== null && latest.rev !== message.rev
           if (moved && latest?.game && message.game) playCues(regicideCues(message.game))
           latest = message
           // Only a move has cards to show. A friend's signal must not cut off a running animation.

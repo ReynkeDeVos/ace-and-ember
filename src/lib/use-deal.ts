@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
 
-import { beatLength } from './beat'
+import { beatLength, isCalm } from './beat'
 import { withCardMotion } from './motion'
 import { playCues } from './sound'
 
 /** A new game begins with the shuffled deck on the table. Shortly after, its cards are dealt. */
 export function useDeal(fresh: boolean): boolean {
-  const [dealt, setDealt] = useState(!fresh)
+  const [dealt, setDealt] = useState(() => !fresh || isCalm())
+  // The move of a friend may come before the cards are dealt. Then they are dealt with it.
+  const waits = fresh && !dealt
   useEffect(() => {
-    if (dealt) return
+    if (!waits) return
     playCues([['shuffle', 0.5]])
     const timer = setTimeout(() => withCardMotion(() => setDealt(true)), 540 + beatLength() * 0.8)
     return () => clearTimeout(timer)
-  }, [dealt])
-  return dealt
+  }, [waits])
+  return !waits
 }

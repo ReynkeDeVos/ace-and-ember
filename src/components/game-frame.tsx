@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { cn } from 'cn'
 import { ArrowLeft, BookOpen } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 
@@ -14,11 +15,14 @@ import { setScene } from '#/lib/music'
 export function GameFrame({
   game,
   menu,
+  scrolls = false,
   children,
 }: {
   game: GameId
   /** Actions of this table, such as starting over. */
   menu?: ReactNode
+  /** A form that scrolls, not a table that stands still. */
+  scrolls?: boolean
   children: ReactNode
 }) {
   useEffect(() => {
@@ -36,8 +40,13 @@ export function GameFrame({
         alt=""
         className="fixed inset-0 -z-10 size-full object-cover object-top"
       />
-      {/* The stage never scrolls, so a finger that slips down must not reload the page. */}
-      <div className="mx-auto flex h-dvh max-w-lg touch-pinch-zoom flex-col pt-safe">
+      {/* The table never scrolls, so a finger that slips down must not reload the page. */}
+      <div
+        className={cn(
+          'mx-auto flex max-w-lg flex-col pt-safe',
+          scrolls ? 'min-h-dvh' : 'h-dvh touch-pinch-zoom',
+        )}
+      >
         <header className="flex shrink-0 items-center gap-1 px-1">
           <Link
             to="/"

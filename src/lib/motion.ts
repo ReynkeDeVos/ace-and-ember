@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 
-import { beatLength } from './beat'
+import { beatLength, isCalm } from './beat'
 import { playCues } from './sound'
 
 /**
@@ -51,24 +51,27 @@ export function withCardMotion(change: () => void, beat?: Beat) {
     step = Math.min(pace * 0.4, 1000 / Math.max(1, drawn.length))
     style.setProperty('--dealing', `${Math.round(step * drawn.length)}ms`)
   })
-  void transition.ready.then(
-    () => {
+  transition.ready
+    .then(() => {
       const cards = drawn.map(({ card }) => card)
-      deal(cards, pile ?? pilePlace(), pace * 1.5, step)
+      if (isCalm()) return playCues(cards.slice(0, 1).map(() => ['slide', 0]))
+      deal(cards, pile, pace * 1.5, step)
       return playCues(cards.map((_, i) => ['slide', (i * step) / pace]))
-    },
+    })
     // A newer move skips this transition. The cards are in their places then.
-    () => undefined,
-  )
+    .catch(() => undefined)
   const settle = () => {
     for (const { card, kinds } of drawn) card.style.setProperty('view-transition-class', kinds)
   }
   void transition.finished.then(settle, settle)
 }
 
-/** Every new card leaves the pile face down, one after the other, and turns over at its place. */
+/**
+ * Every new card leaves the pile face down, one after the other, and turns over at its place.
+ * A card with `data-closed` stays face down.
+ */
 function deal(cards: HTMLElement[], pile: DOMRect | undefined, duration: number, step: number) {
-  if (!pile || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!pile) return
   cards.forEach((card, i) => {
     const place = card.getBoundingClientRect()
     const x = pile.x + pile.width / 2 - place.x - place.width / 2
@@ -82,9 +85,19 @@ function deal(cards: HTMLElement[], pile: DOMRect | undefined, duration: number,
         fill: 'both',
         pseudoElement: `::view-transition-${part}(${name})`,
       })
+    const easing = 'cubic-bezier(0.3, 0.7, 0.3, 1)'
+    const start = { translate: `${x}px ${y}px`, rotate: '-10deg', scale: small, easing }
+    if (card.dataset['closed'] !== undefined) {
+      animate('image-pair', [
+        { opacity: 0, ...start },
+        { offset: 0.08, opacity: 1 },
+        { opacity: 1, translate: '0 0', rotate: '0deg', scale: '1' },
+      ])
+      return
+    }
     animate('image-pair', [
-      { opacity: 0, translate: `${x}px ${y}px`, rotate: '-10deg', scale: small },
-      { offset: 0.08, opacity: 1, easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)' },
+      { opacity: 0, ...start },
+      { offset: 0.08, opacity: 1 },
       { offset: 0.62, opacity: 1, translate: '0 -6px', rotate: '0deg', scale: '1.05 1.05' },
       { offset: 0.78, translate: '0 -6px', scale: '0 1.05', backgroundSize: '100% 100%' },
       { offset: 0.78, translate: '0 -6px', scale: '0 1.05', backgroundSize: '0 0' },

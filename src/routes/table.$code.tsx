@@ -33,7 +33,7 @@ function TablePage() {
 
 function NoTable({ title, reason }: { title: string; reason: string }) {
   return (
-    <GameFrame game="regicide">
+    <GameFrame game="regicide" scrolls>
       <div className="mt-auto grid gap-5 px-5 pb-8">
         <h2 className="text-5xl">{title}</h2>
         <p className="text-xl">{reason}</p>
@@ -48,7 +48,7 @@ function NoTable({ title, reason }: { title: string; reason: string }) {
 function Introduce() {
   const [name, setName] = useState('')
   return (
-    <GameFrame game="regicide">
+    <GameFrame game="regicide" scrolls>
       <form
         className="mt-auto"
         onSubmit={(event) => {
@@ -173,6 +173,7 @@ function Lobby({
   return (
     <GameFrame
       game="regicide"
+      scrolls
       menu={
         <Button
           variant="quiet"

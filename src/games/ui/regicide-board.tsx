@@ -57,11 +57,13 @@ const sorted = (cards: readonly Card[]) =>
 export const lastWords = (view: RegicideView) =>
   view.phase === 'won'
     ? `The ${cardName(view.enemy)} falls.`
-    : `The ${cardName(view.enemy)} hits for ${incomingDamage(view)}.`
+    : incomingDamage(view) > 0
+      ? `The ${cardName(view.enemy)} hits for ${incomingDamage(view)}.`
+      : 'No card is left to play.'
 
 export function RegicideBoard(props: BoardProps) {
   const { view, seats, result } = props
-  const dealt = useDeal(view.events.length === 0)
+  const dealt = useDeal(view.events.length === 0 && view.played.length === 0)
   const suffering = view.phase === 'suffer' && view.turn === view.me
   // A choice only counts for the hand and the question it was made for.
   const moment = `${suffering} ${view.hand.map((card) => card.id).join()}`

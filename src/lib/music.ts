@@ -119,7 +119,7 @@ export function wakeMusic() {
   hushed = false
   clearInterval(fade)
   if (audio) audio.volume = VOLUME
-  if (getProfile().music) start()
+  resume()
 }
 
 /** Resumes after the first touch and pauses while the phone is locked. */

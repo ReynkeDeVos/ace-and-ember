@@ -1,7 +1,5 @@
-import { useState } from 'react'
-
 import { CardFace } from '#/components/card-face'
-import { Ending, Hero } from '#/components/ending'
+import { Ending, Hero, ToAllGames } from '#/components/ending'
 import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { cardName, newSeed } from '#/games/cards'
@@ -19,6 +17,7 @@ import {
 import { changeWaits, withCardMotion } from '#/lib/motion'
 import { recordResult, saveGame, useSavedGame } from '#/lib/profile'
 import { playCues } from '#/lib/sound'
+import { useRounds } from '#/lib/use-rounds'
 
 import { lastWords, RegicideBoard } from './regicide-board'
 
@@ -31,16 +30,8 @@ export const describeScore = (score: number) =>
   score >= ENEMIES ? (MEDALS[ENEMIES + 2 - score] ?? '') : `${score} of ${ENEMIES} royals defeated`
 
 export function RegicideGame() {
-  const [round, setRound] = useState(0)
-  return (
-    <Game
-      key={round}
-      onRestart={() => {
-        saveGame('regicide', null)
-        withCardMotion(() => setRound(round + 1))
-      }}
-    />
-  )
+  const [round, restart] = useRounds('regicide')
+  return <Game key={round} onRestart={restart} />
 }
 
 function Game({ onRestart }: { onRestart: () => void }) {
@@ -93,9 +84,12 @@ function Game({ onRestart }: { onRestart: () => void }) {
                 </Hero>
               }
               actions={
-                <Button size="large" onClick={onRestart}>
-                  Play again
-                </Button>
+                <>
+                  <ToAllGames />
+                  <Button size="large" onClick={onRestart}>
+                    Play again
+                  </Button>
+                </>
               }
             >
               <p>
