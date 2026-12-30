@@ -69,7 +69,12 @@ export function Ending({
         <dialog
           ref={scene}
           aria-labelledby="ending"
+          // The way back on a phone and Escape would otherwise put the scene away.
+          closedby="none"
           onCancel={(event) => event.preventDefault()}
+          onClose={(event) => {
+            if (event.currentTarget.isConnected) event.currentTarget.showModal()
+          }}
           style={{ viewTransitionName: 'curtain', viewTransitionClass: 'curtain' }}
           className={cn(
             'fixed inset-0 m-0 flex size-full max-h-none max-w-none flex-col overflow-visible border-0 p-0 text-center text-paper backdrop:hidden',

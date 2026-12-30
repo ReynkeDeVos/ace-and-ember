@@ -8,6 +8,7 @@ import { playCues } from './sound'
 export function useDeal(fresh: boolean): boolean {
   const [dealt, setDealt] = useState(() => !fresh || isCalm())
   // The move of a friend may come before the cards are dealt. Then they are dealt with it.
+  if (!fresh && !dealt) setDealt(true)
   const waits = fresh && !dealt
   useEffect(() => {
     if (!waits) return
