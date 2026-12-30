@@ -147,9 +147,6 @@
 @utility card-suit-small {
   width: clamp(0.8rem, 24cqmin, 1.9rem);
 }
-@utility card-suit-guild {
-  width: clamp(0.8rem, 31cqmin, 2.2rem);
-}
 /* Number and suit are cut out of the card with a paper rim, in case a figure reaches behind them. */
 @utility card-cut {
   paint-order: stroke;
@@ -178,14 +175,15 @@
 }
 /*
  * Cards travel between hand, table and piles as one object. --beat is the pace of a game: one card
- * needs one beat, and what it causes starts on the next. Touches go through a running animation.
+ * needs one beat, and what it causes starts on the next.
+ * An element ignores touches while it travels. So the page itself stays out of the transition, and a
+ * button never travels, only the card inside it.
  */
+:root {
+  view-transition-name: none;
+}
 ::view-transition {
   pointer-events: none;
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: calc(var(--beat) / 3);
 }
 ::view-transition-group(.card) {
   animation-duration: var(--beat);
@@ -257,10 +255,10 @@
 ::view-transition-old(.room):only-child {
   animation: pass-out var(--beat) var(--ease-paper) both;
 }
-[data-beat='look']::view-transition-old(.room) {
+::view-transition-old(.turns) {
   animation: turn calc(var(--beat) * 0.7) ease-in reverse both;
 }
-[data-beat='look']::view-transition-new(.room) {
+::view-transition-new(.turns) {
   animation: turn calc(var(--beat) * 0.7) ease-out calc(var(--beat) * 0.7) both;
 }
 

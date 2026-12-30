@@ -24,7 +24,7 @@ import {
   type LoopState,
   type TempleRoom,
 } from '#/games/loop'
-import { travels, withCardMotion } from '#/lib/motion'
+import { changeWaits, travels, withCardMotion } from '#/lib/motion'
 import { getProfile, recordResult, saveGame, useProfile } from '#/lib/profile'
 
 /** The farthest a number card reaches, so everything a walk can hit is on screen. */
@@ -43,9 +43,12 @@ export function LoopGame() {
   const best = useProfile()?.records.loop.best ?? null
   /** The last walk. The ring and the rooms ahead replay it, so the way stays visible. */
   const [walk, setWalk] = useState({ steps: 0, times: 0 })
+  /** The rooms that were opened just now. They turn over instead of passing by. */
+  const [turned, setTurned] = useState<string[]>([])
   const over = state.phase !== 'playing'
 
   function play(action: LoopAction) {
+    if (changeWaits()) return
     const result = playLoop(state, action)
     if (!result.ok) return
     const next = result.state
@@ -53,20 +56,22 @@ export function LoopGame() {
     saveGame('loop', ended ? null : next)
     if (ended)
       recordResult('loop', next.phase === 'won', next.phase === 'won' ? next.loot.length : null)
-    const steps = action.type === 'explore' ? landingOf(state, action.from) : 0
-    withCardMotion(
-      () => {
-        setState(next)
-        if (steps) setWalk({ steps, times: walk.times + 1 })
-      },
-      action.type === 'look' ? 'look' : undefined,
-    )
+    // Loot leaves the temple, so the player ends up one room further.
+    const taken = next.loot.length > state.loot.length ? 1 : 0
+    const steps = action.type === 'explore' ? landingOf(state, action.from) + taken : 0
+    const closed = state.temple.slice(0, 2).filter((room) => !room.open)
+    withCardMotion(() => {
+      setState(next)
+      setTurned(action.type === 'look' ? closed.map((room) => room.card.id) : [])
+      if (steps) setWalk({ steps, times: walk.times + 1 })
+    })
   }
   function restart() {
     saveGame('loop', null)
     withCardMotion(() => {
       setState(createLoop(newSeed()))
       setWalk({ steps: 0, times: 0 })
+      setTurned([])
     })
   }
 
@@ -103,6 +108,7 @@ export function LoopGame() {
           <Room
             key={place}
             room={state.temple[place]}
+            turned={turned}
             label={place === 0 ? 'You are here' : 'Next'}
           />
         ))}
@@ -218,13 +224,21 @@ function LoopHint({
   return 'No number to walk with. Tap a note to put it back on top.'
 }
 
-function Room({ room, label }: { room: TempleRoom | undefined; label: string }) {
+function Room({
+  room,
+  turned,
+  label,
+}: {
+  room: TempleRoom | undefined
+  turned: string[]
+  label: string
+}) {
   return (
     <div className="flex min-h-0 flex-col">
       <p className="text-base leading-5">{label}</p>
       <div
         className="min-h-0 flex-1"
-        style={room && travels(room.card.id, 'room')}
+        style={room && travels(room.card.id, turned.includes(room.card.id) ? 'turns' : 'room')}
         aria-label={room?.open ? cardName(room.card) : 'Closed room'}
         role="img"
       >
@@ -282,12 +296,16 @@ function Notes({ state, onReturn }: { state: LoopState; onReturn: (cardId: strin
               type="button"
               disabled={state.phase !== 'playing'}
               aria-label={`Put the ${cardName(card)} back on top`}
-              style={travels(card.id)}
               onClick={() => onReturn(card.id)}
-              className="flex items-center justify-center gap-2 rounded-sm bg-paper font-display text-2xl leading-none text-ink shadow-paper"
+              className="min-h-0"
             >
-              {rankLabel(card)}
-              {card.suit && <SuitShape suit={card.suit} className="w-5" />}
+              <span
+                style={travels(card.id)}
+                className="flex size-full items-center justify-center gap-2 rounded-sm bg-paper font-display text-2xl leading-none text-ink shadow-paper"
+              >
+                {rankLabel(card)}
+                {card.suit && <SuitShape suit={card.suit} className="w-5" />}
+              </span>
             </button>
           ) : (
             <span key={place} className="rounded-sm bg-panel" />

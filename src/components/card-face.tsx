@@ -57,7 +57,7 @@ export function CardFace({
               'card-suit-small',
               art ? SUIT_GLOW[card.suit] : SUIT_INK[card.suit],
               // Number and suit stay readable where the figure reaches behind them.
-              figure && 'card-suit-guild card-cut overflow-visible',
+              figure && 'card-cut overflow-visible',
             )}
           />
         )}

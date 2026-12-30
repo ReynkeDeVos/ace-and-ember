@@ -13,7 +13,7 @@ import {
   type RegicideAction,
   type RegicideView,
 } from '#/games/regicide'
-import { withCardMotion } from '#/lib/motion'
+import { changeWaits, withCardMotion } from '#/lib/motion'
 import { getProfile, recordResult, saveGame } from '#/lib/profile'
 
 import { RegicideBoard } from './regicide-board'
@@ -28,10 +28,12 @@ export const describeScore = (score: number) =>
 
 export function RegicideGame() {
   const [state, setState] = useState(() => getProfile().saves.regicide ?? createRegicide(newSeed()))
+  const [round, setRound] = useState(0)
   const view = viewFor(state, 0)
   const over = view.phase === 'won' || view.phase === 'lost'
 
   function play(action: RegicideAction) {
+    if (changeWaits()) return
     const result = playRegicide(state, action)
     if (!result.ok) return
     const next = result.state
@@ -42,7 +44,10 @@ export function RegicideGame() {
   }
   function restart() {
     saveGame('regicide', null)
-    withCardMotion(() => setState(createRegicide(newSeed())))
+    withCardMotion(() => {
+      setState(createRegicide(newSeed()))
+      setRound(round + 1)
+    })
   }
 
   return (
@@ -61,6 +66,7 @@ export function RegicideGame() {
       }
     >
       <RegicideBoard
+        key={round}
         view={view}
         seats={[]}
         onAction={play}

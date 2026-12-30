@@ -19,6 +19,8 @@ const noRecord: GameRecord = { played: 0, won: 0, best: null }
 const profileSchema = z.object({
   v: z.literal(1),
   updatedAt: z.number().catch(0),
+  /** False until the vault has answered. Before that, a new profile must not replace the copy there. */
+  vaultSeen: z.boolean().catch(true),
   /** Proves to a Regicide table which seat belongs to this phone. */
   token: z.uuid(),
   name: z.string().max(16).catch(''),
@@ -62,6 +64,7 @@ function readLocal() {
 const createProfile = (): Profile => ({
   v: 1,
   updatedAt: 0,
+  vaultSeen: false,
   token: crypto.randomUUID(),
   name: '',
   music: false,
@@ -93,8 +96,10 @@ function commit(next: Profile) {
 async function pushToVault() {
   clearTimeout(pushTimer)
   pushTimer = undefined
-  // A new, empty profile must never replace the copy it is about to be restored from.
   await profileReady()
+  // The first try may have failed while the phone was offline.
+  if (!getProfile().vaultSeen) await restoreFromVault()
+  if (!getProfile().vaultSeen) return
   // A missed copy is replaced by the next one, so a failure needs no handling.
   fetch('/api/vault', {
     method: 'PUT',
@@ -104,7 +109,9 @@ async function pushToVault() {
   }).catch(() => undefined)
 }
 
-export function updateProfile(change: Partial<Omit<Profile, 'v' | 'token' | 'updatedAt'>>) {
+export function updateProfile(
+  change: Partial<Omit<Profile, 'v' | 'token' | 'updatedAt' | 'vaultSeen'>>,
+) {
   commit({ ...freshProfile(), ...change, updatedAt: Date.now() })
   pushTimer ??= setTimeout(pushToVault, 4000)
 }
@@ -124,21 +131,49 @@ export function recordResult(game: GameId, won: boolean, score: number | null) {
   })
 }
 
+const add = (a: GameRecord, b: GameRecord): GameRecord => ({
+  played: a.played + b.played,
+  won: a.won + b.won,
+  best: a.best === null || b.best === null ? (a.best ?? b.best) : Math.max(a.best, b.best),
+})
+
+/** Adds what was played before the vault answered to the copy from the vault. */
+export function merge(stored: Profile, local: Profile): Profile {
+  return {
+    ...stored,
+    name: local.name || stored.name,
+    music: local.music || stored.music,
+    saves: {
+      regicide: local.saves.regicide ?? stored.saves.regicide,
+      scoundrel: local.saves.scoundrel ?? stored.saves.scoundrel,
+      loop: local.saves.loop ?? stored.saves.loop,
+    },
+    records: {
+      regicide: add(stored.records.regicide, local.records.regicide),
+      scoundrel: add(stored.records.scoundrel, local.records.scoundrel),
+      loop: add(stored.records.loop, local.records.loop),
+    },
+  }
+}
+
 async function restoreFromVault() {
   try {
     const response = await fetch('/api/vault', { signal: AbortSignal.timeout(5000) })
-    const stored = parse(response.ok ? await response.text() : null)
-    // The start page is usable while this loads, but only its music button changes the profile.
-    if (stored) commit({ ...stored, music: stored.music || getProfile().music })
+    if (!response.ok) return
+    const stored = parse(await response.text())
+    const local = freshProfile()
+    // Another tab may have been faster.
+    if (local.vaultSeen) return
+    commit({ ...(stored ? merge(stored, local) : local), vaultSeen: true })
   } catch {
-    // Offline. The game starts with an empty profile.
+    // Offline. The game starts with an empty profile, and the next push asks again.
   }
 }
 
 let ready: Promise<void> | undefined
 /** Resolves once lost data is back. Every table waits for it, or it would deal over a saved game. */
 export function profileReady(): Promise<void> {
-  ready ??= readLocal() ? Promise.resolve() : restoreFromVault()
+  ready ??= getProfile().vaultSeen ? Promise.resolve() : restoreFromVault()
   return ready
 }
 

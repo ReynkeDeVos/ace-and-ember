@@ -11,7 +11,11 @@ export const travels = (cardId: string, ...kinds: string[]): CSSProperties => ({
 })
 
 /** Moves that look different although the same cards leave the table. */
-export type Beat = 'avoid' | 'look' | 'exact'
+export type Beat = 'avoid' | 'exact'
+
+let waiting = 0
+/** The browser applies a change one frame late. A second tap before that would play on the old table. */
+export const changeWaits = () => waiting > 0
 
 /** Applies a change of the table while every marked card travels to its new place. */
 export function withCardMotion(change: () => void, beat?: Beat) {
@@ -22,7 +26,9 @@ export function withCardMotion(change: () => void, beat?: Beat) {
   const { dataset } = document.documentElement
   if (beat) dataset['beat'] = beat
   else delete dataset['beat']
+  waiting += 1
   document.startViewTransition(() => {
+    waiting -= 1
     flushSync(change)
   })
 }

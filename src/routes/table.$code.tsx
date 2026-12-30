@@ -15,7 +15,7 @@ import { useTable } from '#/lib/use-table'
 export const Route = createFileRoute('/table/$code')({
   ssr: false,
   beforeLoad: profileReady,
-  params: { parse: ({ code }) => ({ code: code.toUpperCase() }) },
+  params: { parse: ({ code }) => ({ code: code.trim().toUpperCase() }) },
   head: ({ params }) => ({ meta: [{ title: `Table ${params.code} | Ace & Ember` }] }),
   component: TablePage,
 })
@@ -69,6 +69,11 @@ function Introduce() {
 
 function Table({ code, name }: { code: string; name: string }) {
   const { state, online, refusal, closed, send } = useTable(code, name)
+  const phase = state?.game?.phase
+  const over = phase === 'won' || phase === 'lost'
+  // "Play again" deals a new game on the same table. Its numbers did not change, they start over.
+  const [round, setRound] = useState({ over, count: 0 })
+  if (round.over !== over) setRound({ over, count: round.count + (over ? 0 : 1) })
 
   if (closed) return <NoTable title="No seat for you" reason={closed} />
   if (!state) return <NoTable title="Finding your seat" reason={`Connecting to table ${code}.`} />
@@ -77,7 +82,6 @@ function Table({ code, name }: { code: string; name: string }) {
   if (!game)
     return <Lobby code={code} state={state} online={online} refusal={refusal} send={send} />
 
-  const over = game.phase === 'won' || game.phase === 'lost'
   return (
     <GameFrame
       game="regicide"
@@ -94,6 +98,7 @@ function Table({ code, name }: { code: string; name: string }) {
       }
     >
       <RegicideBoard
+        key={round.count}
         view={game}
         seats={seats}
         notice={online ? refusal : 'Connection lost. Trying to get you back.'}

@@ -98,15 +98,21 @@ export function RegicideBoard(props: BoardProps) {
               aria-pressed={isChosen}
               aria-label={card.rank === 0 ? 'Jester' : cardName(card)}
               disabled={!!result}
-              style={travels(card.id, `at-${i}`)}
               onClick={() => toggle(card)}
               className={cn(
-                'min-h-0 rounded-card transition-[translate,opacity] duration-200 ease-paper',
-                !fits(card) && 'opacity-55',
+                'min-h-0 rounded-card transition-[translate] duration-200 ease-paper',
                 isChosen && '-translate-y-2 outline-4 outline-offset-0 outline-light',
               )}
             >
-              <CardFace card={card} game="regicide" />
+              <span
+                style={travels(card.id, `at-${i}`)}
+                className={cn(
+                  'block size-full transition-opacity duration-200',
+                  !fits(card) && 'opacity-55',
+                )}
+              >
+                <CardFace card={card} game="regicide" />
+              </span>
             </button>
           )
         })}

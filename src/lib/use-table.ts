@@ -30,6 +30,7 @@ export function useTable(code: string, name: string): TableConnection {
     let done = false
     let failures = 0
     let answered = true
+    let latest: TableState | null = null
     let retry: ReturnType<typeof setTimeout> | undefined
 
     function connect() {
@@ -54,14 +55,17 @@ export function useTable(code: string, name: string): TableConnection {
           done = true
           setClosed(message.reason)
         } else {
-          withCardMotion(
-            () => {
-              setState(message)
-              setOnline(true)
-              setRefusal(null)
-            },
-            royalJoins(message.game?.events ?? []) ? 'exact' : undefined,
-          )
+          setOnline(true)
+          setRefusal(null)
+          const moved = latest?.rev !== message.rev
+          latest = message
+          // Only a move has cards to show. A friend's signal must not cut off a running animation.
+          if (moved)
+            withCardMotion(
+              () => setState(latest),
+              royalJoins(message.game?.events ?? []) ? 'exact' : undefined,
+            )
+          else setState(message)
         }
       })
       ws.addEventListener('close', () => {
