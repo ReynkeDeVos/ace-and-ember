@@ -47,7 +47,10 @@ export function CardFace({
       {!art && card.suit && (
         <SuitShape
           suit={card.suit}
-          className={cn('absolute right-[7cqw] bottom-[6cqh] w-[62cqmin]', SUIT_INK[card.suit])}
+          className={cn(
+            'absolute right-[7cqw] bottom-[6cqh] w-[min(62cqmin,50cqh)]',
+            SUIT_INK[card.suit],
+          )}
         />
       )}
     </span>

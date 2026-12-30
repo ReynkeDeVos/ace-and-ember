@@ -103,6 +103,9 @@ function Stage({
       {front && (
         <span className="absolute inset-x-0 top-0 -z-10 aspect-[4/5] bg-linear-to-t from-ground to-transparent to-30%" />
       )}
+      {!front && (
+        <span className="absolute inset-x-0 top-3 bottom-0 -z-10 bg-linear-to-r from-ground from-35% to-transparent to-65%" />
+      )}
       <div className={cn('px-5', front ? 'pb-7' : 'pt-7 pb-7')}>
         <h2 className={front ? 'text-6xl' : 'text-4xl'}>{info.name}</h2>
         <p className={cn('mt-1 text-lg leading-snug', front ? 'min-h-6' : 'max-w-[48%] min-h-12')}>

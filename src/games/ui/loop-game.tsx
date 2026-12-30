@@ -143,10 +143,11 @@ export function LoopGame() {
             return (
               <Button
                 key={from}
+                className="whitespace-nowrap"
                 variant={deadly ? 'danger' : 'primary'}
                 onClick={() => play({ type: 'explore', from })}
               >
-                <Footprints /> Walk {steps}
+                {walks.length === 1 && <Footprints />} Walk {steps}
               </Button>
             )
           })}
@@ -167,14 +168,14 @@ function LoopHint({
   walks,
 }: {
   state: LoopState
-  walks: { steps: number; lands: number }[]
+  walks: { from: number; steps: number; lands: number }[]
 }) {
   if (walks.length > 0)
-    return walks.map(({ steps, lands }) => {
+    return walks.map(({ from, steps, lands }) => {
       const room = state.temple[lands]
       const target = room?.open ? nameOf(room.card) : 'a closed room'
       return (
-        <span key={steps} className="block">
+        <span key={from} className="block">
           Walk {steps} lands on {target}
           {room?.open && isTrap(room.card) && ', a trap'}
         </span>

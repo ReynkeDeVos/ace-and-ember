@@ -156,7 +156,8 @@ function Enemy({ view, preview }: { view: RegicideView; preview: AttackPreview |
           </span>
           {shield > 0 && (
             <span className="flex items-center gap-1 text-glow-spades">
-              <Shield className="size-5" aria-hidden="true" /> {shield} blocked
+              <Shield className="size-5" aria-hidden="true" /> {shield}
+              <span className="sr-only">blocked</span>
             </span>
           )}
         </p>
@@ -188,7 +189,7 @@ function Seats({ view, seats }: { view: RegicideView; seats: SeatInfo[] }) {
             {!seat.online
               ? 'Offline'
               : view.signals[i] === 'ready'
-                ? 'Has a good play'
+                ? 'Good play'
                 : view.signals[i] === 'pass'
                   ? 'Rather not'
                   : `${view.handCounts[i]} cards`}
@@ -390,8 +391,8 @@ function Moves({
 function effects({ damage, draw, heal, shield, blocked, value }: AttackPreview): string {
   const parts = [
     damage > value && 'double damage',
-    heal > 0 && `recover ${heal} cards`,
-    draw > 0 && `draw ${draw}`,
+    heal > 0 && `recover up to ${heal} cards`,
+    draw > 0 && `draw up to ${draw}`,
     shield > 0 && `block ${shield}`,
     ...blocked.map((suit) => `no power from ${suitName(suit)}`),
   ].filter((part) => part !== false)
