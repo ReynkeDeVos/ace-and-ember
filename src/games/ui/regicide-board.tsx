@@ -3,6 +3,7 @@ import { Shield, Swords } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { CardFace } from '#/components/card-face'
+import { Change } from '#/components/change'
 import { ActionPanel, ConfirmButton, Meter } from '#/components/game-frame'
 import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
@@ -52,25 +53,33 @@ const sorted = (cards: readonly Card[]) =>
 
 export function RegicideBoard(props: BoardProps) {
   const { view, seats, result } = props
-  const [chosenIds, setChosenIds] = useState<string[]>([])
-  // Cards that left the hand drop out of the choice on their own.
-  const chosen = view.hand.filter((card) => chosenIds.includes(card.id))
   const suffering = view.phase === 'suffer' && view.turn === view.me
+  // A choice only counts for the hand and the question it was made for.
+  const moment = `${suffering} ${view.hand.map((card) => card.id).join()}`
+  const [choice, setChoice] = useState<{ moment: string; ids: string[] }>({ moment, ids: [] })
+  const chosen =
+    choice.moment === moment ? view.hand.filter((card) => choice.ids.includes(card.id)) : []
   const blocked = suffering ? null : playBlocked(chosen)
-  const preview = !suffering && chosen.length > 0 && !blocked ? previewAttack(view, chosen) : null
+  const preview =
+    !suffering && chosen.length > 0 && chosen[0]?.rank !== 0 && !blocked
+      ? previewAttack(view, chosen)
+      : null
 
   const fits = (card: Card) =>
     suffering || chosen.length === 0 || chosen.includes(card) || !playBlocked([...chosen, card])
 
   function toggle(card: Card) {
-    if (chosen.includes(card)) setChosenIds(chosen.filter((c) => c !== card).map((c) => c.id))
-    else if (fits(card)) setChosenIds([...chosen, card].map((c) => c.id))
-    else setChosenIds([card.id])
+    const next = chosen.includes(card)
+      ? chosen.filter((c) => c !== card)
+      : fits(card)
+        ? [...chosen, card]
+        : [card]
+    setChoice({ moment, ids: next.map((c) => c.id) })
   }
 
   return (
     <>
-      <Enemy view={view} preview={preview} />
+      <Enemy key={view.enemy.id} view={view} preview={preview} />
       {seats.length > 0 && <Seats view={view} seats={seats} />}
       <Played view={view} />
 
@@ -80,7 +89,7 @@ export function RegicideBoard(props: BoardProps) {
           view.hand.length > 4 ? 'grid-cols-4 grid-rows-2' : 'max-h-44 grid-cols-4 grid-rows-1',
         )}
       >
-        {sorted(view.hand).map((card) => {
+        {sorted(view.hand).map((card, i) => {
           const isChosen = chosen.includes(card)
           return (
             <button
@@ -89,7 +98,7 @@ export function RegicideBoard(props: BoardProps) {
               aria-pressed={isChosen}
               aria-label={card.rank === 0 ? 'Jester' : cardName(card)}
               disabled={!!result}
-              style={travels(card.id)}
+              style={travels(card.id, `at-${i}`)}
               onClick={() => toggle(card)}
               className={cn(
                 'min-h-0 rounded-card transition-[translate,opacity] duration-200 ease-paper',
@@ -116,21 +125,30 @@ function Enemy({ view, preview }: { view: RegicideView; preview: AttackPreview |
   const hit = Math.max(0, attack - shield)
   const suit = enemy.suit ?? 'clubs'
   const left = health - (preview?.damage ?? 0)
+  // The royal reels from a hit, and leans in when it hits back.
+  const struck = damage > 0 && view.events.some((event) => event.type === 'attack')
+  const strikes = view.phase === 'suffer' || view.phase === 'lost'
 
   return (
     <section aria-label="Enemy" className="flex h-46 shrink-0 gap-4 px-4 short:h-38">
-      <div
-        key={`${enemy.id}-${damage}`}
-        className={cn('aspect-[5/7] h-full', damage > 0 && 'animate-strike')}
-        style={travels(enemy.id)}
-      >
-        <CardFace card={enemy} game="regicide" className="shadow-lift" />
+      <div className="aspect-[5/7] h-full" style={travels(enemy.id, 'royal')}>
+        <div
+          key={`${damage} ${view.phase} ${view.turn}`}
+          className={cn(
+            'h-full',
+            struck && (strikes ? 'animate-recoil-lunge' : 'animate-recoil'),
+            !struck && strikes && 'animate-lunge',
+          )}
+        >
+          <CardFace card={enemy} game="regicide" className="shadow-lift" />
+        </div>
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
         <h2 className="text-3xl short:text-2xl">{cardName(enemy)}</h2>
         <div>
           <p className="mb-1 flex items-baseline justify-between text-lg">
-            <span>
+            <span className="relative">
+              <Change value={health} good="down" className="-top-3 left-full ml-2" />
               <strong className="font-display text-3xl leading-none font-normal lining-nums tabular-nums">
                 {health}
               </strong>{' '}
@@ -154,12 +172,15 @@ function Enemy({ view, preview }: { view: RegicideView; preview: AttackPreview |
           <span>
             Hits for <strong className="text-xl lining-nums tabular-nums">{hit}</strong>
           </span>
-          {shield > 0 && (
-            <span className="flex items-center gap-1 text-glow-spades">
-              <Shield className="size-5" aria-hidden="true" /> {shield}
-              <span className="sr-only">blocked</span>
-            </span>
-          )}
+          <span className="relative">
+            <Change value={shieldOf(view)} good="up" className="-top-2 left-full ml-1.5" />
+            {shield > 0 && (
+              <span className="flex items-center gap-1 text-glow-spades">
+                <Shield className="size-5" aria-hidden="true" /> {shield}
+                <span className="sr-only">blocked</span>
+              </span>
+            )}
+          </span>
         </p>
         <p className="flex items-center gap-2 text-base">
           <SuitShape suit={suit} className={cn('w-5', SUIT_GLOW[suit])} />
@@ -213,7 +234,7 @@ function Played({ view }: { view: RegicideView }) {
             key={card.id}
             role="img"
             aria-label={cardName(card)}
-            style={travels(card.id)}
+            style={travels(card.id, 'played')}
             className="h-full w-10 min-w-3 shrink"
           >
             <span className="block h-full w-10">
@@ -224,10 +245,12 @@ function Played({ view }: { view: RegicideView }) {
       </div>
       <Drawer>
         <DrawerTrigger className="min-h-11 shrink-0 text-right text-base leading-tight">
-          <span className="block">
+          <span className="relative block">
+            <Change value={view.tavernCount} className="-top-2 right-full mr-1" />
             <strong className="lining-nums tabular-nums">{view.tavernCount}</strong> in the tavern
           </span>
-          <span className="block underline decoration-paper/50 underline-offset-3">
+          <span className="relative block underline decoration-paper/50 underline-offset-3">
+            <Change value={view.discard.length} className="-top-1 right-full mr-1" />
             <strong className="lining-nums tabular-nums">{view.discard.length}</strong> discarded
           </span>
         </DrawerTrigger>
@@ -305,12 +328,19 @@ function Moves({
       )
     return (
       <ActionPanel hint={notice ?? `${nameOf(view.turn)} played a Jester and picks who goes next.`}>
-        <Button variant="quiet" onClick={() => onSignal?.('pass')}>
-          Rather not me
-        </Button>
-        <Button variant="quiet" onClick={() => onSignal?.('ready')}>
-          I have a good play
-        </Button>
+        {(['pass', 'ready'] as const).map((signal) => {
+          const sent = view.signals[view.me] === signal
+          return (
+            <Button
+              key={signal}
+              aria-pressed={sent}
+              variant={sent ? 'primary' : 'quiet'}
+              onClick={() => onSignal?.(signal)}
+            >
+              {signal === 'pass' ? 'Rather not me' : 'I have a good play'}
+            </Button>
+          )
+        })}
       </ActionPanel>
     )
   }

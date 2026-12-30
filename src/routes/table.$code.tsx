@@ -7,14 +7,14 @@ import { NameField } from '#/components/name-field'
 import { PaperEdge } from '#/components/paper-edge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { defeatedCount, ENEMIES } from '#/games/regicide'
-import { MAX_SEATS, type TableState } from '#/games/table-protocol'
+import { codeSchema, MAX_SEATS, type TableState } from '#/games/table-protocol'
 import { RegicideBoard } from '#/games/ui/regicide-board'
-import { useProfile } from '#/lib/profile'
-import { updateProfile } from '#/lib/profile'
+import { profileReady, updateProfile, useProfile } from '#/lib/profile'
 import { useTable } from '#/lib/use-table'
 
 export const Route = createFileRoute('/table/$code')({
   ssr: false,
+  beforeLoad: profileReady,
   params: { parse: ({ code }) => ({ code: code.toUpperCase() }) },
   head: ({ params }) => ({ meta: [{ title: `Table ${params.code} | Ace & Ember` }] }),
   component: TablePage,
@@ -24,7 +24,23 @@ function TablePage() {
   const { code } = Route.useParams()
   const name = useProfile()?.name
   // A friend who opens the invitation link has no name yet.
-  return name ? <Table code={code} name={name} /> : <Introduce />
+  if (!codeSchema.safeParse(code).success)
+    return <NoTable title="No seat for you" reason="This is not a table code. Check the link." />
+  return name ? <Table key={code} code={code} name={name} /> : <Introduce />
+}
+
+function NoTable({ title, reason }: { title: string; reason: string }) {
+  return (
+    <GameFrame game="regicide">
+      <div className="mt-auto grid gap-5 px-5 pb-8">
+        <h2 className="text-5xl">{title}</h2>
+        <p className="text-xl">{reason}</p>
+        <Link to="/together" className={buttonVariants({ variant: 'quiet' })}>
+          Choose another table
+        </Link>
+      </div>
+    </GameFrame>
+  )
 }
 
 function Introduce() {
@@ -54,18 +70,8 @@ function Introduce() {
 function Table({ code, name }: { code: string; name: string }) {
   const { state, online, refusal, closed, send } = useTable(code, name)
 
-  if (closed || !state)
-    return (
-      <GameFrame game="regicide">
-        <div className="mt-auto grid gap-5 px-5 pb-8">
-          <h2 className="text-5xl">{closed ? 'No seat for you' : 'Finding your seat'}</h2>
-          <p className="text-xl">{closed ?? `Connecting to table ${code}.`}</p>
-          <Link to="/together" className={buttonVariants({ variant: 'quiet' })}>
-            Choose another table
-          </Link>
-        </div>
-      </GameFrame>
-    )
+  if (closed) return <NoTable title="No seat for you" reason={closed} />
+  if (!state) return <NoTable title="Finding your seat" reason={`Connecting to table ${code}.`} />
 
   const { game, seats, rev } = state
   if (!game)
@@ -82,7 +88,7 @@ function Table({ code, name }: { code: string; name: string }) {
             title="End the game?"
             description="All players return to the lobby and this game is lost."
             confirm="End it"
-            onConfirm={() => send({ type: 'finish' })}
+            onConfirm={() => send({ type: 'finish', after: false })}
           />
         )
       }
@@ -100,7 +106,7 @@ function Table({ code, name }: { code: string; name: string }) {
               title={game.phase === 'won' ? 'The realm is free' : 'All have fallen'}
               actions={
                 <>
-                  <Button variant="quiet" onClick={() => send({ type: 'finish' })}>
+                  <Button variant="quiet" onClick={() => send({ type: 'finish', after: true })}>
                     To the lobby
                   </Button>
                   <Button onClick={() => send({ type: 'start' })}>Play again</Button>

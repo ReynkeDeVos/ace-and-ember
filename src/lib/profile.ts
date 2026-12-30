@@ -74,6 +74,12 @@ export function getProfile(): Profile {
   return profile
 }
 
+/** The base of every change. Another tab may have written since this one last looked. */
+function freshProfile(): Profile {
+  profile = readLocal() ?? getProfile()
+  return profile
+}
+
 function commit(next: Profile) {
   profile = next
   try {
@@ -84,9 +90,11 @@ function commit(next: Profile) {
   for (const listener of listeners) listener()
 }
 
-function pushToVault() {
+async function pushToVault() {
   clearTimeout(pushTimer)
   pushTimer = undefined
+  // A new, empty profile must never replace the copy it is about to be restored from.
+  await profileReady()
   // A missed copy is replaced by the next one, so a failure needs no handling.
   fetch('/api/vault', {
     method: 'PUT',
@@ -97,18 +105,18 @@ function pushToVault() {
 }
 
 export function updateProfile(change: Partial<Omit<Profile, 'v' | 'token' | 'updatedAt'>>) {
-  commit({ ...getProfile(), ...change, updatedAt: Date.now() })
+  commit({ ...freshProfile(), ...change, updatedAt: Date.now() })
   pushTimer ??= setTimeout(pushToVault, 4000)
 }
 
 export function saveGame<G extends GameId>(game: G, state: Saves[G]) {
-  updateProfile({ saves: { ...getProfile().saves, [game]: state } })
+  updateProfile({ saves: { ...freshProfile().saves, [game]: state } })
   // The server reads this to put the running game on the front stage.
   document.cookie = `last-game=${game}; path=/; max-age=31536000; samesite=lax`
 }
 
 export function recordResult(game: GameId, won: boolean, score: number | null) {
-  const { records } = getProfile()
+  const { records } = freshProfile()
   const old = records[game]
   const best = score === null ? old.best : Math.max(score, old.best ?? score)
   updateProfile({
@@ -117,22 +125,42 @@ export function recordResult(game: GameId, won: boolean, score: number | null) {
 }
 
 async function restoreFromVault() {
-  const response = await fetch('/api/vault')
-  const stored = parse(response.ok ? await response.text() : null)
-  // Anything played in the meantime is newer than the copy.
-  if (stored && getProfile().updatedAt === 0) commit(stored)
+  try {
+    const response = await fetch('/api/vault', { signal: AbortSignal.timeout(5000) })
+    const stored = parse(response.ok ? await response.text() : null)
+    // The start page is usable while this loads, but only its music button changes the profile.
+    if (stored) commit({ ...stored, music: stored.music || getProfile().music })
+  } catch {
+    // Offline. The game starts with an empty profile.
+  }
+}
+
+let ready: Promise<void> | undefined
+/** Resolves once lost data is back. Every table waits for it, or it would deal over a saved game. */
+export function profileReady(): Promise<void> {
+  ready ??= readLocal() ? Promise.resolve() : restoreFromVault()
+  return ready
 }
 
 function onHide() {
-  if (document.visibilityState === 'hidden' && pushTimer) pushToVault()
+  if (document.visibilityState === 'hidden' && pushTimer) void pushToVault()
+}
+
+function onStorage(event: StorageEvent) {
+  if (event.key !== KEY) return
+  freshProfile()
+  for (const listener of listeners) listener()
 }
 
 /** Runs once in the browser: brings back lost data and keeps the vault up to date. */
 export function startProfileSync() {
-  const hadLocal = readLocal() !== null
   document.addEventListener('visibilitychange', onHide)
-  if (!hadLocal) restoreFromVault().catch(() => undefined)
-  return () => document.removeEventListener('visibilitychange', onHide)
+  window.addEventListener('storage', onStorage)
+  void profileReady()
+  return () => {
+    document.removeEventListener('visibilitychange', onHide)
+    window.removeEventListener('storage', onStorage)
+  }
 }
 
 const subscribe = (listener: () => void) => {

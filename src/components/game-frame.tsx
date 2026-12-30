@@ -30,7 +30,7 @@ export function GameFrame({
   }, [game])
 
   return (
-    <div data-game={game} className="relative isolate bg-ground">
+    <div data-game={game} className="relative isolate overflow-x-clip bg-ground">
       <img
         src={`/art/${game}/table.webp`}
         alt=""

@@ -286,6 +286,10 @@ function defeatEnemy(state: RegicideState) {
   startTurn(state, state.turn)
 }
 
+/** An exact hit wins the royal over, so it joins the tavern instead of falling. */
+export const royalJoins = (events: readonly RegicideEvent[]) =>
+  events.some((event) => event.type === 'defeated' && event.exact)
+
 export const defeatedCount = (state: { phase: string; castleCount: number }) =>
   ENEMIES - state.castleCount - (state.phase === 'won' ? 0 : 1)
 

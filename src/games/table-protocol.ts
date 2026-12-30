@@ -28,7 +28,11 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('leave') }),
   z.object({ type: z.literal('start') }),
   /** Ends the running game and brings everyone back to the lobby. */
-  z.object({ type: z.literal('finish') }),
+  z.object({
+    type: z.literal('finish'),
+    /** Sent from the result of a game, so it never ends the next one. */
+    after: z.boolean(),
+  }),
   z.object({ type: z.literal('signal'), signal: z.enum(['ready', 'pass']) }),
   /** `rev` is the state the player saw, so a double tap never plays two moves. */
   z.object({ type: z.literal('move'), rev: z.int(), action: regicideActionSchema }),

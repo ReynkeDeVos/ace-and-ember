@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { royalJoins } from '#/games/regicide'
 import { serverMessageSchema, type ClientMessage, type TableState } from '#/games/table-protocol'
 
 import { withCardMotion } from './motion'
@@ -53,11 +54,14 @@ export function useTable(code: string, name: string): TableConnection {
           done = true
           setClosed(message.reason)
         } else {
-          withCardMotion(() => {
-            setState(message)
-            setOnline(true)
-            setRefusal(null)
-          })
+          withCardMotion(
+            () => {
+              setState(message)
+              setOnline(true)
+              setRefusal(null)
+            },
+            royalJoins(message.game?.events ?? []) ? 'exact' : undefined,
+          )
         }
       })
       ws.addEventListener('close', () => {

@@ -13,7 +13,7 @@ Card games for one deck and one phone. Open the site and play, no account needed
 - The original rules are enforced, and the table explains every move.
 - Unfinished games and records are saved on the phone, with an anonymous copy on the server.
 - A Regicide table is shared with a link or a five-letter code. Phones can lock or lose their connection and come back to the same hand.
-- Every game has its own music, which can be switched off.
+- Every game has music and motion at its own pace, calm in Regicide and fast in Loot the Loop. The music can be switched off.
 
 ## Development
 

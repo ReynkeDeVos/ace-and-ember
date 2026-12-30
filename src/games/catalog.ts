@@ -48,6 +48,12 @@ export const scoundrelName = (card: Card) =>
       ? named(WEAPONS, card.rank)
       : named(MONSTERS, card.rank === 1 ? 14 : card.rank)
 
+/** Every number card of Regicide is a member of its suit's guild. */
+export const figureFor = (game: GameId, card: Card): string | null =>
+  game === 'regicide' && card.rank >= 2 && card.rank <= 10
+    ? `/art/regicide/crew/${card.suit}-${card.rank}.webp`
+    : null
+
 export function artFor(game: GameId, card: Card): string | null {
   const court = COURT[card.rank - 11]
   switch (game) {

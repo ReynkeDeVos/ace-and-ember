@@ -33,12 +33,13 @@ Portrait phone screens, touch input, intermittent mobile connections, screens th
 - Loot the Loop: solo only. Rules by Wilhelm Su.
 - Unfinished games are saved. Best scores are kept. No login.
 - Every game has its own background music that can be switched on and off.
+- Music and motion keep the pace of the game: Regicide is slow and leaves room to think, Scoundrel is brisk, Loot the Loop is very fast. Motion shows what a move caused and never blocks the next touch.
 - All interface text is English.
 - More games will be added later.
 
 ## Brand Commitments
 
-Name: Ace & Ember (user decision). Illustrations are generated with ChatGPT for each game and must not copy the published art of the original games.
+Name: Ace & Ember (user decision). Illustrations are generated with ChatGPT for each game and must not copy the published art of the original games. Regicide follows the principle of its newer edition: every number card is a character, and each suit is one guild (hearts healers, diamonds bards, clubs fighters, spades shield bearers).
 
 ## Evidence on Hand
 

@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 
 import { rankLabel, type Card } from '#/games/cards'
-import { artFor, type GameId } from '#/games/catalog'
+import { artFor, figureFor, type GameId } from '#/games/catalog'
 
 import { SUIT_GLOW, SUIT_INK, SuitShape } from './suit-shape'
 
@@ -16,6 +16,7 @@ export function CardFace({
   className?: string
 }) {
   const art = artFor(game, card)
+  const figure = figureFor(game, card)
   return (
     <span
       className={cn(
@@ -35,12 +36,25 @@ export function CardFace({
           <span className="absolute inset-0 bg-radial-[at_0%_0%] from-black/75 to-transparent to-55%" />
         </>
       )}
+      {figure && (
+        <img
+          src={figure}
+          alt=""
+          draggable={false}
+          className="absolute right-0 bottom-0 h-[86%] w-[90%] object-contain object-right-bottom tiny-card:hidden"
+        />
+      )}
       <span className="absolute top-[4cqmin] left-[7cqmin] flex flex-col items-center">
         <span className="pb-[0.1em] font-display card-rank leading-none">{rankLabel(card)}</span>
         {card.suit && (
           <SuitShape
             suit={card.suit}
-            className={cn('card-suit-small', art ? SUIT_GLOW[card.suit] : SUIT_INK[card.suit])}
+            className={cn(
+              'card-suit-small',
+              art ? SUIT_GLOW[card.suit] : SUIT_INK[card.suit],
+              // Number and suit stay readable where the figure reaches behind them.
+              figure && 'card-suit-cut overflow-visible',
+            )}
           />
         )}
       </span>
@@ -49,6 +63,7 @@ export function CardFace({
           suit={card.suit}
           className={cn(
             'absolute right-[7cqw] bottom-[6cqh] w-[min(62cqmin,50cqh)]',
+            figure && 'not-tiny-card:hidden',
             SUIT_INK[card.suit],
           )}
         />

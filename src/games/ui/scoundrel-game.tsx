@@ -2,6 +2,7 @@ import { cn } from 'cn'
 import { useState } from 'react'
 
 import { CardFace } from '#/components/card-face'
+import { Change, HitFlash, useChange } from '#/components/change'
 import { ActionPanel, ConfirmButton, GameFrame, Meter, ResultPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { cardName, newSeed, type Card } from '#/games/cards'
@@ -18,7 +19,7 @@ import {
   type ScoundrelAction,
   type ScoundrelState,
 } from '#/games/scoundrel'
-import { travels, withCardMotion } from '#/lib/motion'
+import { travels, withCardMotion, type Beat } from '#/lib/motion'
 import { getProfile, recordResult, saveGame, useProfile } from '#/lib/profile'
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
@@ -32,11 +33,13 @@ export function ScoundrelGame() {
   const chosen = state.room.find((card) => card?.id === chosenId) ?? null
   const over = state.phase !== 'playing'
 
-  function show(next: ScoundrelState) {
+  const health = useChange(state.health)
+
+  function show(next: ScoundrelState, beat?: Beat) {
     withCardMotion(() => {
       setState(next)
       setChosenId(null)
-    })
+    }, beat)
   }
   function play(action: ScoundrelAction) {
     const result = playScoundrel(state, action)
@@ -44,7 +47,7 @@ export function ScoundrelGame() {
     const ended = result.state.phase !== 'playing'
     saveGame('scoundrel', ended ? null : result.state)
     if (ended) recordResult('scoundrel', result.state.phase === 'won', result.state.score)
-    show(result.state)
+    show(result.state, action.type === 'avoid' ? 'avoid' : undefined)
   }
   function restart() {
     saveGame('scoundrel', null)
@@ -67,8 +70,19 @@ export function ScoundrelGame() {
       }
     >
       <div className="flex shrink-0 items-end gap-4 px-4 pb-3">
-        <p className="font-display text-5xl leading-none lining-nums tabular-nums">
-          {state.health}
+        {health.by < 0 && <HitFlash key={health.times} />}
+        <p className="relative font-display text-5xl leading-none lining-nums tabular-nums">
+          <span
+            key={health.times}
+            className={cn(
+              'block',
+              health.by < 0 && 'animate-shake',
+              health.by > 0 && 'animate-pop',
+            )}
+          >
+            {state.health}
+          </span>
+          <Change value={state.health} good="up" className="top-1 left-full ml-2" />
         </p>
         <div className="flex-1 pb-1">
           <div className="mb-1 flex justify-between text-base">
@@ -93,12 +107,11 @@ export function ScoundrelGame() {
               aria-pressed={card.id === chosenId}
               aria-label={`${cardName(card)}, ${scoundrelName(card)}`}
               disabled={over}
-              style={travels(card.id)}
+              style={travels(card.id, kindOf(card), `at-${place}`)}
               onClick={() => setChosenId(card.id === chosenId ? null : card.id)}
               className={cn(
-                'min-h-0 rounded-card transition-[translate,opacity] duration-200 ease-paper',
-                chosenId && card.id !== chosenId && 'opacity-60',
-                card.id === chosenId && '-translate-y-1.5 outline-4 outline-offset-0 outline-paper',
+                'min-h-0 rounded-card transition-[translate] duration-200 ease-paper',
+                card.id === chosenId && '-translate-y-1.5 outline-4 outline-offset-0 outline-light',
               )}
             >
               <CardFace card={card} game="scoundrel" />
@@ -158,7 +171,9 @@ function WeaponRack({ state: { weapon } }: { state: ScoundrelState }) {
             <strong className="block">
               {capital(scoundrelName(weapon.card))} {weapon.card.rank}
             </strong>
-            {last ? `Hits only below ${strengthOf(last)}` : 'Fresh, hits everything'}
+            <span key={last?.id} className={cn('inline-block', last && 'animate-pop')}>
+              {last ? `Hits only below ${strengthOf(last)}` : 'Fresh, hits everything'}
+            </span>
           </p>
         </>
       ) : (

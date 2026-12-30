@@ -1,8 +1,9 @@
 import { cn } from 'cn'
 import { DoorOpen, Eye, Footprints, NotebookPen } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 
 import { CardBack, CardFace } from '#/components/card-face'
+import { HitFlash, useChange } from '#/components/change'
 import { ActionPanel, ConfirmButton, GameFrame, ResultPanel } from '#/components/game-frame'
 import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
@@ -29,11 +30,19 @@ import { getProfile, recordResult, saveGame, useProfile } from '#/lib/profile'
 /** The farthest a number card reaches, so everything a walk can hit is on screen. */
 const SIGHT = 11
 
+/** A longer walk takes a little longer, but never long. */
+const pace = (steps: number): CSSProperties => ({
+  '--steps': steps,
+  '--walk': `${140 + steps * 28}ms`,
+})
+
 const nameOf = (card: Card) => (card.rank === 0 ? 'the exit' : `the ${cardName(card)}`)
 
 export function LoopGame() {
   const [state, setState] = useState(() => getProfile().saves.loop ?? createLoop(newSeed()))
   const best = useProfile()?.records.loop.best ?? null
+  /** The last walk. The ring and the rooms ahead replay it, so the way stays visible. */
+  const [walk, setWalk] = useState({ steps: 0, times: 0 })
   const over = state.phase !== 'playing'
 
   function play(action: LoopAction) {
@@ -44,11 +53,21 @@ export function LoopGame() {
     saveGame('loop', ended ? null : next)
     if (ended)
       recordResult('loop', next.phase === 'won', next.phase === 'won' ? next.loot.length : null)
-    withCardMotion(() => setState(next))
+    const steps = action.type === 'explore' ? landingOf(state, action.from) : 0
+    withCardMotion(
+      () => {
+        setState(next)
+        if (steps) setWalk({ steps, times: walk.times + 1 })
+      },
+      action.type === 'look' ? 'look' : undefined,
+    )
   }
   function restart() {
     saveGame('loop', null)
-    withCardMotion(() => setState(createLoop(newSeed())))
+    withCardMotion(() => {
+      setState(createLoop(newSeed()))
+      setWalk({ steps: 0, times: 0 })
+    })
   }
 
   const walks = ([0, 1] as const)
@@ -58,6 +77,8 @@ export function LoopGame() {
       steps: state.temple[from]?.card.rank ?? 0,
       lands: landingOf(state, from),
     }))
+    // Two equal numbers are the same walk.
+    .filter(({ steps }, i, all) => all.findIndex((other) => other.steps === steps) === i)
 
   return (
     <GameFrame
@@ -74,7 +95,8 @@ export function LoopGame() {
         )
       }
     >
-      <TempleRing state={state} landings={walks.map((walk) => walk.lands)} />
+      {state.phase === 'trapped' && <HitFlash />}
+      <TempleRing state={state} landings={walks.map(({ lands }) => lands)} walk={walk} />
 
       <div className="grid h-34 shrink-0 grid-cols-[1fr_1fr_auto] gap-3 px-4 short:h-28">
         {[0, 1].map((place) => (
@@ -88,12 +110,17 @@ export function LoopGame() {
       </div>
 
       <ol
+        key={walk.times}
         aria-label="Rooms ahead"
-        className="mt-3 grid h-17 shrink-0 grid-cols-9 gap-1 px-4 short:h-14"
+        style={pace(walk.steps)}
+        className={cn(
+          'mt-3 grid h-17 shrink-0 grid-cols-9 gap-1 px-4 short:h-14',
+          walk.times > 0 && 'animate-ahead',
+        )}
       >
         {Array.from({ length: SIGHT - 2 }, (_, i) => i + 2).map((place) => {
           const room = state.temple[place]
-          const target = walks.find((walk) => walk.lands === place)
+          const target = walks.find(({ lands }) => lands === place)
           return (
             <li key={place} className="flex min-w-0 flex-col">
               <span
@@ -191,7 +218,7 @@ function Room({ room, label }: { room: TempleRoom | undefined; label: string }) 
       <p className="text-base leading-5">{label}</p>
       <div
         className="min-h-0 flex-1"
-        style={room && travels(room.card.id)}
+        style={room && travels(room.card.id, 'room')}
         aria-label={room?.open ? cardName(room.card) : 'Closed room'}
         role="img"
       >
@@ -204,7 +231,11 @@ function Room({ room, label }: { room: TempleRoom | undefined; label: string }) 
 function SmallRoom({ room }: { room: TempleRoom }) {
   if (!room.open)
     return (
-      <span role="img" aria-label="Closed room" className="block size-full rounded-sm bg-mid" />
+      <span
+        role="img"
+        aria-label="Closed room"
+        className="block size-full rounded-sm bg-[url(/art/loop/back.webp)] bg-cover bg-center shadow-paper brightness-150"
+      />
     )
   const { card } = room
   return (
@@ -267,18 +298,31 @@ const point = (angle: number, radius: number) =>
   `${(CENTER + radius * Math.sin(angle)).toFixed(2)} ${(CENTER - radius * Math.cos(angle)).toFixed(2)}`
 
 function roomColor({ open, card }: TempleRoom) {
-  if (!open) return 'fill-mid'
+  if (!open) return ''
   if (isTrap(card)) return 'fill-danger'
   if (isTrinket(card)) return 'fill-paper'
   return card.suit ? `${SUIT_GLOW[card.suit]} fill-current` : 'fill-white'
 }
 
 /** The whole temple as the ring it is. The player always stands at the top. */
-function TempleRing({ state, landings }: { state: LoopState; landings: number[] }) {
+function TempleRing({
+  state,
+  landings,
+  walk,
+}: {
+  state: LoopState
+  landings: number[]
+  walk: { steps: number; times: number }
+}) {
+  const loot = useChange(state.loot.length)
+  const found = state.loot.at(-1)
   const count = state.temple.length
   const step = (2 * Math.PI) / count
   return (
-    <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-2">
+    <div
+      style={pace(walk.steps)}
+      className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-2"
+    >
       <Drawer>
         <DrawerTrigger
           aria-label="See every room of the temple"
@@ -289,25 +333,65 @@ function TempleRing({ state, landings }: { state: LoopState; landings: number[] 
             aria-hidden="true"
             className="size-full overflow-visible"
           >
-            {state.temple.map((room, i) => {
-              const special = room.open && !isTrinket(room.card)
-              const target = landings.includes(i)
-              const outer = target ? 99 : special ? 95 : 90
-              const inner = 70
-              const from = (i - 0.42) * step
-              const to = (i + 0.42) * step
-              return (
-                <path
-                  key={room.card.id}
-                  className={cn(roomColor(room), target && 'stroke-paper stroke-2')}
-                  d={`M${point(from, inner)}L${point(from, outer)}L${point(to, outer)}L${point(to, inner)}z`}
-                />
-              )
-            })}
+            <defs>
+              {/* The light behind the ring shows through the joints between the slabs. */}
+              <radialGradient
+                id="ring-light"
+                gradientUnits="userSpaceOnUse"
+                cx={CENTER}
+                cy={CENTER}
+                r="98"
+              >
+                <stop offset="0.68" className="[stop-color:var(--color-accent)] [stop-opacity:0]" />
+                <stop offset="0.72" className="[stop-color:var(--color-glow-diamonds)]" />
+                <stop offset="0.9" className="[stop-color:var(--color-accent)]" />
+                <stop offset="1" className="[stop-color:var(--color-accent)] [stop-opacity:0]" />
+              </radialGradient>
+              <pattern
+                id="ring-slab"
+                patternUnits="userSpaceOnUse"
+                x="94"
+                y="8"
+                width="12"
+                height="24"
+              >
+                <image href="/art/loop/back.webp" x="-6" y="-3" width="24" height="34" />
+                <rect width="12" height="24" fill="var(--color-accent)" opacity="0.6" />
+              </pattern>
+            </defs>
+            <circle cx={CENTER} cy={CENTER} r="98" fill="url(#ring-light)" />
+            <g
+              key={walk.times}
+              style={{ '--turn': `${(360 * walk.steps) / count}deg` }}
+              className={cn('origin-[100px_100px]', walk.times > 0 && 'animate-walk')}
+            >
+              {state.temple.map((room, i) => {
+                const special = room.open && !isTrinket(room.card)
+                const target = landings.includes(i)
+                const outer = target ? 99 : special ? 95 : 90
+                const inner = 70
+                const half = 0.42 * step
+                return (
+                  <path
+                    key={room.card.id}
+                    className={cn(roomColor(room), target && 'stroke-paper stroke-2')}
+                    fill="url(#ring-slab)"
+                    transform={`rotate(${(360 * i) / count} ${CENTER} ${CENTER})`}
+                    d={`M${point(-half, inner)}L${point(-half, outer)}L${point(half, outer)}L${point(half, inner)}z`}
+                  />
+                )
+              })}
+            </g>
             <path className="fill-light" d={`M${CENTER} -1l-8 -11h16z`} />
           </svg>
           <span className="absolute inset-0 flex flex-col items-center justify-center pt-[6cqmin]">
-            <span className="font-display text-[25cqmin] leading-none lining-nums tabular-nums">
+            <span
+              key={loot.times}
+              className={cn(
+                'font-display text-[25cqmin] leading-none lining-nums tabular-nums',
+                loot.by > 0 && 'animate-pop',
+              )}
+            >
               {state.loot.length}
             </span>
             <span className="text-[8.5cqmin] leading-tight">loot</span>
@@ -316,17 +400,29 @@ function TempleRing({ state, landings }: { state: LoopState; landings: number[] 
               aria-label={`${jewelsIn(state)} of 4 jewels`}
             >
               {SUITS.map((suit) => {
-                const found = state.loot.some((card) => card.rank === 1 && card.suit === suit)
+                const owned = state.loot.some((card) => card.rank === 1 && card.suit === suit)
                 return (
                   <SuitShape
                     key={suit}
                     suit={suit}
-                    className={cn('w-[9cqmin]', found ? SUIT_GLOW[suit] : 'text-paper/25')}
+                    className={cn(
+                      'w-[9cqmin]',
+                      owned ? `${SUIT_GLOW[suit]} animate-pop` : 'text-paper/25',
+                    )}
                   />
                 )
               })}
             </span>
           </span>
+          {loot.by > 0 && found && (
+            <span
+              key={found.id}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 m-auto h-[30cqmin] w-[22cqmin] animate-collect shadow-lift"
+            >
+              <CardFace card={found} game="loop" />
+            </span>
+          )}
         </DrawerTrigger>
         <DrawerContent
           title="The whole temple"

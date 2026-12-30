@@ -53,7 +53,7 @@ function Home() {
   const order = [front, ...GAMES.filter((game) => game !== front)]
 
   return (
-    <main className="mx-auto max-w-lg overflow-x-clip bg-ground">
+    <main className="bg-ground">
       <header className="absolute inset-x-0 top-0 z-10 mx-auto flex max-w-lg items-center justify-between pt-safe pr-2 pl-5">
         <h1 className="pt-1 text-3xl">Ace & Ember</h1>
         <MusicButton />
@@ -61,7 +61,7 @@ function Home() {
       {order.map((game, i) => (
         <Stage key={game} game={game} front={i === 0} profile={profile} />
       ))}
-      <footer data-game="home" className="px-5 pt-2 pb-safe">
+      <footer data-game="home" className="mx-auto max-w-lg px-5 pt-2 pb-safe">
         <Link
           to="/credits"
           className="flex min-h-12 items-center text-lg underline decoration-paper/50 underline-offset-4"
@@ -88,41 +88,54 @@ function Stage({
     <section
       data-game={game}
       aria-label={info.name}
-      className={cn('relative isolate bg-ground', front ? 'pt-[92%]' : '-mt-3.5 pt-3.5')}
+      className={cn('relative isolate overflow-x-clip bg-ground', !front && '-mt-3.5 pt-5')}
     >
-      {!front && <PaperEdge className="absolute inset-x-0 top-0 text-ground" />}
-      <img
-        src={`/art/${game}/${front ? 'stage-tall' : 'stage-wide'}.webp`}
-        alt=""
-        fetchPriority={front ? 'high' : 'auto'}
-        className={cn(
-          'absolute inset-x-0 -z-10 w-full object-cover',
-          front ? 'top-0 aspect-[4/5]' : 'top-3 h-[calc(100%-0.75rem)] object-right',
-        )}
-      />
-      {front && (
-        <span className="absolute inset-x-0 top-0 -z-10 aspect-[4/5] bg-linear-to-t from-ground to-transparent to-30%" />
+      {front ? (
+        <img
+          src={`/art/${game}/table.webp`}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 -z-20 hidden size-full object-cover object-top sm:block"
+        />
+      ) : (
+        <>
+          <PaperEdge className="absolute inset-x-0 top-0 -scale-x-100 text-mid" />
+          <PaperEdge className="absolute inset-x-0 top-1.5 text-ground" />
+        </>
       )}
-      {!front && (
-        <span className="absolute inset-x-0 top-3 bottom-0 -z-10 bg-linear-to-r from-ground from-35% to-transparent to-65%" />
-      )}
-      <div className={cn('px-5', front ? 'pb-7' : 'pt-7 pb-7')}>
-        <h2 className={front ? 'text-6xl' : 'text-4xl'}>{info.name}</h2>
-        <p className={cn('mt-1 text-lg leading-snug', front ? 'min-h-6' : 'max-w-[48%] min-h-12')}>
-          {(profile && statusOf(game, profile)) ?? info.line}
-        </p>
-        <div className={cn('mt-3 flex gap-3', front && '*:flex-1')}>
-          <Link to={`/${game}`} className={buttonVariants({ size: front ? 'large' : 'default' })}>
-            {running ? 'Continue' : game === 'regicide' ? 'Play solo' : 'Play'}
-          </Link>
-          {game === 'regicide' && (
-            <Link
-              to="/together"
-              className={buttonVariants({ variant: 'accent', size: front ? 'large' : 'default' })}
-            >
-              Play together
-            </Link>
+      <div className={cn('relative mx-auto max-w-lg', !front && 'flex aspect-video items-center')}>
+        <img
+          src={`/art/${game}/${front ? 'stage-tall' : 'stage-wide'}.webp`}
+          alt=""
+          fetchPriority={front ? 'high' : 'auto'}
+          className={cn(
+            'absolute top-0 left-0 -z-10 max-w-none object-cover',
+            front
+              ? 'aspect-[4/5] w-full mask-b-from-75% sm:mask-x-from-85%'
+              : 'top-1/2 aspect-video w-[108%] -translate-y-1/2 mask-y-from-94% sm:w-full sm:mask-x-from-90%',
           )}
+        />
+        {front && <div className="aspect-[100/92]" />}
+        <div className={cn('px-5', front ? 'pb-7' : 'py-4')}>
+          <h2 className={front ? 'text-6xl' : 'max-w-[48%] text-4xl'}>{info.name}</h2>
+          <p
+            className={cn('mt-1 text-lg leading-snug', front ? 'min-h-6' : 'max-w-[46%] min-h-12')}
+          >
+            {(profile && statusOf(game, profile)) ?? info.line}
+          </p>
+          <div className={cn('mt-3 flex gap-3', front && '*:flex-1')}>
+            <Link to={`/${game}`} className={buttonVariants({ size: front ? 'large' : 'default' })}>
+              {running ? 'Continue' : game === 'regicide' ? 'Play solo' : 'Play'}
+            </Link>
+            {game === 'regicide' && (
+              <Link
+                to="/together"
+                className={buttonVariants({ variant: 'accent', size: front ? 'large' : 'default' })}
+              >
+                Play together
+              </Link>
+            )}
+          </div>
         </div>
       </div>
     </section>

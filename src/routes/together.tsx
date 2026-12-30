@@ -8,10 +8,11 @@ import { PaperEdge } from '#/components/paper-edge'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { CODE_LENGTH, codeSchema } from '#/games/table-protocol'
-import { getProfile, updateProfile } from '#/lib/profile'
+import { getProfile, profileReady, updateProfile } from '#/lib/profile'
 
 export const Route = createFileRoute('/together')({
   ssr: false,
+  beforeLoad: profileReady,
   head: () => ({ meta: [{ title: 'Play together | Ace & Ember' }] }),
   component: Together,
 })

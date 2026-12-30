@@ -15,6 +15,7 @@ interface Seat {
   name: string
 }
 interface Table {
+  /** Counts the moves, so a move made from an old view is refused. */
   rev: number
   seats: Seat[]
   game: RegicideState | null
@@ -33,7 +34,7 @@ export class RegicideTable extends DurableObject<Env> {
   #load = () => this.ctx.storage.kv.get<Table>('table')
 
   #save(table: Table) {
-    this.ctx.storage.kv.put('table', { ...table, rev: table.rev + 1 })
+    this.ctx.storage.kv.put('table', table)
     return this.ctx.storage.setAlarm(Date.now() + KEEP_FOR)
   }
 
@@ -115,10 +116,14 @@ export class RegicideTable extends DurableObject<Env> {
         // After a game the next player in line begins.
         table.seats = game ? [...others, first] : [first, ...others]
         table.game = createRegicide(newSeed(), table.seats.length)
+        table.rev += 1
         return null
       }
       case 'finish':
+        if (message.after && game && game.phase !== 'won' && game.phase !== 'lost')
+          return 'The next game has already started.'
         table.game = null
+        table.rev += 1
         return null
       case 'signal':
         if (game?.phase !== 'chooseNext' || game.turn === seat)
@@ -132,6 +137,7 @@ export class RegicideTable extends DurableObject<Env> {
         const result = playRegicide(game, message.action)
         if (!result.ok) return result.reason
         table.game = result.state
+        table.rev += 1
         return null
       }
     }

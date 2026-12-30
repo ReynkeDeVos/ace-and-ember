@@ -8,6 +8,7 @@ import {
   defeatedCount,
   ENEMIES,
   playRegicide,
+  royalJoins,
   viewFor,
   type RegicideAction,
   type RegicideView,
@@ -37,7 +38,7 @@ export function RegicideGame() {
     const ended = next.phase === 'won' || next.phase === 'lost'
     saveGame('regicide', ended ? null : next)
     if (ended) recordResult('regicide', next.phase === 'won', scoreOf(viewFor(next, 0)))
-    withCardMotion(() => setState(next))
+    withCardMotion(() => setState(next), royalJoins(next.events) ? 'exact' : undefined)
   }
   function restart() {
     saveGame('regicide', null)
