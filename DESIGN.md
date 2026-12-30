@@ -355,7 +355,7 @@ Cards travel as one object between hand, table and piles (`travels` and `withCar
 
 **The Cause and Effect Rule.** Motion shows what a move caused. Nothing moves to decorate, to idle or to celebrate without an event.
 
-**The Never Wait Rule.** Motion never blocks a touch. State changes at once, transitions and floating numbers ignore the pointer, and no control waits for an animation to end.
+**The Never Wait Rule.** Motion never blocks a touch. State changes at once, transitions and floating numbers ignore the pointer, and no control waits for an animation to end. A browser ignores touches on everything that travels, so only the card inside a button gets `travels`, never the button, and the page itself stays out of the transition.
 
 ## Do's and Don'ts
 
