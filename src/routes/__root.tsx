@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react'
 
 import { startMusic } from '#/lib/music'
 import { startProfileSync } from '#/lib/profile'
+import { startSound } from '#/lib/sound'
 
 import styles from '../styles.css?url'
 
@@ -33,9 +34,11 @@ function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const stopSync = startProfileSync()
     const stopMusic = startMusic()
+    const stopSound = startSound()
     return () => {
       stopSync()
       stopMusic()
+      stopSound()
     }
   }, [])
   return (

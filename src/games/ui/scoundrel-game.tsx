@@ -7,6 +7,7 @@ import { ActionPanel, ConfirmButton, GameFrame, Meter, ResultPanel } from '#/com
 import { Button } from '#/components/ui/button'
 import { cardName, newSeed, type Card } from '#/games/cards'
 import { scoundrelName } from '#/games/catalog'
+import { scoundrelCues } from '#/games/cues'
 import {
   avoidBlocked,
   createScoundrel,
@@ -21,6 +22,7 @@ import {
 } from '#/games/scoundrel'
 import { changeWaits, travels, withCardMotion, type Beat } from '#/lib/motion'
 import { getProfile, recordResult, saveGame, useProfile } from '#/lib/profile'
+import { playCues } from '#/lib/sound'
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -45,6 +47,7 @@ export function ScoundrelGame() {
     if (changeWaits()) return
     const result = playScoundrel(state, action)
     if (!result.ok) return
+    playCues(scoundrelCues(state, action, result.state))
     const ended = result.state.phase !== 'playing'
     saveGame('scoundrel', ended ? null : result.state)
     if (ended) recordResult('scoundrel', result.state.phase === 'won', result.state.score)

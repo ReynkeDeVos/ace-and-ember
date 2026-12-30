@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 
 import { buttonVariants } from '#/components/ui/button'
 import { TRACKS } from '#/lib/music'
+import { SOUND_SOURCES } from '#/lib/sound'
 
 export const Route = createFileRoute('/credits')({
   head: () => ({ meta: [{ title: 'Credits and data | Ace & Ember' }] }),
@@ -55,23 +56,30 @@ function Credits() {
         Ace & Ember is a private fan project and is not connected to the authors or publishers.
       </p>
 
-      <h2 className="mt-8 text-3xl">Music</h2>
-      <p className="mt-3 text-lg">All tracks are in the public domain (CC0).</p>
+      <h2 className="mt-8 text-3xl">Music and sounds</h2>
+      <p className="mt-3 text-lg">All recordings are in the public domain (CC0).</p>
       <ul className="mt-3 space-y-2 text-lg">
-        {Object.values(TRACKS)
-          .flat()
-          .map((track) => (
-            <li key={track.file}>
-              <a href={track.source} className={link}>
-                {track.title}
-              </a>{' '}
-              by {track.artist}
-            </li>
-          ))}
+        {[...Object.values(TRACKS).flat(), ...SOUND_SOURCES].map((track) => (
+          <li key={track.source}>
+            <a href={track.source} className={link}>
+              {track.title}
+            </a>{' '}
+            by {track.artist}
+          </li>
+        ))}
       </ul>
 
       <h2 className="mt-8 text-3xl">Pictures</h2>
       <p className="mt-3 text-lg">The illustrations were made with ChatGPT for this site.</p>
+
+      <h2 className="mt-8 text-3xl">The code</h2>
+      <p className="mt-3 text-lg">
+        The site is free software under the GPL, version 3 or later. You find the{' '}
+        <a href="https://github.com/ReynkeDeVos/ace-and-ember" className={link}>
+          source code on GitHub
+        </a>
+        .
+      </p>
 
       <h2 className="mt-8 text-3xl">Your data</h2>
       <p className="mt-3 text-lg">

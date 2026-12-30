@@ -25,6 +25,7 @@ const profileSchema = z.object({
   token: z.uuid(),
   name: z.string().max(16).catch(''),
   music: z.boolean().catch(false),
+  sounds: z.boolean().catch(true),
   saves: z.object({
     regicide: regicideSchema.nullable().catch(null),
     scoundrel: scoundrelSchema.nullable().catch(null),
@@ -68,6 +69,7 @@ const createProfile = (): Profile => ({
   token: crypto.randomUUID(),
   name: '',
   music: false,
+  sounds: true,
   saves: { regicide: null, scoundrel: null, loop: null },
   records: { regicide: noRecord, scoundrel: noRecord, loop: noRecord },
 })
@@ -143,6 +145,7 @@ export function merge(stored: Profile, local: Profile): Profile {
     token: local.name ? local.token : stored.token,
     name: local.name || stored.name,
     music: local.music || stored.music,
+    sounds: local.sounds && stored.sounds,
     saves: {
       regicide: local.saves.regicide ?? stored.saves.regicide,
       scoundrel: local.saves.scoundrel ?? stored.saves.scoundrel,

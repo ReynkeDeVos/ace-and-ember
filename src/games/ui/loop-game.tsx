@@ -9,6 +9,7 @@ import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { cardName, newSeed, rankLabel, SUITS, type Card } from '#/games/cards'
+import { loopCues } from '#/games/cues'
 import {
   canExplore,
   canLook,
@@ -26,6 +27,7 @@ import {
 } from '#/games/loop'
 import { changeWaits, travels, withCardMotion } from '#/lib/motion'
 import { getProfile, recordResult, saveGame, useProfile } from '#/lib/profile'
+import { playCues } from '#/lib/sound'
 
 /** The farthest a number card reaches, so everything a walk can hit is on screen. */
 const SIGHT = 11
@@ -52,6 +54,7 @@ export function LoopGame() {
     const result = playLoop(state, action)
     if (!result.ok) return
     const next = result.state
+    playCues(loopCues(state, action, next))
     const ended = next.phase !== 'playing'
     saveGame('loop', ended ? null : next)
     if (ended)

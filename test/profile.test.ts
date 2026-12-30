@@ -12,6 +12,7 @@ const profile = (change: Partial<Profile>): Profile => ({
   token: crypto.randomUUID(),
   name: '',
   music: false,
+  sounds: true,
   saves: { regicide: null, scoundrel: null, loop: null },
   records: { regicide: none, scoundrel: none, loop: none },
   ...change,

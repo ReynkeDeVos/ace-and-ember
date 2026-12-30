@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ConfirmButton, GameFrame, ResultPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { newSeed } from '#/games/cards'
+import { regicideCues } from '#/games/cues'
 import {
   createRegicide,
   defeatedCount,
@@ -15,6 +16,7 @@ import {
 } from '#/games/regicide'
 import { changeWaits, withCardMotion } from '#/lib/motion'
 import { getProfile, recordResult, saveGame } from '#/lib/profile'
+import { playCues } from '#/lib/sound'
 
 import { RegicideBoard } from './regicide-board'
 
@@ -37,6 +39,7 @@ export function RegicideGame() {
     const result = playRegicide(state, action)
     if (!result.ok) return
     const next = result.state
+    playCues(regicideCues(next))
     const ended = next.phase === 'won' || next.phase === 'lost'
     saveGame('regicide', ended ? null : next)
     if (ended) recordResult('regicide', next.phase === 'won', scoreOf(viewFor(next, 0)))

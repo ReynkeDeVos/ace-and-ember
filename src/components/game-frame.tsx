@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowLeft, BookOpen } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 
-import { MusicButton, MusicSettings } from '#/components/music-button'
+import { MusicButton, MusicSettings, SoundSettings } from '#/components/music-button'
 import { PaperEdge } from '#/components/paper-edge'
 import { Rules } from '#/components/rules'
 import { Button, buttonVariants } from '#/components/ui/button'
@@ -61,6 +61,7 @@ export function GameFrame({
             >
               <div className="mt-4 grid gap-3">
                 <MusicSettings scene={game} />
+                <SoundSettings />
                 {menu}
               </div>
               <Rules game={game} />

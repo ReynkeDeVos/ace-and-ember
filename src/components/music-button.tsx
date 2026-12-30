@@ -1,8 +1,18 @@
-import { Music, SkipForward, VolumeX } from 'lucide-react'
+import { Music, SkipForward, Volume2, VolumeX } from 'lucide-react'
 
 import { Button } from '#/components/ui/button'
 import { nextTrack, toggleMusic, TRACKS, useTrack, type Scene } from '#/lib/music'
 import { useProfile } from '#/lib/profile'
+import { toggleSounds } from '#/lib/sound'
+
+/** A speaker would promise silence, but the cards have their own switch. */
+function MusicOff({ className }: { className?: string }) {
+  return (
+    <span className="relative inline-flex opacity-80 after:absolute after:inset-x-0 after:top-1/2 after:h-0.5 after:-rotate-45 after:rounded-full after:bg-current">
+      <Music className={className} />
+    </span>
+  )
+}
 
 export function MusicButton() {
   const on = useProfile()?.music ?? false
@@ -14,7 +24,7 @@ export function MusicButton() {
       aria-label={on ? 'Turn music off' : 'Turn music on'}
       onClick={toggleMusic}
     >
-      {on ? <Music className="size-6" /> : <VolumeX className="size-6 opacity-80" />}
+      {on ? <Music className="size-6" /> : <MusicOff className="size-6" />}
     </Button>
   )
 }
@@ -26,7 +36,7 @@ export function MusicSettings({ scene }: { scene: Scene }) {
   return (
     <div className="flex gap-3">
       <Button variant="quiet" className="flex-1" onClick={toggleMusic}>
-        {on ? <Music /> : <VolumeX />}
+        {on ? <Music /> : <MusicOff />}
         {on ? `Playing: ${track?.title ?? TRACKS[scene][0]?.title}` : 'Turn music on'}
       </Button>
       {on && TRACKS[scene].length > 1 && (
@@ -35,5 +45,15 @@ export function MusicSettings({ scene }: { scene: Scene }) {
         </Button>
       )}
     </div>
+  )
+}
+
+export function SoundSettings() {
+  const on = useProfile()?.sounds ?? true
+  return (
+    <Button variant="quiet" onClick={toggleSounds}>
+      {on ? <Volume2 /> : <VolumeX />}
+      {on ? 'Turn card sounds off' : 'Turn card sounds on'}
+    </Button>
   )
 }
