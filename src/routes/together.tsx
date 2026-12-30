@@ -56,7 +56,7 @@ function Together() {
   }
 
   return (
-    <GameFrame game="regicide">
+    <GameFrame game="regicide" scrolls>
       <main className="mt-auto">
         <div className="px-5 pb-5">
           <h2 className="text-5xl">Play together</h2>

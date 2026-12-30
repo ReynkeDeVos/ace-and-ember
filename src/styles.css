@@ -22,7 +22,6 @@
   --color-foreground: var(--color-paper);
 
   /* Effects wait for the card that causes them. */
-  --animate-rise: rise 420ms var(--ease-paper) calc(var(--beat) * 1.5) both;
   --animate-float: float calc(700ms + var(--beat) * 2) var(--ease-paper) var(--beat) both;
   --animate-flash: flash 450ms ease-out var(--beat) both;
   --animate-pop: pop 320ms var(--ease-paper) var(--beat);
@@ -272,7 +271,7 @@
   opacity: 1;
 }
 /* A new game brings the whole deck back at once, so the shuffle can be seen. */
-::view-transition-old(.whole) {
+::view-transition-old(.whole):not(:only-child) {
   opacity: 0;
 }
 ::view-transition-new(.whole) {

@@ -5,7 +5,7 @@ import { useState, type CSSProperties } from 'react'
 import { CardBack, CardFace } from '#/components/card-face'
 import { HitFlash, useChange } from '#/components/change'
 import { Deck } from '#/components/deck'
-import { Ending, Hero } from '#/components/ending'
+import { Ending, Hero, ToAllGames } from '#/components/ending'
 import { ActionPanel, ConfirmButton, GameFrame } from '#/components/game-frame'
 import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
@@ -32,6 +32,7 @@ import { changeWaits, travels, withCardMotion } from '#/lib/motion'
 import { recordResult, saveGame, useProfile, useSavedGame } from '#/lib/profile'
 import { playCues } from '#/lib/sound'
 import { useDeal } from '#/lib/use-deal'
+import { useRounds } from '#/lib/use-rounds'
 
 /** The farthest a number card reaches, so everything a walk can hit is on screen. */
 const SIGHT = 11
@@ -45,16 +46,8 @@ const pace = (steps: number): CSSProperties => ({
 const nameOf = (card: Card) => (card.rank === 0 ? 'the exit' : `the ${cardName(card)}`)
 
 export function LoopGame() {
-  const [raid, setRaid] = useState(0)
-  return (
-    <Raid
-      key={raid}
-      onRestart={() => {
-        saveGame('loop', null)
-        withCardMotion(() => setRaid(raid + 1))
-      }}
-    />
-  )
+  const [raid, restart] = useRounds('loop')
+  return <Raid key={raid} onRestart={restart} />
 }
 
 function Raid({ onRestart }: { onRestart: () => void }) {
@@ -158,7 +151,10 @@ function Raid({ onRestart }: { onRestart: () => void }) {
             <li
               key={place}
               style={{ '--place': place * 4 }}
-              className={cn('flex min-w-0 flex-col', fresh && dealt && 'animate-kindle')}
+              className={cn(
+                'flex min-w-0 flex-col',
+                fresh && (dealt ? 'animate-kindle' : 'opacity-0'),
+              )}
             >
               <span
                 className={cn(
@@ -197,9 +193,12 @@ function Raid({ onRestart }: { onRestart: () => void }) {
           }
           hero={<LoopHero state={state} />}
           actions={
-            <Button size="large" onClick={onRestart}>
-              New raid
-            </Button>
+            <>
+              <ToAllGames />
+              <Button size="large" onClick={onRestart}>
+                New raid
+              </Button>
+            </>
           }
         >
           <p>
@@ -252,7 +251,11 @@ function LoopHero({ state }: { state: LoopState }) {
   if (state.phase !== 'won')
     return (
       <Hero won={false}>
-        {room?.open ? <CardFace card={room.card} game="loop" /> : <CardBack game="loop" />}
+        {room?.open ? (
+          <CardFace card={room.card} game="loop" className="shadow-lift" />
+        ) : (
+          <CardBack game="loop" className="shadow-lift" />
+        )}
       </Hero>
     )
   return (
@@ -306,6 +309,7 @@ function Room({
       <div
         className="min-h-0 flex-1"
         data-card={fresh ? room?.card.id : undefined}
+        data-closed={room?.open ? undefined : ''}
         style={
           room && travels(room.card.id, 'room', ...(turned.includes(room.card.id) ? ['turns'] : []))
         }
@@ -324,7 +328,7 @@ function SmallRoom({ room }: { room: TempleRoom }) {
       <span
         role="img"
         aria-label="Closed room"
-        className="block size-full rounded-sm bg-[url(/art/loop/back.webp)] bg-cover bg-center shadow-paper brightness-170"
+        className="block size-full rounded-sm bg-[url(/art/loop/back.webp)] bg-cover bg-center shadow-paper"
       />
     )
   const { card } = room

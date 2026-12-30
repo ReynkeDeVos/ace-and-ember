@@ -54,14 +54,20 @@ const sorted = (cards: readonly Card[]) =>
   )
 
 /** What brought the end, while the last blow still lands. */
-export const lastWords = (view: RegicideView) =>
-  view.phase === 'won'
-    ? `The ${cardName(view.enemy)} falls.`
-    : `The ${cardName(view.enemy)} hits for ${incomingDamage(view)}.`
+export function lastWords(view: RegicideView) {
+  if (view.phase === 'won') return `The ${cardName(view.enemy)} falls.`
+  // Whoever has just paid, or won a round, loses because a turn begins with an empty hand.
+  const last = view.events.at(-1)?.type
+  const struck =
+    last === 'attack' || last === 'yield' || (last === 'refill' && view.handCounts[view.turn])
+  return struck
+    ? `The ${cardName(view.enemy)} hits for ${incomingDamage(view)}.`
+    : 'No card is left to play.'
+}
 
 export function RegicideBoard(props: BoardProps) {
   const { view, seats, result } = props
-  const dealt = useDeal(view.events.length === 0)
+  const dealt = useDeal(view.events.length === 0 && view.played.length === 0)
   const suffering = view.phase === 'suffer' && view.turn === view.me
   // A choice only counts for the hand and the question it was made for.
   const moment = `${suffering} ${view.hand.map((card) => card.id).join()}`

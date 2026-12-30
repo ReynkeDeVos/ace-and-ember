@@ -41,7 +41,11 @@ export function CardFace({
           src={figure}
           alt=""
           draggable={false}
-          className="absolute right-0 bottom-0 card-figure tiny-card:hidden"
+          className={cn(
+            'absolute right-0 bottom-0 card-figure',
+            // The Jester has no suit to show instead.
+            card.suit && 'tiny-card:hidden',
+          )}
         />
       )}
       <span className="absolute top-[4cqmin] left-[7cqmin] flex flex-col items-center">
@@ -84,8 +88,6 @@ export function CardBack({ game, className }: { game: GameId; className?: string
       draggable={false}
       className={cn(
         'block size-full rounded-card object-cover shadow-paper',
-        // The stone relief is painted for large pictures and needs more light on a phone.
-        game === 'loop' && 'brightness-170',
         // The dark back needs a light paper edge to read as a card on the dark table.
         game !== 'loop' && 'border-2 border-paper',
         className,

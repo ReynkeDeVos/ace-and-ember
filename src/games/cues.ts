@@ -50,8 +50,8 @@ export function scoundrelCues(
   after: ScoundrelState,
 ): Cue[] {
   const cues: Cue[] = []
-  if (action.type === 'avoid') cues.push(['slide', 0])
-  else {
+  // An avoided room is heard through the new cards.
+  if (action.type === 'take') {
     const card = before.room.find((other) => other?.id === action.cardId)
     const kind = card && kindOf(card)
     if (kind === 'potion') cues.push(['drink', 0.3])

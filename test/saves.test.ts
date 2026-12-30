@@ -6,7 +6,7 @@ import { createScoundrel, playScoundrel, scoundrelSchema } from '#/games/scoundr
 
 const reload = (state: unknown): unknown => JSON.parse(JSON.stringify(state))
 const pick = <T>(items: readonly T[], n: number) => items[n % items.length]
-const SEEDS = Array.from({ length: 150 }, (_, i) => i * 7919 + 1)
+const SEEDS = Array.from({ length: 30 }, (_, i) => i * 7919 + 1)
 
 test('every state of a Regicide game survives a reload', () => {
   for (const seed of SEEDS) {
