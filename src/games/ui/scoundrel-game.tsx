@@ -1,0 +1,266 @@
+import { cn } from 'cn'
+import { useState } from 'react'
+
+import { CardFace } from '#/components/card-face'
+import { ActionPanel, ConfirmButton, GameFrame, Meter, ResultPanel } from '#/components/game-frame'
+import { Button } from '#/components/ui/button'
+import { cardName, newSeed, type Card } from '#/games/cards'
+import { scoundrelName } from '#/games/catalog'
+import {
+  avoidBlocked,
+  createScoundrel,
+  damageWithWeapon,
+  kindOf,
+  MAX_HEALTH,
+  playScoundrel,
+  strengthOf,
+  weaponBlocked,
+  type ScoundrelAction,
+  type ScoundrelState,
+} from '#/games/scoundrel'
+import { travels, withCardMotion } from '#/lib/motion'
+import { getProfile, recordResult, saveGame, useProfile } from '#/lib/profile'
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+export function ScoundrelGame() {
+  const [state, setState] = useState(
+    () => getProfile().saves.scoundrel ?? createScoundrel(newSeed()),
+  )
+  const [chosenId, setChosenId] = useState<string | null>(null)
+  const best = useProfile()?.records.scoundrel.best ?? null
+  const chosen = state.room.find((card) => card?.id === chosenId) ?? null
+  const over = state.phase !== 'playing'
+
+  function show(next: ScoundrelState) {
+    withCardMotion(() => {
+      setState(next)
+      setChosenId(null)
+    })
+  }
+  function play(action: ScoundrelAction) {
+    const result = playScoundrel(state, action)
+    if (!result.ok) return
+    const ended = result.state.phase !== 'playing'
+    saveGame('scoundrel', ended ? null : result.state)
+    if (ended) recordResult('scoundrel', result.state.phase === 'won', result.state.score)
+    show(result.state)
+  }
+  function restart() {
+    saveGame('scoundrel', null)
+    show(createScoundrel(newSeed()))
+  }
+
+  return (
+    <GameFrame
+      game="scoundrel"
+      menu={
+        !over && (
+          <ConfirmButton
+            label="Start a new run"
+            title="Leave this run?"
+            description="The current dungeon is lost and does not count for your record."
+            confirm="Start over"
+            onConfirm={restart}
+          />
+        )
+      }
+    >
+      <div className="flex shrink-0 items-end gap-4 px-4 pb-3">
+        <p className="font-display text-5xl leading-none lining-nums tabular-nums">
+          {state.health}
+        </p>
+        <div className="flex-1 pb-1">
+          <div className="mb-1 flex justify-between text-base">
+            <span>Health</span>
+            <span>{state.dungeon.length} cards left in the dungeon</span>
+          </div>
+          <Meter
+            label="Health"
+            value={state.health}
+            max={MAX_HEALTH}
+            preview={chosen && kindOf(chosen) === 'monster' ? expectedLoss(state, chosen) : 0}
+          />
+        </div>
+      </div>
+
+      <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 px-4">
+        {state.room.map((card, place) =>
+          card ? (
+            <button
+              key={card.id}
+              type="button"
+              aria-pressed={card.id === chosenId}
+              aria-label={`${cardName(card)}, ${scoundrelName(card)}`}
+              disabled={over}
+              style={travels(card.id)}
+              onClick={() => setChosenId(card.id === chosenId ? null : card.id)}
+              className={cn(
+                'min-h-0 rounded-card transition-[translate,opacity] duration-200 ease-paper',
+                chosenId && card.id !== chosenId && 'opacity-60',
+                card.id === chosenId && '-translate-y-1.5 outline-4 outline-offset-0 outline-paper',
+              )}
+            >
+              <CardFace card={card} game="scoundrel" />
+            </button>
+          ) : (
+            <span
+              // The place itself is the identity of an empty space.
+              // oxlint-disable-next-line react/no-array-index-key
+              key={`empty-${place}`}
+              className="rounded-card bg-black/25"
+            />
+          ),
+        )}
+      </div>
+
+      <WeaponRack state={state} />
+
+      {over ? (
+        <ResultPanel
+          won={state.phase === 'won'}
+          title={state.phase === 'won' ? 'You made it out' : 'The dungeon wins'}
+          actions={<Button onClick={restart}>New run</Button>}
+        >
+          <p>
+            Score <strong className="text-2xl">{state.score}</strong>
+            {best !== null && best !== state.score && `, your best is ${best}`}
+            {best !== null && best === state.score && ', your best so far'}
+          </p>
+        </ResultPanel>
+      ) : (
+        <Moves state={state} chosen={chosen} play={play} />
+      )}
+    </GameFrame>
+  )
+}
+
+const expectedLoss = (state: ScoundrelState, monster: Card) =>
+  weaponBlocked(state, monster) ? strengthOf(monster) : damageWithWeapon(state, monster)
+
+function WeaponRack({ state: { weapon } }: { state: ScoundrelState }) {
+  const last = weapon?.slain.at(-1)
+  return (
+    <div className="flex h-24 shrink-0 items-center gap-4 px-4 py-2">
+      {weapon ? (
+        <>
+          <div className="flex h-full">
+            <span className="h-full w-15" style={travels(weapon.card.id)}>
+              <CardFace card={weapon.card} game="scoundrel" />
+            </span>
+            {weapon.slain.slice(-3).map((card) => (
+              <span key={card.id} className="-ml-6 h-full w-15" style={travels(card.id)}>
+                <CardFace card={card} game="scoundrel" />
+              </span>
+            ))}
+          </div>
+          <p className="text-lg leading-tight">
+            <strong className="block">
+              {capital(scoundrelName(weapon.card))} {weapon.card.rank}
+            </strong>
+            {last ? `Hits only below ${strengthOf(last)}` : 'Fresh, hits everything'}
+          </p>
+        </>
+      ) : (
+        <p className="text-lg text-paper-dim">No weapon yet. Diamonds are weapons.</p>
+      )}
+    </div>
+  )
+}
+
+function Moves({
+  state,
+  chosen,
+  play,
+}: {
+  state: ScoundrelState
+  chosen: Card | null
+  play: (action: ScoundrelAction) => void
+}) {
+  if (!chosen) {
+    const blocked = avoidBlocked(state)
+    const left = Math.min(3 - state.taken, state.room.filter(Boolean).length)
+    return (
+      <ActionPanel
+        hint={
+          blocked && state.taken === 0
+            ? blocked
+            : `Choose a card to face. ${left} to go in this room.`
+        }
+      >
+        <Button variant="quiet" disabled={!!blocked} onClick={() => play({ type: 'avoid' })}>
+          Avoid this room
+        </Button>
+      </ActionPanel>
+    )
+  }
+
+  const take = (barehanded = false) => play({ type: 'take', cardId: chosen.id, barehanded })
+  switch (kindOf(chosen)) {
+    case 'weapon': {
+      const { weapon } = state
+      return (
+        <ActionPanel
+          hint={
+            weapon
+              ? `Replaces your ${scoundrelName(weapon.card)} ${weapon.card.rank}.`
+              : `Takes ${chosen.rank} off every hit.`
+          }
+        >
+          <Button onClick={() => take()}>
+            Take the {scoundrelName(chosen)} {chosen.rank}
+          </Button>
+        </ActionPanel>
+      )
+    }
+    case 'potion': {
+      const gain = Math.min(chosen.rank, MAX_HEALTH - state.health)
+      return (
+        <ActionPanel
+          hint={
+            state.potionUsed
+              ? 'Only one potion heals per room. This one is wasted.'
+              : gain < chosen.rank
+                ? `Your health stops at ${MAX_HEALTH}.`
+                : 'One potion per room.'
+          }
+        >
+          <Button onClick={() => take()}>
+            {state.potionUsed ? 'Throw it away' : `Drink, gain ${gain} health`}
+          </Button>
+        </ActionPanel>
+      )
+    }
+    case 'monster': {
+      const blocked = weaponBlocked(state, chosen)
+      const armed = damageWithWeapon(state, chosen)
+      const bare = strengthOf(chosen)
+      return (
+        <ActionPanel hint={blocked ?? `${capital(scoundrelName(chosen))} with strength ${bare}.`}>
+          <Button
+            variant={bare >= state.health ? 'danger' : blocked ? 'primary' : 'quiet'}
+            onClick={() => take(true)}
+          >
+            <Outcome how="Bare hands" loss={bare} health={state.health} />
+          </Button>
+          {!blocked && (
+            <Button variant={armed >= state.health ? 'danger' : 'primary'} onClick={() => take()}>
+              <Outcome how="Use weapon" loss={armed} health={state.health} />
+            </Button>
+          )}
+        </ActionPanel>
+      )
+    }
+  }
+}
+
+function Outcome({ how, loss, health }: { how: string; loss: number; health: number }) {
+  return (
+    <span>
+      {how}
+      <span className="block text-base font-bold">
+        {loss >= health ? 'You die' : loss === 0 ? 'No damage' : `Lose ${loss} health`}
+      </span>
+    </span>
+  )
+}

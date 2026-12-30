@@ -1,0 +1,52 @@
+import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router'
+import { useEffect, type ReactNode } from 'react'
+
+import { startMusic } from '#/lib/music'
+import { startProfileSync } from '#/lib/profile'
+
+import styles from '../styles.css?url'
+
+const DESCRIPTION = 'Card games for one deck and one phone. Play alone or at a table with friends.'
+
+export const Route = createRootRoute({
+  head: () => ({
+    meta: [
+      { charSet: 'utf-8' },
+      { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+      { name: 'theme-color', content: '#1f0a13' },
+      { name: 'apple-mobile-web-app-title', content: 'Ace & Ember' },
+      { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
+      { title: 'Ace & Ember' },
+      { name: 'description', content: DESCRIPTION },
+    ],
+    links: [
+      { rel: 'stylesheet', href: styles },
+      { rel: 'manifest', href: '/manifest.webmanifest' },
+      { rel: 'icon', href: '/icon-192.png', type: 'image/png' },
+      { rel: 'apple-touch-icon', href: '/icon-180.png' },
+    ],
+  }),
+  shellComponent: Shell,
+})
+
+function Shell({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    const stopSync = startProfileSync()
+    const stopMusic = startMusic()
+    return () => {
+      stopSync()
+      stopMusic()
+    }
+  }, [])
+  return (
+    <html lang="en">
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        {children}
+        <Scripts />
+      </body>
+    </html>
+  )
+}

@@ -1,0 +1,98 @@
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useState, type FormEvent } from 'react'
+import { z } from 'zod'
+
+import { GameFrame } from '#/components/game-frame'
+import { NameField } from '#/components/name-field'
+import { PaperEdge } from '#/components/paper-edge'
+import { Button } from '#/components/ui/button'
+import { Input } from '#/components/ui/input'
+import { CODE_LENGTH, codeSchema } from '#/games/table-protocol'
+import { getProfile, updateProfile } from '#/lib/profile'
+
+export const Route = createFileRoute('/together')({
+  ssr: false,
+  head: () => ({ meta: [{ title: 'Play together | Ace & Ember' }] }),
+  component: Together,
+})
+
+function Together() {
+  const navigate = useNavigate()
+  const [name, setName] = useState(() => getProfile().name)
+  const [code, setCode] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  function ready() {
+    if (name.trim()) {
+      updateProfile({ name: name.trim() })
+      return true
+    }
+    setError('Tell the others your name first.')
+    return false
+  }
+
+  async function open() {
+    if (!ready()) return
+    setBusy(true)
+    setError(null)
+    try {
+      const response = await fetch('/api/tables', { method: 'POST' })
+      const table = z.object({ code: z.string() }).parse(await response.json())
+      await navigate({ to: '/table/$code', params: { code: table.code } })
+    } catch {
+      setError('The table could not be opened. Check your connection and try again.')
+      setBusy(false)
+    }
+  }
+
+  function join(event: FormEvent) {
+    event.preventDefault()
+    if (!ready()) return
+    const parsed = codeSchema.safeParse(code)
+    if (!parsed.success) return setError(`A table code has ${CODE_LENGTH} letters.`)
+    void navigate({ to: '/table/$code', params: { code: parsed.data } })
+  }
+
+  return (
+    <GameFrame game="regicide">
+      <main className="mt-auto">
+        <div className="px-5 pb-5">
+          <h2 className="text-5xl">Play together</h2>
+          <p className="mt-2 text-lg">Two to four players, each on their own phone.</p>
+        </div>
+        <PaperEdge className="text-panel" />
+        <div className="grid gap-5 bg-panel px-5 pt-3 pb-safe">
+          <NameField value={name} onChange={setName} />
+          <Button size="large" disabled={busy} onClick={open}>
+            {busy ? 'Opening a table' : 'Open a new table'}
+          </Button>
+          <form onSubmit={join} className="grid gap-2">
+            <label htmlFor="code" className="text-lg font-bold">
+              Or join with a table code
+            </label>
+            <div className="flex gap-3">
+              <Input
+                id="code"
+                value={code}
+                onChange={(event) => setCode(event.target.value.toUpperCase())}
+                maxLength={CODE_LENGTH}
+                autoCapitalize="characters"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                className="flex-1 font-display text-3xl font-normal tracking-widest"
+              />
+              <Button type="submit" variant="accent" size="large">
+                Join
+              </Button>
+            </div>
+          </form>
+          <p role="alert" className="min-h-6 text-lg font-bold text-light">
+            {error}
+          </p>
+        </div>
+      </main>
+    </GameFrame>
+  )
+}

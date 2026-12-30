@@ -1,0 +1,54 @@
+import { z } from 'zod'
+
+import { regicideActionSchema, regicideViewSchema } from './regicide'
+
+export const MAX_SEATS = 4
+export const NAME_LENGTH = 16
+/** Without letters and digits that look alike on a phone. */
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ'
+export const CODE_LENGTH = 5
+export const codeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`))
+
+export const createCode = () =>
+  Array.from(
+    crypto.getRandomValues(new Uint32Array(CODE_LENGTH)),
+    (value) => CODE_ALPHABET[value % CODE_ALPHABET.length],
+  ).join('')
+
+export const clientMessageSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('join'),
+    token: z.uuid(),
+    name: z.string().trim().min(1).max(NAME_LENGTH),
+  }),
+  z.object({ type: z.literal('leave') }),
+  z.object({ type: z.literal('start') }),
+  /** Ends the running game and brings everyone back to the lobby. */
+  z.object({ type: z.literal('finish') }),
+  z.object({ type: z.literal('signal'), signal: z.enum(['ready', 'pass']) }),
+  /** `rev` is the state the player saw, so a double tap never plays two moves. */
+  z.object({ type: z.literal('move'), rev: z.int(), action: regicideActionSchema }),
+])
+export type ClientMessage = z.infer<typeof clientMessageSchema>
+
+export const tableStateSchema = z.object({
+  type: z.literal('state'),
+  rev: z.int(),
+  me: z.int(),
+  seats: z.array(z.object({ name: z.string(), online: z.boolean() })),
+  game: regicideViewSchema.nullable(),
+})
+export type TableState = z.infer<typeof tableStateSchema>
+
+export const serverMessageSchema = z.discriminatedUnion('type', [
+  tableStateSchema,
+  /** The move was refused. The table goes on. */
+  z.object({ type: z.literal('refused'), reason: z.string() }),
+  /** This phone cannot sit here. The client stops reconnecting. */
+  z.object({ type: z.literal('closed'), reason: z.string() }),
+])
+export type ServerMessage = z.infer<typeof serverMessageSchema>

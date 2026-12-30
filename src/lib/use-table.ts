@@ -1,0 +1,107 @@
+import { useEffect, useRef, useState } from 'react'
+
+import { serverMessageSchema, type ClientMessage, type TableState } from '#/games/table-protocol'
+
+import { withCardMotion } from './motion'
+import { getProfile } from './profile'
+
+export interface TableConnection {
+  state: TableState | null
+  online: boolean
+  /** The last refused move. */
+  refusal: string | null
+  /** Set when this phone cannot sit at the table at all. */
+  closed: string | null
+  send: (message: ClientMessage) => void
+}
+
+const HEARTBEAT = 20_000
+
+/** Keeps one socket to the table open, also after the phone was locked. */
+export function useTable(code: string, name: string): TableConnection {
+  const [state, setState] = useState<TableState | null>(null)
+  const [online, setOnline] = useState(false)
+  const [refusal, setRefusal] = useState<string | null>(null)
+  const [closed, setClosed] = useState<string | null>(null)
+  const socket = useRef<WebSocket | null>(null)
+
+  useEffect(() => {
+    let done = false
+    let failures = 0
+    let answered = true
+    let retry: ReturnType<typeof setTimeout> | undefined
+
+    function connect() {
+      clearTimeout(retry)
+      const url = new URL(`/api/tables/${code}/socket`, location.href)
+      url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+      const ws = new WebSocket(url)
+      socket.current = ws
+      answered = true
+      ws.addEventListener('open', () => {
+        failures = 0
+        const join: ClientMessage = { type: 'join', token: getProfile().token, name }
+        ws.send(JSON.stringify(join))
+      })
+      ws.addEventListener('message', (event) => {
+        answered = true
+        if (event.data === 'pong') return
+        const message = serverMessageSchema.safeParse(JSON.parse(String(event.data))).data
+        if (!message) return
+        if (message.type === 'refused') setRefusal(message.reason)
+        else if (message.type === 'closed') {
+          done = true
+          setClosed(message.reason)
+        } else {
+          withCardMotion(() => {
+            setState(message)
+            setOnline(true)
+            setRefusal(null)
+          })
+        }
+      })
+      ws.addEventListener('close', () => {
+        if (socket.current !== ws) return
+        setOnline(false)
+        if (done) return
+        failures += 1
+        retry = setTimeout(connect, Math.min(8000, 400 * 2 ** failures))
+      })
+    }
+
+    function reconnect() {
+      const old = socket.current
+      socket.current = null
+      old?.close()
+      setOnline(false)
+      connect()
+    }
+
+    const heartbeat = setInterval(() => {
+      if (done || socket.current?.readyState !== WebSocket.OPEN) return
+      if (!answered) return reconnect()
+      answered = false
+      socket.current.send('ping')
+    }, HEARTBEAT)
+
+    // A socket that slept with the phone often looks open but is dead.
+    const onWake = () => {
+      if (!done && document.visibilityState === 'visible') reconnect()
+    }
+    document.addEventListener('visibilitychange', onWake)
+    connect()
+
+    return () => {
+      done = true
+      clearTimeout(retry)
+      clearInterval(heartbeat)
+      document.removeEventListener('visibilitychange', onWake)
+      socket.current?.close()
+    }
+  }, [code, name])
+
+  const send = (message: ClientMessage) => {
+    if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(message))
+  }
+  return { state, online, refusal, closed, send }
+}
