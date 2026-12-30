@@ -71,7 +71,7 @@ export function ScoundrelGame() {
     >
       <div className="flex shrink-0 items-end gap-4 px-4 pb-3">
         {health.by < 0 && <HitFlash key={health.times} />}
-        <p className="relative font-display text-5xl leading-none lining-nums tabular-nums">
+        <p className="font-display text-5xl leading-none lining-nums tabular-nums">
           <span
             key={health.times}
             className={cn(
@@ -82,11 +82,13 @@ export function ScoundrelGame() {
           >
             {state.health}
           </span>
-          <Change value={state.health} good="up" className="top-1 left-full ml-2" />
         </p>
         <div className="flex-1 pb-1">
           <div className="mb-1 flex justify-between text-base">
-            <span>Health</span>
+            <span className="relative">
+              Health
+              <Change value={state.health} good="up" className="-top-2.5 left-full ml-2" />
+            </span>
             <span>{state.dungeon.length} cards left in the dungeon</span>
           </div>
           <Meter

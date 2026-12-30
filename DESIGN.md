@@ -1,0 +1,382 @@
+---
+name: Ace & Ember
+description: Shadow theatre for card games. Layers of cut paper with one light behind each game.
+colors:
+  paper: '#fff3dc'
+  paper-dim: '#dcc6b4'
+  ink: '#2a0f18'
+  danger: '#d92f33'
+  regicide-ground: '#140109'
+  regicide-panel: '#3a0b16'
+  regicide-mid: '#7a1220'
+  regicide-accent: '#e2432b'
+  regicide-light: '#ffbe7a'
+  scoundrel-ground: '#001117'
+  scoundrel-panel: '#062c38'
+  scoundrel-mid: '#0c5561'
+  scoundrel-accent: '#1c8f8b'
+  scoundrel-light: '#a9f5e6'
+  loop-ground: '#120203'
+  loop-panel: '#3b1c08'
+  loop-mid: '#743909'
+  loop-accent: '#b9650c'
+  loop-light: '#ffdc82'
+  suit-clubs: '#1c6a35'
+  suit-diamonds: '#a24a00'
+  suit-hearts: '#bd1a2b'
+  suit-spades: '#22306e'
+  glow-clubs: '#7fcf6a'
+  glow-diamonds: '#ffc23d'
+  glow-hearts: '#ff7a66'
+  glow-spades: '#8dbbff'
+typography:
+  display:
+    fontFamily: 'Rakkas, Georgia, serif'
+    fontSize: '3.75rem'
+    fontWeight: 400
+    lineHeight: 1
+  headline:
+    fontFamily: 'Rakkas, Georgia, serif'
+    fontSize: '3rem'
+    fontWeight: 400
+    lineHeight: 1
+  title:
+    fontFamily: 'Rakkas, Georgia, serif'
+    fontSize: '2.25rem'
+    fontWeight: 400
+    lineHeight: 1.111
+  title-small:
+    fontFamily: 'Rakkas, Georgia, serif'
+    fontSize: '1.5rem'
+    fontWeight: 400
+    lineHeight: 1.333
+  card-rank:
+    fontFamily: 'Rakkas, Georgia, serif'
+    fontSize: 'clamp(1.25rem, 44cqmin, 3.4rem)'
+    fontWeight: 400
+    lineHeight: 1
+  body:
+    fontFamily: "'Alegreya Sans', 'Segoe UI', sans-serif"
+    fontSize: '1.125rem'
+    fontWeight: 500
+    lineHeight: 1.556
+  hint:
+    fontFamily: "'Alegreya Sans', 'Segoe UI', sans-serif"
+    fontSize: '1.125rem'
+    fontWeight: 700
+    lineHeight: 1.25
+  button:
+    fontFamily: "'Alegreya Sans', 'Segoe UI', sans-serif"
+    fontSize: '1.125rem'
+    fontWeight: 800
+    lineHeight: 1.25
+  label:
+    fontFamily: "'Alegreya Sans', 'Segoe UI', sans-serif"
+    fontSize: '1rem'
+    fontWeight: 500
+    lineHeight: 1.25
+rounded:
+  sm: '0.25rem'
+  md: '0.375rem'
+  card: '0.5rem'
+spacing:
+  card-gap: '0.5rem'
+  action-gap: '0.75rem'
+  table-inset: '1rem'
+  page-inset: '1.25rem'
+components:
+  button-primary:
+    backgroundColor: '{colors.paper}'
+    textColor: '{colors.ink}'
+    typography: '{typography.button}'
+    rounded: '{rounded.md}'
+    padding: '0.5rem 1rem'
+    height: '3rem'
+  button-primary-hover:
+    backgroundColor: '#ffffff'
+  button-primary-disabled:
+    backgroundColor: 'rgb(0 0 0 / 0.3)'
+    textColor: '{colors.paper-dim}'
+  button-large:
+    typography: '{typography.button}'
+    rounded: '{rounded.md}'
+    padding: '0.5rem 1.25rem'
+    height: '3.5rem'
+  button-quiet:
+    backgroundColor: '{colors.regicide-mid}'
+    textColor: '{colors.paper}'
+    typography: '{typography.button}'
+    rounded: '{rounded.md}'
+    padding: '0.5rem 1rem'
+    height: '3rem'
+  button-accent:
+    backgroundColor: '{colors.regicide-accent}'
+    textColor: '#ffffff'
+    typography: '{typography.button}'
+    rounded: '{rounded.md}'
+    padding: '0.5rem 1rem'
+    height: '3rem'
+  button-danger:
+    backgroundColor: '{colors.danger}'
+    textColor: '#ffffff'
+    typography: '{typography.button}'
+    rounded: '{rounded.md}'
+    padding: '0.5rem 1rem'
+    height: '3rem'
+  button-bare:
+    textColor: '{colors.paper}'
+    rounded: '{rounded.md}'
+    size: '3rem'
+  card-light:
+    backgroundColor: '{colors.paper}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.card}'
+  card-backlit:
+    backgroundColor: '{colors.regicide-ground}'
+    textColor: '{colors.paper}'
+    rounded: '{rounded.card}'
+  action-panel:
+    backgroundColor: '{colors.regicide-panel}'
+    textColor: '{colors.paper}'
+    typography: '{typography.hint}'
+    padding: '0.25rem 1rem 0.75rem'
+  input:
+    backgroundColor: 'rgb(0 0 0 / 0.4)'
+    textColor: '{colors.paper}'
+    rounded: '{rounded.md}'
+    padding: '0 1rem'
+    height: '3.5rem'
+---
+
+# Design System: Ace & Ember
+
+## Overview
+
+**Creative North Star: "The Shadow Theatre"**
+
+Every game is a small stage of cut paper, lit from behind in its own colour. The ground is almost black. The layers in front of it are flat sheets with a hand-cut upper edge, and figures are silhouettes whose eyes, folds and blades are cut out so the light comes through. Cream paper carries everything that must be read or touched.
+
+The front layer always lies at the bottom, under the thumb. It says in one line what is happening and offers the moves. Cards take the space above it. A new game changes the light, the pictures and the pace; the front layer, the card states and the buttons stay as they are.
+
+The system refuses the green felt table with gold buttons.
+
+**Key Characteristics:**
+
+- One light per game, set by five colours and one beat under `data-game`.
+- Cream paper for cards, type and the main action; near-black grounds behind them.
+- Hand-cut paper edges wherever one layer lies in front of another.
+- Number and suit are readable before the picture.
+- One look for each card state in every game.
+- Motion that shows what a move caused, at the pace of the game.
+
+## Colors
+
+Near-black grounds tinted by one saturated light, with warm cream in front.
+
+### Primary
+
+- **Cream Paper** (#fff3dc): all text on dark layers, light number cards and the main action button.
+- **Plum Ink** (#2a0f18): ranks and text printed on cream paper.
+
+### Secondary
+
+Each game defines the same five roles. The start page and pages without a game use the Regicide set.
+
+| Role   | Use                                                       | Regicide: ember | Scoundrel: cold teal | Loot the Loop: amber |
+| ------ | --------------------------------------------------------- | --------------- | -------------------- | -------------------- |
+| Ground | page, back of backlit cards                               | #140109         | #001117              | #120203              |
+| Panel  | front paper layer, drawer                                 | #3a0b16         | #062c38              | #3b1c08              |
+| Mid    | quiet button, taken seat, rear paper edge, winning result | #7a1220         | #0c5561              | #743909              |
+| Accent | a second way into play, glow of the ring, text selection  | #e2432b         | #1c8f8b              | #b9650c              |
+| Light  | chosen ring, focus ring, meter, preview, alert text       | #ffbe7a         | #a9f5e6              | #ffdc82              |
+
+### Tertiary
+
+- **Suit inks:** clubs #1c6a35, diamonds #a24a00, hearts #bd1a2b, spades #22306e. For suits printed on cream.
+- **Suit glows:** clubs #7fcf6a, diamonds #ffc23d, hearts #ff7a66, spades #8dbbff. For suits on dark paper. The clubs and hearts glows also colour a change that helps or hurts the player, always with a plus or minus sign.
+- **Danger Red** (#d92f33): a deadly or final move, a trap, and the hit flash at the edge of the stage.
+
+### Neutral
+
+- **Faded Paper** (#dcc6b4): empty places, disabled labels, placeholders and secondary numbers on dark layers.
+- **Recess** (black at 25 to 50 percent): empty card places, free seats, disabled actions, inputs and meter tracks. It darkens whatever layer it is cut into.
+
+### Named Rules
+
+**The One Light Rule.** A stage has one light. Interface colours come from `ground`, `panel`, `mid`, `accent` and `light`, never from another game. Only the picture inside a card may glow in the colour of its suit or role, such as a blue royal of spades or an amber weapon.
+
+**The Ink or Glow Rule.** Suits use ink on cream and glow on dark. The shape always accompanies the colour, so suits are distinguishable without colour. The smallest prints may use plain Plum Ink because the shape carries the suit.
+
+## Typography
+
+**Display Font:** Rakkas (with Georgia, serif)
+**Body Font:** Alegreya Sans (with Segoe UI, sans-serif)
+
+Rakkas looks cut with a knife and is used in its one weight, 400. Alegreya Sans is used in 500, 700 and 800 and stays legible at arm's length. The root size is 106.25%, so 1rem is 17px at the browser default.
+
+### Hierarchy
+
+- **Display** (Rakkas, 3.75rem, 1): the title of the front stage. A table code goes up to 4.5rem with wide tracking (0.05em).
+- **Headline** (Rakkas, 3rem, 1): page titles, results and the main number of a table.
+- **Title** (Rakkas, 2.25rem, 1.111): drawer titles and the other stages. Enemy names and section titles use 1.875rem.
+- **Small title** (Rakkas, 1.5rem, 1.333): the game name in the header and rule headings.
+- **Card rank** (Rakkas, 44% of the card's shorter side, from 1.25rem to 3.4rem): the first thing read on a card.
+- **Body** (Alegreya Sans 500, 1.125rem, 1.556): rules and status lines.
+- **Hint** (Alegreya Sans 700, 1.125rem, 1.25): the line that explains the moment, centred and balanced.
+- **Button** (Alegreya Sans 800, 1.125rem or 1.25rem, 1.25).
+- **Label** (Alegreya Sans 500, 1rem): short facts beside a number. 0.875rem is only used for place numbers above small rooms.
+
+### Named Rules
+
+**The Read or Announce Rule.** Rakkas announces: titles, ranks, counts and codes. Everything read as a sentence is Alegreya Sans, in sentence case.
+
+**The Steady Number Rule.** Numbers are lining figures. Counts that change also use tabular figures, set together (`lining-nums tabular-nums`) because one utility would otherwise replace the other.
+
+## Layout
+
+The layout is one portrait column, centred at a maximum of 32rem. On wide screens the paper edges and the table picture run to both sides while the play stays in the column.
+
+- **Table:** fills one dynamic viewport height and never scrolls. From top to bottom: a header with 3rem icon buttons, the state of the game, the cards, then the action panel on the lower edge. Card areas take the remaining height (`min-h-0 flex-1`), and a card sizes its own print from its place.
+- **Start page:** the last played game comes first, with its picture edge to edge (4:5) and its title and actions on the dark layer below. The other games follow as 16:9 scenes with the title in the calm left 48%.
+- **Insets:** 1rem at the table, 1.25rem on pages and in drawers. The Regicide hand uses 0.75rem to give eight cards more width.
+- **Gaps:** 0.5rem between cards in a hand, 0.75rem between larger cards and between actions. Actions share the width in equal columns.
+- **Breakpoints:** `sm` at 640px width softens the side edges of the stage pictures. `short` at a maximum height of 640px makes fixed rows lower. `tiny-card`, a container of at most 4.5rem in height, replaces the figure with a large suit.
+- **Safe areas:** the header clears the notch and the action panel clears the home bar with at least 0.75rem.
+
+Touch targets are at least 44px. Standard buttons are 3rem high and the actions that begin a game are 3.5rem.
+
+## Elevation & Depth
+
+Depth is a stack of paper: picture, ground, card, front layer, drawer. Lower layers are darker and each one casts a short black shadow. A layer never gets a glow of its own; light belongs behind the paper or to a chosen thing.
+
+### Shadow Vocabulary
+
+- **Paper** (`box-shadow: 0 3px 8px rgb(0 0 0 / 0.45)`): cards and raised buttons.
+- **Lift** (`box-shadow: 0 10px 18px rgb(0 0 0 / 0.55)`): the enemy and a card in flight, the one thing in front of the others.
+- **Paper edge** (`filter: drop-shadow(0 -3px 5px rgb(0 0 0 / 0.45))`): falls upward from a cut edge onto the layer behind.
+
+### Named Rules
+
+**The Raised or Recessed Rule.** What can be pressed lies on top: cream with the paper shadow for the main action. What is empty, spent or not possible is cut in: translucent black, no shadow, Faded Paper text. A disabled action keeps its place and its words, so the next step stays visible.
+
+## Shapes
+
+Surfaces are plain rectangles with small corners: 0.5rem for cards, 0.375rem for buttons, inputs and seats, 0.25rem for small rooms, notes and meters. The only full round is the drawer handle.
+
+**The Paper Edge Rule.** A layer that lies in front of another begins with the hand-cut edge: one irregular line of straight cuts, 0.875rem high, stretched over the full width, in the colour of its layer. Between two stages the edge is doubled, mid behind ground, and the rear one is mirrored so the light shows between them. Use `PaperEdge`; never draw a straight border, a wave or a gradient in its place.
+
+Suits are one set of filled shapes in a 24-unit box (`SuitShape`). Interface icons are outlined Lucide icons at 1.25 to 1.5rem, and a button with only an icon has a spoken label.
+
+## Components
+
+### Buttons
+
+Buttons are cut from paper: flat, solid, extra bold. Pressing moves one down by 1px and hover brightens it, both in 150ms.
+
+- **Primary:** cream with ink and the paper shadow. The recommended move. White on hover, recessed when disabled.
+- **Quiet:** `mid` with cream text and no shadow. The alternative beside a primary move, and actions in the menu. It lies on `panel`, `ground` or a table picture; on a `mid` layer it would disappear.
+- **Accent:** `accent` with white text. A second way into play beside a cream button: Play together and Join.
+- **Danger:** Danger Red with white text. A move that kills, and the confirming button of something final.
+- **Bare:** cream icon with no surface, a 3rem square, cream at 10% on hover. Header controls.
+
+Equal choices may both be primary, such as two walks in Loot the Loop. A button names its result: "Attack for 7", "Lose 3 health", "Walk 5".
+
+### Cards
+
+`CardFace` prints every card and fills whatever place it gets. Rank and suit always sit in the upper left corner, rank above suit.
+
+- **Light card:** cream paper, ink rank, suit in its ink. Without a figure a large suit fills the lower right.
+- **Backlit card:** a full picture on dark paper, cream rank, suit in its glow. A dark radial shade (75% black, gone at 55%) keeps the corner quiet.
+- **Back:** a picture that fills the card, with the same corners and shadow. The stone back of Loot the Loop is shown at 170% brightness to stay readable on a phone.
+
+**The Number First Rule.** Number and suit come before art. Every picture leaves the upper left quarter calm, and on cards with a figure both are cut out with a cream rim, in case the figure reaches behind them. On a tiny card the figure goes and the suit stays.
+
+### Card states
+
+| State             | Look                                                                             |
+| ----------------- | -------------------------------------------------------------------------------- |
+| Rest              | full colour, paper shadow                                                        |
+| Chosen            | raised by 0.375 to 0.5rem with a 4px ring in `light`, no gap, 200ms              |
+| Cannot join       | 55% opacity, only while another card is chosen and this one does not fit with it |
+| Empty place       | recessed black at 25%, card corners                                              |
+| Closed            | the card back                                                                    |
+| Focus by keyboard | 3px outline in `light`, 2px away                                                 |
+
+**The One State, One Look Rule.** A state looks the same in every game. The ring in `light` means chosen. Dimming means "cannot join your choice" and nothing else: not waiting, not unaffordable, not already seen. A dimmed card still takes a touch and starts a new choice.
+
+A place where a move would land is a different thing from a chosen card. Loot the Loop marks it with a cream outline and a cream number tab.
+
+### Regicide figures
+
+Every number card from 2 to 10 is a member of a guild, standing on light paper: hearts are healers in red, diamonds bards in orange and gold, clubs fighters in green, spades shield bearers in blue. Each is one full figure in flat cut paper with a strong outline and one large prop that is readable at 65 pixels. The figure stands on the lower right in a 3:5 frame: below number and suit on a tall card, beside them on a short one. Its size comes from the `card-figure` utility.
+
+Royals, aces and the Jester are backlit: near-black silhouettes with cut-out eyes in front of one bright light. Royals and animal companions use the light of their suit, the Jester glows violet.
+
+**The Friend or Foe Rule.** The guilds stand on light paper and the royals stand dark before the light, so the enemy is recognised before a word is read. Dark cards in a hand are the exceptions: animal companions, Jesters and royals that joined.
+
+### Action panel
+
+The front paper layer, in `panel`, begins with a paper edge. One hint line explains the moment, the rule or the outcome of the chosen move; a row of up to three actions lies below it. The hint keeps at least 3rem of height so the buttons do not jump, and it is announced politely to screen readers. A move that is not possible is explained here instead of failing silently.
+
+The result of a game takes the place of this panel: `mid` for a win, `panel` for a loss, with a headline, one or two sentences and the next game.
+
+### Drawer
+
+A larger sheet of `panel` that slides up over a 60% black backdrop, at most 85% of the screen high, with a paper edge and a handle. Rules, piles and confirmations use it. Its actions stay fixed at the bottom and it can be swiped away. A confirmation puts Cancel in quiet on the left and the final action in danger on the right.
+
+### Inputs
+
+A recess of 40% black with a 2px cream border at 60%, 3.5rem high, bold cream text and a caret in `light`. The label stands above in bold. An error is a sentence in `light` below the form.
+
+### Meter
+
+A recessed 0.75rem bar, filled in `light`. While a move is chosen, the part it would take turns to faded cream, so the outcome is visible before the touch.
+
+### Seats
+
+Seats are small `panel` sheets. The seat whose turn it is turns to cream with ink. In the lobby a taken seat is `mid` and a free one is a recess.
+
+### Table motion
+
+Cards travel as one object between hand, table and piles (`travels` and `withCardMotion`). A move and its consequence are told one after the other: the card needs one beat, what it causes starts on the next.
+
+| Game          | `--beat` | Pace                |
+| ------------- | -------- | ------------------- |
+| Regicide      | 420ms    | slow, room to think |
+| Scoundrel     | 260ms    | brisk               |
+| Loot the Loop | 180ms    | very fast           |
+
+- **Travel:** one beat with `cubic-bezier(0.22, 1, 0.36, 1)`. A dealt hand follows at 0.15 beats per card.
+- **Events:** a beaten royal topples and its name and health change with it, a joining royal flies to the player, a potion rises, an avoided room returns to the pile, a closed room turns over.
+- **Effects:** recoil, lunge, pop, shake, flash and rise last a fixed 320 to 480ms. The beat decides when most of them begin.
+- **Changes:** the difference floats away from its number with a sign.
+- **Walking in Loot the Loop:** 140ms plus 28ms per step, so a long walk is felt but never waited for.
+- **Reduced motion:** all of it lasts 1ms without a delay, and the new state is there at once.
+
+**The Cause and Effect Rule.** Motion shows what a move caused. Nothing moves to decorate, to idle or to celebrate without an event.
+
+**The Never Wait Rule.** Motion never blocks a touch. State changes at once, transitions and floating numbers ignore the pointer, and no control waits for an animation to end.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** start a new game by giving `data-game` its five colours and a `--beat`, then its stage, table and card pictures.
+- **Do** use `GameFrame`, `ActionPanel`, `CardFace`, `Meter` and `ConfirmButton`, so controls work the same in every game.
+- **Do** ring the chosen card with 4px of `light` and raise it.
+- **Do** dim a card to 55% only when it cannot join the current choice.
+- **Do** show the result of a move on its button and in the hint before it is made.
+- **Do** keep the upper left quarter of every card picture calm, and dark on backlit cards, without text or suit shapes in the picture.
+- **Do** make pictures as layered cut paper with crisp edges and a single backlight, original to this site.
+- **Do** keep every touch target at 44px or more, also on phones up to 640px high.
+
+### Don't:
+
+- **Don't** use green felt, gold buttons or casino ornament.
+- **Don't** give a stage a second light or borrow another game's colours.
+- **Don't** let art compete with number and suit, or shrink the rank to make room for a figure.
+- **Don't** invent a new look for a card state that already has one.
+- **Don't** raise a disabled or empty field with cream or a shadow; it stays recessed.
+- **Don't** tell suits, gains or losses apart by colour alone.
+- **Don't** end a paper layer with a straight border, a wave or a gradient.
+- **Don't** let motion delay the next touch or run without a cause.

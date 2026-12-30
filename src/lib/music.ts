@@ -27,28 +27,17 @@ export const TRACKS: Record<Scene, Track[]> = {
   regicide: [
     track('regicide-exploration', 'Exploration', 'RandomMind', 'medieval-exploration'),
     track('regicide-bard', 'The Bard’s Tale', 'RandomMind', 'medieval-the-bards-tale'),
-    track(
-      'regicide-dowland',
-      'If My Complaints Could Passions Move',
-      'John Dowland, rendered by Of Far Different Nature',
-      'historic-renaissance-music-from-1597-if-my-complaints-could-passions-move-by-john-dowland',
-    ),
+    track('regicide-feast', 'King’s Feast', 'RandomMind', 'medieval-kings-feast'),
   ],
   scoundrel: [
     track('scoundrel-pursuit', 'Vicegrip of Pursuit', 'Sudocolon', 'pursuit'),
+    track('scoundrel-autumn', 'Medieval Autumn', 'Eldritch Grim', 'medieval-autumn'),
     track('scoundrel-battle', 'Battle', 'RandomMind', 'medieval-battle'),
-    track('scoundrel-hunt', 'The Hunt', 'Sudocolon', 'the-hunt'),
   ],
   loop: [
-    track(
-      'loop-darbuka',
-      'Blow the Day with a Darbuka',
-      'glitchart and Adiutorium',
-      'blow-the-day-with-a-darbuka-chase-adiutorium-remixed',
-    ),
     track('loop-bamboo', 'Bamboo Blitz', 'Tsorthan Grove', 'bamboo-blitz'),
-    track('loop-desert', 'Desert Chase', 'Spring Spring', 'desert-chase-unfinished'),
-    track('loop-jungle', 'Revenge of the Jungle', 'oglsdl', 'revenge-of-the-jungle'),
+    track('loop-krakatoa', 'Krakatoa', 'Kistol', 'krakatoa'),
+    track('loop-battle', 'Jungle Battle Loop', 'omfgdude', 'jungle-battle-loop'),
   ],
 }
 

@@ -41,11 +41,15 @@ export function CardFace({
           src={figure}
           alt=""
           draggable={false}
-          className="absolute right-0 bottom-0 h-[86%] w-[90%] object-contain object-right-bottom tiny-card:hidden"
+          className="absolute right-0 bottom-0 card-figure tiny-card:hidden"
         />
       )}
       <span className="absolute top-[4cqmin] left-[7cqmin] flex flex-col items-center">
-        <span className="pb-[0.1em] font-display card-rank leading-none">{rankLabel(card)}</span>
+        <span
+          className={cn('pb-[0.1em] font-display card-rank leading-none', figure && 'card-cut')}
+        >
+          {rankLabel(card)}
+        </span>
         {card.suit && (
           <SuitShape
             suit={card.suit}
@@ -53,7 +57,7 @@ export function CardFace({
               'card-suit-small',
               art ? SUIT_GLOW[card.suit] : SUIT_INK[card.suit],
               // Number and suit stay readable where the figure reaches behind them.
-              figure && 'card-suit-cut overflow-visible',
+              figure && 'card-suit-guild card-cut overflow-visible',
             )}
           />
         )}
@@ -78,7 +82,12 @@ export function CardBack({ game, className }: { game: GameId; className?: string
       src={game === 'loop' ? '/art/loop/back.webp' : '/art/back.webp'}
       alt=""
       draggable={false}
-      className={cn('block size-full rounded-card object-cover shadow-paper', className)}
+      className={cn(
+        'block size-full rounded-card object-cover shadow-paper',
+        // The stone relief is painted for large pictures and needs more light on a phone.
+        game === 'loop' && 'brightness-170',
+        className,
+      )}
     />
   )
 }

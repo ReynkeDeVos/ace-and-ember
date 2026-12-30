@@ -98,7 +98,7 @@ export function LoopGame() {
       {state.phase === 'trapped' && <HitFlash />}
       <TempleRing state={state} landings={walks.map(({ lands }) => lands)} walk={walk} />
 
-      <div className="grid h-34 shrink-0 grid-cols-[1fr_1fr_auto] gap-3 px-4 short:h-28">
+      <div className="grid h-42 shrink-0 grid-cols-[1fr_1fr_auto] gap-3 px-4 short:h-40">
         {[0, 1].map((place) => (
           <Room
             key={place}
@@ -131,7 +131,13 @@ export function LoopGame() {
               >
                 {place}
               </span>
-              <span className={cn('min-h-0 flex-1', target && 'outline-3 outline-paper')}>
+              <span
+                className={cn(
+                  'relative min-h-0 flex-1',
+                  target &&
+                    'after:absolute after:inset-0 after:rounded-b-sm after:border-3 after:border-paper',
+                )}
+              >
                 {room && <SmallRoom room={room} />}
               </span>
             </li>
@@ -234,7 +240,7 @@ function SmallRoom({ room }: { room: TempleRoom }) {
       <span
         role="img"
         aria-label="Closed room"
-        className="block size-full rounded-sm bg-[url(/art/loop/back.webp)] bg-cover bg-center shadow-paper brightness-150"
+        className="block size-full rounded-sm bg-[url(/art/loop/back.webp)] bg-cover bg-center shadow-paper brightness-170"
       />
     )
   const { card } = room
@@ -407,7 +413,7 @@ function TempleRing({
                     suit={suit}
                     className={cn(
                       'w-[9cqmin]',
-                      owned ? `${SUIT_GLOW[suit]} animate-pop` : 'text-paper/25',
+                      owned ? `${SUIT_GLOW[suit]} animate-pop` : 'text-paper/45',
                     )}
                   />
                 )

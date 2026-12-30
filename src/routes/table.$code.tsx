@@ -106,7 +106,10 @@ function Table({ code, name }: { code: string; name: string }) {
               title={game.phase === 'won' ? 'The realm is free' : 'All have fallen'}
               actions={
                 <>
-                  <Button variant="quiet" onClick={() => send({ type: 'finish', after: true })}>
+                  <Button
+                    variant={game.phase === 'won' ? 'accent' : 'quiet'}
+                    onClick={() => send({ type: 'finish', after: true })}
+                  >
                     To the lobby
                   </Button>
                   <Button onClick={() => send({ type: 'start' })}>Play again</Button>

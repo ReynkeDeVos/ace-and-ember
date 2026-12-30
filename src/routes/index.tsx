@@ -90,14 +90,17 @@ function Stage({
       aria-label={info.name}
       className={cn('relative isolate overflow-x-clip bg-ground', !front && '-mt-3.5 pt-5')}
     >
-      {front ? (
-        <img
-          src={`/art/${game}/table.webp`}
-          alt=""
-          loading="lazy"
-          className="absolute inset-0 -z-20 hidden size-full object-cover object-top sm:block"
-        />
-      ) : (
+      {/* Wide screens show the backdrop of the table beside the stage. Phones never load it. */}
+      <img
+        src={`/art/${game}/table.webp`}
+        alt=""
+        loading="lazy"
+        className={cn(
+          'absolute inset-0 -z-20 hidden size-full object-cover sm:block',
+          front ? 'object-top' : 'object-[50%_6%]',
+        )}
+      />
+      {!front && (
         <>
           <PaperEdge className="absolute inset-x-0 top-0 -scale-x-100 text-mid" />
           <PaperEdge className="absolute inset-x-0 top-1.5 text-ground" />

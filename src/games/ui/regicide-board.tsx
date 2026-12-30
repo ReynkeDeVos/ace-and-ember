@@ -143,7 +143,13 @@ function Enemy({ view, preview }: { view: RegicideView; preview: AttackPreview |
           <CardFace card={enemy} game="regicide" className="shadow-lift" />
         </div>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
+      <div
+        style={{
+          viewTransitionName: `about-${enemy.id}`,
+          viewTransitionClass: 'royal-text',
+        }}
+        className="flex min-w-0 flex-1 flex-col justify-between py-0.5"
+      >
         <h2 className="text-3xl short:text-2xl">{cardName(enemy)}</h2>
         <div>
           <p className="mb-1 flex items-baseline justify-between text-lg">
