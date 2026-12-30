@@ -86,6 +86,8 @@ export function CardBack({ game, className }: { game: GameId; className?: string
         'block size-full rounded-card object-cover shadow-paper',
         // The stone relief is painted for large pictures and needs more light on a phone.
         game === 'loop' && 'brightness-170',
+        // The dark back needs a light paper edge to read as a card on the dark table.
+        game !== 'loop' && 'border-2 border-paper',
         className,
       )}
     />

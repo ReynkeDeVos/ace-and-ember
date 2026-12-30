@@ -4,7 +4,7 @@ import { kindOf, type ScoundrelAction, type ScoundrelState } from './scoundrel'
 
 export type Sound =
   | 'slide'
-  | 'deal'
+  | 'shuffle'
   | 'turn'
   | 'strike'
   | 'hit'
@@ -31,17 +31,16 @@ export function regicideCues({ events, phase }: Pick<RegicideView, 'events' | 'p
         return [[event.exact ? 'coins' : 'fall', 1.2]]
       case 'blocked':
         return [['block', 1.6]]
+      // The new hand is heard card by card, see withCardMotion.
       case 'refill':
-        return [['deal', 0]]
+        return []
       case 'jester':
       case 'yield':
       case 'suffered':
         return [['slide', 0]]
     }
   })
-  if (phase === 'suffer') cues.push(['hit', 2])
-  if (phase === 'won') cues.push(['win', 2.5])
-  if (phase === 'lost') cues.push(['lose', 2.5])
+  if (phase === 'suffer' || phase === 'lost') cues.push(['hit', 2])
   return cues
 }
 
@@ -51,7 +50,7 @@ export function scoundrelCues(
   after: ScoundrelState,
 ): Cue[] {
   const cues: Cue[] = []
-  if (action.type === 'avoid') cues.push(['deal', 0])
+  if (action.type === 'avoid') cues.push(['slide', 0])
   else {
     const card = before.room.find((other) => other?.id === action.cardId)
     const kind = card && kindOf(card)
@@ -59,12 +58,7 @@ export function scoundrelCues(
     else if (kind === 'weapon') cues.push(['slide', 0], ['block', 0.8])
     else cues.push(['strike', 0.3])
     if (after.health < before.health) cues.push(['hit', 1])
-    // The next room is dealt once a single card is left.
-    if (after.phase === 'playing' && after.dungeon.length < before.dungeon.length)
-      cues.push(['deal', 1])
   }
-  if (after.phase === 'won') cues.push(['win', 2.5])
-  if (after.phase === 'lost') cues.push(['lose', 2.5])
   return cues
 }
 
@@ -72,7 +66,5 @@ export function loopCues(before: LoopState, action: LoopAction, after: LoopState
   const cues: Cue[] = [[action.type === 'look' ? 'turn' : 'slide', 0]]
   if (after.loot.length > before.loot.length) cues.push(['coins', 2])
   if (after.phase === 'trapped') cues.push(['trap', 2])
-  if (after.phase === 'won') cues.push(['win', 3])
-  if (after.phase === 'stuck') cues.push(['lose', 3])
   return cues
 }

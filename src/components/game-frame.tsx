@@ -36,7 +36,8 @@ export function GameFrame({
         alt=""
         className="fixed inset-0 -z-10 size-full object-cover object-top"
       />
-      <div className="mx-auto flex h-dvh max-w-lg flex-col pt-safe">
+      {/* The stage never scrolls, so a finger that slips down must not reload the page. */}
+      <div className="mx-auto flex h-dvh max-w-lg touch-pinch-zoom flex-col pt-safe">
         <header className="flex shrink-0 items-center gap-1 px-1">
           <Link
             to="/"
@@ -140,30 +141,6 @@ export function ConfirmButton({
         }
       />
     </Drawer>
-  )
-}
-
-/** The last scene of a game. */
-export function ResultPanel({
-  won,
-  title,
-  children,
-  actions,
-}: {
-  won: boolean
-  title: string
-  children: ReactNode
-  actions: ReactNode
-}) {
-  return (
-    <section className="relative z-20 mt-auto shrink-0 animate-rise">
-      <PaperEdge className={won ? 'text-mid' : 'text-panel'} />
-      <div className={`${won ? 'bg-mid' : 'bg-panel'} px-5 pt-4 pb-safe`}>
-        <h2 className="text-5xl">{title}</h2>
-        <div className="mt-2 text-lg">{children}</div>
-        <div className="mt-5 grid auto-cols-fr grid-flow-col gap-3">{actions}</div>
-      </div>
-    </section>
   )
 }
 

@@ -1,12 +1,13 @@
 import type { Cue, Sound } from '#/games/cues'
 
+import { beatLength } from './beat'
 import { getProfile, updateProfile } from './profile'
 
 const file = (name: string) => `/sfx/${name}.mp3`
 /** A card never slides twice in the same way. */
 const FILES: Record<Sound, string[]> = {
   slide: [file('slide-1'), file('slide-2'), file('slide-3')],
-  deal: [file('deal')],
+  shuffle: [file('shuffle')],
   turn: [file('turn')],
   strike: [file('strike')],
   hit: [file('hit')],
@@ -68,16 +69,10 @@ export function startSound() {
   }
 }
 
-function beatInSeconds() {
-  const beat = getComputedStyle(document.documentElement).getPropertyValue('--beat').trim()
-  const value = Number.parseFloat(beat) || 0
-  return beat.endsWith('ms') ? value / 1000 : value
-}
-
 export function playCues(cues: Cue[]) {
   if (context?.state !== 'running' || !getProfile().sounds) return
   if (document.visibilityState === 'hidden') return
-  const beat = beatInSeconds()
+  const beat = beatLength() / 1000
   for (const [sound, at] of cues) {
     const files = FILES[sound]
     const buffer = loaded.get(files[Math.floor(Math.random() * files.length)] ?? '')

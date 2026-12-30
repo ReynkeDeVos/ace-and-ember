@@ -4,7 +4,9 @@ import { useState, type CSSProperties } from 'react'
 
 import { CardBack, CardFace } from '#/components/card-face'
 import { HitFlash, useChange } from '#/components/change'
-import { ActionPanel, ConfirmButton, GameFrame, ResultPanel } from '#/components/game-frame'
+import { Deck } from '#/components/deck'
+import { Ending, Hero } from '#/components/ending'
+import { ActionPanel, ConfirmButton, GameFrame } from '#/components/game-frame'
 import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
@@ -15,6 +17,7 @@ import {
   canLook,
   canMark,
   createLoop,
+  isJewel,
   isTrap,
   isTrinket,
   jewelsIn,
@@ -26,8 +29,9 @@ import {
   type TempleRoom,
 } from '#/games/loop'
 import { changeWaits, travels, withCardMotion } from '#/lib/motion'
-import { getProfile, recordResult, saveGame, useProfile } from '#/lib/profile'
+import { recordResult, saveGame, useProfile, useSavedGame } from '#/lib/profile'
 import { playCues } from '#/lib/sound'
+import { useDeal } from '#/lib/use-deal'
 
 /** The farthest a number card reaches, so everything a walk can hit is on screen. */
 const SIGHT = 11
@@ -41,7 +45,23 @@ const pace = (steps: number): CSSProperties => ({
 const nameOf = (card: Card) => (card.rank === 0 ? 'the exit' : `the ${cardName(card)}`)
 
 export function LoopGame() {
-  const [state, setState] = useState(() => getProfile().saves.loop ?? createLoop(newSeed()))
+  const [raid, setRaid] = useState(0)
+  return (
+    <Raid
+      key={raid}
+      onRestart={() => {
+        saveGame('loop', null)
+        withCardMotion(() => setRaid(raid + 1))
+      }}
+    />
+  )
+}
+
+function Raid({ onRestart }: { onRestart: () => void }) {
+  const [state, setState] = useSavedGame('loop', () => createLoop(newSeed()))
+  /** Nobody has looked into a room yet. */
+  const fresh = !state.temple.some(({ open }) => open) && state.temple.length === 53
+  const dealt = useDeal(fresh)
   const best = useProfile()?.records.loop.best ?? null
   /** The last walk. The ring and the rooms ahead replay it, so the way stays visible. */
   const [walk, setWalk] = useState({ steps: 0, times: 0 })
@@ -69,14 +89,6 @@ export function LoopGame() {
       if (steps) setWalk({ steps, times: walk.times + 1 })
     })
   }
-  function restart() {
-    saveGame('loop', null)
-    withCardMotion(() => {
-      setState(createLoop(newSeed()))
-      setWalk({ steps: 0, times: 0 })
-      setTurned([])
-    })
-  }
 
   const walks = ([0, 1] as const)
     .filter((from) => !over && canExplore(state, from))
@@ -98,19 +110,31 @@ export function LoopGame() {
             title="Leave this temple?"
             description="The current raid is lost and does not count for your record."
             confirm="Start over"
-            onConfirm={restart}
+            onConfirm={onRestart}
           />
         )
       }
     >
       {state.phase === 'trapped' && <HitFlash />}
-      <TempleRing state={state} landings={walks.map(({ lands }) => lands)} walk={walk} />
+      {dealt ? (
+        <TempleRing
+          state={state}
+          landings={walks.map(({ lands }) => lands)}
+          walk={walk}
+          fresh={fresh}
+        />
+      ) : (
+        <div className="relative min-h-0 flex-1">
+          <Deck game="loop" />
+        </div>
+      )}
 
       <div className="grid h-42 shrink-0 grid-cols-[1fr_1fr_auto] gap-3 px-4 short:h-40">
         {[0, 1].map((place) => (
           <Room
             key={place}
-            room={state.temple[place]}
+            room={dealt ? state.temple[place] : undefined}
+            fresh={fresh}
             turned={turned}
             label={place === 0 ? 'You are here' : 'Next'}
           />
@@ -131,7 +155,11 @@ export function LoopGame() {
           const room = state.temple[place]
           const target = walks.find(({ lands }) => lands === place)
           return (
-            <li key={place} className="flex min-w-0 flex-col">
+            <li
+              key={place}
+              style={{ '--place': place * 4 }}
+              className={cn('flex min-w-0 flex-col', fresh && dealt && 'animate-kindle')}
+            >
               <span
                 className={cn(
                   'text-center text-sm leading-4 tabular-nums lining-nums',
@@ -147,7 +175,7 @@ export function LoopGame() {
                     'after:absolute after:inset-0 after:rounded-b-sm after:border-3 after:border-paper',
                 )}
               >
-                {room && <SmallRoom room={room} />}
+                {room && dealt && <SmallRoom room={room} />}
               </span>
             </li>
           )
@@ -155,53 +183,86 @@ export function LoopGame() {
       </ol>
 
       {over ? (
-        <ResultPanel
+        <Ending
           won={state.phase === 'won'}
           title={
             { won: 'You escaped', trapped: 'Trapped', stuck: 'Lost in the temple', playing: '' }[
               state.phase
             ]
           }
-          actions={<Button onClick={restart}>New raid</Button>}
+          last={
+            { won: 'The way out.', trapped: 'A trap!', stuck: 'No way forward.', playing: '' }[
+              state.phase
+            ]
+          }
+          hero={<LoopHero state={state} />}
+          actions={
+            <Button size="large" onClick={onRestart}>
+              New raid
+            </Button>
+          }
         >
           <p>
             {state.phase === 'won' && `You carry out ${state.loot.length} pieces of loot`}
             {state.phase === 'trapped' &&
-              `You landed on ${nameOf(state.temple[0]?.card ?? { id: '', rank: 0, suit: null })}. All ${state.loot.length} pieces of loot are gone`}
+              `You landed on ${nameOf(state.temple[0]?.card ?? { id: '', rank: 0, suit: null })}. ${state.loot.length === 0 ? 'You had no loot yet' : `Your loot of ${state.loot.length} is gone`}`}
             {state.phase === 'stuck' && 'There is no way forward from here'}
             {best !== null ? `. Your best haul is ${best}.` : '.'}
           </p>
-        </ResultPanel>
+        </Ending>
       ) : (
-        <ActionPanel hint={<LoopHint state={state} walks={walks} />}>
-          {canLook(state) && (
-            <Button onClick={() => play({ type: 'look' })}>
-              <Eye /> Look around
-            </Button>
-          )}
-          {walks.map(({ from, steps, lands }) => {
-            const room = state.temple[lands]
-            const deadly = !!room?.open && isTrap(room.card)
-            return (
-              <Button
-                key={from}
-                className="whitespace-nowrap"
-                variant={deadly ? 'danger' : 'primary'}
-                onClick={() => play({ type: 'explore', from })}
-              >
-                {walks.length === 1 && <Footprints />} Walk {steps}
+        <div inert={!dealt} className="contents">
+          {/* A second tap on the button that started the game must not play a move. */}
+          <ActionPanel hint={<LoopHint state={state} walks={walks} />}>
+            {canLook(state) && (
+              <Button onClick={() => play({ type: 'look' })}>
+                <Eye /> Look around
               </Button>
-            )
-          })}
-          {canMark(state) && (
-            <Button variant="quiet" onClick={() => play({ type: 'mark' })}>
-              <NotebookPen /> Mark
-            </Button>
-          )}
-          {!canLook(state) && walks.length === 0 && <Button disabled>Put a note back</Button>}
-        </ActionPanel>
+            )}
+            {walks.map(({ from, steps, lands }) => {
+              const room = state.temple[lands]
+              const deadly = !!room?.open && isTrap(room.card)
+              return (
+                <Button
+                  key={from}
+                  className="whitespace-nowrap"
+                  variant={deadly ? 'danger' : 'primary'}
+                  onClick={() => play({ type: 'explore', from })}
+                >
+                  {walks.length === 1 && <Footprints />} Walk {steps}
+                </Button>
+              )
+            })}
+            {canMark(state) && (
+              <Button variant="quiet" onClick={() => play({ type: 'mark' })}>
+                <NotebookPen /> Mark
+              </Button>
+            )}
+            {!canLook(state) && walks.length === 0 && <Button disabled>Put a note back</Button>}
+          </ActionPanel>
+        </div>
       )}
     </GameFrame>
+  )
+}
+
+/** The four jewels of a good raid, or the room where it ended. */
+function LoopHero({ state }: { state: LoopState }) {
+  const room = state.temple[0]
+  if (state.phase !== 'won')
+    return (
+      <Hero won={false}>
+        {room?.open ? <CardFace card={room.card} game="loop" /> : <CardBack game="loop" />}
+      </Hero>
+    )
+  return (
+    <div className="grid h-full grid-cols-2 grid-rows-2 gap-3">
+      {state.loot.filter(isJewel).map((card) => (
+        <span key={card.id} className="aspect-[5/7] h-full min-h-0">
+          <CardFace card={card} game="loop" className="shadow-lift" />
+        </span>
+      ))}
+    </div>
   )
 }
 
@@ -229,10 +290,13 @@ function LoopHint({
 
 function Room({
   room,
+  fresh,
   turned,
   label,
 }: {
   room: TempleRoom | undefined
+  /** Dealt from the deck, not passed on a walk. */
+  fresh: boolean
   turned: string[]
   label: string
 }) {
@@ -241,6 +305,7 @@ function Room({
       <p className="text-base leading-5">{label}</p>
       <div
         className="min-h-0 flex-1"
+        data-card={fresh ? room?.card.id : undefined}
         style={
           room && travels(room.card.id, 'room', ...(turned.includes(room.card.id) ? ['turns'] : []))
         }
@@ -338,10 +403,12 @@ function TempleRing({
   state,
   landings,
   walk,
+  fresh,
 }: {
   state: LoopState
   landings: number[]
   walk: { steps: number; times: number }
+  fresh: boolean
 }) {
   const loot = useChange(state.loot.length)
   const found = state.loot.at(-1)
@@ -403,7 +470,12 @@ function TempleRing({
                 return (
                   <path
                     key={room.card.id}
-                    className={cn(roomColor(room), target && 'stroke-paper stroke-2')}
+                    style={{ '--place': i }}
+                    className={cn(
+                      roomColor(room),
+                      target && 'stroke-paper stroke-2',
+                      fresh && 'animate-kindle',
+                    )}
                     fill="url(#ring-slab)"
                     transform={`rotate(${(360 * i) / count} ${CENTER} ${CENTER})`}
                     d={`M${point(-half, inner)}L${point(-half, outer)}L${point(half, outer)}L${point(half, inner)}z`}

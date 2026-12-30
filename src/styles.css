@@ -17,6 +17,7 @@
   --color-mid: var(--mid);
   --color-accent: var(--accent);
   --color-light: var(--light);
+  --color-night: var(--night);
   --color-background: var(--ground);
   --color-foreground: var(--color-paper);
 
@@ -33,6 +34,18 @@
   --animate-walk: walk var(--walk) cubic-bezier(0.4, 0, 0.2, 1);
   --animate-ahead: ahead var(--walk) cubic-bezier(0.4, 0, 0.2, 1);
   --animate-collect: collect 620ms var(--ease-paper) var(--walk) both;
+  --animate-riffle: riffle calc(180ms + var(--beat) * 0.4) ease-in-out 180ms 2;
+  --animate-kindle: fade 160ms linear calc(var(--place) * 8ms) both;
+
+  /* The last scene. */
+  --animate-dusk: dusk calc(350ms + var(--beat)) cubic-bezier(0.5, 0, 0.3, 1) both;
+  --animate-dawn: dawn calc(500ms + var(--beat)) var(--ease-paper) both;
+  --animate-emerge: emerge 850ms var(--ease-paper) calc(150ms + var(--beat) * 0.4) both;
+  --animate-drop: drop 380ms var(--ease-paper) calc(300ms + var(--beat) * 1.2) both;
+  --animate-lift-up: rise 600ms var(--ease-paper) calc(var(--beat) * 0.5) both;
+  --animate-after: fade 350ms ease-out calc(600ms + var(--beat) * 1.2) both;
+  --animate-spark: spark calc(1600ms + mod(var(--spark), 5) * 260ms) ease-out
+    calc(mod(var(--spark) * 7, 13) * 130ms) 3 both;
 }
 @theme {
   --color-paper: #fff3dc;
@@ -62,6 +75,9 @@
   --mid: #7a1220;
   --accent: #e2432b;
   --light: #ffbe7a;
+  --night: #090004;
+  --back: url(/art/back.webp);
+  --edge: var(--color-paper);
   --beat: 420ms;
 }
 [data-game='scoundrel'] {
@@ -70,6 +86,9 @@
   --mid: #0c5561;
   --accent: #1c8f8b;
   --light: #a9f5e6;
+  --night: #00080b;
+  --back: url(/art/back.webp);
+  --edge: var(--color-paper);
   --beat: 260ms;
 }
 [data-game='loop'] {
@@ -78,7 +97,16 @@
   --mid: #743909;
   --accent: #b9650c;
   --light: #ffdc82;
+  --night: #090101;
+  --back: url(/art/loop/back.webp);
+  --edge: transparent;
   --beat: 180ms;
+}
+
+@property --iris {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
 }
 
 @layer base {
@@ -160,6 +188,25 @@
   height: min(97cqh, max(100cqh - 76cqmin, (100cqw - 30cqmin) / 0.6));
   aspect-ratio: 3 / 5;
 }
+@utility stage-dusk {
+  --iris: -14%;
+  background: radial-gradient(
+    circle at 50% 36%,
+    transparent var(--iris),
+    var(--night) calc(var(--iris) + 14%)
+  );
+}
+@utility stage-dawn {
+  --iris: 100%;
+  background: radial-gradient(
+      circle at 50% 34%,
+      color-mix(in oklab, var(--light) 55%, var(--accent)),
+      var(--accent) calc(var(--iris) * 0.22),
+      var(--mid) calc(var(--iris) * 0.42),
+      var(--ground) calc(var(--iris) * 0.72)
+    )
+    var(--ground);
+}
 @utility pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
@@ -185,6 +232,12 @@
 ::view-transition {
   pointer-events: none;
 }
+/* A drawn card shows its back until it turns over. motion.ts moves it from the pile to its place. */
+::view-transition-image-pair(.drawn) {
+  border-radius: var(--radius-card);
+  background: var(--back) center / 100% 100% no-repeat;
+  box-shadow: inset 0 0 0 2px var(--edge);
+}
 ::view-transition-group(.card) {
   animation-duration: var(--beat);
   animation-timing-function: var(--ease-paper);
@@ -196,27 +249,41 @@
 ::view-transition-old(.card):only-child {
   animation: from-pile calc(var(--beat) * 0.8) ease-in reverse both;
 }
-/* A hand is dealt one card after the other. */
-::view-transition-new(.at-1):only-child {
-  animation-delay: calc(var(--beat) * 0.15);
+::view-transition-new(.drawn):only-child {
+  animation: none;
 }
-::view-transition-new(.at-2):only-child {
-  animation-delay: calc(var(--beat) * 0.3);
+/* The deck waits until the last card is dealt, then it moves to its place beside the number. */
+::view-transition-group(.deck) {
+  animation-duration: var(--beat);
+  animation-delay: var(--dealing, 0s);
+  animation-timing-function: var(--ease-paper);
 }
-::view-transition-new(.at-3):only-child {
-  animation-delay: calc(var(--beat) * 0.45);
+::view-transition-old(.deck) {
+  animation: none;
 }
-::view-transition-new(.at-4):only-child {
-  animation-delay: calc(var(--beat) * 0.6);
+::view-transition-new(.deck) {
+  animation: none;
+  opacity: 0;
 }
-::view-transition-new(.at-5):only-child {
-  animation-delay: calc(var(--beat) * 0.75);
+::view-transition-old(.deck):only-child {
+  animation: fade var(--beat) linear var(--dealing, 0s) reverse both;
 }
-::view-transition-new(.at-6):only-child {
-  animation-delay: calc(var(--beat) * 0.9);
+::view-transition-new(.deck):only-child {
+  opacity: 1;
 }
-::view-transition-new(.at-7):only-child {
-  animation-delay: calc(var(--beat) * 1.05);
+/* A new game brings the whole deck back at once, so the shuffle can be seen. */
+::view-transition-old(.whole) {
+  opacity: 0;
+}
+::view-transition-new(.whole) {
+  opacity: 1;
+}
+/* The next game lifts the curtain of the last one. */
+::view-transition-group(.curtain) {
+  z-index: 10;
+}
+::view-transition-old(.curtain):only-child {
+  animation: lift 520ms cubic-bezier(0.6, 0, 0.3, 1) both;
 }
 /* Regicide: a friend's card lands on the table, a beaten royal falls and the next one steps in. */
 ::view-transition-new(.played):only-child {
@@ -262,6 +329,63 @@
   animation: turn calc(var(--beat) * 0.7) ease-out calc(var(--beat) * 0.7) both;
 }
 
+@keyframes riffle {
+  50% {
+    translate: calc(var(--side) * 42%) 0;
+    rotate: calc(var(--side) * 7deg);
+  }
+}
+@keyframes lift {
+  to {
+    translate: 0 -105%;
+  }
+}
+/* The light closes around the centre until the stage is black. */
+@keyframes dusk {
+  from {
+    --iris: 95%;
+  }
+}
+@keyframes dawn {
+  from {
+    --iris: 0%;
+    opacity: 0;
+  }
+}
+@keyframes emerge {
+  from {
+    opacity: 0;
+    scale: 0.82;
+    filter: brightness(0);
+  }
+  35% {
+    opacity: 1;
+    filter: brightness(0.05);
+  }
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    translate: 0 -2.5rem;
+    scale: 1.25;
+  }
+}
+@keyframes spark {
+  from {
+    opacity: 0;
+    translate: 0 0;
+    rotate: 20deg;
+  }
+  12% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: calc((mod(var(--spark), 3) - 1) * 2.5rem) -88dvh;
+    rotate: 320deg;
+    scale: 0.4;
+  }
+}
 @keyframes fade {
   from {
     opacity: 0;

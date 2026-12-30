@@ -14,7 +14,7 @@ test('a beaten royal falls, an exact kill brings it into the tavern', () => {
   expect(defeated(true)).toEqual([['coins', 1.2]])
 })
 
-test('a monster that hurts is heard, a fresh room is dealt when it is avoided', () => {
+test('a monster that hurts is heard, an avoided room slides away', () => {
   const before = createScoundrel(5)
   const monster = before.room.find((card) => card?.suit === 'clubs' || card?.suit === 'spades')
   if (!monster) throw new Error('This seed needs a monster in the first room.')
@@ -25,7 +25,7 @@ test('a monster that hurts is heard, a fresh room is dealt when it is avoided', 
     'strike',
     'hit',
   ])
-  expect(scoundrelCues(before, { type: 'avoid' }, before)).toEqual([['deal', 0]])
+  expect(scoundrelCues(before, { type: 'avoid' }, before)).toEqual([['slide', 0]])
 })
 
 test('opening a room sounds different from walking', () => {

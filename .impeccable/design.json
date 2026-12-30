@@ -488,7 +488,7 @@
       },
       {
         "name": "deal-stagger",
-        "value": "calc(var(--beat) * 0.15)",
+        "value": "calc(var(--beat) * 0.4), at most 1s for all cards",
         "purpose": "Delay from one dealt card to the next."
       },
       {
@@ -688,17 +688,17 @@
       },
       {
         "name": "The Friend or Foe Rule",
-        "body": "The guilds stand on light paper and the royals stand dark before the light, so the enemy is recognised before a word is read. Dark cards in a hand are the exceptions: animal companions, Jesters and royals that joined.",
+        "body": "The guilds, their animals and the Jester stand on light paper and the royals stand dark before the light, so the enemy is recognised before a word is read. A royal that joined stays dark in the hand, because it was an enemy.",
         "section": "components"
       },
       {
         "name": "The Cause and Effect Rule",
-        "body": "Motion shows what a move caused. Nothing moves to decorate, to idle or to celebrate without an event.",
+        "body": "Motion shows what a move caused. Nothing moves to decorate or to idle, and only a finished game is celebrated or mourned.",
         "section": "components"
       },
       {
         "name": "The Never Wait Rule",
-        "body": "Motion never blocks a touch. State changes at once, transitions and floating numbers ignore the pointer, and no control waits for an animation to end.",
+        "body": "Motion never blocks a touch. State changes at once, transitions and floating numbers ignore the pointer, and no control waits for an animation to end. The shuffle of a new game is the only pause, below one second.",
         "section": "components"
       }
     ],

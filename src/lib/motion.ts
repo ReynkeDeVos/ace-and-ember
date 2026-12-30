@@ -1,6 +1,9 @@
 import type { CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 
+import { beatLength } from './beat'
+import { playCues } from './sound'
+
 /**
  * Marks a card, so the browser moves it from its old place to its new one.
  * The kinds decide how it enters and leaves. They are styled in styles.css.
@@ -17,18 +20,81 @@ let waiting = 0
 /** The browser applies a change one frame late. A second tap before that would play on the old table. */
 export const changeWaits = () => waiting > 0
 
+/** Cards with `data-card` come from the pile when they are new. */
+const cardsOnTable = () => [...document.querySelectorAll<HTMLElement>('[data-card]')]
+const pilePlace = () => document.querySelector('[data-pile]')?.getBoundingClientRect()
+
 /** Applies a change of the table while every marked card travels to its new place. */
 export function withCardMotion(change: () => void, beat?: Beat) {
   if (!document.startViewTransition || document.visibilityState === 'hidden') {
     change()
     return
   }
-  const { dataset } = document.documentElement
+  const { dataset, style } = document.documentElement
   if (beat) dataset['beat'] = beat
   else delete dataset['beat']
+
+  const before = new Set(cardsOnTable().map((card) => card.dataset['card']))
+  const pile = pilePlace()
+  const pace = beatLength()
+  let drawn: { card: HTMLElement; kinds: string }[] = []
+  let step = 0
   waiting += 1
-  document.startViewTransition(() => {
+  const transition = document.startViewTransition(() => {
     waiting -= 1
     flushSync(change)
+    drawn = cardsOnTable()
+      .filter((card) => !before.has(card.dataset['card']))
+      .map((card) => ({ card, kinds: card.style.getPropertyValue('view-transition-class') }))
+    for (const { card } of drawn) card.style.setProperty('view-transition-class', 'card drawn')
+    // A large hand is dealt faster, so nobody waits for it.
+    step = Math.min(pace * 0.4, 1000 / Math.max(1, drawn.length))
+    style.setProperty('--dealing', `${Math.round(step * drawn.length)}ms`)
+  })
+  void transition.ready.then(
+    () => {
+      const cards = drawn.map(({ card }) => card)
+      deal(cards, pile ?? pilePlace(), pace * 1.5, step)
+      return playCues(cards.map((_, i) => ['slide', (i * step) / pace]))
+    },
+    // A newer move skips this transition. The cards are in their places then.
+    () => undefined,
+  )
+  const settle = () => {
+    for (const { card, kinds } of drawn) card.style.setProperty('view-transition-class', kinds)
+  }
+  void transition.finished.then(settle, settle)
+}
+
+/** Every new card leaves the pile face down, one after the other, and turns over at its place. */
+function deal(cards: HTMLElement[], pile: DOMRect | undefined, duration: number, step: number) {
+  if (!pile || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  cards.forEach((card, i) => {
+    const place = card.getBoundingClientRect()
+    const x = pile.x + pile.width / 2 - place.x - place.width / 2
+    const y = pile.y + pile.height / 2 - place.y - place.height / 2
+    const small = Math.min(1, pile.width / place.width).toFixed(3)
+    const name = `card-${card.dataset['card']}`
+    const animate = (part: string, frames: Keyframe[]) =>
+      document.documentElement.animate(frames, {
+        duration,
+        delay: i * step,
+        fill: 'both',
+        pseudoElement: `::view-transition-${part}(${name})`,
+      })
+    animate('image-pair', [
+      { opacity: 0, translate: `${x}px ${y}px`, rotate: '-10deg', scale: small },
+      { offset: 0.08, opacity: 1, easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)' },
+      { offset: 0.62, opacity: 1, translate: '0 -6px', rotate: '0deg', scale: '1.05 1.05' },
+      { offset: 0.78, translate: '0 -6px', scale: '0 1.05', backgroundSize: '100% 100%' },
+      { offset: 0.78, translate: '0 -6px', scale: '0 1.05', backgroundSize: '0 0' },
+      { opacity: 1, translate: '0 0', rotate: '0deg', scale: '1 1', backgroundSize: '0 0' },
+    ])
+    animate('new', [
+      { opacity: 0 },
+      { offset: 0.78, opacity: 0 },
+      { offset: 0.78, opacity: 1 },
+      { opacity: 1 },
+    ])
   })
 }

@@ -48,18 +48,17 @@ export const scoundrelName = (card: Card) =>
       ? named(WEAPONS, card.rank)
       : named(MONSTERS, card.rank === 1 ? 14 : card.rank)
 
-/** Every number card of Regicide is a member of its suit's guild. */
+/** Allies stand on light paper: the guild of each suit, its animal companion and the Jester. */
 export const figureFor = (game: GameId, card: Card): string | null =>
-  game === 'regicide' && card.rank >= 2 && card.rank <= 10
-    ? `/art/regicide/crew/${card.suit}-${card.rank}.webp`
+  game === 'regicide' && card.rank <= 10
+    ? `/art/regicide/crew/${card.suit ? `${card.suit}-${card.rank}` : 'jester'}.webp`
     : null
 
 export function artFor(game: GameId, card: Card): string | null {
   const court = COURT[card.rank - 11]
   switch (game) {
     case 'regicide':
-      if (card.rank === 0) return '/art/regicide/jester.webp'
-      if (card.rank === 1) return `/art/regicide/companion-${card.suit}.webp`
+      // Dark paper with a light behind it means an enemy.
       return court ? `/art/regicide/court/${court}-${card.suit}.webp` : null
     case 'scoundrel':
       return `/art/scoundrel/${scoundrelName(card)}.webp`

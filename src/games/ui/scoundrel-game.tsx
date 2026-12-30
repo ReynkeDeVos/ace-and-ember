@@ -3,7 +3,9 @@ import { useState } from 'react'
 
 import { CardFace } from '#/components/card-face'
 import { Change, HitFlash, useChange } from '#/components/change'
-import { ActionPanel, ConfirmButton, GameFrame, Meter, ResultPanel } from '#/components/game-frame'
+import { Deck, Pile } from '#/components/deck'
+import { Ending, Hero } from '#/components/ending'
+import { ActionPanel, ConfirmButton, GameFrame, Meter } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { cardName, newSeed, type Card } from '#/games/cards'
 import { scoundrelName } from '#/games/catalog'
@@ -20,29 +22,40 @@ import {
   type ScoundrelAction,
   type ScoundrelState,
 } from '#/games/scoundrel'
-import { changeWaits, travels, withCardMotion, type Beat } from '#/lib/motion'
-import { getProfile, recordResult, saveGame, useProfile } from '#/lib/profile'
+import { changeWaits, travels, withCardMotion } from '#/lib/motion'
+import { recordResult, saveGame, useProfile, useSavedGame } from '#/lib/profile'
 import { playCues } from '#/lib/sound'
+import { useDeal } from '#/lib/use-deal'
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 export function ScoundrelGame() {
-  const [state, setState] = useState(
-    () => getProfile().saves.scoundrel ?? createScoundrel(newSeed()),
-  )
-  const [chosenId, setChosenId] = useState<string | null>(null)
   const [run, setRun] = useState(0)
+  return (
+    <Run
+      key={run}
+      onRestart={() => {
+        saveGame('scoundrel', null)
+        withCardMotion(() => setRun(run + 1))
+      }}
+    />
+  )
+}
+
+const isFresh = ({ dungeon, discarded, taken, avoidedLast }: ScoundrelState) =>
+  dungeon.length === 40 && discarded === 0 && taken === 0 && !avoidedLast
+
+function Run({ onRestart }: { onRestart: () => void }) {
+  const [state, setState] = useSavedGame('scoundrel', () => createScoundrel(newSeed()))
+  const dealt = useDeal(isFresh(state))
+  /** The last monster that was faced. It stands in the light when the run ends. */
+  const [foe, setFoe] = useState<Card | null>(null)
+  const [chosenId, setChosenId] = useState<string | null>(null)
   const best = useProfile()?.records.scoundrel.best ?? null
   const chosen = state.room.find((card) => card?.id === chosenId) ?? null
   const over = state.phase !== 'playing'
+  const hero = state.phase === 'won' ? (state.weapon?.card ?? foe) : foe
 
-  function show(next: ScoundrelState, nextRun: number, beat?: Beat) {
-    withCardMotion(() => {
-      setState(next)
-      setRun(nextRun)
-      setChosenId(null)
-    }, beat)
-  }
   function play(action: ScoundrelAction) {
     if (changeWaits()) return
     const result = playScoundrel(state, action)
@@ -51,11 +64,14 @@ export function ScoundrelGame() {
     const ended = result.state.phase !== 'playing'
     saveGame('scoundrel', ended ? null : result.state)
     if (ended) recordResult('scoundrel', result.state.phase === 'won', result.state.score)
-    show(result.state, run, action.type === 'avoid' ? 'avoid' : undefined)
-  }
-  function restart() {
-    saveGame('scoundrel', null)
-    show(createScoundrel(newSeed()), run + 1)
+    withCardMotion(
+      () => {
+        setState(result.state)
+        setChosenId(null)
+        if (chosen && kindOf(chosen) === 'monster') setFoe(chosen)
+      },
+      action.type === 'avoid' ? 'avoid' : undefined,
+    )
   }
 
   return (
@@ -68,16 +84,16 @@ export function ScoundrelGame() {
             title="Leave this run?"
             description="The current dungeon is lost and does not count for your record."
             confirm="Start over"
-            onConfirm={restart}
+            onConfirm={onRestart}
           />
         )
       }
     >
-      <Health key={run} state={state} chosen={chosen} />
+      <Health state={state} chosen={chosen} dealt={dealt} />
 
-      <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 px-4">
+      <div className="relative grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 px-4">
         {state.room.map((card, place) =>
-          card ? (
+          card && dealt ? (
             <button
               key={card.id}
               type="button"
@@ -91,7 +107,8 @@ export function ScoundrelGame() {
               )}
             >
               <span
-                style={travels(card.id, kindOf(card), `at-${place}`)}
+                data-card={card.id}
+                style={travels(card.id, kindOf(card))}
                 className="block size-full"
               >
                 <CardFace card={card} game="scoundrel" />
@@ -106,24 +123,44 @@ export function ScoundrelGame() {
             />
           ),
         )}
+        {!dealt && <Deck game="scoundrel" />}
       </div>
 
       <WeaponRack state={state} />
 
       {over ? (
-        <ResultPanel
+        <Ending
           won={state.phase === 'won'}
           title={state.phase === 'won' ? 'You made it out' : 'The dungeon wins'}
-          actions={<Button onClick={restart}>New run</Button>}
+          last={
+            state.phase === 'won'
+              ? 'The dungeon is empty.'
+              : `The ${foe ? scoundrelName(foe) : 'dungeon'} strikes you down.`
+          }
+          hero={
+            hero && (
+              <Hero won={state.phase === 'won'}>
+                <CardFace card={hero} game="scoundrel" className="shadow-lift" />
+              </Hero>
+            )
+          }
+          actions={
+            <Button size="large" onClick={onRestart}>
+              New run
+            </Button>
+          }
         >
           <p>
             Score <strong className="text-2xl">{state.score}</strong>
             {best !== null && best !== state.score && `, your best is ${best}`}
             {best !== null && best === state.score && ', your best so far'}
           </p>
-        </ResultPanel>
+        </Ending>
       ) : (
-        <Moves state={state} chosen={chosen} play={play} />
+        <div inert={!dealt} className="contents">
+          {/* A second tap on the button that started the game must not play a move. */}
+          <Moves state={state} chosen={chosen} play={play} />
+        </div>
       )}
     </GameFrame>
   )
@@ -132,7 +169,15 @@ export function ScoundrelGame() {
 const expectedLoss = (state: ScoundrelState, monster: Card) =>
   weaponBlocked(state, monster) ? strengthOf(monster) : damageWithWeapon(state, monster)
 
-function Health({ state, chosen }: { state: ScoundrelState; chosen: Card | null }) {
+function Health({
+  state,
+  chosen,
+  dealt,
+}: {
+  state: ScoundrelState
+  chosen: Card | null
+  dealt: boolean
+}) {
   const health = useChange(state.health)
   return (
     <div className="flex shrink-0 items-end gap-4 px-4 pb-3">
@@ -151,7 +196,14 @@ function Health({ state, chosen }: { state: ScoundrelState; chosen: Card | null 
             Health
             <Change value={state.health} good="up" className="-top-2.5 left-full ml-2" />
           </span>
-          <span>{state.dungeon.length} cards left in the dungeon</span>
+          <span className="flex items-center gap-2">
+            {dealt ? (
+              <Pile empty={state.dungeon.length === 0} className="-my-1 h-7 w-5" />
+            ) : (
+              <span className="-my-1 h-7 w-5" />
+            )}
+            {state.dungeon.length} cards left in the dungeon
+          </span>
         </div>
         <Meter
           label="Health"

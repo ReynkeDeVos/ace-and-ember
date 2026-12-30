@@ -2,13 +2,15 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Share2 } from 'lucide-react'
 import { useState } from 'react'
 
-import { ConfirmButton, GameFrame, ResultPanel } from '#/components/game-frame'
+import { CardFace } from '#/components/card-face'
+import { Ending, Hero } from '#/components/ending'
+import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { NameField } from '#/components/name-field'
 import { PaperEdge } from '#/components/paper-edge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { defeatedCount, ENEMIES } from '#/games/regicide'
 import { codeSchema, MAX_SEATS, type TableState } from '#/games/table-protocol'
-import { RegicideBoard } from '#/games/ui/regicide-board'
+import { lastWords, RegicideBoard } from '#/games/ui/regicide-board'
 import { profileReady, updateProfile, useProfile } from '#/lib/profile'
 import { useTable } from '#/lib/use-table'
 
@@ -106,15 +108,18 @@ function Table({ code, name }: { code: string; name: string }) {
         onSignal={(signal) => send({ type: 'signal', signal })}
         result={
           over && (
-            <ResultPanel
+            <Ending
               won={game.phase === 'won'}
               title={game.phase === 'won' ? 'The realm is free' : 'All have fallen'}
+              last={lastWords(game)}
+              hero={
+                <Hero won={game.phase === 'won'}>
+                  <CardFace card={game.enemy} game="regicide" className="shadow-lift" />
+                </Hero>
+              }
               actions={
                 <>
-                  <Button
-                    variant={game.phase === 'won' ? 'accent' : 'quiet'}
-                    onClick={() => send({ type: 'finish', after: true })}
-                  >
+                  <Button variant="quiet" onClick={() => send({ type: 'finish', after: true })}>
                     To the lobby
                   </Button>
                   <Button onClick={() => send({ type: 'start' })}>Play again</Button>
@@ -127,7 +132,7 @@ function Table({ code, name }: { code: string; name: string }) {
                   : `${defeatedCount(game)} of ${ENEMIES} royals defeated.`}
               </p>
               {refusal && <p className="font-bold text-light">{refusal}</p>}
-            </ResultPanel>
+            </Ending>
           )
         }
       />

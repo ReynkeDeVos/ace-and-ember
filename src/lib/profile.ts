@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { z } from 'zod'
 
 import { GAMES, type GameId } from '#/games/catalog'
@@ -120,6 +120,22 @@ export function saveGame<G extends GameId>(game: G, state: Saves[G]) {
   updateProfile({ saves: { ...freshProfile().saves, [game]: state } })
   // The server reads this to put the running game on the front stage.
   document.cookie = `last-game=${game}; path=/; max-age=31536000; samesite=lax`
+}
+
+/**
+ * The saved game, or a new one. A new one is saved at once, so a reload never deals other cards.
+ * Before the vault has answered it waits for the first move, or it would win over the lost game there.
+ */
+export function useSavedGame<G extends GameId>(game: G, create: () => NonNullable<Saves[G]>) {
+  const [state, setState] = useState<NonNullable<Saves[G]>>(
+    () => getProfile().saves[game] ?? create(),
+  )
+  const [first] = useState(state)
+  const seen = useProfile()?.vaultSeen
+  useEffect(() => {
+    if (seen && state === first && !getProfile().saves[game]) saveGame(game, first)
+  }, [game, first, state, seen])
+  return [state, setState] as const
 }
 
 export function recordResult(game: GameId, won: boolean, score: number | null) {

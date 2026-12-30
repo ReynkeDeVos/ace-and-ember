@@ -1,8 +1,10 @@
 import { useState } from 'react'
 
-import { ConfirmButton, GameFrame, ResultPanel } from '#/components/game-frame'
+import { CardFace } from '#/components/card-face'
+import { Ending, Hero } from '#/components/ending'
+import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
-import { newSeed } from '#/games/cards'
+import { cardName, newSeed } from '#/games/cards'
 import { regicideCues } from '#/games/cues'
 import {
   createRegicide,
@@ -15,10 +17,10 @@ import {
   type RegicideView,
 } from '#/games/regicide'
 import { changeWaits, withCardMotion } from '#/lib/motion'
-import { getProfile, recordResult, saveGame } from '#/lib/profile'
+import { recordResult, saveGame, useSavedGame } from '#/lib/profile'
 import { playCues } from '#/lib/sound'
 
-import { RegicideBoard } from './regicide-board'
+import { lastWords, RegicideBoard } from './regicide-board'
 
 const MEDALS = ['Gold victory', 'Silver victory', 'Bronze victory']
 
@@ -29,8 +31,20 @@ export const describeScore = (score: number) =>
   score >= ENEMIES ? (MEDALS[ENEMIES + 2 - score] ?? '') : `${score} of ${ENEMIES} royals defeated`
 
 export function RegicideGame() {
-  const [state, setState] = useState(() => getProfile().saves.regicide ?? createRegicide(newSeed()))
   const [round, setRound] = useState(0)
+  return (
+    <Game
+      key={round}
+      onRestart={() => {
+        saveGame('regicide', null)
+        withCardMotion(() => setRound(round + 1))
+      }}
+    />
+  )
+}
+
+function Game({ onRestart }: { onRestart: () => void }) {
+  const [state, setState] = useSavedGame('regicide', () => createRegicide(newSeed()))
   const view = viewFor(state, 0)
   const over = view.phase === 'won' || view.phase === 'lost'
 
@@ -45,13 +59,6 @@ export function RegicideGame() {
     if (ended) recordResult('regicide', next.phase === 'won', scoreOf(viewFor(next, 0)))
     withCardMotion(() => setState(next), royalJoins(next.events) ? 'exact' : undefined)
   }
-  function restart() {
-    saveGame('regicide', null)
-    withCardMotion(() => {
-      setState(createRegicide(newSeed()))
-      setRound(round + 1)
-    })
-  }
 
   return (
     <GameFrame
@@ -63,31 +70,40 @@ export function RegicideGame() {
             title="Leave this game?"
             description="The current game is lost and does not count for your record."
             confirm="Start over"
-            onConfirm={restart}
+            onConfirm={onRestart}
           />
         )
       }
     >
       <RegicideBoard
-        key={round}
         view={view}
         seats={[]}
         onAction={play}
         result={
           over && (
-            <ResultPanel
+            <Ending
               won={view.phase === 'won'}
               title={
                 view.phase === 'won' ? (MEDALS[view.jestersUsed] ?? 'Victory') : 'You have fallen'
               }
-              actions={<Button onClick={restart}>Play again</Button>}
+              last={lastWords(view)}
+              hero={
+                <Hero won={view.phase === 'won'}>
+                  <CardFace card={view.enemy} game="regicide" className="shadow-lift" />
+                </Hero>
+              }
+              actions={
+                <Button size="large" onClick={onRestart}>
+                  Play again
+                </Button>
+              }
             >
               <p>
                 {view.phase === 'won'
                   ? 'The last King is defeated and the realm is free.'
-                  : `You could not pay for the hit. ${describeScore(defeatedCount(view))}.`}
+                  : `The ${cardName(view.enemy)} was too strong. ${describeScore(defeatedCount(view))}.`}
               </p>
-            </ResultPanel>
+            </Ending>
           )
         }
       />

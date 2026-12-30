@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 
 import { CardFace } from '#/components/card-face'
 import { Change } from '#/components/change'
+import { Deck, Pile } from '#/components/deck'
 import { ActionPanel, ConfirmButton, Meter } from '#/components/game-frame'
 import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
@@ -27,6 +28,7 @@ import {
   type Signal,
 } from '#/games/regicide'
 import { travels } from '#/lib/motion'
+import { useDeal } from '#/lib/use-deal'
 
 export interface SeatInfo {
   name: string
@@ -51,8 +53,15 @@ const sorted = (cards: readonly Card[]) =>
     (a, b) => a.rank - b.rank || (a.suit && b.suit ? ORDER[a.suit] - ORDER[b.suit] : 0),
   )
 
+/** What brought the end, while the last blow still lands. */
+export const lastWords = (view: RegicideView) =>
+  view.phase === 'won'
+    ? `The ${cardName(view.enemy)} falls.`
+    : `The ${cardName(view.enemy)} hits for ${incomingDamage(view)}.`
+
 export function RegicideBoard(props: BoardProps) {
   const { view, seats, result } = props
+  const dealt = useDeal(view.events.length === 0)
   const suffering = view.phase === 'suffer' && view.turn === view.me
   // A choice only counts for the hand and the question it was made for.
   const moment = `${suffering} ${view.hand.map((card) => card.id).join()}`
@@ -79,17 +88,22 @@ export function RegicideBoard(props: BoardProps) {
 
   return (
     <>
-      <Enemy key={view.enemy.id} view={view} preview={preview} />
+      {dealt ? (
+        <Enemy key={view.enemy.id} view={view} preview={preview} />
+      ) : (
+        <div className="h-46 shrink-0 short:h-38" />
+      )}
       {seats.length > 0 && <Seats view={view} seats={seats} />}
-      <Played view={view} />
+      <Played view={view} dealt={dealt} />
 
       <div
         className={cn(
-          'grid min-h-0 flex-1 gap-2 px-3 pt-4 pb-3',
+          'relative grid min-h-0 flex-1 gap-2 px-3 pt-4 pb-3',
           view.hand.length > 4 ? 'grid-cols-4 grid-rows-2' : 'max-h-44 grid-cols-4 grid-rows-1',
         )}
       >
-        {sorted(view.hand).map((card, i) => {
+        {!dealt && <Deck game="regicide" />}
+        {(dealt ? sorted(view.hand) : []).map((card) => {
           const isChosen = chosen.includes(card)
           return (
             <button
@@ -105,7 +119,8 @@ export function RegicideBoard(props: BoardProps) {
               )}
             >
               <span
-                style={travels(card.id, `at-${i}`)}
+                data-card={card.id}
+                style={travels(card.id)}
                 className={cn(
                   'block size-full transition-opacity duration-200',
                   !fits(card) && 'opacity-55',
@@ -118,7 +133,12 @@ export function RegicideBoard(props: BoardProps) {
         })}
       </div>
 
-      {result || <Moves {...props} chosen={chosen} blocked={blocked} preview={preview} />}
+      {result || (
+        <div inert={!dealt} className="contents">
+          {/* A second tap on the button that started the game must not play a move. */}
+          <Moves {...props} chosen={chosen} blocked={blocked} preview={preview} />
+        </div>
+      )}
     </>
   )
 }
@@ -233,7 +253,7 @@ function Seats({ view, seats }: { view: RegicideView; seats: SeatInfo[] }) {
   )
 }
 
-function Played({ view }: { view: RegicideView }) {
+function Played({ view, dealt }: { view: RegicideView; dealt: boolean }) {
   const cards = view.played.flatMap((play) => play.cards)
   return (
     <div className="mt-2 flex h-11 shrink-0 items-center gap-3 px-4">
@@ -257,13 +277,20 @@ function Played({ view }: { view: RegicideView }) {
       </div>
       <Drawer>
         <DrawerTrigger className="min-h-11 shrink-0 text-right text-base leading-tight">
-          <span className="relative block">
-            <Change value={view.tavernCount} className="-top-2 right-full mr-1" />
-            <strong className="lining-nums tabular-nums">{view.tavernCount}</strong> in the tavern
-          </span>
-          <span className="relative block underline decoration-paper/50 underline-offset-3">
-            <Change value={view.discard.length} className="-top-1 right-full mr-1" />
-            <strong className="lining-nums tabular-nums">{view.discard.length}</strong> discarded
+          <span className="grid grid-cols-[auto_auto] items-center gap-x-2.5">
+            {dealt ? (
+              <Pile empty={view.tavernCount === 0} className="row-span-2 h-10 w-7" />
+            ) : (
+              <span className="row-span-2 h-10 w-7" />
+            )}
+            <span className="relative block">
+              <Change value={view.tavernCount} className="-top-2 right-full mr-1" />
+              <strong className="lining-nums tabular-nums">{view.tavernCount}</strong> in the tavern
+            </span>
+            <span className="relative block underline decoration-paper/50 underline-offset-3">
+              <Change value={view.discard.length} className="-top-1 right-full mr-1" />
+              <strong className="lining-nums tabular-nums">{view.discard.length}</strong> discarded
+            </span>
           </span>
         </DrawerTrigger>
         <DrawerContent

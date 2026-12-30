@@ -186,7 +186,7 @@ Each game defines the same five roles. The start page and pages without a game u
 | ------ | --------------------------------------------------------- | --------------- | -------------------- | -------------------- |
 | Ground | page, back of backlit cards                               | #140109         | #001117              | #120203              |
 | Panel  | front paper layer, drawer                                 | #3a0b16         | #062c38              | #3b1c08              |
-| Mid    | quiet button, taken seat, rear paper edge, winning result | #7a1220         | #0c5561              | #743909              |
+| Mid    | quiet button, taken seat, rear paper edge, light of a win | #7a1220         | #0c5561              | #743909              |
 | Accent | a second way into play, glow of the ring, text selection  | #e2432b         | #1c8f8b              | #b9650c              |
 | Light  | chosen ring, focus ring, meter, preview, alert text       | #ffbe7a         | #a9f5e6              | #ffdc82              |
 
@@ -308,17 +308,19 @@ A place where a move would land is a different thing from a chosen card. Loot th
 
 ### Regicide figures
 
-Every number card from 2 to 10 is a member of a guild, standing on light paper: hearts are healers in red, diamonds bards in orange and gold, clubs fighters in green, spades shield bearers in blue. Each is one full figure in flat cut paper with a strong outline and one large prop that is readable at 65 pixels. The figure stands on the lower right in a 3:5 frame: below number and suit on a tall card, beside them on a short one. Its size comes from the `card-figure` utility.
+Every number card from 2 to 10 is a member of a guild. An ace is the animal of its guild: bear, fox, stag and raven with a scarf in the colour of the suit. The Jester dances in plum and cream. All of them stand on light paper: hearts are healers in red, diamonds bards in orange and gold, clubs fighters in green, spades shield bearers in blue. Each is one full figure in flat cut paper with a strong outline and one large prop that is readable at 65 pixels. The figure stands on the lower right in a 3:5 frame: below number and suit on a tall card, beside them on a short one. Its size comes from the `card-figure` utility.
 
-Royals, aces and the Jester are backlit: near-black silhouettes with cut-out eyes in front of one bright light. Royals and animal companions use the light of their suit, the Jester glows violet.
+Royals are backlit: near-black silhouettes with cut-out eyes in front of one bright light in the colour of their suit.
 
-**The Friend or Foe Rule.** The guilds stand on light paper and the royals stand dark before the light, so the enemy is recognised before a word is read. Dark cards in a hand are the exceptions: animal companions, Jesters and royals that joined.
+**The Friend or Foe Rule.** The guilds, their animals and the Jester stand on light paper and the royals stand dark before the light, so the enemy is recognised before a word is read. A royal that joined stays dark in the hand, because it was an enemy.
 
 ### Action panel
 
 The front paper layer, in `panel`, begins with a paper edge. One hint line explains the moment, the rule or the outcome of the chosen move; a row of up to three actions lies below it. The hint keeps at least 3rem of height so the buttons do not jump, and it is announced politely to screen readers. A move that is not possible is explained here instead of failing silently.
 
-The result of a game takes the place of this panel: `mid` for a win, `panel` for a loss, with a headline, one or two sentences and the next game.
+### Last scene
+
+The end of a game is a scene of its own (`Ending`), so it never feels like one more move. The last blow lands first while the panel names it. Then a defeat closes the light around the middle until the stage is black (`--night`), and the card that brought it steps out of the dark in a red glow. The music dips. A victory floods the stage with the light of the game, and paper sparks rise. Headline, one or two sentences and the next game follow. The next game lifts this scene like a curtain and the new deck lies below.
 
 ### Drawer
 
@@ -346,16 +348,17 @@ Cards travel as one object between hand, table and piles (`travels` and `withCar
 | Scoundrel     | 260ms    | brisk               |
 | Loot the Loop | 180ms    | very fast           |
 
-- **Travel:** one beat with `cubic-bezier(0.22, 1, 0.36, 1)`. A dealt hand follows at 0.15 beats per card.
+- **Travel:** one beat with `cubic-bezier(0.22, 1, 0.36, 1)`. New cards leave the pile face down and turn over at their place, one after the other at 0.4 beats per card and never more than a second for all of them.
+- **New game:** the deck lies in the middle and is shuffled twice, then the cards are dealt and the rest of the deck moves beside its number. This happens once per game, never after a reload. The moves wait until the shuffle ends, so a second tap on the start button plays nothing.
 - **Events:** a beaten royal topples and its name and health change with it, a joining royal flies to the player, a potion rises, an avoided room returns to the pile, a closed room turns over.
 - **Effects:** recoil, lunge, pop, shake, flash and rise last a fixed 320 to 480ms. The beat decides when most of them begin.
 - **Changes:** the difference floats away from its number with a sign.
 - **Walking in Loot the Loop:** 140ms plus 28ms per step, so a long walk is felt but never waited for.
 - **Reduced motion:** all of it lasts 1ms without a delay, and the new state is there at once.
 
-**The Cause and Effect Rule.** Motion shows what a move caused. Nothing moves to decorate, to idle or to celebrate without an event.
+**The Cause and Effect Rule.** Motion shows what a move caused. Nothing moves to decorate or to idle, and only a finished game is celebrated or mourned.
 
-**The Never Wait Rule.** Motion never blocks a touch. State changes at once, transitions and floating numbers ignore the pointer, and no control waits for an animation to end. A browser ignores touches on everything that travels, so only the card inside a button gets `travels`, never the button, and the page itself stays out of the transition.
+**The Never Wait Rule.** Motion never blocks a touch. State changes at once, transitions and floating numbers ignore the pointer, and no control waits for an animation to end. The shuffle of a new game is the only pause, below one second. A browser ignores touches on everything that travels, so only the card inside a button gets `travels`, never the button, and the page itself stays out of the transition.
 
 ## Do's and Don'ts
 

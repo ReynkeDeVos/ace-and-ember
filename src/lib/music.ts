@@ -45,12 +45,16 @@ let audio: HTMLAudioElement | null = null
 let scene: Scene = 'home'
 let index = 0
 let playing: Track | null = null
+/** After a defeat the music is silent until the next game. */
+let hushed = false
+let fade: ReturnType<typeof setInterval> | undefined
+const VOLUME = 0.6
 const listeners = new Set<() => void>()
 
 function player() {
   if (!audio) {
     audio = new Audio()
-    audio.volume = 0.6
+    audio.volume = VOLUME
     audio.addEventListener('ended', () => {
       index += 1
       start()
@@ -92,7 +96,30 @@ export function nextTrack() {
 }
 
 function resume() {
+  if (hushed) return
   if (getProfile().music && document.visibilityState === 'visible' && player().paused) start()
+}
+
+export function hushMusic() {
+  hushed = true
+  let left = 10
+  clearInterval(fade)
+  // iPhones ignore the volume, so the end does not depend on it.
+  fade = setInterval(() => {
+    left -= 1
+    if (audio) audio.volume = (VOLUME * left) / 10
+    if (left > 0) return
+    clearInterval(fade)
+    audio?.pause()
+  }, 70)
+}
+
+export function wakeMusic() {
+  if (!hushed) return
+  hushed = false
+  clearInterval(fade)
+  if (audio) audio.volume = VOLUME
+  if (getProfile().music) start()
 }
 
 /** Resumes after the first touch and pauses while the phone is locked. */
