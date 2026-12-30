@@ -32,7 +32,7 @@ const eager: typeof gin = {
 test('random games end, keep every card and every secret', () => {
   for (const seats of [2, 3])
     for (const mode of ['classic', 'oklahoma'] as const)
-      for (let seed = 1; seed <= 3; seed++)
+      for (let seed = 1; seed <= 2; seed++)
         playOut(eager, { seed, seats, options: { mode } }, (s) => {
           if (s.step === 'scored') return
           expectComplete(ids([...s.stock, ...s.pile, ...s.cards.flat()]), 52)

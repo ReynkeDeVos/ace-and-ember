@@ -14,7 +14,7 @@ export const travels = (cardId: string, ...kinds: string[]): CSSProperties => ({
 })
 
 /** Moves that look different although the same cards leave the table. */
-export type Beat = 'avoid' | 'exact'
+export type Beat = 'avoid' | 'exact' | 'walk'
 
 let waiting = 0
 /** The browser applies a change one frame late. A second tap before that would play on the old table. */
