@@ -238,7 +238,9 @@ function Room({
       <p className="text-base leading-5">{label}</p>
       <div
         className="min-h-0 flex-1"
-        style={room && travels(room.card.id, turned.includes(room.card.id) ? 'turns' : 'room')}
+        style={
+          room && travels(room.card.id, 'room', ...(turned.includes(room.card.id) ? ['turns'] : []))
+        }
         aria-label={room?.open ? cardName(room.card) : 'Closed room'}
         role="img"
       >

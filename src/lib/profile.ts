@@ -97,8 +97,6 @@ async function pushToVault() {
   clearTimeout(pushTimer)
   pushTimer = undefined
   await profileReady()
-  // The first try may have failed while the phone was offline.
-  if (!getProfile().vaultSeen) await restoreFromVault()
   if (!getProfile().vaultSeen) return
   // A missed copy is replaced by the next one, so a failure needs no handling.
   fetch('/api/vault', {
@@ -141,6 +139,8 @@ const add = (a: GameRecord, b: GameRecord): GameRecord => ({
 export function merge(stored: Profile, local: Profile): Profile {
   return {
     ...stored,
+    // Without the vault, a player who gave a name may already sit at a table with the new token.
+    token: local.name ? local.token : stored.token,
     name: local.name || stored.name,
     music: local.music || stored.music,
     saves: {
@@ -165,16 +165,23 @@ async function restoreFromVault() {
     // Another tab may have been faster.
     if (local.vaultSeen) return
     commit({ ...(stored ? merge(stored, local) : local), vaultSeen: true })
+    if (local.updatedAt > 0) pushTimer ??= setTimeout(pushToVault, 4000)
   } catch {
     // Offline. The game starts with an empty profile, and the next push asks again.
   }
 }
 
-let ready: Promise<void> | undefined
-/** Resolves once lost data is back. Every table waits for it, or it would deal over a saved game. */
+let restoring: Promise<void> | undefined
+/**
+ * Resolves once lost data is back. Every table waits for it, or it would deal over a saved game.
+ * A failed try is repeated on the next call, because the phone may be online again.
+ */
 export function profileReady(): Promise<void> {
-  ready ??= getProfile().vaultSeen ? Promise.resolve() : restoreFromVault()
-  return ready
+  if (getProfile().vaultSeen) return Promise.resolve()
+  restoring ??= restoreFromVault().finally(() => {
+    restoring = undefined
+  })
+  return restoring
 }
 
 function onHide() {

@@ -44,3 +44,11 @@ test('what was played before the vault answered is kept', () => {
   expect(merged.saves).toEqual({ ...stored.saves, loop })
   expect(merged.records.scoundrel).toEqual({ played: 4, won: 2, best: 12 })
 })
+
+test('a seat taken before the vault answered stays with this phone', () => {
+  const local = profile({ name: 'Mara', vaultSeen: false })
+  expect(merge(profile({ name: 'Old name' }), local)).toMatchObject({
+    name: 'Mara',
+    token: local.token,
+  })
+})
