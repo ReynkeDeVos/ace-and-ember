@@ -67,10 +67,16 @@ export const tableStateSchema = z.object({
 })
 export type TableState = z.infer<typeof tableStateSchema>
 
+/** What a computer player says. */
+const saidSchema = z.object({ seat: z.int(), text: z.string() })
+export type Said = z.infer<typeof saidSchema>
+
 export const serverMessageSchema = z.discriminatedUnion('type', [
   tableStateSchema,
   /** The move was refused. The table goes on. */
   z.object({ type: z.literal('refused'), reason: z.string() }),
+  /** Computer players say something, the same for everybody. */
+  z.object({ type: z.literal('said'), said: z.array(saidSchema) }),
   /** This phone cannot sit here. The client stops reconnecting. */
   z.object({ type: z.literal('closed'), reason: z.string() }),
 ])

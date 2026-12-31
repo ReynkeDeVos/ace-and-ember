@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { awaitsSignal, levelOf, NAMES, nextComputer, TIME_TO_SIGNAL } from '#/bots/company'
+import { pick } from '#/bots/search'
 import { choosingNext, heedSignals, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
 import { PATIENCE, type Answer, type Question } from '#/bots/worker-protocol'
@@ -9,6 +10,7 @@ import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { isSolo, type TableGame } from '#/games/catalog'
 import { greetings, patience, SIGNALS } from '#/games/chatter'
+import type { Said } from '#/games/table-protocol'
 import { TABLES } from '#/games/tables'
 import { beatLength } from '#/lib/beat'
 import { saveComputer, type ComputerSave } from '#/lib/computer-save'
@@ -17,7 +19,7 @@ import { changeWaits } from '#/lib/motion'
 import { recordResult } from '#/lib/profile'
 
 import { useLocalTable } from './local-table'
-import { Speeches, useSpeech, type Said } from './speech'
+import { Speeches, useSpeech } from './speech'
 import { TableBoard } from './table-board'
 import { you } from './table-parts'
 
@@ -114,8 +116,8 @@ export function ComputerTable({
         if (ended && !isSolo(game)) recordResult(game, TABLES[game].hasWon(next, me), null)
         if (ended) return hush()
         const signals = choosingNext(game, next)
-        const answers = (signals?.turn === me ? signals.signals : []).flatMap((signal, from) =>
-          signal ? [{ seat: from, text: SIGNALS()[signal] }] : [],
+        const answers = (signals?.signals ?? []).flatMap((signal, from) =>
+          signal ? [{ seat: from, text: pick(SIGNALS()[signal], Math.random) }] : [],
         )
         if (answers.length > 0) speak(answers)
         else

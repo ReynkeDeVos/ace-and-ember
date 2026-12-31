@@ -1,23 +1,15 @@
 import { cn } from 'cn'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import type { Remark } from '#/games/chatter'
+import { chooseRemark, type Remark, type Talked } from '#/games/chatter'
+import type { Said } from '#/games/table-protocol'
 import { beatLength } from '#/lib/beat'
-
-export interface Said {
-  seat: number
-  text: string
-}
-
-/** How often a remark is made, and how long it has to be quiet before it, by weight. */
-const CHANCE = [0, 0.25, 0.5, 0.85]
-const QUIET = [0, 25_000, 14_000, 7000]
 
 /** What the others at the table are saying. They talk now and then, never on every move. */
 export function useSpeech(first: readonly Said[] = []) {
   const [said, setSaid] = useState<readonly Said[]>([])
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
-  const last = useRef({ at: -Infinity, lines: [] as string[] })
+  const last = useRef<Talked>({ at: -Infinity, lines: [] })
 
   function speak(next: readonly Said[], wait = beatLength() * 2) {
     timers.current.forEach(clearTimeout)
@@ -32,12 +24,10 @@ export function useSpeech(first: readonly Said[] = []) {
     ]
   }
   function hear(remarks: readonly Remark[]) {
-    const quiet = performance.now() - last.current.at
-    const [best] = remarks.toSorted((a, b) => b.weight - a.weight)
-    if (!best || quiet < QUIET[best.weight]! || Math.random() > CHANCE[best.weight]!) return
-    const fresh = best.lines.filter((line) => !last.current.lines.includes(line))
-    const text = fresh[Math.floor(Math.random() * fresh.length)]
-    if (text) speak([{ seat: best.seat, text }])
+    const choice = chooseRemark(remarks, last.current, performance.now())
+    if (!choice) return
+    const { seat, lines } = remarks[choice.remark]!
+    speak([{ seat, text: lines[choice.line]! }])
   }
   function hush() {
     timers.current.forEach(clearTimeout)

@@ -1,16 +1,24 @@
 import { DurableObject } from 'cloudflare:workers'
 import { z } from 'zod'
 
-import { awaitsSignal, levelOf, NAMES, nextComputer, TIME_TO_SIGNAL } from '#/bots/company'
+import {
+  awaitsSignal,
+  levelOf,
+  NAMES,
+  nextComputer,
+  TIME_TO_SIGNAL,
+  tableTalk,
+} from '#/bots/company'
 import type { Level } from '#/bots/levels'
-import { heedSignals, withSignals } from '#/bots/signals'
+import { choosingNext, heedSignals, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
 import { newSeed } from '#/games/cards'
 import type { TableGame } from '#/games/catalog'
+import { chooseRemark, greetings, SIGNALS, type Remark, type Talked } from '#/games/chatter'
 import { regicideSchema } from '#/games/regicide'
 import { clientMessageSchema, type ClientMessage, type ServerMessage } from '#/games/table-protocol'
 import { TABLES } from '#/games/tables'
-import { LANGUAGES, languageOf, t } from '#/lib/language'
+import { LANGUAGES, languageOf, t, type Language } from '#/lib/language'
 
 import { speaking } from './language'
 
@@ -36,6 +44,7 @@ interface Table {
   game: object | null
   /** How well the computer players play. */
   level?: Level
+  talked?: Talked
   /** When the table is cleared away, unless something happens at it. */
   until?: number
 }
@@ -68,6 +77,9 @@ export class RegicideTable extends DurableObject<Env> {
     super(ctx, env)
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
   }
+
+  /** What the computers say with the next broadcast. */
+  #words: { seat: number; text: Record<Language, string> }[] = []
 
   #load = () => this.ctx.storage.kv.get<Table>('table')
 
@@ -249,6 +261,7 @@ export class RegicideTable extends DurableObject<Env> {
         table.game = rules.create(newSeed(), count, table.options)
         table.rev += 1
         delete table.since
+        this.#greet(table)
         return null
       }
       case 'finish':
@@ -282,14 +295,55 @@ export class RegicideTable extends DurableObject<Env> {
   #play(table: Table, seat: number, action: unknown): string | null {
     const rules = rulesOf(table)
     const since = table.seats.map((_, i) => table.since?.[i] ?? table.rev)
-    const result = rules.play(table.game, seat, action)
+    const before = table.game
+    const result = rules.play(before, seat, action)
     if (!result.ok) return result.reason
     table.game = withSignals(gameOf(table), result.state, isComputerAt(table))
+    if (before) this.#comment(table, [before, table.game], seat)
     table.rev += 1
     table.since = since.map((old, i) =>
       i === seat || rules.sharesTable(result.state, seat, i) ? table.rev : old,
     )
     return null
+  }
+
+  /** Now and then a computer says hello. */
+  #greet(table: Table) {
+    const seat = table.seats.findIndex(({ computer }) => computer)
+    if (seat === -1 || Math.random() < 0.4) return
+    this.#say(table, () => [{ seat, weight: 1, lines: greetings(gameOf(table)) }])
+  }
+
+  /** After a Jester all computers answer. After other moves one of them may have something to say. */
+  #comment(table: Table, change: [before: object, after: object], mover: number) {
+    const [game, after] = [gameOf(table), change[1]]
+    if (TABLES[game].turnOf(after) === null) return
+    const answers = (): Remark[] =>
+      (choosingNext(game, after)?.signals ?? []).flatMap((signal, seat) =>
+        signal ? [{ seat, weight: 3, lines: SIGNALS()[signal] }] : [],
+      )
+    if (answers().length > 0) return this.#say(table, answers)
+    const remarks = () => tableTalk(game, change, mover, table.seats.length, isComputerAt(table))
+    const choice = chooseRemark(
+      speaking('en', remarks),
+      table.talked ?? { at: 0, lines: [] },
+      Date.now(),
+    )
+    if (choice) this.#say(table, () => [remarks()[choice.remark]!], choice.line)
+  }
+
+  /** The words are chosen once, so everybody hears the same, each in their own language. */
+  #say(table: Table, remarks: () => Remark[], line?: number) {
+    const [en, de] = [speaking('en', remarks), speaking('de', remarks)]
+    const words = en.map(({ seat, lines }, i) => {
+      const n = line ?? Math.floor(Math.random() * lines.length)
+      return { seat, text: { en: lines[n]!, de: de[i]!.lines[n]! } }
+    })
+    this.#words.push(...words)
+    table.talked = {
+      at: Date.now(),
+      lines: [...(table.talked?.lines ?? []), ...words.map(({ text }) => text.en)].slice(-6),
+    }
   }
 
   #online(except?: WebSocket) {
@@ -307,6 +361,7 @@ export class RegicideTable extends DurableObject<Env> {
       online: s.computer || online.has(s.token),
       computer: s.computer ?? false,
     }))
+    const words = this.#words.splice(0)
     for (const ws of this.ctx.getWebSockets()) {
       const me = table.seats.findIndex((s) => s.token === tokenOf(ws))
       if (ws === except || me === -1) continue
@@ -322,6 +377,12 @@ export class RegicideTable extends DurableObject<Env> {
         game: game && rules.viewFor(game, me),
         moves: game ? rules.movesFor(game, me) : [],
       })
+      const { language } = attachmentOf(ws)
+      if (words.length > 0)
+        send(ws, {
+          type: 'said',
+          said: words.map(({ seat, text }) => ({ seat, text: text[language] })),
+        })
     }
   }
 

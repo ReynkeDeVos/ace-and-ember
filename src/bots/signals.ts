@@ -36,26 +36,28 @@ export function choosingNext(game: TableGame, state: object): RegicideState | nu
   return table?.phase === 'chooseNext' ? table : null
 }
 
-/** Lets the computers answer when a person at the table chooses who goes next. */
+/** Lets the computers answer when somebody else at the table chooses who goes next. */
 export function withSignals(
   game: TableGame,
   state: object,
   isComputer: (seat: number) => boolean,
 ): object {
   const table = choosingNext(game, state)
-  if (!table || isComputer(table.turn)) return state
+  if (!table) return state
   return {
     ...table,
     signals: table.signals.map((signal, seat) =>
-      isComputer(seat) ? signalFor(table, seat) : signal,
+      isComputer(seat) && seat !== table.turn ? signalFor(table, seat) : signal,
     ),
   }
 }
 
 const choose = (player: number) => ({ type: 'chooseNext', player })
+const isChoice = (action: object | null, seat: number) =>
+  !!action && 'player' in action && action.player === seat
 /**
- * The move of a computer. After a Jester it heeds what the people at the table have signalled.
- * Whoever would rather not go is only chosen when no computer could go either.
+ * The move of a computer. After a Jester it heeds what everybody has signalled, people first. Whoever
+ * would rather not go is only chosen when no computer could go either.
  */
 export function heedSignals(
   game: TableGame,
@@ -65,20 +67,14 @@ export function heedSignals(
 ): object | null {
   const table = choosingNext(game, state)
   if (!table) return action
-  const ready = table.signals.findIndex((signal, seat) => signal === 'ready' && !isComputer(seat))
+  const { signals, turn } = table
+  const ready = signals.findIndex((signal, seat) => signal === 'ready' && !isComputer(seat))
   if (ready !== -1) return choose(ready)
-  const unwilling = table.signals.some(
-    (signal, seat) =>
-      signal === 'pass' &&
-      !isComputer(seat) &&
-      action &&
-      'player' in action &&
-      action.player === seat,
-  )
-  if (!unwilling) return action
+  if (!signals.some((signal, seat) => signal === 'pass' && isChoice(action, seat))) return action
   const able = table.hands.flatMap((_, seat) =>
     isComputer(seat) && signalFor(table, seat) !== 'pass' ? [seat] : [],
   )
-  const next = able.includes(table.turn) ? table.turn : able[0]
+  const next =
+    able.find((seat) => signals[seat] === 'ready') ?? (able.includes(turn) ? turn : able[0])
   return next === undefined ? action : choose(next)
 }

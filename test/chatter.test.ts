@@ -74,9 +74,9 @@ test('after a Jester the computers say whether they would like to go', () => {
   expect(withSignals('regicide', mine, isComputer)).toMatchObject({
     signals: [null, 'ready', 'pass'],
   })
-  // When a computer chooses, nobody speaks for you.
+  // When a computer chooses, the others tell it, but nobody speaks for you.
   expect(withSignals('regicide', { ...mine, turn: 1 }, isComputer)).toMatchObject({
-    signals: mine.signals,
+    signals: [null, null, 'pass'],
   })
 })
 

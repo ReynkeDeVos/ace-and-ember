@@ -15,7 +15,7 @@ import { TableBoard } from '#/games/ui/table-board'
 import { ComputerLevel, Choice, TableSetup } from '#/games/ui/table-setup'
 import { t } from '#/lib/language'
 import { profileReady, updateProfile, useProfile } from '#/lib/profile'
-import { useTable } from '#/lib/use-table'
+import { useTable, type TableConnection } from '#/lib/use-table'
 
 export const Route = createFileRoute('/table/$code')({
   ssr: false,
@@ -85,7 +85,7 @@ function Introduce() {
 }
 
 function Table({ code, name }: { code: string; name: string }) {
-  const { state, online, refusal, closed, send } = useTable(code, name)
+  const { state, online, said, refusal, closed, send } = useTable(code, name)
 
   if (closed) return <NoTable title={t('No seat for you', 'Kein Platz für dich')} reason={closed} />
   if (!state)
@@ -97,30 +97,31 @@ function Table({ code, name }: { code: string; name: string }) {
     )
   if (!state.game)
     return <Lobby code={code} state={state} online={online} refusal={refusal} send={send} />
-  return <Playing state={state} online={online} refusal={refusal} send={send} />
+  return <Playing state={state} online={online} said={said} refusal={refusal} send={send} />
 }
 
 /** Every game says in its view whether it is over. */
 const stageSchema = z.object({ phase: z.string() })
-const isOver = (game: unknown) =>
-  ['won', 'lost', 'over'].includes(stageSchema.safeParse(game).data?.phase ?? '')
 
-function Playing({ state, online, refusal, send }: LobbyProps) {
+function Playing({
+  state,
+  online,
+  said: words,
+  refusal,
+  send,
+}: LobbyProps & Pick<TableConnection, 'said'>) {
   const { game, gameId, moves, seats, rev } = state
-  const over = isOver(game)
+  const phase = stageSchema.safeParse(game).data?.phase
+  const over = phase === 'won' || phase === 'lost' || phase === 'over'
   // "Play again" deals a new game on the same table. Its numbers did not change, they start over.
   const [round, setRound] = useState({ over, count: 0 })
   if (round.over !== over) setRound({ over, count: round.count + (over ? 0 : 1) })
 
-  const { said, hear } = useSpeech()
-  const latest = useRef({ state, hear })
+  const { said, speak } = useSpeech()
+  const heard = useRef<typeof words>(null)
   useEffect(() => {
-    const { state: before, hear: listen } = latest.current
-    latest.current = { state, hear }
-    if (before.rev === state.rev || isOver(before.game) || isOver(state.game)) return
-    // People speak for themselves.
-    const remarks = TABLES[state.gameId].talk(before.game, state.game)
-    listen(remarks.filter(({ seat }) => state.seats[seat]?.computer))
+    if (words && words !== heard.current) speak(words)
+    heard.current = words
   })
 
   const notice = online
