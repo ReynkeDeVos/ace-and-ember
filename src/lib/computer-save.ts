@@ -4,6 +4,8 @@ import { LEVELS } from '#/bots/levels'
 import type { TableGame } from '#/games/catalog'
 import { TABLES } from '#/games/tables'
 
+import { keyOf } from './computer-runs'
+
 /** A table with computer players: how it was set up, and the running game. */
 const schema = z.object({
   level: z.enum(LEVELS),
@@ -15,19 +17,22 @@ const schema = z.object({
 })
 export type ComputerSave = z.infer<typeof schema> & { state: object | null }
 
-const keyOf = (game: TableGame) => `ace-and-ember:computer:${game}`
-
-/** These games stay on the phone. The vault on the server only keeps the games for one. */
+/**
+ * These games stay on the phone. The vault on the server only keeps the games for one. A game that
+ * nobody can read any more is cleared, so it does not wait forever on the home page.
+ */
 export function loadComputer(game: TableGame): ComputerSave | null {
   try {
     const save = schema.safeParse(JSON.parse(localStorage.getItem(keyOf(game)) ?? 'null')).data
     const rules = TABLES[game]
-    if (!save || !rules.seats.includes(save.players) || save.me >= save.players) return null
-    return {
-      ...save,
-      options: { ...rules.options(save.options) },
-      state: rules.read(save.state),
+    if (!save || !rules.seats.includes(save.players) || save.me >= save.players) {
+      localStorage.removeItem(keyOf(game))
+      return null
     }
+    const state = rules.read(save.state)
+    const table = { ...save, options: { ...rules.options(save.options) }, state }
+    if (save.state && !state) saveComputer(game, table)
+    return table
   } catch {
     return null
   }

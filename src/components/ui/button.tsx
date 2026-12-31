@@ -22,6 +22,10 @@ export const buttonVariants = cva(
         large: 'min-h-14 px-5 py-2 text-xl',
         small: 'min-h-12 px-2 py-1.5 text-base',
         icon: 'size-12',
+        /** The right end of another button, with more to choose from. */
+        arrow: 'min-h-12 min-w-11 rounded-l-none px-2.5',
+        /** The buttons of the front game. A narrow phone still has room for all of them in one row. */
+        stage: 'min-h-14 px-3 py-2 text-xl md:px-5',
       },
     },
     defaultVariants: { variant: 'primary', size: 'default' },

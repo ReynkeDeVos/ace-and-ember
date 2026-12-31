@@ -1,21 +1,25 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { cn } from 'cn'
-import { Clock, Flame } from 'lucide-react'
-import { useEffect } from 'react'
+import { Clock, Flame, Handshake, Swords, User, Users } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
+import { AboutGame } from '#/components/about-game'
 import { LanguageSwitch } from '#/components/language-switch'
 import { MusicButton } from '#/components/music-button'
 import { PaperEdge } from '#/components/paper-edge'
+import { PlayButton } from '#/components/play-button'
 import { buttonVariants } from '#/components/ui/button'
 import { ROYALS, royalsWon } from '#/games/capture'
 import { cardName } from '#/games/cards'
 import {
   GAME_INFO,
   GAMES,
-  isSolo,
-  isTableGame,
   levelName,
   LEVELS,
+  PLAYER_COUNTS,
+  playersOf,
+  sideName,
+  sideOf,
   type GameId,
 } from '#/games/catalog'
 import { killed, ZOMBIES } from '#/games/dead'
@@ -24,6 +28,7 @@ import { jewelsIn } from '#/games/loop'
 import { healthOf } from '#/games/regicide'
 import { DIAMONDS, found } from '#/games/treasure'
 import { describeScore } from '#/games/ui/regicide-game'
+import { useComputerRuns } from '#/lib/computer-runs'
 import { t } from '#/lib/language'
 import { lastGame } from '#/lib/last-game'
 import { setScene } from '#/lib/music'
@@ -129,27 +134,43 @@ function statusOf(game: GameId, { saves, records }: Profile): string | null {
   }
 }
 
+/** The chosen number of players, still there after a game. Null shows every game. */
+let chosen: number | null = null
+
 function Home() {
   const { front } = Route.useLoaderData()
   const profile = useProfile()
+  const [count, setCount] = useState(chosen)
   useEffect(() => setScene('home'), [])
-  const order = [front, ...GAMES.filter((game) => game !== front)]
+  const order = [front, ...GAMES.filter((game) => game !== front)].filter(
+    (game) => count === null || GAME_INFO[game].players.includes(count),
+  )
 
   return (
-    <main className="bg-ground wide:grid wide:grid-cols-2">
-      <header className="absolute inset-x-0 top-0 z-10 mx-auto flex max-w-lg items-center justify-between pt-safe pr-2 pl-5 wide:max-w-240">
+    <main
+      data-home
+      className="bg-ground sm:grid sm:grid-cols-2 min-[75rem]:grid-cols-3 min-[112rem]:grid-cols-4 min-[180rem]:grid-cols-6"
+    >
+      <header className="absolute inset-x-0 top-0 z-10 mx-auto flex max-w-lg flex-wrap items-center justify-between pt-safe pr-2 pl-5 sm:max-w-240 sm:gap-x-6">
         <h1 className="pt-1 text-3xl">Ace & Ember</h1>
-        <div className="flex items-center">
+        <div className="flex items-center sm:order-last">
           <LanguageSwitch />
           <MusicButton />
         </div>
+        <PlayerFilter
+          count={count}
+          onChange={(next) => {
+            chosen = next
+            setCount(next)
+          }}
+        />
       </header>
       {order.map((game, i) => (
-        <Stage key={game} game={game} front={i === 0} profile={profile} />
+        <Stage key={game} game={game} front={i === 0} count={count} profile={profile} />
       ))}
       <footer
         data-game="home"
-        className="mx-auto w-full max-w-lg px-5 pt-2 pb-safe wide:col-span-2 wide:max-w-240"
+        className="col-span-full mx-auto w-full max-w-lg px-5 pt-2 pb-safe sm:max-w-240"
       >
         <Link
           to="/credits"
@@ -162,25 +183,65 @@ function Home() {
   )
 }
 
+/** Shows only the games that so many people can play. */
+function PlayerFilter({
+  count,
+  onChange,
+}: {
+  count: number | null
+  onChange: (count: number | null) => void
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={t('Number of players', 'Zahl der Spieler')}
+      className="-ml-2 flex items-center rounded-md bg-ground/80 pl-2"
+    >
+      <Users className="mr-1 size-5" aria-hidden="true" />
+      {[null, ...PLAYER_COUNTS].map((each) => (
+        <button
+          key={each}
+          type="button"
+          aria-pressed={each === count}
+          onClick={() => onChange(each)}
+          className="group flex min-h-11 min-w-11 items-center justify-center text-lg leading-snug font-extrabold"
+        >
+          <span className="min-w-9 rounded-sm px-2 py-0.5 group-hover:bg-paper/10 group-aria-pressed:bg-paper group-aria-pressed:text-ink">
+            {each === null ? t('All', 'Alle') : each === 1 ? 'Solo' : each}
+          </span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+const SIDES = { team: Handshake, rivals: Swords, alone: User }
+
 function Stage({
   game,
   front,
+  count,
   profile,
 }: {
   game: GameId
   front: boolean
+  count: number | null
   profile: Profile | null
 }) {
   const info = GAME_INFO[game]
-  const running = !!profile?.saves[game]
-  const size = front ? 'large' : 'default'
+  const Side = SIDES[sideOf(game) ?? 'alone']
+  const waiting = useComputerRuns(game) ? t('Your game is waiting.', 'Dein Spiel wartet.') : null
+  const solo = profile?.saves[game] ? statusOf(game, profile) : null
+  const running = { ...(solo && { solo }), ...(waiting && { computer: waiting }) }
+  const status = solo ?? waiting ?? (profile && statusOf(game, profile))
+  const size = front ? 'stage' : 'default'
   return (
     <section
       data-game={game}
       aria-label={info.name}
       className={cn(
         'relative isolate overflow-x-clip bg-ground',
-        front ? 'wide:col-span-2' : '-mt-3.5 pt-5',
+        front ? 'col-span-full' : '-mt-3.5 pt-5',
       )}
     >
       {/* Wide screens show the backdrop of the table beside the stage. Phones never load it. */}
@@ -203,7 +264,7 @@ function Stage({
         className={cn(
           'relative mx-auto max-w-lg',
           front
-            ? 'wide:flex wide:h-136 wide:max-w-240 wide:items-end'
+            ? 'sm:flex sm:min-h-108 sm:max-w-240 sm:items-end'
             : 'flex aspect-video items-center',
         )}
       >
@@ -215,17 +276,22 @@ function Stage({
           className={cn(
             'absolute top-0 left-0 -z-10 max-w-none object-cover',
             front
-              ? 'aspect-[4/5] w-full mask-b-from-75% sm:mask-x-from-85% wide:right-0 wide:left-auto wide:w-120'
+              ? 'aspect-[4/5] w-full mask-b-from-75% sm:right-0 sm:left-auto sm:w-96 sm:mask-x-from-85%'
               : 'top-1/2 aspect-video w-[108%] -translate-y-1/2 mask-y-from-94% sm:w-full sm:mask-x-from-90%',
           )}
         />
-        {front && <div className="aspect-[100/92] wide:hidden" />}
-        <div className={cn('w-full px-5', front ? 'pb-7 wide:w-1/2 wide:pb-16' : 'pt-4 pb-6')}>
+        {front && <div className="aspect-[100/92] sm:hidden" />}
+        <div
+          className={cn(
+            'w-full px-5',
+            front ? 'pb-7 sm:w-3/5 sm:pt-24 sm:pb-10 md:w-1/2' : 'pt-4 pb-6',
+          )}
+        >
           <h2 className={front ? 'text-6xl' : 'max-w-[48%] text-4xl'}>{info.name}</h2>
           <p
             className={cn('mt-1 text-lg leading-snug', front ? 'min-h-6' : 'max-w-[46%] min-h-12')}
           >
-            {(profile && statusOf(game, profile)) ?? info.line}
+            {status ?? info.line}
           </p>
           <p className="mt-1.5 flex w-fit items-center gap-1.5 rounded-sm bg-ground/80 pr-2 text-base font-bold">
             <span className="flex" aria-hidden="true">
@@ -242,30 +308,18 @@ function Stage({
             {levelName(info.level)}
             <Clock className="ml-2 size-4.5" aria-hidden="true" /> {info.minutes} min
           </p>
-          <div className={cn('mt-3 flex flex-wrap', front ? 'gap-3 *:grow' : 'gap-2')}>
-            {isSolo(game) && (
-              <Link to={`/${game}`} className={buttonVariants({ size })}>
-                {running
-                  ? t('Continue', 'Weiter')
-                  : isTableGame(game)
-                    ? t('Play solo', 'Allein')
-                    : t('Play', 'Spielen')}
-              </Link>
+          <p className="mt-1 flex w-fit items-center gap-1.5 rounded-sm bg-ground/80 pr-2 text-base font-bold">
+            <Side className="size-4.5" aria-hidden="true" />
+            {sideName(game)}
+            {sideOf(game) && (
+              <>
+                <Users className="ml-2 size-4.5" aria-hidden="true" /> {playersOf(game)}{' '}
+                <span className="sr-only">{t('players', 'Spieler')}</span>
+              </>
             )}
-            {!isSolo(game) && isTableGame(game) && (
-              <Link to="/computer/$game" params={{ game }} className={buttonVariants({ size })}>
-                {t('Play', 'Spielen')}
-              </Link>
-            )}
-            {isTableGame(game) && (
-              <Link
-                to="/together"
-                search={{ game }}
-                className={buttonVariants({ variant: 'accent', size })}
-              >
-                {t('Play together', 'Zusammen')}
-              </Link>
-            )}
+          </p>
+          <div className={cn('mt-3 flex flex-wrap gap-2', front && '*:grow')}>
+            <PlayButton game={game} count={count} running={running} size={size} />
             <Link
               to="/learn/$game"
               params={{ game }}
@@ -273,6 +327,7 @@ function Stage({
             >
               {t('Learn', 'Lernen')}
             </Link>
+            <AboutGame game={game} size={size} />
           </div>
         </div>
       </div>

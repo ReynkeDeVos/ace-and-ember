@@ -47,6 +47,17 @@ export type TableGame = (typeof TABLE_GAMES)[number]
 export const isTableGame = (game: unknown): game is TableGame =>
   TABLE_GAMES.some((table) => table === game)
 
+/** How a game can be started, the quickest way first. */
+export type Way = 'solo' | 'computer' | 'friends'
+/** The ways that fit so many players. Null is any number. */
+export function waysToPlay(game: GameId, count: number | null): Way[] {
+  const solo: Way[] = isSolo(game) && (count === null || count === 1) ? ['solo'] : []
+  if (!isTableGame(game)) return solo
+  // One player alone still has the computer to play against.
+  if (count === 1) return solo.length > 0 ? solo : ['computer']
+  return [...solo, 'computer', 'friends']
+}
+
 /** How hard a game is to learn and to win, from 1 to 3. */
 export const LEVELS = [1, 2, 3] as const
 export const levelName = (level: (typeof LEVELS)[number]) =>
@@ -55,7 +66,8 @@ export const levelName = (level: (typeof LEVELS)[number]) =>
 interface GameInfo {
   name: string
   line: string
-  players: string
+  /** How many people can play it, a computer player counts as one. */
+  players: number[]
   level: (typeof LEVELS)[number]
   /** About how long a whole game takes on a phone, estimated. */
   minutes: number
@@ -70,9 +82,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
         'Zwölf verdorbene Adlige. Bring sie alle zu Fall.',
       )
     },
-    get players() {
-      return t('Solo or 2 to 4 players', 'Allein oder 2 bis 4 Spieler')
-    },
+    players: [1, 2, 3, 4],
     level: 3,
     minutes: 20,
   },
@@ -84,9 +94,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
         'Vier Karten pro Raum. Stell dich dreien, oder flieh.',
       )
     },
-    get players() {
-      return t('Solo', 'Allein')
-    },
+    players: [1],
     level: 1,
     minutes: 10,
   },
@@ -98,9 +106,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
         'Vier Juwelen, ein Ausgang, ein Tempel ohne Ende.',
       )
     },
-    get players() {
-      return t('Solo', 'Allein')
-    },
+    players: [1],
     level: 2,
     minutes: 10,
   },
@@ -112,9 +118,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
         'Zehn Karten, ein warmer Abend. Ziehen, abwerfen, klopfen.',
       )
     },
-    get players() {
-      return t('2 to 4 players', '2 bis 4 Spieler')
-    },
+    players: [2, 3, 4],
     level: 1,
     minutes: 25,
   },
@@ -126,9 +130,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
         'Zwei Magier, ein Deck. Jede Karte ist ein Zauber.',
       )
     },
-    get players() {
-      return t('2 to 4 players', '2 bis 4 Spieler')
-    },
+    players: [2, 3, 4],
     level: 2,
     minutes: 10,
   },
@@ -140,9 +142,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
         'Drei Bahnen voll verdeckter Truppen. Halte zwei davon.',
       )
     },
-    get players() {
-      return t('Solo or 2 to 4 players', 'Allein oder 2 bis 4 Spieler')
-    },
+    players: [1, 2, 3, 4],
     level: 3,
     minutes: 25,
   },
@@ -154,9 +154,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
         'Adel gegen Adel, mit Geheimnissen auf beiden Seiten.',
       )
     },
-    get players() {
-      return t('2 players', '2 Spieler')
-    },
+    players: [2],
     level: 3,
     minutes: 15,
   },
@@ -168,9 +166,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
         'Sechs Helden, eine Arena. Dein Deck ist dein Leben.',
       )
     },
-    get players() {
-      return t('Solo or 2 players', 'Allein oder 2 Spieler')
-    },
+    players: [1, 2],
     level: 3,
     minutes: 20,
   },
@@ -182,9 +178,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
         'Dreizehn Spaten für dreizehn Juwelen.',
       )
     },
-    get players() {
-      return t('Solo', 'Allein')
-    },
+    players: [1],
     level: 2,
     minutes: 15,
   },
@@ -196,9 +190,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
         'Jedes Wesen, das du fängst, kämpft für dich.',
       )
     },
-    get players() {
-      return t('Solo', 'Allein')
-    },
+    players: [1],
     level: 2,
     minutes: 20,
   },
@@ -210,9 +202,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
         'Acht Höfe, die du überzeugst, Debatte für Debatte.',
       )
     },
-    get players() {
-      return t('Solo', 'Allein')
-    },
+    players: [1],
     level: 2,
     minutes: 15,
   },
@@ -221,9 +211,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
     get line() {
       return t('Twelve zombies around one small cabin.', 'Zwölf Zombies rund um eine kleine Hütte.')
     },
-    get players() {
-      return t('Solo', 'Allein')
-    },
+    players: [1],
     level: 2,
     minutes: 10,
   },
@@ -235,17 +223,42 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
         'Der Stein, den du verlässt, fällt. Geh als Letzter.',
       )
     },
-    get players() {
-      return t('2 to 4 players', '2 bis 4 Spieler')
-    },
+    players: [2, 3, 4],
     level: 1,
     minutes: 3,
   },
 }
 
 /** How many people fit at a table of this game. */
-export const friendsFor = (game: TableGame) =>
-  GAME_INFO[game].players.replace(/^(?:Solo or|Allein oder) /, '')
+export function friendsFor(game: TableGame) {
+  const seats = GAME_INFO[game].players.filter((count) => count > 1)
+  const least = seats[0] ?? 2
+  const most = seats.at(-1) ?? least
+  return least === most
+    ? t(`${most} players`, `${most} Spieler`)
+    : t(`${least} to ${most} players`, `${least} bis ${most} Spieler`)
+}
+
+/** Every number of players that at least one game is made for. */
+export const PLAYER_COUNTS = [
+  ...new Set(GAMES.flatMap((game) => GAME_INFO[game].players)),
+].toSorted((a, b) => a - b)
+
+/** “1–4”, short enough for a line of facts. */
+export const playersOf = (game: GameId) => {
+  const { players } = GAME_INFO[game]
+  return [...new Set([players[0], players.at(-1)])].join('–')
+}
+
+/** Whether people play as one team or against each other. Null when nobody else plays. */
+export const sideOf = (game: GameId) =>
+  isTableGame(game) ? (game === 'regicide' ? 'team' : 'rivals') : null
+export const sideName = (game: GameId) =>
+  ({
+    team: t('Cooperative', 'Miteinander'),
+    rivals: t('Against each other', 'Gegeneinander'),
+    alone: t('Solo', 'Allein'),
+  })[sideOf(game) ?? 'alone']
 
 const COURT = ['jack', 'queen', 'king']
 /** Monsters from weakest to strongest, by the lowest strength that shows them. */
