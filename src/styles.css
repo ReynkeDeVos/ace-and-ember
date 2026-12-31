@@ -668,6 +668,13 @@
     translate: 0 -7%;
   }
 }
+@keyframes hint {
+  from {
+    box-shadow:
+      0 0 0 3px var(--color-paper),
+      0 0 0 0 var(--light);
+  }
+}
 @keyframes beckon {
   to {
     box-shadow: 0 0 1.1rem 0.2rem currentColor;

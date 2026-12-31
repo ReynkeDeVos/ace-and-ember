@@ -30,6 +30,7 @@ import {
   type TreasureAction,
   type TreasureState,
 } from '#/games/treasure'
+import { useCoach } from '#/lib/coach'
 import { travels } from '#/lib/motion'
 import { getProfile, updateProfile, useProfile } from '#/lib/profile'
 import { useRounds } from '#/lib/use-rounds'
@@ -232,7 +233,7 @@ function Purse({
       <Drawer>
         <DrawerTrigger
           render={
-            <Button variant="quiet" disabled={over}>
+            <Button variant="quiet" disabled={over} data-spot="trade">
               <span className="flex items-center gap-2 text-left text-base leading-tight">
                 <span className="h-9 w-6.5 shrink-0 rounded-sm bg-black/30">
                   {jewel && (
@@ -353,16 +354,18 @@ function Moves({
   onRestart: () => void
 }) {
   const skull = useProfile()?.skull ?? false
+  const coach = useCoach()
+  const untouched = !coach && isUntouched(state)
   if (chosen === null || !options)
     return (
       <ActionPanel
         hint={
-          isUntouched(state)
+          untouched
             ? 'Touch the ground. Soil is free, rock costs a spade, closed cards are a risk.'
             : 'Touch a card beside your tunnel, or the tunnel itself.'
         }
       >
-        {isUntouched(state) ? (
+        {untouched ? (
           <Button
             variant={skull ? 'glow' : 'quiet'}
             aria-pressed={skull}

@@ -29,6 +29,7 @@ import {
   type TempleRoom,
 } from '#/games/loop'
 import { beatLength, isCalm } from '#/lib/beat'
+import { useCoach } from '#/lib/coach'
 import { changeWaits, travels, withCardMotion } from '#/lib/motion'
 import { recordResult, saveGame, useProfile, useSavedGame } from '#/lib/profile'
 import { playCues } from '#/lib/sound'
@@ -76,6 +77,7 @@ export function LoopGame() {
 }
 
 function Raid({ onRestart }: { onRestart: () => void }) {
+  const coach = useCoach()
   const [state, setState] = useSavedGame('loop', () => createLoop(newSeed()))
   /** Nobody has looked into a room yet. */
   const fresh = !state.temple.some(({ open }) => open) && state.temple.length === 53
@@ -102,20 +104,21 @@ function Raid({ onRestart }: { onRestart: () => void }) {
   }, [looting, setState])
 
   function play(action: LoopAction) {
-    if (changeWaits() || looting) return
+    if (changeWaits() || looting || (coach && !coach.allows(action))) return
     const result = playLoop(state, action)
     if (!result.ok) return
     const next = result.state
     playCues(loopCues(state, action, next))
     const ended = next.phase !== 'playing'
-    saveGame('loop', ended ? null : next)
-    if (ended)
+    if (!coach) saveGame('loop', ended ? null : next)
+    if (ended && !coach)
       recordResult('loop', next.phase === 'won', next.phase === 'won' ? next.loot.length : null)
     const steps = action.type === 'explore' ? landingOf(state, action.from) : 0
     const loots = next.loot.length > state.loot.length
     const closed = state.temple.slice(0, 2).filter((room) => !room.open)
     withCardMotion(
       () => {
+        coach?.played()
         if (loots) {
           const { temple } = state
           setState({ ...state, temple: [...temple.slice(steps), ...temple.slice(0, steps)] })

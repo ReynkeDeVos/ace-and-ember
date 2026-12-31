@@ -5,7 +5,7 @@ import { CardFace } from '#/components/card-face'
 import { Change, HitFlash, useChange } from '#/components/change'
 import { Deck, Pile } from '#/components/deck'
 import { Ending, Hero, ToAllGames } from '#/components/ending'
-import { ActionPanel, ConfirmButton, GameFrame, Meter } from '#/components/game-frame'
+import { ActionPanel, Meter } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { cardName, newSeed, type Card } from '#/games/cards'
 import { scoundrelName } from '#/games/catalog'
@@ -22,11 +22,11 @@ import {
   type ScoundrelAction,
   type ScoundrelState,
 } from '#/games/scoundrel'
-import { changeWaits, travels, withCardMotion } from '#/lib/motion'
-import { recordResult, saveGame, useProfile, useSavedGame } from '#/lib/profile'
-import { playCues } from '#/lib/sound'
-import { useDeal } from '#/lib/use-deal'
+import { travels } from '#/lib/motion'
+import { useProfile } from '#/lib/profile'
 import { useRounds } from '#/lib/use-rounds'
+
+import { SoloFrame, useSolo, type SoloRules } from './solo'
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -35,12 +35,17 @@ export function ScoundrelGame() {
   return <Run key={run} onRestart={restart} />
 }
 
-const isFresh = ({ dungeon, discarded, taken, avoidedLast }: ScoundrelState) =>
-  dungeon.length === 40 && discarded === 0 && taken === 0 && !avoidedLast
+const RULES: SoloRules<ScoundrelState, ScoundrelAction> = {
+  create: () => createScoundrel(newSeed()),
+  play: playScoundrel,
+  isFresh: ({ dungeon, discarded, taken, avoidedLast }) =>
+    dungeon.length === 40 && discarded === 0 && taken === 0 && !avoidedLast,
+  endOf: ({ phase, score }) => (phase === 'playing' ? null : { won: phase === 'won', score }),
+  cues: scoundrelCues,
+}
 
 function Run({ onRestart }: { onRestart: () => void }) {
-  const [state, setState] = useSavedGame('scoundrel', () => createScoundrel(newSeed()))
-  const dealt = useDeal(isFresh(state))
+  const { state, dealt, act } = useSolo('scoundrel', RULES)
   /** The last monster that was faced. It stands in the light when the run ends. */
   const [foe, setFoe] = useState<Card | null>(null)
   const [chosenId, setChosenId] = useState<string | null>(null)
@@ -50,38 +55,13 @@ function Run({ onRestart }: { onRestart: () => void }) {
   const hero = state.phase === 'won' ? (state.weapon?.card ?? foe) : foe
 
   function play(action: ScoundrelAction) {
-    if (changeWaits()) return
-    const result = playScoundrel(state, action)
-    if (!result.ok) return
-    playCues(scoundrelCues(state, action, result.state))
-    const ended = result.state.phase !== 'playing'
-    saveGame('scoundrel', ended ? null : result.state)
-    if (ended) recordResult('scoundrel', result.state.phase === 'won', result.state.score)
-    withCardMotion(
-      () => {
-        setState(result.state)
-        setChosenId(null)
-        if (chosen && kindOf(chosen) === 'monster') setFoe(chosen)
-      },
-      action.type === 'avoid' ? 'avoid' : undefined,
-    )
+    if (!act(action, action.type === 'avoid' ? 'avoid' : undefined)) return
+    setChosenId(null)
+    if (chosen && kindOf(chosen) === 'monster') setFoe(chosen)
   }
 
   return (
-    <GameFrame
-      game="scoundrel"
-      menu={
-        !over && (
-          <ConfirmButton
-            label="Start a new run"
-            title="Leave this run?"
-            description="The current dungeon is lost and does not count for your record."
-            confirm="Start over"
-            onConfirm={onRestart}
-          />
-        )
-      }
-    >
+    <SoloFrame game="scoundrel" what="run" over={over} onRestart={onRestart}>
       <Health state={state} chosen={chosen} dealt={dealt} />
 
       <div className="relative grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 px-4">
@@ -158,7 +138,7 @@ function Run({ onRestart }: { onRestart: () => void }) {
           <Moves state={state} chosen={chosen} play={play} />
         </div>
       )}
-    </GameFrame>
+    </SoloFrame>
   )
 }
 

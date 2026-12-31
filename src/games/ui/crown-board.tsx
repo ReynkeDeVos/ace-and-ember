@@ -120,6 +120,7 @@ export function CrownBoard({
               <button
                 key={zone}
                 type="button"
+                data-spot={zone}
                 disabled={!open}
                 onClick={() => {
                   if (chosen) onAction({ type: 'place', cardId: chosen.id, zone })

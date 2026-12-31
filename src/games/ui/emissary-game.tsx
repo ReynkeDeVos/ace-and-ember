@@ -25,6 +25,7 @@ import {
   type EmissaryState,
   type Helper,
 } from '#/games/emissary'
+import { useCoach } from '#/lib/coach'
 import { travels } from '#/lib/motion'
 import { useRounds } from '#/lib/use-rounds'
 
@@ -208,7 +209,7 @@ function Court({
   const supporter = state.rulers[state.won.at(-1) ?? -1]
   if (at === null || !ruler)
     return (
-      <section className="mt-3 flex h-40 shrink-0 items-center px-5 short:h-32">
+      <section className="mt-3 flex h-40 shrink-0 items-center px-5 short:h-28">
         <p className="flex-1 text-xl text-balance">
           {supporter?.suit && (
             <strong className="block">The {cardName(supporter)} supports you now.</strong>
@@ -221,7 +222,7 @@ function Court({
   const goal = goalOf(at)
   const suit = ruler.suit ?? 'clubs'
   return (
-    <section aria-label="Court" className="mt-3 flex h-40 shrink-0 gap-3 px-4 short:h-32">
+    <section aria-label="Court" className="mt-3 flex h-40 shrink-0 gap-3 px-4 short:h-28">
       <div className="aspect-[5/7] h-full">
         <CardFace
           key={ruler.id}
@@ -318,6 +319,8 @@ function Advisors({
   helper: Helper | null
   onChoose: (helper: Helper) => void
 }) {
+  // The coach explains them, and on short screens the hand needs the room.
+  const short = useCoach() !== null
   return (
     <div role="group" aria-label="Advisors" className="mt-3 grid shrink-0 grid-cols-4 gap-2 px-3">
       {SUITS.map((suit) => {
@@ -337,7 +340,9 @@ function Advisors({
                 suit={suit}
                 className={cn('size-5', chosen ? SUIT_INK[suit] : SUIT_GLOW[suit])}
               />
-              {tired ? 'Has helped' : HELP[suit].short}
+              <span className={cn(short && 'short:hidden')}>
+                {tired ? 'Has helped' : HELP[suit].short}
+              </span>
             </span>
           </Button>
         )

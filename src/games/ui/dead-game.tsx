@@ -23,6 +23,7 @@ import {
   type DeadAction,
   type DeadState,
 } from '#/games/dead'
+import { useCoach } from '#/lib/coach'
 import { travels } from '#/lib/motion'
 import { getProfile, updateProfile } from '#/lib/profile'
 import { useRounds } from '#/lib/use-rounds'
@@ -101,6 +102,7 @@ function Night({ onRestart }: { onRestart: () => void }) {
           <button
             key={card.id}
             type="button"
+            data-spot={`zombie-${i}`}
             style={placeOf(i)}
             disabled={!!end || dead || (!open && state.step !== 'reveal')}
             aria-pressed={zombie === i}
@@ -212,8 +214,9 @@ function Moves({
   play: (action: DeadAction) => void
   onRestart: () => void
 }) {
+  const coach = useCoach()
   if (state.step === 'reveal') {
-    const fresh = state.zombies.every(({ open }) => !open)
+    const fresh = !coach && state.zombies.every(({ open }) => !open)
     return (
       <ActionPanel
         hint={

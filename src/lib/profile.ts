@@ -15,6 +15,8 @@ import { regicideSchema } from '#/games/regicide'
 import { scoundrelSchema } from '#/games/scoundrel'
 import { treasureSchema } from '#/games/treasure'
 
+import { useCoach } from './coach'
+
 /**
  * Everything a player owns: unfinished games, records and settings.
  * The phone is the source of truth. A copy goes to the player's vault on the server,
@@ -40,6 +42,24 @@ const forAll = <T>(of: (game: GameId) => T): Record<GameId, T> => ({
 })
 
 // Each part falls back on its own, so one damaged save never takes the records with it.
+const savesSchema = z.object({
+  regicide: regicideSchema.nullable().catch(null),
+  scoundrel: scoundrelSchema.nullable().catch(null),
+  loop: loopSchema.nullable().catch(null),
+  gin: ginSchema.nullable().catch(null),
+  cuttle: cuttleSchema.nullable().catch(null),
+  duel52: duel52Schema.nullable().catch(null),
+  crown: crownSchema.nullable().catch(null),
+  treasure: treasureSchema.nullable().catch(null),
+  capture: captureSchema.nullable().catch(null),
+  emissary: emissarySchema.nullable().catch(null),
+  dead: deadSchema.nullable().catch(null),
+  collapsi: collapsiSchema.nullable().catch(null),
+})
+/** The table of a lesson in place of a saved game. */
+export const savesOf = (game: GameId, state: object): Partial<Saves> =>
+  savesSchema.partial().parse({ [game]: state })
+
 const profileSchema = z.object({
   v: z.literal(1),
   updatedAt: z.number().catch(0),
@@ -50,25 +70,14 @@ const profileSchema = z.object({
   name: z.string().max(16).catch(''),
   music: z.boolean().catch(false),
   sounds: z.boolean().catch(true),
-  saves: z.object({
-    regicide: regicideSchema.nullable().catch(null),
-    scoundrel: scoundrelSchema.nullable().catch(null),
-    loop: loopSchema.nullable().catch(null),
-    gin: ginSchema.nullable().catch(null),
-    cuttle: cuttleSchema.nullable().catch(null),
-    duel52: duel52Schema.nullable().catch(null),
-    crown: crownSchema.nullable().catch(null),
-    treasure: treasureSchema.nullable().catch(null),
-    capture: captureSchema.nullable().catch(null),
-    emissary: emissarySchema.nullable().catch(null),
-    dead: deadSchema.nullable().catch(null),
-    collapsi: collapsiSchema.nullable().catch(null),
-  }),
+  saves: savesSchema,
   records: z.object(forAll(() => recordSchema.catch(noRecord))),
   /** Treasure, in Spades: dig for the Captain's Skull as well. */
   skull: z.boolean().catch(false),
   /** Dead Center: fewer Jokers make a harder game. */
   jokers: z.int().min(0).max(2).catch(2),
+  /** How many parts of each lesson are done. */
+  lessons: z.object(forAll(() => z.int().min(0).catch(0))).catch(forAll(() => 0)),
 })
 export type Profile = z.infer<typeof profileSchema>
 export type Saves = Profile['saves']
@@ -107,6 +116,7 @@ export const createProfile = (): Profile => ({
   records: forAll(() => noRecord),
   skull: false,
   jokers: 2,
+  lessons: forAll(() => 0),
 })
 
 export function getProfile(): Profile {
@@ -162,14 +172,15 @@ export function saveGame<G extends GameId>(game: G, state: Saves[G]) {
  * Before the vault has answered it waits for the first move, or it would win over the lost game there.
  */
 export function useSavedGame<G extends GameId>(game: G, create: () => NonNullable<Saves[G]>) {
+  const coach = useCoach()
   const [state, setState] = useState<NonNullable<Saves[G]>>(
-    () => getProfile().saves[game] ?? create(),
+    () => (coach?.saves ?? getProfile().saves)[game] ?? create(),
   )
   const [first] = useState(state)
   const seen = useProfile()?.vaultSeen
   useEffect(() => {
-    if (seen && state === first && !getProfile().saves[game]) saveGame(game, first)
-  }, [game, first, state, seen])
+    if (seen && !coach && state === first && !getProfile().saves[game]) saveGame(game, first)
+  }, [game, first, state, seen, coach])
   return [state, setState] as const
 }
 
@@ -202,6 +213,7 @@ export function merge(stored: Profile, local: Profile): Profile {
     sounds: local.sounds && stored.sounds,
     skull: local.skull || stored.skull,
     jokers: Math.min(local.jokers, stored.jokers),
+    lessons: forAll((game) => Math.max(local.lessons[game], stored.lessons[game])),
     // A game that was started here is newer than the one in the vault.
     saves: { ...stored.saves, ...started(local.saves) },
     records: forAll((game) => add(stored.records[game], local.records[game])),

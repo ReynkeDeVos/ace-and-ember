@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { cn } from 'cn'
-import { ArrowLeft, BookOpen } from 'lucide-react'
+import { ArrowLeft, BookOpen, GraduationCap } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { MusicButton, MusicSettings, SoundSettings } from '#/components/music-button'
@@ -9,6 +9,7 @@ import { Rules } from '#/components/rules'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { GAME_INFO, type GameId } from '#/games/catalog'
+import { useCoach, type Coach } from '#/lib/coach'
 import { setScene } from '#/lib/music'
 
 /** The stage around a table: fills the phone once and never scrolls. */
@@ -25,6 +26,7 @@ export function GameFrame({
   scrolls?: boolean
   children: ReactNode
 }) {
+  const coach = useCoach()
   useEffect(() => {
     setScene(game)
     document.documentElement.dataset['game'] = game
@@ -57,7 +59,7 @@ export function GameFrame({
           </Link>
           <h1 className="min-w-0 flex-1 truncate pt-1 text-2xl">
             {/* Beside three buttons there is no room for the name of the series. */}
-            {GAME_INFO[game].name.replace('Regicide: ', '')}
+            {coach?.title ?? GAME_INFO[game].name.replace('Regicide: ', '')}
           </h1>
           <MusicButton />
           <Drawer>
@@ -75,12 +77,34 @@ export function GameFrame({
               <div className="mt-4 grid gap-3">
                 <MusicSettings scene={game} />
                 <SoundSettings />
-                {menu}
+                {coach ? (
+                  coach.parts
+                ) : (
+                  <>
+                    {menu}
+                    <Link
+                      to="/learn/$game"
+                      params={{ game }}
+                      className={buttonVariants({ variant: 'quiet' })}
+                    >
+                      <GraduationCap />
+                      Learn it move by move
+                    </Link>
+                  </>
+                )}
               </div>
               <Rules game={game} />
             </DrawerContent>
           </Drawer>
         </header>
+        {coach && (
+          <div className="mx-4 -mt-1 mb-2 h-1 shrink-0 overflow-hidden rounded-sm bg-black/50">
+            <span
+              className="block h-full origin-left bg-light transition-transform duration-300 ease-paper"
+              style={{ transform: `scaleX(${coach.progress})` }}
+            />
+          </div>
+        )}
         {children}
       </div>
     </div>
@@ -98,20 +122,74 @@ export function ActionPanel({
   aside?: ReactNode
   children: ReactNode
 }) {
+  const coach = useCoach()
   return (
     <section className="relative z-10 mt-auto shrink-0">
       <PaperEdge className="text-panel" />
-      {aside && <div className="absolute bottom-3 left-4 z-10 h-34 w-24">{aside}</div>}
-      <div className={cn('bg-panel pt-1 pr-4 pb-safe', aside ? 'pl-32' : 'pl-4')}>
+      {aside && (
+        <div
+          className={cn(
+            'absolute bottom-3 left-4 z-10',
+            coach ? 'h-24 w-17 short:h-16 short:w-11' : 'h-34 w-24',
+          )}
+        >
+          {aside}
+        </div>
+      )}
+      <div className="bg-panel px-4 pt-1 pb-safe">
+        {coach && <CoachSays coach={coach} />}
         <p
           aria-live="polite"
-          className="flex min-h-12 items-center justify-center text-center text-lg leading-tight font-bold text-balance"
+          className={cn(
+            'flex min-h-12 items-center justify-center text-center text-lg leading-tight font-bold text-balance',
+            coach && 'min-h-10 text-base font-medium short:hidden',
+            aside && (coach ? 'pl-21' : 'pl-28'),
+          )}
         >
-          <span>{hint}</span>
+          {!coach?.next && <span>{hint}</span>}
         </p>
-        <div className="mt-1 grid auto-cols-fr grid-flow-col gap-3">{children}</div>
+        <div
+          className={cn(
+            'mt-1 grid auto-cols-fr grid-flow-col gap-3',
+            aside && (coach ? 'pl-21 short:pl-15' : 'pl-28'),
+          )}
+        >
+          {coach?.next ? (
+            <Button disabled={!coach.next.ready} onClick={coach.next.go}>
+              {coach.next.label}
+            </Button>
+          ) : (
+            children
+          )}
+        </div>
       </div>
     </section>
+  )
+}
+
+/** The Jester who runs the lesson, and what they say. */
+function CoachSays({ coach: { say, nudged } }: { coach: Coach }) {
+  return (
+    <div className="relative mb-1.5 flex min-h-26 items-center rounded-card bg-paper py-2 pr-3 pl-14 text-ink shadow-paper short:min-h-22">
+      <img
+        src="/art/regicide/crew/jester.webp"
+        alt=""
+        className="absolute bottom-0 left-1 h-22 w-12 object-cover object-bottom"
+      />
+      <p
+        key={nudged}
+        aria-live="polite"
+        className={cn(
+          'text-lg leading-tight font-bold short:text-base',
+          nudged > 0 && 'animate-shake',
+        )}
+      >
+        {say}
+        {nudged > 0 && (
+          <span className="block text-base font-medium">Not that yet. Follow the glow.</span>
+        )}
+      </p>
+    </div>
   )
 }
 
