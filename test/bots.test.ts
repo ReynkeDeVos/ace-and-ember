@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
+import { imagineDuel } from '#/bots/duels'
 import { collapsiMind, crownMind, cuttleMind, duel52Mind, regicideMind } from '#/bots/minds'
 import type { Mind, Random } from '#/bots/search'
 import { think } from '#/bots/think'
@@ -33,6 +34,8 @@ const GAMES: [game: TableGame, players: number, options: object][] = [
   ['duel52', 3, {}],
   ['duel52', 4, {}],
   ['duel52', 4, { ...PLAIN, cup: 'double' }],
+  ['duels', 2, { rival: 'hero' }],
+  ['duels', 2, { rival: 'nemesis', start: 2 }],
   ['collapsi', 2, {}],
   ['collapsi', 2, { ...BIG, choice: false }],
   ['collapsi', 4, BIG],
@@ -72,12 +75,13 @@ function cardsOn(value: unknown): string[] {
 describe('the computer knows no more than a player', () => {
   // The states are typed where they are made, and each mind only meets its own.
   // oxlint-disable-next-line typescript/no-explicit-any
-  const minds: Partial<Record<TableGame, Mind<any, any>>> = {
+  const minds: Partial<Record<TableGame, Pick<Mind<any, any>, 'imagine'>>> = {
     regicide: regicideMind,
     cuttle: cuttleMind,
     crown: crownMind,
     duel52: duel52Mind,
     collapsi: collapsiMind,
+    duels: { imagine: imagineDuel },
   }
   // The duels of a tournament are plain duels.
   test.each(GAMES.filter(([game, , options]) => minds[game] && !('cup' in options)))(

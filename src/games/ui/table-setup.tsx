@@ -5,16 +5,19 @@ import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/
 import { GAME_INFO, TABLE_GAMES, type TableGame } from '#/games/catalog'
 import { SIMPLE } from '#/games/collapsi'
 import { PLAIN_TABLE } from '#/games/duel52-cup'
+import { PLAIN_DUEL } from '#/games/duels'
 
 type Options = Record<string, unknown>
 interface Setting {
   key: string
   label: string
   /** Value and name. A switch has none. */
-  values?: [value: string, label: string, note: string][]
+  values?: [value: string | number, label: string, note: string][]
   note?: string
   /** Not for every number of players, or not together with another choice. */
   only?: (players: number, options: Options) => boolean
+  /** Only for a table with nobody else. */
+  alone?: boolean
 }
 
 const CHOICES: Partial<Record<TableGame, Setting[]>> = {
@@ -71,6 +74,28 @@ const CHOICES: Partial<Record<TableGame, Setting[]>> = {
       only: (players) => players <= 2,
     },
   ],
+  duels: [
+    {
+      key: 'rival',
+      label: 'You fight',
+      values: [
+        ['hero', 'A hero', 'The computer plays like you.'],
+        ['nemesis', 'The Nemesis', 'A dark hero, with its own rules.'],
+      ],
+      alone: true,
+    },
+    {
+      key: 'start',
+      label: 'The Nemesis begins',
+      values: [
+        [0, 'Weak', 'Without a level.'],
+        [2, 'Strong', 'On level 1.'],
+        [5, 'Cruel', 'On level 2.'],
+      ],
+      only: (_, { rival }) => rival === 'nemesis',
+      alone: true,
+    },
+  ],
   collapsi: [
     {
       key: 'board',
@@ -89,6 +114,7 @@ const CHOICES: Partial<Record<TableGame, Setting[]>> = {
 const PLAINS: Partial<Record<TableGame, Options>> = {
   gin: { mode: 'classic' },
   duel52: { ...PLAIN_TABLE },
+  duels: { ...PLAIN_DUEL },
   collapsi: { ...SIMPLE },
 }
 
@@ -131,14 +157,19 @@ export function TableSetup({
   game,
   options,
   players,
+  alone = false,
   onChange,
 }: {
   game: TableGame
   options: Options
   players: number
+  /** Only the computer sits at the other seats. */
+  alone?: boolean
   onChange: (game: TableGame, options: Options) => void
 }) {
-  const choices = (CHOICES[game] ?? []).filter(({ only }) => only?.(players, options) ?? true)
+  const choices = (CHOICES[game] ?? []).filter(
+    ({ only, alone: hidden }) => (alone || !hidden) && (only?.(players, options) ?? true),
+  )
   const set = (key: string, value: unknown) => onChange(game, { ...options, [key]: value })
   return (
     <div className="grid gap-3">

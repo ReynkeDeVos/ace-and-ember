@@ -43,7 +43,7 @@ import {
 
 import { pick, type Mind, type Random } from './search'
 
-function shuffled<T>(items: readonly T[], random: Random): T[] {
+export function shuffled<T>(items: readonly T[], random: Random): T[] {
   const result = [...items]
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1))
@@ -53,7 +53,7 @@ function shuffled<T>(items: readonly T[], random: Random): T[] {
 }
 
 /** Deals all cards in these piles and places anew. Cards from outside the game may come in. */
-function mix(
+export function mix(
   piles: Card[][],
   places: { card: Card }[],
   random: Random,
@@ -65,7 +65,7 @@ function mix(
 }
 
 /** The next shuffle is a secret too. */
-const anySeed = (random: Random) => Math.floor(random() * 2 ** 31)
+export const anySeed = (random: Random) => Math.floor(random() * 2 ** 31)
 const within = (value: number) => Math.min(0.98, Math.max(0.02, value))
 const RATING = { won: 1, draw: 0.5, lost: 0 }
 

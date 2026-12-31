@@ -36,6 +36,11 @@ colors:
   duel52-mid: '#414b58'
   duel52-accent: '#d9571f'
   duel52-light: '#e8eef5'
+  duels-ground: '#160b08'
+  duels-panel: '#402016'
+  duels-mid: '#7d3d26'
+  duels-accent: '#2f9c95'
+  duels-light: '#ffd3b5'
   crown-ground: '#12061f'
   crown-panel: '#2b0f4a'
   crown-mid: '#4f1f86'
@@ -242,6 +247,7 @@ The other games use the same roles in their own light:
 | Gin Rummy           | evening olive           | #14120a | #353015 | #6f6424 | #a97f14 | #fff2a8    |
 | Cuttle              | arcane blue             | #060a12 | #10234a | #1f4a80 | #2f7fd0 | #d8ecff    |
 | Duel 52             | steel and signal orange | #0e1013 | #23282f | #414b58 | #d9571f | #e8eef5    |
+| 52 Duels            | red clay and teal       | #160b08 | #402016 | #7d3d26 | #2f9c95 | #ffd3b5    |
 | Crown Duels         | royal purple            | #12061f | #2b0f4a | #4f1f86 | #a87a12 | #f1d27a    |
 | Treasure, in Spades | night blue and gold     | #070a1c | #151d45 | #263677 | #d39a1e | #ffe08a    |
 | Card Capture        | moss green              | #06140a | #12301a | #1f5a2e | #4f9a3c | #d6f58a    |
@@ -381,7 +387,7 @@ Royals are backlit: near-black silhouettes with cut-out eyes in front of one bri
 
 ### Figures of the other games
 
-The guilds and a bright court (`public/art/court`) are shared. Wherever a game has enemies, light paper means a card on the player's side and dark paper before the light means a foe. Crown Duels, Gin Rummy and The Emissary use the light court, Card Capture shows the aces and the court you have caught, and Dead Center keeps its royals dark. Its numbers are ten survivors, armed better the higher the number, from a walking stick to a combine harvester. Duel 52 prints one role per rank and marks its powers with a small set of icons. Cuttle prints one spell picture per rank. Collapsi shows one thing of the forest per rank on its tiles, and the pawns are four animals.
+The guilds and a bright court (`public/art/court`) are shared. Wherever a game has enemies, light paper means a card on the player's side and dark paper before the light means a foe. Crown Duels, Gin Rummy and The Emissary use the light court, Card Capture shows the aces and the court you have caught, and Dead Center keeps its royals dark. Its numbers are ten survivors, armed better the higher the number, from a walking stick to a combine harvester. Duel 52 prints one role per rank and marks its powers with a small set of icons. 52 Duels prints the item of its suit on every number, in three sizes: bomb, cloak, potion or crystal. Its six heroes stand on light paper, and as a Nemesis dark before the light. Cuttle prints one spell picture per rank. Collapsi shows one thing of the forest per rank on its tiles, and the pawns are four animals.
 
 ### Action panel
 
@@ -427,6 +433,7 @@ Cards travel as one object between hand, table and piles (`travels` and `withCar
 | Gin Rummy           | 300ms    | relaxed                   |
 | Cuttle              | 320ms    | calm, one spell at a time |
 | Duel 52             | 280ms    | brisk                     |
+| 52 Duels            | 300ms    | blow by blow              |
 | Crown Duels         | 360ms    | slow and tense            |
 | Treasure, in Spades | 240ms    | quick digging             |
 | Card Capture        | 300ms    | brisk                     |

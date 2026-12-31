@@ -42,6 +42,11 @@ const GAMES = [
     url: 'https://juddmadden.com/duel52/',
   },
   {
+    name: '52 Duels',
+    by: 'Matthew Dunstan and Rory Muldoon, Postmark Games. The heroes here are our own',
+    url: 'https://www.postmarkgames.com/52-duels',
+  },
+  {
     name: 'Regicide: Crown Duels',
     by: 'Badgers from Mars',
     url: 'https://www.badgersfrommars.com/regicide',

@@ -169,6 +169,17 @@
   --edge: var(--color-paper);
   --beat: 360ms;
 }
+[data-game='duels'] {
+  --ground: #160b08;
+  --panel: #402016;
+  --mid: #7d3d26;
+  --accent: #2f9c95;
+  --light: #ffd3b5;
+  --night: #0b0504;
+  --back: url(/art/duels/back.webp);
+  --edge: var(--color-paper);
+  --beat: 300ms;
+}
 [data-game='gin'] {
   --ground: #14120a;
   --panel: #353015;

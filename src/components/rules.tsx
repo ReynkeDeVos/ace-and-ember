@@ -2,7 +2,14 @@ import type { ReactNode } from 'react'
 
 import type { GameId } from '#/games/catalog'
 
-import { CollapsiRules, CrownRules, CuttleRules, Duel52Rules, GinRules } from './rules-duels'
+import {
+  CollapsiRules,
+  CrownRules,
+  CuttleRules,
+  Duel52Rules,
+  DuelsRules,
+  GinRules,
+} from './rules-duels'
 import { Part, SuitRule } from './rules-parts'
 import { CaptureRules, DeadRules, EmissaryRules, TreasureRules } from './rules-solo'
 
@@ -152,6 +159,7 @@ const RULES: Record<GameId, () => ReactNode> = {
   cuttle: CuttleRules,
   duel52: Duel52Rules,
   crown: CrownRules,
+  duels: DuelsRules,
   treasure: TreasureRules,
   capture: CaptureRules,
   emissary: EmissaryRules,

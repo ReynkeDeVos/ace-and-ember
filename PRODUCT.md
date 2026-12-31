@@ -35,6 +35,7 @@ Portrait phone screens, touch input, intermittent mobile connections, screens th
 - Gin Rummy: 2 or 3 players, or 4 in two teams with two hands at the same time. Oklahoma is an option for 2 and 3.
 - Cuttle: 2 to 4 players, rules of cuttle.cards.
 - Duel 52: solo, or 2 to 4 players, with its official variants and the Heroes & Bannermen expansion.
+- 52 Duels: 2 players, or solo against a Nemesis. Rules by Matthew Dunstan and Rory Muldoon. The six heroes are our own, because the original ones are printed sheets that are sold.
 - Regicide: Crown Duels: 2 players. Rules by Badgers from Mars.
 - Collapsi: 2 to 4 players. Rules by Mark S. Ball.
 - Only official variants. House rules are a later topic (user decision).

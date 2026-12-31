@@ -9,6 +9,7 @@ import {
   crownCues,
   cupCues,
   cuttleCues,
+  duelsCues,
   ginCues,
   regicideCues,
   type Cue,
@@ -16,6 +17,7 @@ import {
 import { cuttle } from './cuttle'
 import type { DuelRules } from './duel'
 import { duel52ForAll, PLAIN_TABLE } from './duel52-cup'
+import { duels, PLAIN_DUEL } from './duels'
 import { ginForAll } from './gin-teams'
 import {
   createRegicide,
@@ -35,6 +37,8 @@ export interface TableRules {
   seats: readonly number[]
   /** Reads the options, or falls back to the plain game. */
   options: (value: unknown) => object
+  /** The same for a table of people, where some options for one player make no sense. */
+  sharedOptions: (value: unknown) => object
   create: (seed: number, seats: number, options: unknown) => object
   /** A stored game, or null when it is damaged or from an older version. */
   read: (state: unknown) => object | null
@@ -62,6 +66,7 @@ function table<S extends object, A extends object, V extends object, O extends o
   rules: DuelRules<S, A, V, O>,
   plain: O,
   cues: (before: V, after: V) => Cue[],
+  shared: (options: O) => O = (options) => options,
 ): TableRules {
   const state = (value: unknown) => rules.stateSchema.parse(value)
   const options = (value: unknown) => rules.optionsSchema.safeParse(value).data ?? plain
@@ -72,6 +77,7 @@ function table<S extends object, A extends object, V extends object, O extends o
   return {
     seats: rules.seats,
     options,
+    sharedOptions: (value) => shared(options(value)),
     create: (seed, seats, value) => rules.create(seed, seats, options(value)),
     read: (value) => rules.stateSchema.safeParse(value).data ?? null,
     turnOf: (value) => rules.turnOf(state(value)),
@@ -132,6 +138,13 @@ export const TABLES: Record<TableGame, TableRules> = {
   cuttle: table(cuttle, {}, (_, after) => cuttleCues(after)),
   duel52: table(duel52ForAll, PLAIN_TABLE, cupCues),
   crown: table(crown, {}, crownCues),
+  duels: table(
+    duels,
+    PLAIN_DUEL,
+    (_, after) => duelsCues(after),
+    // Nobody would move for a Nemesis.
+    () => PLAIN_DUEL,
+  ),
   collapsi: table(collapsi, SIMPLE, collapsiCues),
 }
 

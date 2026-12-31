@@ -385,3 +385,93 @@ export function CollapsiRules() {
     </>
   )
 }
+
+export function DuelsRules() {
+  return (
+    <>
+      <Part title="Goal">
+        <p>
+          Everyone has a hero and a deck of 52 cards. The deck is your life. Every hit moves its top
+          cards to your wounds. Once you need a card and have none left, you lose.
+        </p>
+      </Part>
+      <Part title="Your turn">
+        <p>
+          Two actions, and whoever begins has only one in the first turn. Then you draw back up to
+          five cards.
+        </p>
+        <p>
+          <strong>Lay cards</strong> at one of your four abilities. They must fit together there:
+          one suit, one number, in a row or a full house. An ace is next to a King or a 2.
+        </p>
+        <p>
+          <strong>Use</strong> the ability at once if the number of its cards is right, or wait and
+          add more in another action. A full ability has to be used. Its cards are thrown away.
+        </p>
+        <p>
+          <strong>Save for a level:</strong> lay any cards beside it, in one action or in several.
+          Once they add up to the number on your sheet, you reach it. The cards leave the game, and
+          what you get lasts for the whole duel.
+        </p>
+        <p>
+          <strong>Throw an item:</strong> any card, for what its suit does.
+        </p>
+      </Part>
+      <Part title="Items">
+        <SuitRule suit="clubs">
+          a bomb. Destroys a card at an ability of the other side, or a random one in their hand. It
+          cannot break a row.
+        </SuitRule>
+        <SuitRule suit="spades">
+          a cloak. Another card goes to an ability face down and counts as whatever you need.
+        </SuitRule>
+        <SuitRule suit="hearts">
+          a potion. Your top wound comes back into your hand or straight to an ability.
+        </SuitRule>
+        <SuitRule suit="diamonds">
+          a crystal. Throw away as many cards as you like and fill your hand again.
+        </SuitRule>
+      </Part>
+      <Part title="Being hit">
+        <p>
+          You can defend once against each hit, with the cards that your hero needs for it. What
+          they do not stop goes from your deck to your wounds. An empty deck is made again from the
+          cards you have used.
+        </p>
+        <p>
+          Healing puts your top wounds back among the cards you have used, so they can be drawn
+          again.
+        </p>
+      </Part>
+      <Part title="Against the Nemesis">
+        <p>
+          The Nemesis has an ability for every suit. It shows its hand and lays every card down at
+          once. Then its abilities work from left to right, if the number of cards is right.
+        </p>
+        <p>
+          Its court cards wait for a new level: two for the first one, then three each. It defends
+          with its lowest cards and never uses more than it needs.
+        </p>
+        <p>
+          You always begin, with two actions. A stronger Nemesis starts with two or five court
+          cards.
+        </p>
+      </Part>
+      <Part title="About the heroes">
+        <p>
+          The rules are by Matthew Dunstan and Rory Muldoon. The six heroes here are our own. The
+          original ones are printed sheets that you can buy from{' '}
+          <a
+            href="https://www.postmarkgames.com/52-duels"
+            target="_blank"
+            rel="noreferrer"
+            className="underline"
+          >
+            Postmark Games
+          </a>
+          .
+        </p>
+      </Part>
+    </>
+  )
+}
