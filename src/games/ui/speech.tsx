@@ -59,13 +59,27 @@ export function Speeches({ said, names }: { said: readonly Said[]; names: readon
   return (
     <div aria-live="polite">
       {said.map(({ seat, text }) => (
-        <Bubble key={`${seat} ${text}`} name={names[seat] ?? ''} text={text} />
+        <Bubble
+          key={`${seat} ${text}`}
+          name={names[seat] ?? ''}
+          text={text}
+          narrow={said.length > 1}
+        />
       ))}
     </div>
   )
 }
 
-function Bubble({ name, text }: { name: string; text: string }) {
+function Bubble({
+  name,
+  text,
+  narrow,
+}: {
+  name: string
+  text: string
+  /** Several speak at once, so each keeps to the width of their name. */
+  narrow: boolean
+}) {
   const bubble = useRef<HTMLParagraphElement>(null)
   const [above, setAbove] = useState(false)
   useLayoutEffect(() => {
@@ -75,11 +89,12 @@ function Bubble({ name, text }: { name: string; text: string }) {
     const place = () => {
       const seat = speaker.getBoundingClientRect()
       const frame = own.parentElement?.parentElement?.getBoundingClientRect()
+      if (narrow) own.style.maxWidth = `${seat.width}px`
       const { offsetWidth: width, offsetHeight: height } = own
       // At the top it covers the title of the game. Further down it hangs below the name.
       const high = seat.top < 140 && seat.top - height - 8 >= 4
       const right = (frame?.right ?? window.innerWidth) - width - 8
-      const left = Math.max(8, Math.min(seat.left + 4, right))
+      const left = Math.max(8, Math.min(seat.left + (narrow ? 0 : 4), right))
       own.style.left = `${left}px`
       own.style.top = `${high ? seat.top - height - 6 : seat.bottom + 8}px`
       own.style.setProperty('--tail', `${Math.max(14, seat.left + 24 - left)}px`)
@@ -89,7 +104,7 @@ function Bubble({ name, text }: { name: string; text: string }) {
     place()
     window.addEventListener('resize', place)
     return () => window.removeEventListener('resize', place)
-  }, [name])
+  }, [name, narrow])
   return (
     <p
       ref={bubble}
