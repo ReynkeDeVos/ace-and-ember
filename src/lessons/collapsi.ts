@@ -90,16 +90,16 @@ export const lesson = teach<CollapsiState, CollapsiAction>('collapsi', [
     names,
     steps: [
       {
-        say: 'Half of the board has fallen. From now on count where Mia can go, not only yourself.',
+        say: 'Six stones have fallen already. From now on count where Mia can go, not only yourself.',
       },
       { say: 'Three steps: up, up and to the left.', do: move(6), look: [stone(2, 3)] },
       { say: 'Mia stands on an ace and takes one step up.', auto: [move(10)] },
       {
-        say: 'Now look at the Owl. All stones around it have fallen, except the one you stand on.',
-        look: [stone(2, 3)],
+        say: 'Now look at the Owl. It stands on a 4, so it needs a way of exactly four steps.',
+        look: [stone(3, 3)],
       },
       {
-        say: 'And that one falls as soon as you leave it. Three steps take you to the 4 in the top row. Go!',
+        say: 'Your stone falls when you leave it. Then the Owl has only one way of four steps, and it ends on the 4 in the top row. Three steps take you there. Go!',
         do: move(2),
         look: [stone(1, 3)],
       },

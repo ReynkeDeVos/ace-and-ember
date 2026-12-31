@@ -88,7 +88,7 @@ export const lesson = teach<Duel52State, Duel52Action>('duel52', [
           say: 'All cards are shuffled. Each of you gets five, and one more sleeps face down on your side of every lane.',
         },
         {
-          say: 'Ten more cards stay in the box, and nobody knows which. The other 26 are the draw pile.',
+          say: 'Ten more cards stay in the box, and nobody knows which. The other 26 are the draw pile. We take a shorter one here.',
         },
       ],
     },

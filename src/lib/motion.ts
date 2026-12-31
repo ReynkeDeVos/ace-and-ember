@@ -73,15 +73,17 @@ export function withCardMotion(change: () => void, beat?: Beat) {
   void transition.finished.then(settle, settle)
 }
 
-/** Cards, and other things that lie on a table, such as the stones of Collapsi. */
+/** Every card, and other things that lie on a table, such as the stones of Collapsi. */
+const THINGS = '[data-card], [data-lies], .card-face, [data-back]'
 const thingsOnTable = () =>
-  [...document.querySelectorAll<HTMLElement>('[data-card], [data-lies]')].filter(
-    (thing) => !thing.querySelector('[data-card], [data-lies]'),
+  // A card moves with whatever lies on it.
+  [...document.querySelectorAll<HTMLElement>(THINGS)].filter(
+    (thing) => !thing.parentElement?.closest(THINGS),
   )
 
 /**
  * Clears the table: everything slides off to the side, one after the other. Or it all comes together
- * in the middle, where the deck will lie.
+ * in the middle, where the deck will lie, except what stays in the box.
  */
 export async function sweepTable(to: 'side' | 'middle' = 'side') {
   const things = thingsOnTable()
@@ -96,7 +98,7 @@ export async function sweepTable(to: 'side' | 'middle' = 'side') {
   const middle = document.querySelector('[data-kit]')?.parentElement?.getBoundingClientRect()
   const away = (thing: HTMLElement, i: number) => {
     const rotate = `${20 + (i % 4) * 14}deg`
-    if (to === 'side' || !middle)
+    if (to === 'side' || !middle || thing.closest('[data-out]'))
       return { translate: `${window.innerWidth * 1.1}px ${((i % 5) - 2) * 24}px`, rotate }
     const { x, y, width, height } = thing.getBoundingClientRect()
     return {

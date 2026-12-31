@@ -258,7 +258,7 @@
 /* In a lesson the coach needs room, so the table gets tight on taller screens too. */
 @custom-variant tight (@media (max-height: 760px));
 
-/* Too low for a suit below the number, as in two rows on a small phone. */
+/* Wide and low, as in two rows on a small phone. Number and suit get smaller there. */
 @custom-variant flat-card (@container (min-aspect-ratio: 5 / 3));
 
 @utility paper-shadow {

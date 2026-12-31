@@ -21,6 +21,7 @@ import {
   type CuttlePlace,
   type CuttleView,
 } from '#/games/cuttle'
+import { useCoach } from '#/lib/coach'
 import { travels } from '#/lib/motion'
 
 import { does, namesOf, Waiting, type BoardProps } from './table-parts'
@@ -229,7 +230,9 @@ export function CuttleBoard({
  */
 function useQuietPass(moves: CuttleAction[], over: boolean, play: (action: CuttleAction) => void) {
   const [only] = moves
-  const passes = !over && moves.length === 1 && only?.type === 'counter'
+  // In a lesson the coach explains it first.
+  const coach = useCoach()
+  const passes = !coach && !over && moves.length === 1 && only?.type === 'counter'
   // The question itself starts the clock, not each new drawing of the board.
   const latest = useRef(play)
   useEffect(() => {

@@ -85,12 +85,13 @@ function Raid({ onRestart }: { onRestart: () => void }) {
   /** Cards are on their way. A second tap only makes them faster. */
   const [busy, setBusy] = useState(false)
   /** The player stands in a room with loot. A moment later it is taken and the temple moves up. */
-  const [looting, setLooting] = useState<LoopState | null>(null)
+  const [looting, setLooting] = useState<{ next: LoopState; played?: () => void } | null>(null)
   useEffect(() => {
     if (!looting) return
     const done = () =>
       flushSync(() => {
-        setState(looting)
+        looting.played?.()
+        setState(looting.next)
         setLooting(null)
         setBusy(false)
       })
@@ -122,10 +123,13 @@ function Raid({ onRestart }: { onRestart: () => void }) {
     const show = (shown: LoopState) => () => {
       playCues(arrival)
       flushSync(() => {
-        coach?.played()
         setState(shown)
-        if (loots) setLooting(next)
-        else setBusy(false)
+        // The coach goes on once the loot is taken.
+        if (loots) setLooting({ next, ...(coach && { played: coach.played }) })
+        else {
+          coach?.played()
+          setBusy(false)
+        }
       })
     }
     switch (action.type) {
@@ -263,7 +267,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
           <ActionPanel
             hint={
               looting ? (
-                `You take ${nameOf(looting.loot.at(-1) ?? { id: '', rank: 0, suit: null })}.`
+                `You take ${nameOf(looting.next.loot.at(-1) ?? { id: '', rank: 0, suit: null })}.`
               ) : (
                 <LoopHint state={state} walks={walks} />
               )
@@ -436,6 +440,7 @@ function Room({
         <div
           data-place={place}
           data-card={fresh ? room?.card.id : undefined}
+          data-lies={fresh ? undefined : ''}
           data-closed={room?.open ? undefined : ''}
           aria-label={room?.open ? cardName(room.card) : 'Closed room'}
           role="img"

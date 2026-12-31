@@ -375,7 +375,7 @@ Royals are backlit: near-black silhouettes with cut-out eyes in front of one bri
 
 ### Figures of the other games
 
-The guilds and a bright court (`public/art/court`) are shared. Wherever a game has enemies, light paper means a card on the player's side and dark paper before the light means a foe. Crown Duels, Gin Rummy and The Emissary use the light court, Card Capture shows a caught beast as its guild member, and Dead Center keeps its royals dark. Duel 52 prints one role per rank and marks its powers with a small set of icons. Cuttle prints one spell picture per rank. Collapsi has no suits: its tiles are plain paper with a large number, and the pawns are four animals.
+The guilds and a bright court (`public/art/court`) are shared. Wherever a game has enemies, light paper means a card on the player's side and dark paper before the light means a foe. Crown Duels, Gin Rummy and The Emissary use the light court, Card Capture shows a caught beast as its guild member, and Dead Center keeps its royals dark. Duel 52 prints one role per rank and marks its powers with a small set of icons. Cuttle prints one spell picture per rank. Collapsi shows one thing of the forest per rank on its tiles, and the pawns are four animals.
 
 ### Action panel
 

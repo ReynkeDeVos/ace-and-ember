@@ -77,7 +77,13 @@ export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number })
           setClear(false)
           queueMicrotask(layTable)
         }),
-      chapter.kit ? 1400 : table.number > 0 ? TALK : isCalm() ? 0 : 900,
+      isCalm() && (chapter.kit || table.number === 0)
+        ? 0
+        : chapter.kit
+          ? 1400
+          : table.number > 0
+            ? TALK
+            : 900,
     )
     return () => clearTimeout(timer)
   }, [clear, chapter, kit, table.number])
@@ -126,7 +132,7 @@ export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number })
     setAbout(null)
   }
   function repeat() {
-    setPlace([0, 0])
+    goTo(0, 0)
     setAbout(chapters[0]?.kit ? 0 : null)
     setTable(({ number }) => ({ number: number + 1, start: tableAt(lesson, 0) }))
     setClear(true)

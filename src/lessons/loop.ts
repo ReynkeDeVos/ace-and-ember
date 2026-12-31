@@ -116,7 +116,7 @@ export const lesson = teach<LoopState, LoopAction>('loop', [
     steps: [
       {
         say: 'A Queen! Jacks, Queens and Kings are traps. Landing on an open one ends the raid. You cannot walk by her number either.',
-        look: ['[data-card="diamonds-12"]'],
+        look: ['[data-place="1"]'],
       },
       {
         say: 'Walking past a trap is safe. So put the 5 from your notes back on top of the temple. You stand on it at once.',

@@ -79,7 +79,7 @@ export const lesson = teach<RegicideState, RegicideAction>('regicide', [
     }),
     steps: [
       {
-        say: 'Your first enemy steps out of the castle. A whole game has all twelve royals, but here we fight the last four of them.',
+        say: 'Your first enemy steps out of the castle. A whole game has all twelve royals. Here we fight four: two Jacks, a Queen and a King.',
         look: [ENEMY],
       },
       {

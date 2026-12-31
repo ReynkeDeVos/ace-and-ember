@@ -82,6 +82,7 @@ export function CardBack({ game, className }: { game: GameId; className?: string
     <img
       src={`/art/${game}/back.webp`}
       alt=""
+      data-back=""
       draggable={false}
       className={cn(
         'block size-full rounded-card object-cover shadow-paper',

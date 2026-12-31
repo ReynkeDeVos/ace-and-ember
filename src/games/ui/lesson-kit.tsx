@@ -27,6 +27,7 @@ export function LessonKit({ kit: { groups }, lit }: { kit: Kit; lit: readonly nu
         <section
           key={name}
           data-kit={i}
+          data-out={out ? '' : undefined}
           aria-label={`${name}, ${cards.length} ${cards.length === 1 ? 'card' : 'cards'}`}
           className={cn(
             'transition-opacity duration-300',

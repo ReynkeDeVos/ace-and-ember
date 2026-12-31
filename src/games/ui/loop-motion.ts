@@ -29,9 +29,22 @@ interface Box {
   height: number
 }
 
+const drop = (event: Event) => {
+  event.preventDefault()
+  event.stopPropagation()
+}
+/** The tap that skips an animation must not press what lies below the finger. */
+function dropTap() {
+  const end = () => setTimeout(() => window.removeEventListener('click', drop, true), 80)
+  window.addEventListener('click', drop, { capture: true, once: true })
+  window.addEventListener('pointerup', end, { once: true })
+  window.addEventListener('pointercancel', end, { once: true })
+}
+
 /** Runs animations until they end or until the player taps to skip them. */
 async function finish(animations: Animation[]) {
   const skip = () => {
+    dropTap()
     for (const animation of animations) animation.finish()
   }
   window.addEventListener('pointerdown', skip, { once: true })
@@ -46,7 +59,7 @@ function fly(card: HTMLElement, to: Box, options: KeyframeAnimationOptions, fade
   if (!(copy instanceof HTMLElement)) return null
   for (const part of [copy, ...copy.querySelectorAll<HTMLElement>('*')]) {
     part.style.removeProperty('view-transition-name')
-    for (const name of ['data-place', 'data-card', 'data-room']) part.removeAttribute(name)
+    for (const name of ['data-place', 'data-card', 'data-lies']) part.removeAttribute(name)
   }
   copy.setAttribute('aria-hidden', 'true')
   copy.className = 'pointer-events-none fixed z-30 block'
@@ -123,8 +136,22 @@ async function walkAlong(table: HTMLElement, chosen: 0 | 1, steps: number) {
   ])
 }
 
+/** After each move the row shows its beginning again. */
+async function toStart(row: HTMLElement) {
+  if (row.scrollLeft === 0) return
+  if (!isCalm()) {
+    row.scrollTo({ left: 0, behavior: 'smooth' })
+    await new Promise((resolve) => setTimeout(resolve, 320))
+  }
+  row.scrollTo({ left: 0 })
+}
+
 /** Shows a move and then calls `commit`, which has to put the new table up at once. */
-export async function moveTemple(table: HTMLElement, move: Move, commit: () => void) {
+export async function moveTemple(table: HTMLElement, move: Move, show: () => void) {
+  // Whoever leaves the raid in the middle of a move does not see its end.
+  const commit = () => {
+    if (table.isConnected) show()
+  }
   const row = find(table, '[data-row]')
   const belt = row?.firstElementChild
   if (isCalm() || !row || !belt || document.visibilityState === 'hidden') {
@@ -132,11 +159,7 @@ export async function moveTemple(table: HTMLElement, move: Move, commit: () => v
     row?.scrollTo({ left: 0 })
     return
   }
-  if (row.scrollLeft > 0) {
-    row.scrollTo({ left: 0, behavior: 'smooth' })
-    await new Promise((resolve) => setTimeout(resolve, 320))
-    row.scrollTo({ left: 0 })
-  }
+  await toStart(row)
   const { shift } = move
   if (move.chosen !== undefined) await walkAlong(table, move.chosen, shift)
 
@@ -147,9 +170,10 @@ export async function moveTemple(table: HTMLElement, move: Move, commit: () => v
     commit()
     return
   }
-  const cells = row.querySelectorAll('li')
-  const [one, two] = [cells[0], cells[1]].map((cell) => cell?.getBoundingClientRect().left ?? 0)
-  const cell = (two ?? 0) - (one ?? 0) || here.width / 4
+  const cells = row.querySelectorAll<HTMLElement>('li')
+  const [first, second] = [cells[0], cells[1]]
+  // Rooms where a walk ends are drawn larger, so their place in the layout counts.
+  const cell = first && second ? second.offsetLeft - first.offsetLeft : here.width / 4
   const edge = row.getBoundingClientRect()
   const options = { duration: move.chosen === undefined ? 700 : 780 + shift * 45 }
   const flights: ReturnType<typeof fly>[] = []
@@ -174,8 +198,8 @@ export async function moveTemple(table: HTMLElement, move: Move, commit: () => v
     const back = move.enters && find(table, move.enters)
     if (back) flights.push(fly(back, here, options))
     flights.push(fly(a, next, options))
-    const first = cells[0]?.querySelector('[data-place]')?.getBoundingClientRect()
-    if (b && first) flights.push(fly(b, first, options))
+    const ahead = first?.querySelector('[data-place]')?.getBoundingClientRect()
+    if (b && ahead) flights.push(fly(b, ahead, options))
   }
   const ring = table.querySelector('[data-ring]')
   // Loot and notes leave the ring, so only a walk turns it.
@@ -204,7 +228,12 @@ export async function moveTemple(table: HTMLElement, move: Move, commit: () => v
 }
 
 /** Closed rooms turn over in place. */
-export async function openRooms(table: HTMLElement, commit: () => void) {
+export async function openRooms(table: HTMLElement, show: () => void) {
+  const commit = () => {
+    if (table.isConnected) show()
+  }
+  const row = find(table, '[data-row]')
+  if (row) await toStart(row)
   const rooms = [0, 1]
     .map((place) => roomAt(table, place))
     .filter((room) => room?.dataset['closed'] !== undefined)

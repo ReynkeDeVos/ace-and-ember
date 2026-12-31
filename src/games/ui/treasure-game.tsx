@@ -145,6 +145,7 @@ function Dig({ onRestart }: { onRestart: () => void }) {
               key={cell}
               type="button"
               disabled={!!end}
+              data-lies=""
               aria-pressed={cell === chosen}
               aria-label={`${!place ? (tunnel.has(cell) ? 'Tunnel' : 'Cut off tunnel') : place.open ? groundName(state, place.card) : 'Closed'}, ${where}`}
               onClick={() => choose(cell)}
