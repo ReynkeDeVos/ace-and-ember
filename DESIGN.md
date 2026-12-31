@@ -296,7 +296,7 @@ Rakkas looks cut with a knife and is used in its one weight, 400. Alegreya Sans 
 The layout is one portrait column, centred at a maximum of 32rem. On wide screens the paper edges and the table picture run to both sides while the play stays in the column.
 
 - **Table:** fills one dynamic viewport height and never scrolls. From top to bottom: a header with 3rem icon buttons, the state of the game, the cards, then the action panel on the lower edge. Card areas take the remaining height (`min-h-0 flex-1`), and a card sizes its own print from its place.
-- **Start page:** the last played game comes first, with its picture edge to edge (4:5) and its title and actions on the dark layer below. The other games follow as 16:9 scenes with the title in the calm left 48%.
+- **Start page:** the last played game comes first, with its picture edge to edge (4:5) and its title and actions on the dark layer below. The other games follow as 16:9 scenes with the title in the calm left 48%. Under each title one to three filled flames and a word say how hard the game is, and a clock how long it takes. The actions form one row over the full width.
 - **Insets:** 1rem at the table, 1.25rem on pages and in drawers. The Regicide hand uses 0.75rem to give eight cards more width.
 - **Gaps:** 0.5rem between cards in a hand, 0.75rem between larger cards and between actions. Actions share the width in equal columns.
 - **Breakpoints:** `sm` at 640px width softens the side edges of the stage pictures. `short` at a maximum height of 640px makes fixed rows lower. `tiny-card`, a container of at most 4.5rem in height, replaces the figure with a large suit.

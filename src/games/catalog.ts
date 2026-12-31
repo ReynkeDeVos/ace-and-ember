@@ -43,66 +43,101 @@ export type TableGame = (typeof TABLE_GAMES)[number]
 export const isTableGame = (game: unknown): game is TableGame =>
   TABLE_GAMES.some((table) => table === game)
 
-export const GAME_INFO: Record<GameId, { name: string; line: string; players: string }> = {
+/** How hard a game is to learn and to win, from 1 to 3. */
+export const LEVELS = ['Easy', 'Medium', 'Hard'] as const
+
+interface GameInfo {
+  name: string
+  line: string
+  players: string
+  level: 1 | 2 | 3
+  /** About how long a whole game takes on a phone, estimated. */
+  minutes: number
+}
+export const GAME_INFO: Record<GameId, GameInfo> = {
   regicide: {
     name: 'Regicide',
     line: 'Twelve corrupted royals. Bring them all down.',
     players: 'Solo or 2 to 4 players',
+    level: 3,
+    minutes: 20,
   },
   scoundrel: {
     name: 'Scoundrel',
     line: 'Four cards to a room. Face three, or run.',
     players: 'Solo',
+    level: 1,
+    minutes: 10,
   },
   loop: {
     name: 'Loot the Loop',
     line: 'Four jewels, one exit, a temple without an end.',
     players: 'Solo',
+    level: 2,
+    minutes: 10,
   },
   gin: {
     name: 'Gin Rummy',
     line: 'Ten cards, a warm evening. Draw, throw, knock.',
     players: '2 or 3 players',
+    level: 1,
+    minutes: 25,
   },
   cuttle: {
     name: 'Cuttle',
     line: 'Two mages, one deck. Every card is a spell.',
     players: '2 to 4 players',
+    level: 2,
+    minutes: 10,
   },
   duel52: {
     name: 'Duel 52',
     line: 'Three lanes of hidden troops. Hold two of them.',
     players: 'Solo or 2 to 4 players',
+    level: 3,
+    minutes: 25,
   },
   crown: {
     name: 'Regicide: Crown Duels',
     line: 'Royal against royal, with secrets on both sides.',
     players: '2 players',
+    level: 3,
+    minutes: 15,
   },
   treasure: {
     name: 'Treasure, in Spades',
     line: 'Thirteen spades to dig out thirteen jewels.',
     players: 'Solo',
+    level: 2,
+    minutes: 15,
   },
   capture: {
     name: 'Card Capture',
     line: 'Every beast you catch fights on your side.',
     players: 'Solo',
+    level: 2,
+    minutes: 20,
   },
   emissary: {
     name: 'The Emissary',
     line: 'Eight courts to win over, one debate at a time.',
     players: 'Solo',
+    level: 2,
+    minutes: 15,
   },
   dead: {
     name: 'Dead Center',
     line: 'Twelve zombies around one small cabin.',
     players: 'Solo',
+    level: 2,
+    minutes: 10,
   },
   collapsi: {
     name: 'Collapsi',
     line: 'The tile you leave falls. Be the last to step.',
     players: '2 to 4 players',
+    level: 1,
+    minutes: 3,
   },
 }
 

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { cn } from 'cn'
+import { Clock, Flame } from 'lucide-react'
 import { useEffect } from 'react'
 
 import { MusicButton } from '#/components/music-button'
@@ -7,7 +8,7 @@ import { PaperEdge } from '#/components/paper-edge'
 import { buttonVariants } from '#/components/ui/button'
 import { ROYALS, royalsWon } from '#/games/capture'
 import { cardName } from '#/games/cards'
-import { GAME_INFO, GAMES, isSolo, isTableGame, type GameId } from '#/games/catalog'
+import { GAME_INFO, GAMES, isSolo, isTableGame, LEVELS, type GameId } from '#/games/catalog'
 import { killed, ZOMBIES } from '#/games/dead'
 import { KINGDOMS } from '#/games/emissary'
 import { jewelsIn } from '#/games/loop'
@@ -154,14 +155,29 @@ function Stage({
           )}
         />
         {front && <div className="aspect-[100/92]" />}
-        <div className={cn('w-full px-5', front ? 'pb-7' : 'py-4')}>
+        <div className={cn('w-full px-5', front ? 'pb-7' : 'pt-4 pb-6')}>
           <h2 className={front ? 'text-6xl' : 'max-w-[48%] text-4xl'}>{info.name}</h2>
           <p
             className={cn('mt-1 text-lg leading-snug', front ? 'min-h-6' : 'max-w-[46%] min-h-12')}
           >
             {(profile && statusOf(game, profile)) ?? info.line}
           </p>
-          <div className={cn('mt-3 flex flex-wrap gap-3', front ? '*:grow' : 'max-w-[54%]')}>
+          <p className="mt-1.5 flex w-fit items-center gap-1.5 rounded-sm bg-ground/80 pr-2 text-base font-bold">
+            <span className="flex" aria-hidden="true">
+              {LEVELS.map((level, step) => (
+                <Flame
+                  key={level}
+                  className={cn(
+                    'size-4.5',
+                    step < info.level ? 'fill-light text-light' : 'text-paper/45',
+                  )}
+                />
+              ))}
+            </span>
+            {LEVELS[info.level - 1]}
+            <Clock className="ml-2 size-4.5" aria-hidden="true" /> {info.minutes} min
+          </p>
+          <div className={cn('mt-3 flex flex-wrap', front ? 'gap-3 *:grow' : 'gap-2')}>
             {isSolo(game) && (
               <Link to={`/${game}`} className={buttonVariants({ size })}>
                 {running ? 'Continue' : isTableGame(game) ? 'Play solo' : 'Play'}
