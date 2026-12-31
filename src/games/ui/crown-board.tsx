@@ -397,19 +397,14 @@ function Clash({
     ...(attacker.turnedCorrupt ? ['Corruption breaks out.'] : []),
   ]
   return (
-    <section className="rounded-card bg-panel p-3">
-      <h3 className="flex items-baseline justify-between text-2xl">
+    <section className="rounded-card bg-panel px-3 py-2">
+      <h3 className="flex items-baseline justify-between text-xl">
         {title}
-        <span
-          className={cn(
-            'text-xl',
-            hit ? (bad ? 'text-glow-hearts' : 'text-light') : 'text-paper-dim',
-          )}
-        >
+        <span className={cn(hit ? (bad ? 'text-glow-hearts' : 'text-light') : 'text-paper-dim')}>
           {hit ? `−${defender.lost} health` : 'Blocked'}
         </span>
       </h3>
-      <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+      <div className="mt-1 flex items-center justify-between gap-3">
         <Force
           Icon={Sword}
           value={attacker.strength}
@@ -441,15 +436,10 @@ function Force({ Icon, value, cards }: { Icon: typeof Sword; value: number; card
       <strong className="font-display text-3xl leading-none font-normal lining-nums">
         {value}
       </strong>
-      <span className="flex min-w-0">
-        {cards.map((card, i) => (
-          <span
-            key={card.id}
-            role="img"
-            aria-label={cardName(card)}
-            className={cn('h-14 w-10 min-w-3 shrink', i > 0 && '-ml-4')}
-          >
-            <span className="block h-14 w-10 animate-turn">
+      <span className="flex min-w-0 flex-wrap gap-0.5">
+        {cards.map((card) => (
+          <span key={card.id} role="img" aria-label={cardName(card)} className="h-12 w-8">
+            <span className="block size-full animate-turn">
               <CardFace card={card} game="crown" />
             </span>
           </span>

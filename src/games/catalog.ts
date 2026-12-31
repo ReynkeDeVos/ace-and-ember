@@ -190,6 +190,8 @@ export function figureFor(game: GameId, card: Card, foe = false): string | null 
       return allyOf(card)
     case 'cuttle':
       return card.rank === 0 ? allyOf(card) : null
+    case 'loop':
+      return card.rank >= 2 && card.rank <= 10 ? `/art/loop/trinket-${card.rank}.webp` : null
     case 'duel52':
       return `/art/duel52/role-${card.rank}.webp`
     default:

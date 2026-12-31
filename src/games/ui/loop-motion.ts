@@ -1,0 +1,226 @@
+import { isCalm } from '#/lib/beat'
+
+/**
+ * How the temple moves. Everything is shown on the old table first, and only then the new state takes
+ * its place, so a player can follow each card with the eye.
+ */
+const EASE = 'cubic-bezier(0.45, 0, 0.25, 1)'
+const HOP = 130
+
+/** One movement of the whole row. A positive shift brings later rooms closer. */
+export interface Move {
+  shift: number
+  /** The place of the card that is walked by. The rooms on the way are counted one by one. */
+  chosen?: 0 | 1
+  /** Where the first room goes when it leaves the temple, as a CSS selector. */
+  leaves?: string
+  /** What comes back into the temple as its first room, as a CSS selector. */
+  enters?: string
+}
+
+const find = (table: HTMLElement, selector: string) => table.querySelector<HTMLElement>(selector)
+/** A room by its distance: the two large ones, then the row. */
+const roomAt = (table: HTMLElement, place: number) => find(table, `[data-place="${place}"]`)
+
+interface Box {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+/** Runs animations until they end or until the player taps to skip them. */
+async function finish(animations: Animation[]) {
+  const skip = () => {
+    for (const animation of animations) animation.finish()
+  }
+  window.addEventListener('pointerdown', skip, { once: true })
+  await Promise.allSettled(animations.map((animation) => animation.finished))
+  window.removeEventListener('pointerdown', skip)
+}
+
+/** Lets a copy of a card fly over the table, because the row cuts off what leaves it. */
+function fly(card: HTMLElement, to: Box, options: KeyframeAnimationOptions, fade = false) {
+  const from = card.getBoundingClientRect()
+  const copy = card.cloneNode(true)
+  if (!(copy instanceof HTMLElement)) return null
+  for (const part of [copy, ...copy.querySelectorAll<HTMLElement>('*')]) {
+    part.style.removeProperty('view-transition-name')
+    for (const name of ['data-place', 'data-card', 'data-room']) part.removeAttribute(name)
+  }
+  copy.setAttribute('aria-hidden', 'true')
+  copy.className = 'pointer-events-none fixed z-30 block'
+  card.closest('[data-game]')?.insertAdjacentElement('beforeend', copy)
+  card.style.visibility = 'hidden'
+  const box = ({ left, top, width, height }: Box) => ({
+    left: `${left}px`,
+    top: `${top}px`,
+    width: `${width}px`,
+    height: `${height}px`,
+  })
+  // A small arc, so the card is seen to leave its place.
+  const lift = Math.abs(from.top - to.top) > 8 ? 14 : 0
+  const animation = copy.animate(
+    [
+      { ...box(from), opacity: 1 },
+      {
+        offset: 0.5,
+        ...box({
+          left: (from.left + to.left) / 2,
+          top: (from.top + to.top) / 2 - lift,
+          width: (from.width + to.width) / 2,
+          height: (from.height + to.height) / 2,
+        }),
+        opacity: 1,
+      },
+      { ...box(to), opacity: fade ? 0 : 1 },
+    ],
+    { fill: 'both', easing: EASE, ...options },
+  )
+  return {
+    animation,
+    clear: () => {
+      copy.remove()
+      card.style.visibility = ''
+    },
+  }
+}
+
+/** Steps along the rooms and counts them, so it is clear which one a number reaches. */
+async function walkAlong(table: HTMLElement, chosen: 0 | 1, steps: number) {
+  const walker = find(table, '[data-walker]')
+  const start = roomAt(table, 0)?.getBoundingClientRect()
+  if (!walker || !start) return
+  const home = walker.getBoundingClientRect()
+  const spot = (place: number) => {
+    const box = roomAt(table, place)?.getBoundingClientRect()
+    if (!box) return '0 0'
+    const y = place < 2 ? box.top + box.height * 0.55 : box.top + box.height * 0.45
+    return `${box.left + box.width / 2 - home.left - home.width / 2}px ${y - home.top - home.height / 2}px`
+  }
+  const frames = Array.from({ length: steps + 1 }, (_, place) => ({
+    translate: spot(place),
+    opacity: 1,
+  }))
+  const lights = Array.from({ length: steps }, (_, i) =>
+    roomAt(table, i + 1)?.animate(
+      [{ filter: 'brightness(1)' }, { filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }],
+      { delay: 200 + i * HOP, duration: HOP * 2.2 },
+    ),
+  )
+  const card = roomAt(table, chosen)?.animate(
+    [{ scale: '1' }, { scale: '1.08', filter: 'brightness(1.15)' }, { scale: '1' }],
+    { duration: 420, easing: 'ease-in-out' },
+  )
+  await finish([
+    ...(card ? [card] : []),
+    walker.animate([frames[0]!, ...frames, frames.at(-1)!], {
+      duration: 400 + steps * HOP,
+      easing: 'ease-in-out',
+      fill: 'none',
+    }),
+    ...lights.flatMap((light) => (light ? [light] : [])),
+  ])
+}
+
+/** Shows a move and then calls `commit`, which has to put the new table up at once. */
+export async function moveTemple(table: HTMLElement, move: Move, commit: () => void) {
+  const row = find(table, '[data-row]')
+  const belt = row?.firstElementChild
+  if (isCalm() || !row || !belt || document.visibilityState === 'hidden') {
+    commit()
+    row?.scrollTo({ left: 0 })
+    return
+  }
+  if (row.scrollLeft > 0) {
+    row.scrollTo({ left: 0, behavior: 'smooth' })
+    await new Promise((resolve) => setTimeout(resolve, 320))
+    row.scrollTo({ left: 0 })
+  }
+  const { shift } = move
+  if (move.chosen !== undefined) await walkAlong(table, move.chosen, shift)
+
+  const [a, b] = [roomAt(table, 0), roomAt(table, 1)]
+  const places = [a, b].map((room) => room?.getBoundingClientRect())
+  const [here, next] = places
+  if (!a || !here || !next) {
+    commit()
+    return
+  }
+  const cells = row.querySelectorAll('li')
+  const [one, two] = [cells[0], cells[1]].map((cell) => cell?.getBoundingClientRect().left ?? 0)
+  const cell = (two ?? 0) - (one ?? 0) || here.width / 4
+  const edge = row.getBoundingClientRect()
+  const options = { duration: move.chosen === undefined ? 700 : 780 + shift * 45 }
+  const flights: ReturnType<typeof fly>[] = []
+  /** The far left end of the row, where passed rooms go. */
+  const behind = (slot: number): Box => ({
+    left: edge.left - cell * (3 - slot),
+    top: edge.top + 16,
+    width: cell - 6,
+    height: edge.height - 16,
+  })
+
+  const target = move.leaves && find(table, move.leaves)?.getBoundingClientRect()
+  if (target) flights.push(fly(a, target, options, move.leaves === '[data-loot]'))
+  else if (shift > 0) flights.push(fly(a, behind(0), options, true))
+  if (shift > 1 && b) flights.push(fly(b, behind(1), options, true))
+  if (shift > 0)
+    for (const [slot, box] of [here, next].entries()) {
+      const room = roomAt(table, shift + slot)
+      if (room) flights.push(fly(room, box, options))
+    }
+  if (shift < 0) {
+    const back = move.enters && find(table, move.enters)
+    if (back) flights.push(fly(back, here, options))
+    flights.push(fly(a, next, options))
+    const first = cells[0]?.querySelector('[data-place]')?.getBoundingClientRect()
+    if (b && first) flights.push(fly(b, first, options))
+  }
+  const ring = table.querySelector('[data-ring]')
+  // Loot and notes leave the ring, so only a walk turns it.
+  const turn = move.leaves ? 0 : (360 * shift) / Number(ring?.getAttribute('data-ring') ?? 1)
+  const moving = [
+    ...flights.flatMap((flight) => (flight ? [flight.animation] : [])),
+    belt.animate([{ translate: '0 0' }, { translate: `${-shift * cell}px 0` }], {
+      fill: 'both',
+      easing: EASE,
+      ...options,
+    }),
+    ...(ring && shift > 0
+      ? [
+          ring.animate([{ rotate: '0deg' }, { rotate: `${-turn}deg` }], {
+            fill: 'both',
+            easing: EASE,
+            ...options,
+          }),
+        ]
+      : []),
+  ]
+  await finish(moving)
+  commit()
+  for (const flight of flights) flight?.clear()
+  for (const animation of moving) animation.cancel()
+}
+
+/** Closed rooms turn over in place. */
+export async function openRooms(table: HTMLElement, commit: () => void) {
+  const rooms = [0, 1]
+    .map((place) => roomAt(table, place))
+    .filter((room) => room?.dataset['closed'] !== undefined)
+  if (isCalm() || rooms.length === 0) {
+    commit()
+    return
+  }
+  const turn = (frames: Keyframe[], easing: string) =>
+    rooms.flatMap((room, i) =>
+      room ? [room.animate(frames, { duration: 210, delay: i * 130, easing, fill: 'both' })] : [],
+    )
+  const away = turn([{ scale: '1 1' }, { scale: '0 1.06' }], 'ease-in')
+  await finish(away)
+  commit()
+  const back = turn([{ scale: '0 1.06' }, { scale: '1 1' }], 'ease-out')
+  for (const animation of away) animation.cancel()
+  await finish(back)
+  for (const animation of back) animation.cancel()
+}

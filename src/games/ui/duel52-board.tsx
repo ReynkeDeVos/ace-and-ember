@@ -737,7 +737,7 @@ function UnitCard({
           ))}
         </span>
       )}
-      <span className="absolute top-0.5 right-0.5 flex flex-col gap-0.5">
+      <span className="absolute right-0.5 bottom-4 flex flex-col gap-0.5">
         {asleep && <State Icon={Moon} label="asleep" />}
         {unit.frozen && <State Icon={Snowflake} label="frozen" cold />}
         {unit.rushed && <State Icon={Hourglass} label="cannot turn over yet" />}

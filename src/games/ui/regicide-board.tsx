@@ -270,7 +270,7 @@ function Played({ view, dealt }: { view: RegicideView; dealt: boolean }) {
   const cards = view.played.flatMap((play) => play.cards)
   return (
     <div className="mt-2 flex h-11 shrink-0 items-center gap-3 px-4">
-      <div aria-label="Played against this enemy" className="flex h-full min-w-0 flex-1">
+      <div aria-label="Played against this enemy" className="flex h-full min-w-0 flex-1 gap-0.5">
         {cards.length === 0 && (
           <p className="self-center text-base text-paper-dim">Nothing played yet</p>
         )}
@@ -280,11 +280,9 @@ function Played({ view, dealt }: { view: RegicideView; dealt: boolean }) {
             role="img"
             aria-label={cardName(card)}
             style={travels(card.id, 'played')}
-            className="h-full w-10 min-w-3 shrink"
+            className="h-full w-8 min-w-5 shrink"
           >
-            <span className="block h-full w-10">
-              <CardFace card={card} game="regicide" />
-            </span>
+            <CardFace card={card} game="regicide" />
           </span>
         ))}
       </div>
