@@ -8,7 +8,7 @@ import { HitFlash, useChange } from '#/components/change'
 import { Deck } from '#/components/deck'
 import { Ending, Hero, ToAllGames } from '#/components/ending'
 import { ActionPanel, BackToTable, ConfirmButton, GameFrame } from '#/components/game-frame'
-import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
+import { SUIT_GLOW, SUIT_INK, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { cardName, newSeed, SUITS, type Card } from '#/games/cards'
@@ -197,9 +197,9 @@ function Raid({ onRestart }: { onRestart: () => void }) {
     // Two equal numbers are the same walk.
     .filter(({ steps }, i, all) => all.findIndex((other) => other.steps === steps) === i)
 
-  /** The note that would end in a room. It waits while cards are on their way. */
-  const noteTo = (place: number) =>
-    over || busy ? undefined : state.notes.find((note) => landingOfNote(state, note) === place)
+  /** The notes that would end in a room. They wait while cards are on their way. */
+  const notesTo = (place: number) =>
+    over || busy ? [] : state.notes.filter((note) => landingOfNote(state, note) === place)
 
   return (
     <GameFrame
@@ -225,7 +225,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
         className="relative flex min-h-0 flex-1 flex-col wide:grid wide:grid-cols-2 wide:grid-rows-[minmax(0,1fr)_auto]"
       >
         {dealt ? (
-          <TempleRing state={state} walks={walks} fresh={fresh} />
+          <TempleRing state={state} walks={walks} notesTo={notesTo} fresh={fresh} />
         ) : (
           <div className="relative min-h-0 flex-1">
             <Deck game="loop" />
@@ -246,7 +246,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
                     : t('You are here', 'Hier stehst du')
               }
               walk={walks.find(({ from }) => from === place)}
-              note={noteTo(place)}
+              notes={notesTo(place)}
               onLook={over || !canLook(state) ? undefined : () => play({ type: 'look' })}
               onWalk={() => play({ type: 'explore', from: place })}
             />
@@ -257,7 +257,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
         <RoomsAhead
           temple={dealt ? state.temple : []}
           walks={walks}
-          noteTo={noteTo}
+          notesTo={notesTo}
           fresh={fresh}
         />
 
@@ -426,12 +426,12 @@ function LoopHint({ state, walks }: { state: LoopState; walks: Walk[] }) {
 function RoomsAhead({
   temple,
   walks,
-  noteTo,
+  notesTo,
   fresh,
 }: {
   temple: TempleRoom[]
   walks: Walk[]
-  noteTo: (place: number) => Card | undefined
+  notesTo: (place: number) => Card[]
   fresh: boolean
 }) {
   const row = useRef<HTMLDivElement>(null)
@@ -455,6 +455,7 @@ function RoomsAhead({
         {temple.slice(2).map((room, i) => {
           const place = i + 2
           const target = walks.find(({ lands }) => lands === place)
+          const notes = notesTo(place)
           return (
             <li
               key={room.card.id}
@@ -463,7 +464,7 @@ function RoomsAhead({
                 'room-width flex flex-col transition-[scale,opacity] duration-200 ease-paper',
                 target
                   ? 'z-10 origin-bottom scale-114'
-                  : walks.length > 0 && !room.open && 'opacity-70',
+                  : walks.length > 0 && !room.open && notes.length === 0 && 'opacity-70',
               )}
             >
               <span
@@ -486,7 +487,7 @@ function RoomsAhead({
                 )}
               >
                 <SmallRoom room={room} />
-                <NoteMark note={noteTo(place)} />
+                <NoteMark notes={notes} />
               </span>
             </li>
           )
@@ -496,8 +497,9 @@ function RoomsAhead({
   )
 }
 
-/** A quiet sign on the room where a note would end, if it were put back on top. */
-function NoteMark({ note }: { note: Card | undefined }) {
+/** The note itself, very small, on the room where it would end if it were put back on top. */
+function NoteMark({ notes }: { notes: Card[] }) {
+  const [note] = notes
   if (!note) return null
   return (
     <span
@@ -506,9 +508,14 @@ function NoteMark({ note }: { note: Card | undefined }) {
         `Your note ${note.rank} would end here`,
         `Deine Notiz ${note.rank} würde hier enden`,
       )}
-      className="absolute inset-x-0 bottom-1 mx-auto w-fit rounded-sm bg-panel px-1.5 text-sm leading-4 font-bold text-paper lining-nums tabular-nums"
+      className="absolute inset-x-0 bottom-1 mx-auto flex w-fit items-center gap-px rounded-sm bg-paper px-1 text-sm leading-4 font-extrabold text-ink lining-nums tabular-nums outline-2 outline-ink"
     >
       {note.rank}
+      {/* Equal numbers end in the same room. */}
+      {notes.map(
+        ({ id, suit }) =>
+          suit && <SuitShape key={id} suit={suit} className={cn('w-2.5', SUIT_INK[suit])} />,
+      )}
     </span>
   )
 }
@@ -518,7 +525,7 @@ function Room({
   room,
   label,
   walk,
-  note,
+  notes,
   onLook,
   onWalk,
 }: {
@@ -527,7 +534,7 @@ function Room({
   label: string
   /** The walk that this card allows. */
   walk: Walk | undefined
-  note: Card | undefined
+  notes: Card[]
   /** Present while a dark room can be opened. */
   onLook: (() => void) | undefined
   onWalk: () => void
@@ -555,7 +562,7 @@ function Room({
         >
           {room &&
             (room.open ? <CardFace card={room.card} game="loop" /> : <CardBack game="loop" />)}
-          <NoteMark note={note} />
+          <NoteMark notes={notes} />
         </span>
       </button>
     </div>
@@ -631,7 +638,17 @@ function roomColor({ open, card }: TempleRoom) {
 }
 
 /** The whole temple as the ring it is. The player always stands at the top. */
-function TempleRing({ state, walks, fresh }: { state: LoopState; walks: Walk[]; fresh: boolean }) {
+function TempleRing({
+  state,
+  walks,
+  notesTo,
+  fresh,
+}: {
+  state: LoopState
+  walks: Walk[]
+  notesTo: (place: number) => Card[]
+  fresh: boolean
+}) {
   const loot = useChange(state.loot.length)
   const count = state.temple.length
   const step = (2 * Math.PI) / count
@@ -697,6 +714,20 @@ function TempleRing({ state, walks, fresh }: { state: LoopState; walks: Walk[]; 
                 )
               })}
             </g>
+            {/* A dot inside the ring for every room that a note would reach. */}
+            {state.temple.map(
+              ({ card }, i) =>
+                notesTo(i).length > 0 && (
+                  <circle
+                    key={card.id}
+                    className="fill-paper"
+                    cx={CENTER}
+                    cy={CENTER - 65}
+                    r="2.2"
+                    transform={`rotate(${(360 * i) / count} ${CENTER} ${CENTER})`}
+                  />
+                ),
+            )}
             <path className="fill-light" d={`M${CENTER} -1l-8 -11h16z`} />
           </svg>
           <span className="absolute inset-0 flex flex-col items-center justify-center pt-[6cqmin]">
