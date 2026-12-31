@@ -246,14 +246,19 @@ export class RegicideTable extends DurableObject<Env> {
           )
         // Another window of the same player would wait at a table that no longer knows it.
         for (const other of this.ctx.getWebSockets())
-          if (other !== ws && tokenOf(other) === tokenOf(ws))
-            this.#turnAway(
-              other,
-              t(
-                'You left this table in another window.',
-                'Du hast diesen Tisch in einem anderen Fenster verlassen.',
+          if (other !== ws && tokenOf(other) === tokenOf(ws)) {
+            const { language } = attachmentOf(other)
+            attach(other, { token: null, language })
+            speaking(language, () =>
+              this.#turnAway(
+                other,
+                t(
+                  'You left this table in another window.',
+                  'Du hast diesen Tisch in einem anderen Fenster verlassen.',
+                ),
               ),
             )
+          }
         table.seats.splice(seat, 1)
         attach(ws, { token: null })
         return null

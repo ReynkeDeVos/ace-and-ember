@@ -305,8 +305,8 @@ function Royal({
           <span
             role="img"
             aria-label={t(
-              `${health - side.damage} of ${health} health`,
-              `${health - side.damage} von ${health} Leben`,
+              `${Math.max(0, health - side.damage)} of ${health} health`,
+              `${Math.max(0, health - side.damage)} von ${health} Leben`,
             )}
             className="flex gap-1"
           >

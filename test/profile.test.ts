@@ -68,4 +68,12 @@ test('what a full storage refuses is kept in memory and written later', () => {
   full = false
   recordResult('gin', true, null)
   expect(JSON.parse(text)).toMatchObject({ name: 'Mara', records: { gin: { played: 4, won: 3 } } })
+  // Another tab may find room first. Then its progress counts, or this one would write over it.
+  full = true
+  recordResult('gin', true, null)
+  const { gin } = getProfile().records
+  text = JSON.stringify(profile({ records: { ...records, gin: { ...gin, played: 9 } } }))
+  full = false
+  recordResult('gin', false, null)
+  expect(JSON.parse(text)).toMatchObject({ records: { gin: { played: 10 } } })
 })
