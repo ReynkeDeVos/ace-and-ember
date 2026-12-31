@@ -89,7 +89,7 @@ export const lesson = teach<TreasureState, TreasureAction>('treasure', [
         say: 'Two traps hide from the third row down, never in the lowest corners. Turn one over with your hands, and the dig is over.',
       },
       {
-        say: 'A probe finds them from afar. For a spade it shows the next two cards in a straight line. Probe to the right.',
+        say: 'A probe finds them from afar. For a spade it shows the next two cards in a straight line, and rock costs nothing extra. Probe to the right.',
         do: { type: 'probe', from: 10, direction: 'right' },
         look: [place(11)],
       },
