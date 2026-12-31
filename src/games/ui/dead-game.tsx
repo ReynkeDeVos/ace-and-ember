@@ -111,7 +111,7 @@ function Night({ onRestart }: { onRestart: () => void }) {
               open ? setZombie(zombie === i ? null : i) : play({ type: 'reveal', zombie: i })
             }
             className={cn(
-              'relative min-h-0 min-w-0 rounded-card',
+              'relative card-place min-h-0 min-w-0 rounded-card',
               !open && state.step === 'reveal' && !end && 'animate-beckon text-accent',
               targets.includes(i) && 'z-10 outline-3 outline-danger',
               zombie === i && 'z-10 outline-4 outline-light',
@@ -149,7 +149,7 @@ function Night({ onRestart }: { onRestart: () => void }) {
                 setZombie(null)
               }}
               className={cn(
-                'relative min-h-0 min-w-0 rounded-card transition-[translate] duration-200 ease-paper',
+                'relative card-place min-h-0 min-w-0 rounded-card transition-[translate] duration-200 ease-paper',
                 (line.includes(i) || (target !== null && lineOf(target).includes(i))) &&
                   'outline-3 outline-glow-spades',
                 fits && 'outline-3 outline-light/70',

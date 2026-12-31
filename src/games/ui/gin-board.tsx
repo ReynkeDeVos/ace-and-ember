@@ -172,9 +172,9 @@ function Hand({
           Knock with {view.limit} or less{view.double && ', counts double'}
         </span>
       </p>
-      <ul className="grid min-h-0 flex-1 grid-cols-6 grid-rows-2 gap-x-1.5 gap-y-3 pb-3">
+      <ul className="grid min-h-0 flex-1 grid-cols-6 grid-rows-[repeat(2,minmax(0,auto))] content-center gap-x-1.5 gap-y-3 pb-3">
         {cards.map(({ card, meld }) => (
-          <li key={card.id} className="relative min-h-0">
+          <li key={card.id} className="relative card-place min-h-0">
             <CardButton
               card={card}
               game="gin"

@@ -103,13 +103,14 @@ export function CollapsiBoard({
                     tile === i && 'outline-6',
                   )}
                 >
-                  {/* The pawn takes the place of the picture. */}
+                  {/* Only the number and the pawns count here, so picture and suit stay in the background.
+                      The pawn takes the place of the picture. */}
                   {!view.pawns.includes(i) && (
                     <img
                       src={`/art/collapsi/stone-${stone.card.rank}.webp`}
                       alt=""
                       draggable={false}
-                      className="absolute bottom-[4%] left-[17%] w-[66%]"
+                      className="absolute bottom-[4%] left-[17%] w-[66%] opacity-60 saturate-75"
                     />
                   )}
                   <span className="absolute top-[4%] left-[9%] font-display text-[min(2.6rem,10cqmin)] leading-none">
@@ -119,7 +120,7 @@ export function CollapsiBoard({
                     <SuitShape
                       suit={stone.card.suit}
                       className={cn(
-                        'absolute top-[7%] right-[7%] w-[27%]',
+                        'absolute top-[9%] right-[9%] w-[20%] opacity-60',
                         SUIT_INK[stone.card.suit],
                       )}
                     />

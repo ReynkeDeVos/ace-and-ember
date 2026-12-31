@@ -162,6 +162,7 @@ export function CuttleBoard({
               label={nameOfCard(c)}
               disabled={!mine}
               onClick={() => choose(c)}
+              className="card-place"
             />
           ))}
         </div>
