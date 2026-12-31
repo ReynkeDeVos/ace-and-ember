@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { choosingNext, heedSignal, withSignals } from '#/bots/signals'
-import { think, type Level } from '#/bots/think'
+import { awaitsSignal, levelOf, NAMES, nextComputer, TIME_TO_SIGNAL } from '#/bots/company'
+import { choosingNext, heedSignals, withSignals } from '#/bots/signals'
+import { think } from '#/bots/think'
 import { PATIENCE, type Answer, type Question } from '#/bots/worker-protocol'
 import { ToAllGames } from '#/components/ending'
 import { ConfirmButton, GameFrame } from '#/components/game-frame'
@@ -20,9 +21,6 @@ import { Speeches, useSpeech, type Said } from './speech'
 import { TableBoard } from './table-board'
 import { you } from './table-parts'
 
-const NAMES = ['Mia', 'Ben', 'Kim']
-/** Time to say whether you would like to go next, before a computer chooses. */
-const TIME_TO_SIGNAL = 6000
 /** After this long somebody says that there is no hurry. */
 const LONG_THOUGHT = 40_000
 
@@ -87,12 +85,13 @@ export function ComputerTable({
   onAgain: () => void
 }) {
   const { me, players, level } = save
+  const isComputer = (seat: number) => seat !== me
   const others = NAMES.values()
   const names = Array.from({ length: players }, (_, seat) =>
     seat === me ? you() : (others.next().value ?? t('Someone', 'Jemand')),
   )
   const { state, play, set, board } = useLocalTable(game, save.state, me, names, (next) =>
-    withSignals(game, next, me),
+    withSignals(game, next, isComputer),
   )
   // With two games at once, only those at your own table can be seen talking.
   const neighbourIn = (now: object) =>
@@ -101,9 +100,9 @@ export function ComputerTable({
   const { said, speak, hear, hush } = useSpeech(hello)
   const ask = useComputer()
   const over = TABLES[game].isDone(state, me)
-  // Where two games run at once, the one beside me goes on during my turn. My own comes first.
-  const waiting = over ? [] : TABLES[game].turnsOf(state).filter((seat) => seat !== me)
-  const mover = waiting.find((seat) => TABLES[game].sharesTable(state, me, seat)) ?? waiting[0]
+  // Where two games run at once, the one beside me goes on during my turn.
+  const { seat: mover, beside = false } =
+    (over ? null : nextComputer(game, state, players, isComputer)) ?? {}
 
   function move(action: object, seat: number) {
     play(
@@ -133,8 +132,6 @@ export function ComputerTable({
   })
   useEffect(() => {
     if (mover === undefined) return
-    // Nobody watches a game beside this one, so it is quick and never holds up the worker.
-    const beside = !TABLES[game].sharesTable(state, me, mover)
     const start = performance.now()
     let timer: ReturnType<typeof setTimeout> | undefined
     const cancel = latest.current.ask(
@@ -142,25 +139,25 @@ export function ComputerTable({
         game,
         state,
         seat: mover,
-        level: beside && game === 'duel52' ? 'easy' : levelOf(game, level),
+        level: levelOf(game, level, beside),
       },
       (action) => {
-        // Fast answers wait, so everybody can follow what happens.
+        // Fast answers wait, so everybody can follow what happens. Nobody watches a game beside this one.
         const pause = (beside ? 120 : 350 + beatLength() * 1.5) - (performance.now() - start)
-        const choice = choosingNext(game, state)
-        const heeded = choice ? heedSignal(choice, action, me) : action
+        const heeded = heedSignals(game, state, action, (seat) => seat !== me)
+        const waits = awaitsSignal(game, state, (seat) => seat !== me)
         const act = () => {
           if (changeWaits()) timer = setTimeout(act, 60)
           else if (heeded) latest.current.move(heeded, mover)
         }
-        timer = setTimeout(act, Math.max(choice?.signals[me] === null ? TIME_TO_SIGNAL : 0, pause))
+        timer = setTimeout(act, Math.max(waits ? TIME_TO_SIGNAL : 0, pause))
       },
     )
     return () => {
       cancel()
       clearTimeout(timer)
     }
-  }, [game, level, me, mover, state])
+  }, [beside, game, level, me, mover, state])
   useEffect(() => {
     if (over || mover !== undefined || !state) return
     const timer = setTimeout(
@@ -223,6 +220,3 @@ function greeting(game: TableGame, seat: number): Said[] {
   const text = lines[Math.floor(Math.random() * lines.length * 1.6)]
   return text ? [{ seat, text }] : []
 }
-
-/** A companion always does its best. */
-const levelOf = (game: TableGame, level: Level): Level => (game === 'regicide' ? 'strong' : level)

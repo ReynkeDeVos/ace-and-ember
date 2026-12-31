@@ -1,6 +1,6 @@
 import type { TableGame } from '#/games/catalog'
 
-import type { Level } from './think'
+import type { Level } from './levels'
 
 export interface Question {
   id: number

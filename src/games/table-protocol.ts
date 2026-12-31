@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { LEVELS } from '#/bots/levels'
+
 import { TABLE_GAMES } from './catalog'
 
 export const NAME_LENGTH = 16
@@ -31,6 +33,12 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
     game: z.enum(TABLE_GAMES),
     options: z.record(z.string(), z.unknown()),
   }),
+  /** How many computer players sit at the table, and how well they play. */
+  z.object({
+    type: z.literal('computers'),
+    count: z.int().min(0).max(3),
+    level: z.enum(LEVELS),
+  }),
   z.object({ type: z.literal('start') }),
   /** Ends the running game and brings everyone back to the lobby. */
   z.object({
@@ -48,7 +56,8 @@ export const tableStateSchema = z.object({
   type: z.literal('state'),
   rev: z.int(),
   me: z.int(),
-  seats: z.array(z.object({ name: z.string(), online: z.boolean() })),
+  seats: z.array(z.object({ name: z.string(), online: z.boolean(), computer: z.boolean() })),
+  level: z.enum(LEVELS),
   gameId: z.enum(TABLE_GAMES),
   options: z.record(z.string(), z.unknown()),
   /** What this seat may see. Each board reads it with the schema of its game. */

@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 
+import type { Level } from '#/bots/levels'
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { friendsFor, GAME_INFO, TABLE_GAMES, type TableGame } from '#/games/catalog'
@@ -200,6 +201,27 @@ export function Choice<Value extends string | number>({
         ))}
       </div>
     </fieldset>
+  )
+}
+
+/** How well the computer players play. In Regicide they always do their best. */
+export function ComputerLevel({
+  level,
+  onChoose,
+}: {
+  level: Level
+  onChoose: (level: Level) => void
+}) {
+  return (
+    <Choice
+      label={t('Strength', 'Stärke')}
+      value={level}
+      values={[
+        ['easy', t('Easy', 'Leicht'), t('Makes mistakes.', 'Macht Fehler.')],
+        ['strong', t('Strong', 'Stark'), t('Thinks ahead.', 'Denkt voraus.')],
+      ]}
+      onChoose={onChoose}
+    />
   )
 }
 
