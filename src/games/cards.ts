@@ -87,8 +87,12 @@ export function copyOf(value: unknown): unknown {
   if (Array.isArray(value)) return value.map((part) => copyOf(part))
   if (typeof value !== 'object' || value === null || ('suit' in value && 'id' in value))
     return value
-  const copy: Record<string, unknown> = {}
-  for (const [key, part] of Object.entries(value)) copy[key] = copyOf(part)
+  // A flat copy whose nested parts are then replaced is faster than one that is built key by key.
+  const copy: Record<string, unknown> = { ...value }
+  for (const key in copy) {
+    const part = copy[key]
+    if (typeof part === 'object' && part !== null) copy[key] = copyOf(part)
+  }
   return copy
 }
 
