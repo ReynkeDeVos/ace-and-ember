@@ -40,6 +40,7 @@ Portrait phone screens, touch input, intermittent mobile connections, screens th
 - Only official variants. House rules are a later topic (user decision).
 - Every game has a lesson in short parts. It teaches all rules by playing, with a prepared deck, on the normal board.
 - Every table game can be played against one to three computer players, easy or strong. In Regicide they are companions and always do their best. They never use a card that a player could not see. These games stay on the phone.
+- The start page marks every game with a difficulty (easy, medium, hard) and a length in minutes. Both are estimates.
 - Unfinished games are saved. Best scores are kept. No login.
 - Every game has its own background music that can be switched on and off.
 - Music and motion keep the pace of the game: Regicide is slow and leaves room to think, Scoundrel is brisk, Loot the Loop is very fast, and every other game has its own beat. Motion shows what a move caused and never blocks the next touch.
