@@ -259,6 +259,18 @@
       font-size: max(93.75%, min(2dvh, 3dvw));
     }
   }
+  /* The home page is no table: a large screen shows more games, not larger ones. */
+  @media (min-width: 640px) {
+    html:has([data-home]) {
+      font-size: max(100%, min(1.15dvh, 0.8dvw, 1.25rem));
+    }
+  }
+  /* A mouse needs no buttons for fingers. */
+  @media (min-width: 900px) and (pointer: fine) {
+    html:has([data-home]) {
+      font-size: max(87.5%, min(1.15dvh, 0.8dvw, 1.25rem));
+    }
+  }
   body {
     min-height: 100dvh;
     background: var(--ground);
