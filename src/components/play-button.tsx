@@ -1,7 +1,15 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { cn } from 'cn'
-import { Bot, ChevronDown, ChevronRight, User, Users, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import {
+  Bot,
+  ChevronDown,
+  ChevronRight,
+  RotateCcw,
+  User,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
+import { Fragment, type ReactNode } from 'react'
 
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
@@ -12,9 +20,11 @@ import {
   sideOf,
   waysToPlay,
   type GameId,
+  type SoloGame,
   type Way,
 } from '#/games/catalog'
 import { t } from '#/lib/language'
+import { saveGame } from '#/lib/profile'
 
 const ICONS: Record<Way, LucideIcon> = { solo: User, computer: Bot, friends: Users }
 
@@ -58,7 +68,7 @@ export function PlayButton({
   const ways = waysToPlay(game, null).filter((way) => fits.includes(way) || way in running)
   const open = ways.find((way) => way in running)
   const go = open ? t('Continue', 'Weiter') : t('Play', 'Spielen')
-  if (ways.length === 1)
+  if (ways.length === 1 && open !== 'solo')
     return (
       <WayLink
         way={ways[0]!}
@@ -82,7 +92,11 @@ export function PlayButton({
             {go}
           </WayLink>
           <DrawerTrigger
-            aria-label={t(`More ways to play: ${name}`, `Anders spielen: ${name}`)}
+            aria-label={
+              ways.length === 1
+                ? t(`New game: ${name}`, `Neues Spiel: ${name}`)
+                : t(`More ways to play: ${name}`, `Anders spielen: ${name}`)
+            }
             render={<Button size="arrow" />}
           >
             <ChevronDown />
@@ -96,7 +110,11 @@ export function PlayButton({
       <DrawerContent
         game={game}
         title={GAME_INFO[game].name}
-        description={t('How do you want to play?', 'Wie möchtest du spielen?')}
+        description={
+          ways.length === 1
+            ? t('Go on or start over?', 'Weiterspielen oder neu beginnen?')
+            : t('How do you want to play?', 'Wie möchtest du spielen?')
+        }
         footer={<DrawerClose render={<Button variant="quiet">{t('Close', 'Schließen')}</Button>} />}
       >
         <ul className="mt-4 grid gap-3">
@@ -104,35 +122,73 @@ export function PlayButton({
             const Icon = ICONS[way]
             const [title, line] = wayText(way, game)
             return (
-              <li key={way}>
-                <WayLink
-                  way={way}
-                  game={game}
-                  className={cn(
-                    buttonVariants({ variant: way === open ? 'primary' : 'quiet', size: 'large' }),
-                    'w-full justify-start gap-4 text-left',
-                  )}
-                >
-                  <Icon className="size-7" aria-hidden="true" />
-                  <span className="grow">
-                    {running[way]
-                      ? t(
-                          `Continue: ${title}`,
-                          `Weiter: ${title[0]!.toLowerCase()}${title.slice(1)}`,
-                        )
-                      : title}
-                    <span className="block text-base leading-snug font-medium">
-                      {running[way] ?? line}
+              <Fragment key={way}>
+                <li>
+                  <WayLink
+                    way={way}
+                    game={game}
+                    className={cn(
+                      buttonVariants({
+                        variant: way === open ? 'primary' : 'quiet',
+                        size: 'large',
+                      }),
+                      'w-full justify-start gap-4 text-left',
+                    )}
+                  >
+                    <Icon className="size-7" aria-hidden="true" />
+                    <span className="grow">
+                      {running[way]
+                        ? t(
+                            `Continue: ${title}`,
+                            `Weiter: ${title[0]!.toLowerCase()}${title.slice(1)}`,
+                          )
+                        : title}
+                      <span className="block text-base leading-snug font-medium">
+                        {running[way] ?? line}
+                      </span>
                     </span>
-                  </span>
-                  <ChevronRight aria-hidden="true" />
-                </WayLink>
-              </li>
+                    <ChevronRight aria-hidden="true" />
+                  </WayLink>
+                </li>
+                {way === 'solo' && way in running && isSolo(game) && <NewGame game={game} />}
+              </Fragment>
             )
           })}
         </ul>
       </DrawerContent>
     </Drawer>
+  )
+}
+
+/** Starts the solo game over. The line below its name says that the running one is lost. */
+function NewGame({ game }: { game: SoloGame }) {
+  const navigate = useNavigate()
+  return (
+    <li>
+      <button
+        type="button"
+        className={cn(
+          buttonVariants({ variant: 'quiet', size: 'large' }),
+          'w-full justify-start gap-4 text-left',
+        )}
+        onClick={() => {
+          saveGame(game, null)
+          void navigate({ to: `/${game}` })
+        }}
+      >
+        <RotateCcw className="size-7" aria-hidden="true" />
+        <span className="grow">
+          {t('New solo game', 'Neues Solospiel')}
+          <span className="block text-base leading-snug font-medium">
+            {t(
+              'The running one is lost and does not count for your record.',
+              'Das laufende ist verloren und zählt nicht für deine Rekorde.',
+            )}
+          </span>
+        </span>
+        <ChevronRight aria-hidden="true" />
+      </button>
+    </li>
   )
 }
 
