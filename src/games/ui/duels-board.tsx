@@ -468,9 +468,11 @@ function Arena({
               notice ??
               (targets.length > 0
                 ? 'Which card do you destroy?'
-                : bombs.length > 1 || !blind
-                  ? 'Tap a lit ability on the other side, or hit the hand.'
-                  : 'Nothing lies there to hit. A random card in the hand is left.')
+                : !blind
+                  ? 'Tap a lit ability on the other side.'
+                  : bombs.length > 1
+                    ? 'Tap a lit ability on the other side, or hit the hand.'
+                    : 'Nothing lies there to hit. A random card in the hand is left.')
             }
           >
             {back}
@@ -717,20 +719,28 @@ function FighterBar({
                 <span
                   role="img"
                   aria-label={`Open hand: ${shown.map(cardName).join(', ')}`}
-                  className="flex gap-1"
+                  className="flex gap-0.5"
                 >
                   {sorted(shown).map((card) => (
-                    <Strip key={card.id} card={card} />
+                    <Strip
+                      key={card.id}
+                      card={card}
+                      // The bar is as light as the cards while it is active.
+                      className={cn(
+                        'outline-1 -outline-offset-1 outline-ink/40',
+                        shown.length > 5 && 'px-0.5 text-sm',
+                      )}
+                    />
                   ))}
                 </span>
               ) : (
                 <Meter value={life} max={DECK} label={`${name}: life`} />
               )}
             </span>
-            <span className="flex gap-3 text-sm leading-none font-bold lining-nums">
+            <span className="flex gap-3 text-sm leading-none font-bold lining-nums short:gap-2">
               <Count Icon={Heart} n={life} label="life" />
               <Count Icon={Droplet} n={woundCount} label="wounds" />
-              <Count Icon={Hand} n={handCount} label="cards in hand" />
+              {!shown?.length && <Count Icon={Hand} n={handCount} label="cards in hand" />}
               {savings && savings.has > 0 && (
                 <Count
                   Icon={TrendingUp}
@@ -760,7 +770,7 @@ function Count({ Icon, n, label }: { Icon: typeof Heart; n: number | string; lab
 }
 
 /** What has just happened, in one or two short sentences. */
-export function newsOf(view: DuelsView, nameOf: (seat: number) => string): string {
+function newsOf(view: DuelsView, nameOf: (seat: number) => string): string {
   const { events, mine, theirs, me } = view
   const lines = events.flatMap(({ type, seat, n, slot, cards }): string[] => {
     const name = nameOf(seat)

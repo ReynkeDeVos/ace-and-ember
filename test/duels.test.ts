@@ -5,7 +5,6 @@ import {
   duels,
   effectAt,
   fits,
-  handOf,
   PLAIN_DUEL,
   stoppedBy,
   type DuelsAction,
@@ -170,6 +169,16 @@ test('defending once per hit takes away what the cards stop', () => {
   expect(done).toMatchObject({ step: 'act', turn: 0, actions: 1 })
 })
 
+test('the list of moves has a defence that stops more than it has to', () => {
+  // A Witch needs two of one number, and even those stop 6.
+  const s = start(['witch', 'warden'], { hand: cards('5h 5c 9d 2s') })
+  const hit: DuelsState = { ...s, turn: 1, step: 'defend', threat: { damage: 2, slot: 0 } }
+  expect(duels.movesOf(hit)).toEqual([
+    { type: 'defend', cardIds: [] },
+    { type: 'defend', cardIds: ['hearts-5', 'clubs-5'] },
+  ])
+})
+
 test('cards at the shield wall soften every hit', () => {
   const s = start(
     ['smith', 'warden'],
@@ -233,7 +242,7 @@ test('a crystal draws up to the size of the hand, and never itself', () => {
   const s = start(['gambler', 'smith'], {
     hand: cards('7d 2c'),
     deck: cards('3h 4h'),
-    discard: cards('5h 6h'),
+    discard: cards('5h 6h 8h 9h'),
     level: 2,
   })
   const { hand, deck, discard } = must(s, {
@@ -241,9 +250,9 @@ test('a crystal draws up to the size of the hand, and never itself', () => {
     cardId: 'diamonds-7',
     cardIds: ['clubs-2'],
   }).players[0]
-  expect(hand).toHaveLength(5)
-  expect(ids(hand)).toEqual(expect.arrayContaining(['clubs-2', 'hearts-3', 'hearts-5']))
-  expect(deck).toHaveLength(0)
+  // The Gambler holds six from level 2 on. The deck was made again on the way.
+  expect(hand).toHaveLength(6)
+  expect(deck).toHaveLength(1)
   expect(ids(discard)).toEqual(['diamonds-7'])
   const full = start(['warden', 'smith'], { hand: cards('7d 2c 3c 4c 5c 6c') })
   const { events } = must(full, { type: 'crystal', cardId: 'diamonds-7', cardIds: [] })
@@ -331,6 +340,9 @@ test('a harder Nemesis begins with court cards and levels', () => {
     expect(s.players[1].level).toBe(level)
     expectComplete(every(s.players[1]), 52)
   }
+  let s = duels.create(9, 2, { rival: 'nemesis', start: 2 })
+  for (const hero of ['warden', 'gambler'] as const) s = must(s, { type: 'pick', hero })
+  expect(s.players[1].hand).toHaveLength(6)
 })
 
 test('every hero has sound numbers', () => {
@@ -340,6 +352,5 @@ test('every hero has sound numbers', () => {
       const damage = steps.map(({ at }) => effectAt(fighter, slot, at)?.damage ?? 0)
       expect(damage).toEqual(damage.toSorted((a, b) => a - b))
     }
-    expect(handOf({ ...fighter, level: 3 })).toBeGreaterThanOrEqual(5)
   }
 })

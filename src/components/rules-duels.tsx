@@ -429,7 +429,7 @@ export function DuelsRules() {
           a potion. Your top wound comes back into your hand or straight to an ability.
         </SuitRule>
         <SuitRule suit="diamonds">
-          a crystal. Throw away as many cards as you like and draw up to five.
+          a crystal. Throw away as many cards as you like and fill your hand again.
         </SuitRule>
       </Part>
       <Part title="Being hit">
@@ -452,7 +452,10 @@ export function DuelsRules() {
           Its court cards wait for a new level: two for the first one, then three each. It defends
           with its lowest cards and never uses more than it needs.
         </p>
-        <p>You always begin. A stronger Nemesis starts with two or five court cards.</p>
+        <p>
+          You always begin, with two actions. A stronger Nemesis starts with two or five court
+          cards.
+        </p>
       </Part>
       <Part title="About the heroes">
         <p>

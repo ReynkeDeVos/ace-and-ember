@@ -19,13 +19,12 @@ import {
   NEMESIS_SUITS,
   type Effect,
   type Gift,
-  type HeroId,
   type Need,
   type Ward,
 } from './duels-heroes'
 
-export const HAND = 5
-export const ACTIONS = 2
+const HAND = 5
+const ACTIONS = 2
 
 const sideSchema = z.union([z.literal(0), z.literal(1)])
 const heroSchema = z.enum(HERO_IDS)
@@ -36,7 +35,7 @@ const placedSchema = z.object({
 })
 export type Placed = z.infer<typeof placedSchema>
 
-export const duelsOptionsSchema = z.object({
+const duelsOptionsSchema = z.object({
   /** The Nemesis follows the rules for one player and has a sheet of its own. */
   rival: z.enum(['hero', 'nemesis']),
   /** Court cards that the Nemesis begins with. */
@@ -239,7 +238,7 @@ export function stoppedBy(
 }
 
 type Known = Pick<Fighter, 'hero' | 'nemesis' | 'level'>
-export const giftsOf = ({ hero, nemesis, level }: Known): Gift[] => {
+const giftsOf = ({ hero, nemesis, level }: Known): Gift[] => {
   if (!hero) return []
   const all = nemesis ? HEROES[hero].nemesis.gifts : HEROES[hero].levels.map(({ gift }) => gift)
   return all.slice(0, level)
@@ -248,7 +247,7 @@ const sumOf = (fighter: Known, type: 'guard' | 'hand' | 'mend') =>
   giftsOf(fighter).reduce((sum, gift) => sum + (gift.type === type ? gift.n : 0), 0)
 export const guardOf = (fighter: Known) => sumOf(fighter, 'guard')
 export const handOf = (fighter: Known) => HAND + sumOf(fighter, 'hand')
-export const hasGift = (fighter: Known, type: Gift['type']) =>
+const hasGift = (fighter: Known, type: Gift['type']) =>
   giftsOf(fighter).some((gift) => gift.type === type)
 export const wardOf = ({ hero, nemesis }: Known): Ward | null =>
   hero ? (nemesis ? HEROES[hero].nemesis.ward : HEROES[hero].ward) : null
@@ -282,7 +281,7 @@ const whileLying = (
           (cards.length > 0 && slot !== except ? (abilityOf(fighter, slot).while?.[what] ?? 0) : 0),
         0,
       )
-export const shieldOf = (fighter: Known & { slots: Slots }) => whileLying(fighter, 'shield', null)
+const shieldOf = (fighter: Known & { slots: Slots }) => whileLying(fighter, 'shield', null)
 
 /** What an ability does with this many cards, everything added up. Null when it does nothing. */
 export function effectAt(
@@ -587,7 +586,7 @@ function subsets(cards: readonly Card[]): Card[][] {
 type Checked = { ok: true } | { ok: false; reason: string }
 const fine: Checked = { ok: true }
 /** May these cards join an ability, and may it be used then? */
-export function canAdd(
+function canAdd(
   fighter: Known & {
     slots: readonly (readonly { card: Card | null; wild: boolean }[])[]
   },
@@ -612,7 +611,7 @@ export function canAdd(
 }
 
 /** May a bomb take this card? A run must not break. */
-export const canBomb = (
+const canBomb = (
   fighter: Known & {
     slots: readonly (readonly { card: Card | null; wild: boolean }[])[]
   },
@@ -642,10 +641,12 @@ function movesOf(state: DuelsState): DuelsAction[] {
     }))
   if (state.step === 'nemesis') return [{ type: 'onward' }]
   if (state.step === 'defend') {
-    const { damage } = state.threat!
-    const { each } = wardOf(fighter)!
+    const all = wardsOf(fighter)
     // More cards than it takes would be wasted.
-    const wards = wardsOf(fighter).filter(({ stopped }) => stopped - damage < each)
+    const enough = Math.min(
+      ...all.flatMap(({ stopped }) => (stopped >= state.threat!.damage ? [stopped] : [])),
+    )
+    const wards = all.filter(({ stopped }) => stopped <= enough)
     return [
       { type: 'defend', cardIds: [] },
       ...wards.map(({ cards }) => ({
@@ -738,6 +739,8 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
       if (!rival.nemesis) state.turn = other(me)
       return { ok: true, state }
     }
+    // A Nemesis that begins on a higher level may hold more cards already.
+    if (rival.nemesis) draw(state, other(me), handOf(rival) - rival.hand.length)
     // Whoever has chosen first also begins, with one action.
     beginTurn(state, rival.nemesis ? me : other(me), rival.nemesis ? ACTIONS : 1)
     return { ok: true, state }
@@ -937,4 +940,3 @@ export const duels: DuelRules<DuelsState, DuelsAction, DuelsView, DuelsOptions> 
   viewFor,
   movesOf,
 }
-export type { HeroId }

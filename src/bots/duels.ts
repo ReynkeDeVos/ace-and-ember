@@ -54,7 +54,7 @@ const ideas = (state: DuelsState, seat: number) =>
   duels.movesOf(state).flatMap((move): DuelsAction[] => {
     if (move.type !== 'crystal') return [move]
     const rest = state.players[seat]!.hand.map(({ id }) => id).filter((id) => id !== move.cardId)
-    return [[], ...rest.map((id) => [id]), rest].map((cardIds) => ({
+    return [[], ...rest.map((id) => [id]), ...(rest.length > 1 ? [rest] : [])].map((cardIds) => ({
       type: 'crystal',
       cardId: move.cardId,
       cardIds,

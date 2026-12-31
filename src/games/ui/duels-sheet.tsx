@@ -81,7 +81,7 @@ export const wardText = ({ by, each }: Ward) =>
     }[by]
   } stop ${each} damage each.`
 
-export function giftText(gift: Gift, abilityName: (slot: number) => string) {
+function giftText(gift: Gift, abilityName: (slot: number) => string) {
   switch (gift.type) {
     case 'guard':
       return `Defending stops ${gift.n} more.`
@@ -174,7 +174,7 @@ export function HeroSheet({ fighter }: { fighter: SheetFighter }) {
             <Line key={cost + String(i)} mark={i + 1} lit={i < level}>
               {cost}: {giftText(gift, nameAt)}
               {i === level && savings && savings.has > 0 && (
-                <span className="text-light"> {savings.has} are there.</span>
+                <span className="text-light"> So far: {savings.has}.</span>
               )}
             </Line>
           ))}
