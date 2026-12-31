@@ -69,7 +69,7 @@ export function CupBoard({
     return (
       <>
         <Drawer>
-          <DrawerTrigger className="relative mb-1.5 h-7 shrink-0 text-left text-base after:absolute after:inset-x-0 after:-inset-y-2">
+          <DrawerTrigger className="relative mb-1.5 h-7 shrink-0 text-left text-base after:absolute after:inset-x-0 after:top-0 after:-bottom-4">
             <span className="flex h-full items-center gap-2 px-3">
               <Trophy className="size-4.5 shrink-0 text-light" aria-hidden="true" />
               <span className="min-w-0 truncate">
