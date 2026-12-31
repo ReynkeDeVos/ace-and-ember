@@ -218,7 +218,7 @@ function Health({
                 ) : (
                   <span className="-my-1 h-7 w-5" />
                 )}
-                {state.dungeon.length} cards left in the dungeon
+                {state.dungeon.length} left in the dungeon
               </>,
               <>
                 {dealt ? (
@@ -230,7 +230,7 @@ function Health({
                 ) : (
                   <span className="-my-1 h-7 w-5" />
                 )}{' '}
-                noch {state.dungeon.length} Karten im Dungeon
+                noch {state.dungeon.length} im Dungeon
               </>,
             )}
           </span>

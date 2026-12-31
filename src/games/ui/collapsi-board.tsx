@@ -81,16 +81,25 @@ export function CollapsiBoard({
     height: `${cell}%`,
   })
 
+  /** Four seats leave little room for each on a phone. */
+  const crowded = seats.length > 3
+
   return (
     <>
       <Players seats={seats} me={view.me} turn={result ? null : view.turn}>
         {(seat) => (
-          <span className="flex items-center gap-1.5">
-            <img src={pawnArt(seat)} alt="" className="-my-1 h-7 w-5 object-contain" />
+          <span className={cn('flex items-center', crowded ? '-mx-1 gap-1 text-sm' : 'gap-1.5')}>
+            <img
+              src={pawnArt(seat)}
+              alt=""
+              className={cn('-my-1 h-7 shrink-0 object-contain', crowded ? 'w-4' : 'w-5')}
+            />
             {view.out.includes(seat)
               ? t('Out', 'Raus')
               : view.options.match
-                ? t(`${view.scores[seat]} points`, `${view.scores[seat]} Punkte`)
+                ? crowded
+                  ? t(`${view.scores[seat]} pts`, `${view.scores[seat]} Pkt.`)
+                  : t(`${view.scores[seat]} points`, `${view.scores[seat]} Punkte`)
                 : PAWNS[seat]}
           </span>
         )}
@@ -286,7 +295,8 @@ function Pawn({
     <span
       ref={pawn}
       style={style}
-      className="pointer-events-none absolute z-10 flex items-end justify-center transition-[left,top] duration-500 ease-paper"
+      // It stands to the right, so the number of its stone stays readable.
+      className="pointer-events-none absolute z-10 flex items-end justify-end pr-[3%] transition-[left,top] duration-500 ease-paper"
     >
       <img
         src={pawnArt(seat)}

@@ -437,7 +437,7 @@ function RoomsAhead({
         if (event.pointerType === 'mouse' && event.buttons === 1)
           row.current?.scrollBy({ left: -event.movementX })
       }}
-      className="mt-2 h-21 shrink-0 touch-pan-x row-fade overflow-x-auto overscroll-x-contain pt-2 short:mt-1 short:h-18 wide:col-span-2 wide:h-29 wide:pt-3.5"
+      className="mt-1.5 h-22 shrink-0 touch-pan-x row-fade overflow-x-auto overscroll-x-contain pt-3.5 short:mt-1 short:h-18 short:pt-3 wide:col-span-2 wide:h-29 wide:pt-3.5"
     >
       <ol style={{ '--in-view': IN_VIEW }} className="flex h-full w-max gap-1.5 px-4">
         {temple.slice(2).map((room, i) => {
@@ -507,7 +507,7 @@ function Room({
   const onTouch = walk ? onWalk : room?.open === false ? onLook : undefined
   return (
     <div className="flex min-h-0 flex-col">
-      <p className="text-base leading-5">{label}</p>
+      <p className="mb-1 text-base leading-5">{label}</p>
       <button
         type="button"
         disabled={!onTouch}
@@ -550,7 +550,7 @@ function SmallRoom({ room: { card, open } }: { room: TempleRoom }) {
 function Notes({ state, onReturn }: { state: LoopState; onReturn: (cardId: string) => void }) {
   return (
     <div className="flex min-h-0 w-24 flex-col">
-      <p className="text-base leading-5">{t('Notes', 'Notizen')}</p>
+      <p className="mb-1 text-base leading-5">{t('Notes', 'Notizen')}</p>
       <div className="grid min-h-0 flex-1 grid-rows-3 gap-1">
         {Array.from({ length: MAX_NOTES }, (_, place) => {
           const card = state.notes[place]

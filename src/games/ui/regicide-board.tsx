@@ -106,7 +106,7 @@ export function RegicideBoard(props: BoardProps) {
       {dealt ? (
         <Enemy key={view.enemy.id} view={view} preview={preview} />
       ) : (
-        <div className="h-46 shrink-0 short:h-38 wide:h-60" />
+        <div className="h-46 shrink-0 short:h-38 wide:h-56" />
       )}
       {seats.length > 0 && <Seats view={view} seats={seats} />}
       <Played view={view} dealt={dealt} />
@@ -180,7 +180,7 @@ function Enemy({ view, preview }: { view: RegicideView; preview: AttackPreview |
   return (
     <section
       aria-label={t('Enemy', 'Gegner')}
-      className="flex h-46 shrink-0 gap-4 px-4 short:h-38 wide:h-60"
+      className="flex h-46 shrink-0 gap-4 px-4 short:h-38 wide:h-56"
     >
       <div className="aspect-[5/7] h-full" style={travels(enemy.id, 'royal')}>
         <div
@@ -203,7 +203,7 @@ function Enemy({ view, preview }: { view: RegicideView; preview: AttackPreview |
       >
         <h2 className="text-3xl short:text-2xl">{cardName(enemy)}</h2>
         <div>
-          <p className="mb-1 flex items-baseline justify-between text-lg">
+          <p className="mb-1 flex items-baseline justify-between gap-2 text-lg">
             <span className="relative">
               <Change value={health} good="down" className="-top-3 left-full ml-2" />
               <strong className="font-display text-3xl leading-none font-normal lining-nums tabular-nums">
@@ -214,7 +214,7 @@ function Enemy({ view, preview }: { view: RegicideView; preview: AttackPreview |
             {preview && (
               <span className="font-extrabold text-light">
                 {left > 0
-                  ? t(`${left} after this`, `danach noch ${left}`)
+                  ? t(`${left} after this`, `danach ${left}`)
                   : left === 0
                     ? t('Exact kill', 'Genau getroffen')
                     : t('Falls', 'Fällt')}

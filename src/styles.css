@@ -255,6 +255,12 @@
       font-size: max(106.25%, min(2dvh, 3dvw));
     }
   }
+  /* A low laptop window gets smaller type before the cards run out of height. */
+  @variant wide {
+    html {
+      font-size: max(93.75%, min(2dvh, 3dvw));
+    }
+  }
   body {
     min-height: 100dvh;
     background: var(--ground);
@@ -291,7 +297,7 @@
 @custom-variant tight (@media (max-height: 760px));
 
 /* A desktop, or a tablet on its side: the table spreads out instead of standing upright. */
-@custom-variant wide (@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5 / 4));
+@custom-variant wide (@media (min-width: 900px) and (min-height: 600px) and (min-aspect-ratio: 5 / 4));
 
 /* Wide and low, as in two rows on a small phone. The picture stands between number and suit there. */
 @custom-variant flat-card (@container (min-aspect-ratio: 5 / 3));

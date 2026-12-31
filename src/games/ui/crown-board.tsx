@@ -155,7 +155,7 @@ export function CrownBoard({
                 </span>
                 <span className="flex min-h-0 w-full flex-1 flex-col items-center justify-end">
                   {chosen && active ? (
-                    <span className="my-auto text-base leading-tight font-bold text-balance text-light">
+                    <span className="my-auto text-base leading-tight font-bold text-balance text-light short:text-sm short:leading-[1.15]">
                       {effectOf(view, chosen, zone)}
                     </span>
                   ) : (

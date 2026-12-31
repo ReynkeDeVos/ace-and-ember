@@ -229,7 +229,14 @@ export function Duel52Board({
   return (
     <>
       <Players
-        seats={solo ? [0, 1].map((i) => ({ name: nameOf(i), online: true })) : seats}
+        seats={
+          solo
+            ? [0, 1].map((i) => ({
+                name: `${nameOf(i)}${view.bet === i ? t(', your bet', ', deine Wette') : ''}`,
+                online: true,
+              }))
+            : seats
+        }
         me={solo ? -1 : view.me}
         turn={result ? null : view.turn}
       >
@@ -237,7 +244,6 @@ export function Duel52Board({
           <span className="flex items-center gap-1.5">
             <span className={cn('size-3 shrink-0 rounded-full', SIDE_INK[sideOf(view, seat)])} />
             {cardsText(view.handCounts[seat])}
-            {solo && view.bet === seat && t(', your bet', ', deine Wette')}
           </span>
         )}
       </Players>
