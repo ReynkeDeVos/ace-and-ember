@@ -5,10 +5,14 @@ import { useEffect } from 'react'
 import { MusicButton } from '#/components/music-button'
 import { PaperEdge } from '#/components/paper-edge'
 import { buttonVariants } from '#/components/ui/button'
+import { ROYALS, royalsWon } from '#/games/capture'
 import { cardName } from '#/games/cards'
-import { GAME_INFO, GAMES, type GameId } from '#/games/catalog'
+import { GAME_INFO, GAMES, isSolo, isTableGame, type GameId } from '#/games/catalog'
+import { killed, ZOMBIES } from '#/games/dead'
+import { KINGDOMS } from '#/games/emissary'
 import { jewelsIn } from '#/games/loop'
 import { healthOf } from '#/games/regicide'
+import { DIAMONDS, found } from '#/games/treasure'
 import { describeScore } from '#/games/ui/regicide-game'
 import { lastGame } from '#/lib/last-game'
 import { setScene } from '#/lib/music'
@@ -18,6 +22,9 @@ export const Route = createFileRoute('/')({
   loader: () => ({ front: lastGame() }),
   component: Home,
 })
+
+const bestOf = (best: number | null, what = 'Best score') =>
+  best === null ? null : `${what} ${best}`
 
 /** What is going on in a game right now: the running game first, then the record. */
 function statusOf(game: GameId, { saves, records }: Profile): string | null {
@@ -34,14 +41,41 @@ function statusOf(game: GameId, { saves, records }: Profile): string | null {
     case 'scoundrel': {
       const run = saves.scoundrel
       if (run) return `${run.health} health, ${run.dungeon.length} cards to go`
-      const { best } = records.scoundrel
-      return best === null ? null : `Best score ${best}`
+      return bestOf(records.scoundrel.best)
     }
     case 'loop': {
       const raid = saves.loop
       if (raid) return `${jewelsIn(raid)} of 4 jewels, ${raid.loot.length} pieces of loot`
-      const { best } = records.loop
-      return best === null ? null : `Best haul ${best}`
+      return bestOf(records.loop.best, 'Best haul')
+    }
+    case 'capture': {
+      const hunt = saves.capture
+      if (hunt) return `${royalsWon(hunt)} of ${ROYALS} nobles caught`
+      return bestOf(records.capture.best, 'Most nobles:')
+    }
+    case 'emissary': {
+      const journey = saves.emissary
+      if (journey) return `${journey.won.length} of ${KINGDOMS} courts won over`
+      return bestOf(records.emissary.best)
+    }
+    case 'treasure': {
+      const dig = saves.treasure
+      if (dig) return `${found(dig)} of ${DIAMONDS} diamonds, ${dig.spades} spades left`
+      return bestOf(records.treasure.best)
+    }
+    case 'dead': {
+      const night = saves.dead
+      if (night) return `${killed(night)} of ${ZOMBIES} zombies down`
+      return bestOf(records.dead.best, 'Most cards to spare:')
+    }
+    case 'duel52':
+      if (saves.duel52) return `${saves.duel52.deck.length} cards left to draw`
+      return records.duel52.played === 0
+        ? null
+        : `${records.duel52.won} of ${records.duel52.played} bets won`
+    default: {
+      const { played, won } = records[game]
+      return played === 0 ? null : `${won} of ${played} games won`
     }
   }
 }
@@ -84,6 +118,7 @@ function Stage({
 }) {
   const info = GAME_INFO[game]
   const running = !!profile?.saves[game]
+  const size = front ? 'large' : 'default'
   return (
     <section
       data-game={game}
@@ -126,14 +161,17 @@ function Stage({
           >
             {(profile && statusOf(game, profile)) ?? info.line}
           </p>
-          <div className={cn('mt-3 flex gap-3', front && '*:flex-1')}>
-            <Link to={`/${game}`} className={buttonVariants({ size: front ? 'large' : 'default' })}>
-              {running ? 'Continue' : game === 'regicide' ? 'Play solo' : 'Play'}
-            </Link>
-            {game === 'regicide' && (
+          <div className={cn('mt-3 flex gap-3', front ? '*:flex-1' : 'max-w-[52%] flex-wrap')}>
+            {isSolo(game) && (
+              <Link to={`/${game}`} className={buttonVariants({ size })}>
+                {running ? 'Continue' : isTableGame(game) ? 'Play solo' : 'Play'}
+              </Link>
+            )}
+            {isTableGame(game) && (
               <Link
                 to="/together"
-                className={buttonVariants({ variant: 'accent', size: front ? 'large' : 'default' })}
+                search={{ game }}
+                className={buttonVariants({ variant: 'accent', size })}
               >
                 Play together
               </Link>

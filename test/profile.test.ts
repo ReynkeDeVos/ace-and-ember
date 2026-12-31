@@ -2,27 +2,20 @@ import { expect, test } from 'vitest'
 
 import { createLoop } from '#/games/loop'
 import { createScoundrel } from '#/games/scoundrel'
-import { merge, type Profile } from '#/lib/profile'
+import { createProfile, merge, type Profile } from '#/lib/profile'
 
-const none = { played: 0, won: 0, best: null }
 const profile = (change: Partial<Profile>): Profile => ({
-  v: 1,
-  updatedAt: 0,
+  ...createProfile(),
   vaultSeen: true,
-  token: crypto.randomUUID(),
-  name: '',
-  music: false,
-  sounds: true,
-  saves: { regicide: null, scoundrel: null, loop: null },
-  records: { regicide: none, scoundrel: none, loop: none },
   ...change,
 })
+const { saves, records } = createProfile()
 
 test('a new, empty profile takes everything from the vault', () => {
   const stored = profile({
     name: 'Mara',
-    saves: { regicide: null, scoundrel: createScoundrel(1), loop: null },
-    records: { regicide: none, scoundrel: { played: 3, won: 1, best: -4 }, loop: none },
+    saves: { ...saves, scoundrel: createScoundrel(1) },
+    records: { ...records, scoundrel: { played: 3, won: 1, best: -4 } },
   })
   expect(merge(stored, profile({ vaultSeen: false }))).toEqual(stored)
 })
@@ -30,15 +23,15 @@ test('a new, empty profile takes everything from the vault', () => {
 test('what was played before the vault answered is kept', () => {
   const stored = profile({
     name: 'Mara',
-    saves: { regicide: null, scoundrel: createScoundrel(1), loop: createLoop(1) },
-    records: { regicide: none, scoundrel: { played: 3, won: 1, best: -4 }, loop: none },
+    saves: { ...saves, scoundrel: createScoundrel(1), loop: createLoop(1) },
+    records: { ...records, scoundrel: { played: 3, won: 1, best: -4 } },
   })
   const loop = createLoop(2)
   const merged = merge(
     stored,
     profile({
-      saves: { regicide: null, scoundrel: null, loop },
-      records: { regicide: none, scoundrel: { played: 1, won: 1, best: 12 }, loop: none },
+      saves: { ...saves, loop },
+      records: { ...records, scoundrel: { played: 1, won: 1, best: 12 } },
     }),
   )
   expect(merged.token).toBe(stored.token)

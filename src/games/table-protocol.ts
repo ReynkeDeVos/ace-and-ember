@@ -1,8 +1,7 @@
 import { z } from 'zod'
 
-import { regicideActionSchema, regicideViewSchema } from './regicide'
+import { TABLE_GAMES } from './catalog'
 
-export const MAX_SEATS = 4
 export const NAME_LENGTH = 16
 /** Without letters and digits that look alike on a phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ'
@@ -26,6 +25,12 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
     name: z.string().trim().min(1).max(NAME_LENGTH),
   }),
   z.object({ type: z.literal('leave') }),
+  /** Chooses the game and its options in the lobby. */
+  z.object({
+    type: z.literal('setup'),
+    game: z.enum(TABLE_GAMES),
+    options: z.record(z.string(), z.unknown()),
+  }),
   z.object({ type: z.literal('start') }),
   /** Ends the running game and brings everyone back to the lobby. */
   z.object({
@@ -35,7 +40,7 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('signal'), signal: z.enum(['ready', 'pass']) }),
   /** `rev` is the state the player saw, so a double tap never plays two moves. */
-  z.object({ type: z.literal('move'), rev: z.int(), action: regicideActionSchema }),
+  z.object({ type: z.literal('move'), rev: z.int(), action: z.unknown() }),
 ])
 export type ClientMessage = z.infer<typeof clientMessageSchema>
 
@@ -44,7 +49,12 @@ export const tableStateSchema = z.object({
   rev: z.int(),
   me: z.int(),
   seats: z.array(z.object({ name: z.string(), online: z.boolean() })),
-  game: regicideViewSchema.nullable(),
+  gameId: z.enum(TABLE_GAMES),
+  options: z.record(z.string(), z.unknown()),
+  /** What this seat may see. Each board reads it with the schema of its game. */
+  game: z.unknown(),
+  /** What this seat can do now. */
+  moves: z.array(z.unknown()),
 })
 export type TableState = z.infer<typeof tableStateSchema>
 

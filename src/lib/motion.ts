@@ -14,7 +14,7 @@ export const travels = (cardId: string, ...kinds: string[]): CSSProperties => ({
 })
 
 /** Moves that look different although the same cards leave the table. */
-export type Beat = 'avoid' | 'exact'
+export type Beat = 'avoid' | 'exact' | 'walk'
 
 let waiting = 0
 /** The browser applies a change one frame late. A second tap before that would play on the old table. */
@@ -22,7 +22,14 @@ export const changeWaits = () => waiting > 0
 
 /** Cards with `data-card` come from the pile when they are new. */
 const cardsOnTable = () => [...document.querySelectorAll<HTMLElement>('[data-card]')]
-const pilePlace = () => document.querySelector('[data-pile]')?.getBoundingClientRect()
+/** Where each pile lies. A card with `data-from` comes from the pile of that name. */
+const pilePlaces = () =>
+  new Map(
+    [...document.querySelectorAll<HTMLElement>('[data-pile]')].map((pile) => [
+      pile.dataset['pile'] ?? '',
+      pile.getBoundingClientRect(),
+    ]),
+  )
 
 /** Applies a change of the table while every marked card travels to its new place. */
 export function withCardMotion(change: () => void, beat?: Beat) {
@@ -35,7 +42,7 @@ export function withCardMotion(change: () => void, beat?: Beat) {
   else delete dataset['beat']
 
   const before = new Set(cardsOnTable().map((card) => card.dataset['card']))
-  const pile = pilePlace()
+  const piles = pilePlaces()
   const pace = beatLength()
   let drawn: { card: HTMLElement; kinds: string }[] = []
   let step = 0
@@ -55,7 +62,7 @@ export function withCardMotion(change: () => void, beat?: Beat) {
     .then(() => {
       const cards = drawn.map(({ card }) => card)
       if (isCalm()) return playCues(cards.slice(0, 1).map(() => ['slide', 0]))
-      deal(cards, pile, pace * 1.5, step)
+      deal(cards, piles, pace * 1.5, step)
       return playCues(cards.map((_, i) => ['slide', (i * step) / pace]))
     })
     // A newer move skips this transition. The cards are in their places then.
@@ -70,9 +77,11 @@ export function withCardMotion(change: () => void, beat?: Beat) {
  * Every new card leaves the pile face down, one after the other, and turns over at its place.
  * A card with `data-closed` stays face down.
  */
-function deal(cards: HTMLElement[], pile: DOMRect | undefined, duration: number, step: number) {
-  if (!pile) return
+function deal(cards: HTMLElement[], piles: Map<string, DOMRect>, duration: number, step: number) {
   cards.forEach((card, i) => {
+    // The whole deck lies in the middle before a game begins.
+    const pile = piles.get(card.dataset['from'] ?? '') ?? piles.get('')
+    if (!pile) return
     const place = card.getBoundingClientRect()
     const x = pile.x + pile.width / 2 - place.x - place.width / 2
     const y = pile.y + pile.height / 2 - place.y - place.height / 2

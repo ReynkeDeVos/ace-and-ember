@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Share2 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { z } from 'zod'
 
 import { CardFace } from '#/components/card-face'
 import { Ending, Hero } from '#/components/ending'
@@ -8,9 +9,13 @@ import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { NameField } from '#/components/name-field'
 import { PaperEdge } from '#/components/paper-edge'
 import { Button, buttonVariants } from '#/components/ui/button'
-import { defeatedCount, ENEMIES } from '#/games/regicide'
-import { codeSchema, MAX_SEATS, type TableState } from '#/games/table-protocol'
+import { GAME_INFO } from '#/games/catalog'
+import { defeatedCount, ENEMIES, regicideViewSchema } from '#/games/regicide'
+import { codeSchema, type TableState } from '#/games/table-protocol'
+import { TABLES } from '#/games/tables'
+import { DUEL_TABLES } from '#/games/ui/duel-tables'
 import { lastWords, RegicideBoard } from '#/games/ui/regicide-board'
+import { TableSetup } from '#/games/ui/table-setup'
 import { profileReady, updateProfile, useProfile } from '#/lib/profile'
 import { useTable } from '#/lib/use-table'
 
@@ -71,22 +76,39 @@ function Introduce() {
 
 function Table({ code, name }: { code: string; name: string }) {
   const { state, online, refusal, closed, send } = useTable(code, name)
-  const phase = state?.game?.phase
-  const over = phase === 'won' || phase === 'lost'
+
+  if (closed) return <NoTable title="No seat for you" reason={closed} />
+  if (!state) return <NoTable title="Finding your seat" reason={`Connecting to table ${code}.`} />
+  if (!state.game)
+    return <Lobby code={code} state={state} online={online} refusal={refusal} send={send} />
+  return <Playing state={state} online={online} refusal={refusal} send={send} />
+}
+
+/** Every game says in its view whether it is over. */
+const stageSchema = z.object({ phase: z.string() })
+
+function Playing({ state, online, refusal, send }: LobbyProps) {
+  const { game, gameId, moves, seats, rev } = state
+  const phase = stageSchema.safeParse(game).data?.phase
+  const over = phase === 'won' || phase === 'lost' || phase === 'over'
   // "Play again" deals a new game on the same table. Its numbers did not change, they start over.
   const [round, setRound] = useState({ over, count: 0 })
   if (round.over !== over) setRound({ over, count: round.count + (over ? 0 : 1) })
 
-  if (closed) return <NoTable title="No seat for you" reason={closed} />
-  if (!state) return <NoTable title="Finding your seat" reason={`Connecting to table ${code}.`} />
-
-  const { game, seats, rev } = state
-  if (!game)
-    return <Lobby code={code} state={state} online={online} refusal={refusal} send={send} />
-
+  const notice = online ? refusal : 'Connection lost. Trying to get you back.'
+  const onAction = (action: unknown) => send({ type: 'move', rev, action })
+  const actions = (
+    <>
+      <Button variant="quiet" onClick={() => send({ type: 'finish', after: true })}>
+        To the lobby
+      </Button>
+      <Button onClick={() => send({ type: 'start' })}>Play again</Button>
+    </>
+  )
+  const Duel = gameId === 'regicide' ? null : DUEL_TABLES[gameId]
   return (
     <GameFrame
-      game="regicide"
+      game={gameId}
       menu={
         !over && (
           <ConfirmButton
@@ -99,68 +121,97 @@ function Table({ code, name }: { code: string; name: string }) {
         )
       }
     >
-      <RegicideBoard
-        key={round.count}
-        view={game}
-        seats={seats}
-        notice={online ? refusal : 'Connection lost. Trying to get you back.'}
-        onAction={(action) => send({ type: 'move', rev, action })}
-        onSignal={(signal) => send({ type: 'signal', signal })}
-        result={
-          over && (
-            <Ending
-              won={game.phase === 'won'}
-              title={game.phase === 'won' ? 'The realm is free' : 'All have fallen'}
-              last={lastWords(game)}
-              hero={
-                <Hero won={game.phase === 'won'}>
-                  <CardFace card={game.enemy} game="regicide" className="shadow-lift" />
-                </Hero>
-              }
-              actions={
-                <>
-                  <Button variant="quiet" onClick={() => send({ type: 'finish', after: true })}>
-                    To the lobby
-                  </Button>
-                  <Button onClick={() => send({ type: 'start' })}>Play again</Button>
-                </>
-              }
-            >
-              <p>
-                {game.phase === 'won'
-                  ? 'You defeated the last King together.'
-                  : `${defeatedCount(game)} of ${ENEMIES} royals defeated.`}
-              </p>
-              {refusal && <p className="font-bold text-light">{refusal}</p>}
-            </Ending>
-          )
-        }
-      />
+      {Duel ? (
+        <Duel
+          key={round.count}
+          view={game}
+          moves={moves}
+          seats={seats}
+          notice={notice}
+          onAction={onAction}
+          actions={actions}
+        />
+      ) : (
+        <RegicideTable
+          key={round.count}
+          game={game}
+          seats={seats}
+          notice={notice}
+          onAction={onAction}
+          onSignal={(signal) => send({ type: 'signal', signal })}
+          actions={actions}
+        />
+      )}
     </GameFrame>
   )
 }
 
-function Lobby({
-  code,
-  state: { seats, me },
-  online,
-  refusal,
-  send,
-}: {
-  code: string
+function RegicideTable({
+  game,
+  actions,
+  ...props
+}: Omit<Parameters<typeof RegicideBoard>[0], 'view' | 'result'> & {
+  game: unknown
+  actions: ReactNode
+}) {
+  const view = regicideViewSchema.safeParse(game).data
+  if (!view) return null
+  const won = view.phase === 'won'
+  return (
+    <RegicideBoard
+      {...props}
+      view={view}
+      result={
+        (won || view.phase === 'lost') && (
+          <Ending
+            won={won}
+            title={won ? 'The realm is free' : 'All have fallen'}
+            last={lastWords(view)}
+            hero={
+              <Hero won={won}>
+                <CardFace card={view.enemy} game="regicide" className="shadow-lift" />
+              </Hero>
+            }
+            actions={actions}
+          >
+            <p>
+              {won
+                ? 'You defeated the last King together.'
+                : `${defeatedCount(view)} of ${ENEMIES} royals defeated.`}
+            </p>
+            {props.notice && <p className="font-bold text-light">{props.notice}</p>}
+          </Ending>
+        )
+      }
+    />
+  )
+}
+
+interface LobbyProps {
   state: TableState
   online: boolean
   refusal: string | null
   send: ReturnType<typeof useTable>['send']
-}) {
+}
+
+function Lobby({
+  code,
+  state: { seats, me, gameId, options },
+  online,
+  refusal,
+  send,
+}: LobbyProps & { code: string }) {
   const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
   const present = seats.filter((seat) => seat.online).length
+  const sizes = TABLES[gameId].seats
+  const fits = sizes.includes(present)
 
   async function invite() {
     const url = location.href
     try {
-      if (navigator.share) await navigator.share({ title: 'Regicide at Ace & Ember', url })
+      if (navigator.share)
+        await navigator.share({ title: `${GAME_INFO[gameId].name} at Ace & Ember`, url })
       else {
         await navigator.clipboard.writeText(url)
         setCopied(true)
@@ -172,14 +223,14 @@ function Lobby({
 
   return (
     <GameFrame
-      game="regicide"
+      game={gameId}
       scrolls
       menu={
         <Button
           variant="quiet"
           onClick={() => {
             send({ type: 'leave' })
-            void navigate({ to: '/together' })
+            void navigate({ to: '/together', search: { game: gameId } })
           }}
         >
           Leave the table
@@ -194,7 +245,7 @@ function Lobby({
         <PaperEdge className="text-panel" />
         <div className="grid gap-4 bg-panel px-5 pt-3 pb-safe">
           <ul className="grid gap-2">
-            {Array.from({ length: MAX_SEATS }, (_, i) => {
+            {Array.from({ length: Math.max(...sizes, seats.length) }, (_, i) => {
               const seat = seats[i]
               return (
                 <li
@@ -219,13 +270,21 @@ function Lobby({
               )
             })}
           </ul>
+          <TableSetup
+            game={gameId}
+            options={options}
+            players={present}
+            onChange={(game, next) => send({ type: 'setup', game, options: next })}
+          />
           <p aria-live="polite" className="min-h-6 text-center text-lg font-bold">
             {!online
               ? 'Connection lost. Trying to get you back.'
               : (refusal ??
-                (present < 2
-                  ? 'Invite at least one more player.'
-                  : 'Any player can start the game.'))}
+                (fits
+                  ? 'Any player can start the game.'
+                  : present < Math.min(...sizes)
+                    ? 'Invite at least one more player.'
+                    : `${GAME_INFO[gameId].name} is for ${GAME_INFO[gameId].players.replace('Solo or ', '')}.`))}
           </p>
           <div className="grid grid-cols-2 gap-3">
             <Button size="large" variant="quiet" onClick={invite}>
@@ -233,7 +292,7 @@ function Lobby({
             </Button>
             <Button
               size="large"
-              disabled={present < 2 || !online}
+              disabled={!fits || !online}
               onClick={() => send({ type: 'start' })}
             >
               Start

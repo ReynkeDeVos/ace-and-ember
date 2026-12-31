@@ -1,0 +1,300 @@
+import { cn } from 'cn'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+
+import { ActionPanel } from '#/components/game-frame'
+import { SUIT_INK, SuitShape } from '#/components/suit-shape'
+import { Button } from '#/components/ui/button'
+import {
+  DIRECTIONS,
+  reach,
+  stepsOf,
+  TARGET,
+  type CollapsiAction,
+  type CollapsiView,
+  type Tile,
+} from '#/games/collapsi'
+import { beatLength, isCalm } from '#/lib/beat'
+
+import { does, namesOf, Players, Waiting, type BoardProps } from './table-parts'
+
+const ARROW = { up: ArrowUp, down: ArrowDown, left: ArrowLeft, right: ArrowRight }
+export const PAWNS = ['Fox', 'Owl', 'Frog', 'Hedgehog']
+const pawnArt = (seat: number) => `/art/collapsi/pawn-${seat + 1}.webp`
+
+export function CollapsiBoard({
+  view,
+  moves,
+  seats,
+  notice,
+  onAction,
+  result,
+}: BoardProps<CollapsiView, CollapsiAction>) {
+  const [picked, setPicked] = useState<{ round: number; from: number | null; tile: number } | null>(
+    null,
+  )
+  const nameOf = namesOf(seats, view.me)
+  const mine = moves.length > 0 && !result
+  const at = view.pawns[view.me] ?? null
+  const ways = mine && view.step === 'move' ? reach(view, view.me) : new Map<number, number[]>()
+  const free = new Set(moves.flatMap((move) => (move.type === 'next' ? [] : [move.tile])))
+  // A choice only counts for the place it was made from.
+  const tile =
+    picked && picked.round === view.round && picked.from === at && free.has(picked.tile)
+      ? picked.tile
+      : null
+  const path = tile === null ? [] : (ways.get(tile) ?? [])
+
+  const rows = view.tiles.map(({ row }) => row)
+  const cols = view.tiles.map(({ col }) => col)
+  const [top, left] = [Math.min(...rows), Math.min(...cols)]
+  // Slid stones may stand beyond the old edge. The board then shrinks a little to show them.
+  const size = Math.max(Math.max(...rows) - top, Math.max(...cols) - left) + 1
+  const cell = 100 / size
+  const inset = (count: number) => ((size - count) * cell) / 2
+  const place = ({ row, col }: Tile) => ({
+    left: `${(col - left) * cell + inset(Math.max(...cols) - left + 1)}%`,
+    top: `${(row - top) * cell + inset(Math.max(...rows) - top + 1)}%`,
+    width: `${cell}%`,
+    height: `${cell}%`,
+  })
+
+  return (
+    <>
+      <Players seats={seats} me={view.me} turn={result ? null : view.turn}>
+        {(seat) => (
+          <span className="flex items-center gap-1.5">
+            <img src={pawnArt(seat)} alt="" className="-my-1 h-7 w-5 object-contain" />
+            {view.out.includes(seat)
+              ? 'Out'
+              : view.options.match
+                ? `${view.scores[seat]} points`
+                : PAWNS[seat]}
+          </span>
+        )}
+      </Players>
+      <div className="@container-size grid min-h-0 flex-1 place-items-center px-3 pb-2">
+        <div
+          role="group"
+          aria-label="The board"
+          className="relative aspect-square w-[min(100cqw,100cqh)]"
+        >
+          {view.tiles.map((stone, i) => {
+            const step = path.indexOf(i)
+            return (
+              <button
+                key={stone.card.id}
+                type="button"
+                style={place(stone)}
+                disabled={!mine || !free.has(i)}
+                aria-pressed={tile === i}
+                aria-label={`${stone.down ? 'Gap' : `Stone with ${stepsOf(stone)}`}, row ${stone.row - top + 1}, column ${stone.col - left + 1}`}
+                onClick={() => setPicked({ round: view.round, from: at, tile: i })}
+                className="absolute p-[1.5%] transition-[left,top] duration-500 ease-paper"
+              >
+                <span
+                  className={cn(
+                    'relative flex size-full items-center justify-center rounded-card bg-paper text-ink shadow-lift transition-[scale,opacity,translate] duration-500',
+                    stone.down && 'translate-y-4 scale-50 opacity-0 delay-200',
+                    free.has(i) && mine && 'outline-4 outline-light',
+                    mine && !free.has(i) && step < 0 && at !== i && 'brightness-70',
+                    step > 0 && 'bg-light',
+                    tile === i && 'outline-6',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'font-display leading-none',
+                      // The number stays readable beside the pawn that stands on it.
+                      view.pawns.includes(i)
+                        ? 'absolute top-[8%] left-[10%] text-[min(2.4rem,9cqmin)]'
+                        : 'text-[min(3.4rem,13cqmin)]',
+                    )}
+                  >
+                    {stone.card.rank === 11 ? 'J' : stone.card.rank}
+                  </span>
+                  {stone.card.suit && !view.pawns.includes(i) && (
+                    <SuitShape
+                      suit={stone.card.suit}
+                      className={cn(
+                        'absolute top-[7%] left-[7%] w-[22%]',
+                        SUIT_INK[stone.card.suit],
+                      )}
+                    />
+                  )}
+                  {step > 0 && (
+                    <span className="absolute right-[7%] bottom-[5%] text-base leading-none font-extrabold">
+                      {step}
+                    </span>
+                  )}
+                </span>
+              </button>
+            )
+          })}
+          {view.pawns.map((stone, seat) => {
+            const under = stone === null ? undefined : view.tiles[stone]
+            return (
+              under && (
+                <Pawn
+                  // A pawn belongs to its seat for the whole game.
+                  // oxlint-disable-next-line react/no-array-index-key
+                  key={seat}
+                  view={view}
+                  seat={seat}
+                  style={place(under)}
+                />
+              )
+            )
+          })}
+        </div>
+      </div>
+      {result ??
+        (view.step === 'scored' ? (
+          <RoundOver view={view} nameOf={nameOf} notice={notice} onAction={onAction} />
+        ) : !mine ? (
+          <Waiting
+            hint={notice ?? newsOf(view, nameOf)}
+            who={view.turn === view.me ? 'Everyone' : nameOf(view.turn)}
+          />
+        ) : view.step === 'start' ? (
+          <ActionPanel hint={notice ?? 'Choose the stone your pawn begins on.'}>
+            <Button
+              disabled={tile === null}
+              onClick={() => tile !== null && onAction({ type: 'start', tile })}
+            >
+              Begin here
+            </Button>
+          </ActionPanel>
+        ) : (
+          <ActionPanel
+            hint={
+              notice ??
+              (tile === null
+                ? `Walk exactly ${at === null ? '' : stepsOf(view.tiles[at]!)} ${at !== null && stepsOf(view.tiles[at]!) === 1 ? 'step' : 'steps'}. Tap a lit stone.`
+                : view.options.shift
+                  ? 'Where does this line slide afterwards?'
+                  : 'The stone you leave falls.')
+            }
+          >
+            {view.options.shift && tile !== null ? (
+              DIRECTIONS.map((direction) => {
+                const Arrow = ARROW[direction]
+                return (
+                  <Button
+                    key={direction}
+                    aria-label={`Walk, then slide ${direction}`}
+                    onClick={() => onAction({ type: 'move', tile, shift: direction })}
+                  >
+                    <Arrow />
+                  </Button>
+                )
+              })
+            ) : (
+              <Button
+                disabled={tile === null}
+                onClick={() => tile !== null && onAction({ type: 'move', tile, shift: null })}
+              >
+                {tile === null ? 'Choose a stone' : 'Walk there'}
+              </Button>
+            )}
+          </ActionPanel>
+        ))}
+    </>
+  )
+}
+
+/** Walks the way of its last move stone by stone. Over the edge it comes back on the other side. */
+function Pawn({
+  view,
+  seat,
+  style,
+}: {
+  view: CollapsiView
+  seat: number
+  style: Record<'left' | 'top' | 'width' | 'height', string>
+}) {
+  const pawn = useRef<HTMLSpanElement>(null)
+  const walked = useRef(JSON.stringify(view.path))
+  useLayoutEffect(() => {
+    const now = JSON.stringify(view.path)
+    if (now === walked.current) return
+    walked.current = now
+    const element = pawn.current
+    if (view.path?.seat !== seat || !element || isCalm()) return
+    const stones = view.path.tiles.map((i) => view.tiles[i]!)
+    const end = stones.at(-1)!
+    const frames: Keyframe[] = []
+    stones.forEach((stone, i) => {
+      const before = stones[i - 1]
+      const [x, y] = [(stone.col - end.col) * 100, (stone.row - end.row) * 100]
+      const offset = i / (stones.length - 1)
+      if (before && Math.abs(before.row - stone.row) + Math.abs(before.col - stone.col) > 1) {
+        // One step beyond the edge on this side, and in from beyond the edge on the other.
+        const dx = Math.sign(before.col - stone.col)
+        const dy = Math.sign(before.row - stone.row)
+        const half = offset - 0.5 / (stones.length - 1)
+        const from = [
+          (before.col - end.col + dx * 0.6) * 100,
+          (before.row - end.row + dy * 0.6) * 100,
+        ]
+        frames.push(
+          { offset: half, translate: `${from[0]}% ${from[1]}%`, opacity: 0 },
+          { offset: half, translate: `${x - dx * 60}% ${y - dy * 60}%`, opacity: 0 },
+        )
+      }
+      frames.push({ offset, translate: `${x}% ${y}%`, opacity: 1 })
+    })
+    element.animate(frames, {
+      duration: (stones.length - 1) * beatLength(),
+      easing: 'ease-in-out',
+      fill: 'backwards',
+    })
+  }, [view, seat])
+  return (
+    <span
+      ref={pawn}
+      style={style}
+      className="pointer-events-none absolute z-10 flex items-end justify-end pr-[2%] transition-[left,top] duration-500 ease-paper"
+    >
+      <img
+        src={pawnArt(seat)}
+        alt={PAWNS[seat]}
+        className={cn(
+          'h-[80%] object-contain drop-shadow-lg',
+          view.turn === seat && view.step === 'move' && 'animate-bob',
+        )}
+      />
+    </span>
+  )
+}
+
+function newsOf(view: CollapsiView, nameOf: (seat: number) => string) {
+  const last = view.out.at(-1)
+  if (last !== undefined) return `${does(nameOf(last), 'fall')} out of the round.`
+  if (!view.path) return 'The stones are laid.'
+  const steps = view.path.tiles.length - 1
+  return `${does(nameOf(view.path.seat), 'walk')} ${steps} ${steps === 1 ? 'step' : 'steps'}.`
+}
+
+function RoundOver({
+  view,
+  nameOf,
+  notice,
+  onAction,
+}: Pick<BoardProps<CollapsiView, CollapsiAction>, 'view' | 'notice' | 'onAction'> & {
+  nameOf: (seat: number) => string
+}) {
+  const winner = view.scores.findIndex((_, seat) => !view.out.includes(seat))
+  const points = view.gained[winner] ?? 0
+  const goal = view.seats === 2 ? ` First to ${TARGET} wins.` : ''
+  const waiting = view.ready[view.me]
+  return (
+    <ActionPanel
+      hint={notice ?? `${does(nameOf(winner), 'win')} the round and ${points} points.${goal}`}
+    >
+      <Button disabled={waiting} onClick={() => onAction({ type: 'next' })}>
+        {waiting ? 'Waiting for the others' : 'Next round'}
+      </Button>
+    </ActionPanel>
+  )
+}

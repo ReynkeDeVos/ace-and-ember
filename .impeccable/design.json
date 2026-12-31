@@ -289,124 +289,799 @@
           "oklch(95% 0.029 88.8)"
         ]
       },
+      "gin-ground": {
+        "role": "secondary",
+        "displayName": "Gin Rummy Ground",
+        "canonical": "#14120a",
+        "tonalRamp": [
+          "oklch(15% 0.007 95.8)",
+          "oklch(26% 0.011 95.8)",
+          "oklch(38% 0.014 95.8)",
+          "oklch(50% 0.016 95.8)",
+          "oklch(62% 0.016 95.8)",
+          "oklch(74% 0.013 95.8)",
+          "oklch(85% 0.009 95.8)",
+          "oklch(95% 0.004 95.8)"
+        ]
+      },
+      "gin-panel": {
+        "role": "secondary",
+        "displayName": "Gin Rummy Panel",
+        "canonical": "#353015",
+        "tonalRamp": [
+          "oklch(15% 0.019 99.0)",
+          "oklch(26% 0.030 99.0)",
+          "oklch(38% 0.039 99.0)",
+          "oklch(50% 0.043 99.0)",
+          "oklch(62% 0.043 99.0)",
+          "oklch(74% 0.037 99.0)",
+          "oklch(85% 0.024 99.0)",
+          "oklch(95% 0.011 99.0)"
+        ]
+      },
+      "gin-mid": {
+        "role": "secondary",
+        "displayName": "Gin Rummy Mid",
+        "canonical": "#6f6424",
+        "tonalRamp": [
+          "oklch(15% 0.038 99.5)",
+          "oklch(26% 0.059 99.5)",
+          "oklch(38% 0.076 99.5)",
+          "oklch(50% 0.085 99.5)",
+          "oklch(62% 0.085 99.5)",
+          "oklch(74% 0.072 99.5)",
+          "oklch(85% 0.047 99.5)",
+          "oklch(95% 0.021 99.5)"
+        ]
+      },
+      "gin-accent": {
+        "role": "secondary",
+        "displayName": "Gin Rummy Accent",
+        "canonical": "#a97f14",
+        "tonalRamp": [
+          "oklch(15% 0.055 84.0)",
+          "oklch(26% 0.086 84.0)",
+          "oklch(38% 0.110 84.0)",
+          "oklch(50% 0.122 84.0)",
+          "oklch(62% 0.122 84.0)",
+          "oklch(74% 0.104 84.0)",
+          "oklch(85% 0.067 84.0)",
+          "oklch(95% 0.031 84.0)"
+        ]
+      },
+      "gin-light": {
+        "role": "secondary",
+        "displayName": "Gin Rummy Light",
+        "canonical": "#fff2a8",
+        "tonalRamp": [
+          "oklch(15% 0.042 99.4)",
+          "oklch(26% 0.066 99.4)",
+          "oklch(38% 0.085 99.4)",
+          "oklch(50% 0.094 99.4)",
+          "oklch(62% 0.094 99.4)",
+          "oklch(74% 0.080 99.4)",
+          "oklch(85% 0.052 99.4)",
+          "oklch(95% 0.023 99.4)"
+        ]
+      },
+      "cuttle-ground": {
+        "role": "secondary",
+        "displayName": "Cuttle Ground",
+        "canonical": "#060a12",
+        "tonalRamp": [
+          "oklch(15% 0.009 261.2)",
+          "oklch(26% 0.013 261.2)",
+          "oklch(38% 0.017 261.2)",
+          "oklch(50% 0.019 261.2)",
+          "oklch(62% 0.019 261.2)",
+          "oklch(74% 0.016 261.2)",
+          "oklch(85% 0.011 261.2)",
+          "oklch(95% 0.005 261.2)"
+        ]
+      },
+      "cuttle-panel": {
+        "role": "secondary",
+        "displayName": "Cuttle Panel",
+        "canonical": "#10234a",
+        "tonalRamp": [
+          "oklch(15% 0.035 262.8)",
+          "oklch(26% 0.054 262.8)",
+          "oklch(38% 0.069 262.8)",
+          "oklch(50% 0.077 262.8)",
+          "oklch(62% 0.077 262.8)",
+          "oklch(74% 0.065 262.8)",
+          "oklch(85% 0.042 262.8)",
+          "oklch(95% 0.019 262.8)"
+        ]
+      },
+      "cuttle-mid": {
+        "role": "secondary",
+        "displayName": "Cuttle Mid",
+        "canonical": "#1f4a80",
+        "tonalRamp": [
+          "oklch(15% 0.046 255.6)",
+          "oklch(26% 0.072 255.6)",
+          "oklch(38% 0.092 255.6)",
+          "oklch(50% 0.103 255.6)",
+          "oklch(62% 0.103 255.6)",
+          "oklch(74% 0.087 255.6)",
+          "oklch(85% 0.056 255.6)",
+          "oklch(95% 0.026 255.6)"
+        ]
+      },
+      "cuttle-accent": {
+        "role": "secondary",
+        "displayName": "Cuttle Accent",
+        "canonical": "#2f7fd0",
+        "tonalRamp": [
+          "oklch(15% 0.066 252.0)",
+          "oklch(26% 0.102 252.0)",
+          "oklch(38% 0.131 252.0)",
+          "oklch(50% 0.146 252.0)",
+          "oklch(62% 0.146 252.0)",
+          "oklch(74% 0.124 252.0)",
+          "oklch(85% 0.080 252.0)",
+          "oklch(95% 0.036 252.0)"
+        ]
+      },
+      "cuttle-light": {
+        "role": "secondary",
+        "displayName": "Cuttle Light",
+        "canonical": "#d8ecff",
+        "tonalRamp": [
+          "oklch(15% 0.015 246.8)",
+          "oklch(26% 0.023 246.8)",
+          "oklch(38% 0.030 246.8)",
+          "oklch(50% 0.033 246.8)",
+          "oklch(62% 0.033 246.8)",
+          "oklch(74% 0.028 246.8)",
+          "oklch(85% 0.018 246.8)",
+          "oklch(95% 0.008 246.8)"
+        ]
+      },
+      "duel52-ground": {
+        "role": "secondary",
+        "displayName": "Duel 52 Ground",
+        "canonical": "#0e1013",
+        "tonalRamp": [
+          "oklch(15% 0.003 258.4)",
+          "oklch(26% 0.005 258.4)",
+          "oklch(38% 0.006 258.4)",
+          "oklch(50% 0.007 258.4)",
+          "oklch(62% 0.007 258.4)",
+          "oklch(74% 0.006 258.4)",
+          "oklch(85% 0.004 258.4)",
+          "oklch(95% 0.002 258.4)"
+        ]
+      },
+      "duel52-panel": {
+        "role": "secondary",
+        "displayName": "Duel 52 Panel",
+        "canonical": "#23282f",
+        "tonalRamp": [
+          "oklch(15% 0.007 256.8)",
+          "oklch(26% 0.010 256.8)",
+          "oklch(38% 0.013 256.8)",
+          "oklch(50% 0.015 256.8)",
+          "oklch(62% 0.015 256.8)",
+          "oklch(74% 0.013 256.8)",
+          "oklch(85% 0.008 256.8)",
+          "oklch(95% 0.004 256.8)"
+        ]
+      },
+      "duel52-mid": {
+        "role": "secondary",
+        "displayName": "Duel 52 Mid",
+        "canonical": "#414b58",
+        "tonalRamp": [
+          "oklch(15% 0.011 255.1)",
+          "oklch(26% 0.018 255.1)",
+          "oklch(38% 0.023 255.1)",
+          "oklch(50% 0.025 255.1)",
+          "oklch(62% 0.025 255.1)",
+          "oklch(74% 0.022 255.1)",
+          "oklch(85% 0.014 255.1)",
+          "oklch(95% 0.006 255.1)"
+        ]
+      },
+      "duel52-accent": {
+        "role": "secondary",
+        "displayName": "Duel 52 Accent",
+        "canonical": "#d9571f",
+        "tonalRamp": [
+          "oklch(15% 0.077 40.7)",
+          "oklch(26% 0.119 40.7)",
+          "oklch(38% 0.153 40.7)",
+          "oklch(50% 0.170 40.7)",
+          "oklch(62% 0.170 40.7)",
+          "oklch(74% 0.145 40.7)",
+          "oklch(85% 0.094 40.7)",
+          "oklch(95% 0.043 40.7)"
+        ]
+      },
+      "duel52-light": {
+        "role": "secondary",
+        "displayName": "Duel 52 Light",
+        "canonical": "#e8eef5",
+        "tonalRamp": [
+          "oklch(15% 0.005 252.1)",
+          "oklch(26% 0.008 252.1)",
+          "oklch(38% 0.010 252.1)",
+          "oklch(50% 0.011 252.1)",
+          "oklch(62% 0.011 252.1)",
+          "oklch(74% 0.010 252.1)",
+          "oklch(85% 0.006 252.1)",
+          "oklch(95% 0.003 252.1)"
+        ]
+      },
+      "crown-ground": {
+        "role": "secondary",
+        "displayName": "Crown Duels Ground",
+        "canonical": "#12061f",
+        "tonalRamp": [
+          "oklch(15% 0.024 303.6)",
+          "oklch(26% 0.037 303.6)",
+          "oklch(38% 0.048 303.6)",
+          "oklch(50% 0.053 303.6)",
+          "oklch(62% 0.053 303.6)",
+          "oklch(74% 0.045 303.6)",
+          "oklch(85% 0.029 303.6)",
+          "oklch(95% 0.013 303.6)"
+        ]
+      },
+      "crown-panel": {
+        "role": "secondary",
+        "displayName": "Crown Duels Panel",
+        "canonical": "#2b0f4a",
+        "tonalRamp": [
+          "oklch(15% 0.046 300.8)",
+          "oklch(26% 0.072 300.8)",
+          "oklch(38% 0.093 300.8)",
+          "oklch(50% 0.103 300.8)",
+          "oklch(62% 0.103 300.8)",
+          "oklch(74% 0.087 300.8)",
+          "oklch(85% 0.057 300.8)",
+          "oklch(95% 0.026 300.8)"
+        ]
+      },
+      "crown-mid": {
+        "role": "secondary",
+        "displayName": "Crown Duels Mid",
+        "canonical": "#4f1f86",
+        "tonalRamp": [
+          "oklch(15% 0.072 299.6)",
+          "oklch(26% 0.112 299.6)",
+          "oklch(38% 0.144 299.6)",
+          "oklch(50% 0.160 299.6)",
+          "oklch(62% 0.160 299.6)",
+          "oklch(74% 0.136 299.6)",
+          "oklch(85% 0.088 299.6)",
+          "oklch(95% 0.040 299.6)"
+        ]
+      },
+      "crown-accent": {
+        "role": "secondary",
+        "displayName": "Crown Duels Accent",
+        "canonical": "#a87a12",
+        "tonalRamp": [
+          "oklch(15% 0.055 80.9)",
+          "oklch(26% 0.085 80.9)",
+          "oklch(38% 0.109 80.9)",
+          "oklch(50% 0.121 80.9)",
+          "oklch(62% 0.121 80.9)",
+          "oklch(74% 0.103 80.9)",
+          "oklch(85% 0.067 80.9)",
+          "oklch(95% 0.030 80.9)"
+        ]
+      },
+      "crown-light": {
+        "role": "secondary",
+        "displayName": "Crown Duels Light",
+        "canonical": "#f1d27a",
+        "tonalRamp": [
+          "oklch(15% 0.051 90.6)",
+          "oklch(26% 0.079 90.6)",
+          "oklch(38% 0.102 90.6)",
+          "oklch(50% 0.113 90.6)",
+          "oklch(62% 0.113 90.6)",
+          "oklch(74% 0.096 90.6)",
+          "oklch(85% 0.062 90.6)",
+          "oklch(95% 0.028 90.6)"
+        ]
+      },
+      "treasure-ground": {
+        "role": "secondary",
+        "displayName": "Treasure, in Spades Ground",
+        "canonical": "#070a1c",
+        "tonalRamp": [
+          "oklch(15% 0.017 273.2)",
+          "oklch(26% 0.027 273.2)",
+          "oklch(38% 0.035 273.2)",
+          "oklch(50% 0.039 273.2)",
+          "oklch(62% 0.039 273.2)",
+          "oklch(74% 0.033 273.2)",
+          "oklch(85% 0.021 273.2)",
+          "oklch(95% 0.010 273.2)"
+        ]
+      },
+      "treasure-panel": {
+        "role": "secondary",
+        "displayName": "Treasure, in Spades Panel",
+        "canonical": "#151d45",
+        "tonalRamp": [
+          "oklch(15% 0.034 271.4)",
+          "oklch(26% 0.053 271.4)",
+          "oklch(38% 0.068 271.4)",
+          "oklch(50% 0.076 271.4)",
+          "oklch(62% 0.076 271.4)",
+          "oklch(74% 0.064 271.4)",
+          "oklch(85% 0.042 271.4)",
+          "oklch(95% 0.019 271.4)"
+        ]
+      },
+      "treasure-mid": {
+        "role": "secondary",
+        "displayName": "Treasure, in Spades Mid",
+        "canonical": "#263677",
+        "tonalRamp": [
+          "oklch(15% 0.051 269.5)",
+          "oklch(26% 0.079 269.5)",
+          "oklch(38% 0.101 269.5)",
+          "oklch(50% 0.113 269.5)",
+          "oklch(62% 0.113 269.5)",
+          "oklch(74% 0.096 269.5)",
+          "oklch(85% 0.062 269.5)",
+          "oklch(95% 0.028 269.5)"
+        ]
+      },
+      "treasure-accent": {
+        "role": "secondary",
+        "displayName": "Treasure, in Spades Accent",
+        "canonical": "#d39a1e",
+        "tonalRamp": [
+          "oklch(15% 0.064 80.5)",
+          "oklch(26% 0.100 80.5)",
+          "oklch(38% 0.128 80.5)",
+          "oklch(50% 0.142 80.5)",
+          "oklch(62% 0.142 80.5)",
+          "oklch(74% 0.121 80.5)",
+          "oklch(85% 0.078 80.5)",
+          "oklch(95% 0.036 80.5)"
+        ]
+      },
+      "treasure-light": {
+        "role": "secondary",
+        "displayName": "Treasure, in Spades Light",
+        "canonical": "#ffe08a",
+        "tonalRamp": [
+          "oklch(15% 0.050 90.3)",
+          "oklch(26% 0.078 90.3)",
+          "oklch(38% 0.100 90.3)",
+          "oklch(50% 0.111 90.3)",
+          "oklch(62% 0.111 90.3)",
+          "oklch(74% 0.094 90.3)",
+          "oklch(85% 0.061 90.3)",
+          "oklch(95% 0.028 90.3)"
+        ]
+      },
+      "capture-ground": {
+        "role": "secondary",
+        "displayName": "Card Capture Ground",
+        "canonical": "#06140a",
+        "tonalRamp": [
+          "oklch(15% 0.013 152.5)",
+          "oklch(26% 0.020 152.5)",
+          "oklch(38% 0.026 152.5)",
+          "oklch(50% 0.029 152.5)",
+          "oklch(62% 0.029 152.5)",
+          "oklch(74% 0.025 152.5)",
+          "oklch(85% 0.016 152.5)",
+          "oklch(95% 0.007 152.5)"
+        ]
+      },
+      "capture-panel": {
+        "role": "secondary",
+        "displayName": "Card Capture Panel",
+        "canonical": "#12301a",
+        "tonalRamp": [
+          "oklch(15% 0.024 150.3)",
+          "oklch(26% 0.038 150.3)",
+          "oklch(38% 0.049 150.3)",
+          "oklch(50% 0.054 150.3)",
+          "oklch(62% 0.054 150.3)",
+          "oklch(74% 0.046 150.3)",
+          "oklch(85% 0.030 150.3)",
+          "oklch(95% 0.014 150.3)"
+        ]
+      },
+      "capture-mid": {
+        "role": "secondary",
+        "displayName": "Card Capture Mid",
+        "canonical": "#1f5a2e",
+        "tonalRamp": [
+          "oklch(15% 0.042 149.0)",
+          "oklch(26% 0.066 149.0)",
+          "oklch(38% 0.085 149.0)",
+          "oklch(50% 0.094 149.0)",
+          "oklch(62% 0.094 149.0)",
+          "oklch(74% 0.080 149.0)",
+          "oklch(85% 0.052 149.0)",
+          "oklch(95% 0.024 149.0)"
+        ]
+      },
+      "capture-accent": {
+        "role": "secondary",
+        "displayName": "Card Capture Accent",
+        "canonical": "#4f9a3c",
+        "tonalRamp": [
+          "oklch(15% 0.067 139.7)",
+          "oklch(26% 0.105 139.7)",
+          "oklch(38% 0.135 139.7)",
+          "oklch(50% 0.150 139.7)",
+          "oklch(62% 0.150 139.7)",
+          "oklch(74% 0.127 139.7)",
+          "oklch(85% 0.082 139.7)",
+          "oklch(95% 0.037 139.7)"
+        ]
+      },
+      "capture-light": {
+        "role": "secondary",
+        "displayName": "Card Capture Light",
+        "canonical": "#d6f58a",
+        "tonalRamp": [
+          "oklch(15% 0.062 122.3)",
+          "oklch(26% 0.096 122.3)",
+          "oklch(38% 0.124 122.3)",
+          "oklch(50% 0.137 122.3)",
+          "oklch(62% 0.137 122.3)",
+          "oklch(74% 0.117 122.3)",
+          "oklch(85% 0.076 122.3)",
+          "oklch(95% 0.034 122.3)"
+        ]
+      },
+      "emissary-ground": {
+        "role": "secondary",
+        "displayName": "The Emissary Ground",
+        "canonical": "#160a1c",
+        "tonalRamp": [
+          "oklch(15% 0.018 313.6)",
+          "oklch(26% 0.028 313.6)",
+          "oklch(38% 0.036 313.6)",
+          "oklch(50% 0.040 313.6)",
+          "oklch(62% 0.040 313.6)",
+          "oklch(74% 0.034 313.6)",
+          "oklch(85% 0.022 313.6)",
+          "oklch(95% 0.010 313.6)"
+        ]
+      },
+      "emissary-panel": {
+        "role": "secondary",
+        "displayName": "The Emissary Panel",
+        "canonical": "#331a40",
+        "tonalRamp": [
+          "oklch(15% 0.033 312.9)",
+          "oklch(26% 0.052 312.9)",
+          "oklch(38% 0.066 312.9)",
+          "oklch(50% 0.074 312.9)",
+          "oklch(62% 0.074 312.9)",
+          "oklch(74% 0.063 312.9)",
+          "oklch(85% 0.041 312.9)",
+          "oklch(95% 0.018 312.9)"
+        ]
+      },
+      "emissary-mid": {
+        "role": "secondary",
+        "displayName": "The Emissary Mid",
+        "canonical": "#5b2f72",
+        "tonalRamp": [
+          "oklch(15% 0.053 312.6)",
+          "oklch(26% 0.082 312.6)",
+          "oklch(38% 0.105 312.6)",
+          "oklch(50% 0.117 312.6)",
+          "oklch(62% 0.117 312.6)",
+          "oklch(74% 0.099 312.6)",
+          "oklch(85% 0.064 312.6)",
+          "oklch(95% 0.029 312.6)"
+        ]
+      },
+      "emissary-accent": {
+        "role": "secondary",
+        "displayName": "The Emissary Accent",
+        "canonical": "#b0518f",
+        "tonalRamp": [
+          "oklch(15% 0.065 342.7)",
+          "oklch(26% 0.101 342.7)",
+          "oklch(38% 0.130 342.7)",
+          "oklch(50% 0.144 342.7)",
+          "oklch(62% 0.144 342.7)",
+          "oklch(74% 0.122 342.7)",
+          "oklch(85% 0.079 342.7)",
+          "oklch(95% 0.036 342.7)"
+        ]
+      },
+      "emissary-light": {
+        "role": "secondary",
+        "displayName": "The Emissary Light",
+        "canonical": "#ffc6e0",
+        "tonalRamp": [
+          "oklch(15% 0.033 349.6)",
+          "oklch(26% 0.051 349.6)",
+          "oklch(38% 0.065 349.6)",
+          "oklch(50% 0.073 349.6)",
+          "oklch(62% 0.073 349.6)",
+          "oklch(74% 0.062 349.6)",
+          "oklch(85% 0.040 349.6)",
+          "oklch(95% 0.018 349.6)"
+        ]
+      },
+      "dead-ground": {
+        "role": "secondary",
+        "displayName": "Dead Center Ground",
+        "canonical": "#150c10",
+        "tonalRamp": [
+          "oklch(15% 0.008 350.8)",
+          "oklch(26% 0.012 350.8)",
+          "oklch(38% 0.016 350.8)",
+          "oklch(50% 0.017 350.8)",
+          "oklch(62% 0.017 350.8)",
+          "oklch(74% 0.015 350.8)",
+          "oklch(85% 0.010 350.8)",
+          "oklch(95% 0.004 350.8)"
+        ]
+      },
+      "dead-panel": {
+        "role": "secondary",
+        "displayName": "Dead Center Panel",
+        "canonical": "#33222a",
+        "tonalRamp": [
+          "oklch(15% 0.013 349.4)",
+          "oklch(26% 0.020 349.4)",
+          "oklch(38% 0.026 349.4)",
+          "oklch(50% 0.029 349.4)",
+          "oklch(62% 0.029 349.4)",
+          "oklch(74% 0.025 349.4)",
+          "oklch(85% 0.016 349.4)",
+          "oklch(95% 0.007 349.4)"
+        ]
+      },
+      "dead-mid": {
+        "role": "secondary",
+        "displayName": "Dead Center Mid",
+        "canonical": "#5e3f47",
+        "tonalRamp": [
+          "oklch(15% 0.020 2.4)",
+          "oklch(26% 0.031 2.4)",
+          "oklch(38% 0.040 2.4)",
+          "oklch(50% 0.045 2.4)",
+          "oklch(62% 0.045 2.4)",
+          "oklch(74% 0.038 2.4)",
+          "oklch(85% 0.025 2.4)",
+          "oklch(95% 0.011 2.4)"
+        ]
+      },
+      "dead-accent": {
+        "role": "secondary",
+        "displayName": "Dead Center Accent",
+        "canonical": "#b23e52",
+        "tonalRamp": [
+          "oklch(15% 0.068 13.6)",
+          "oklch(26% 0.105 13.6)",
+          "oklch(38% 0.136 13.6)",
+          "oklch(50% 0.151 13.6)",
+          "oklch(62% 0.151 13.6)",
+          "oklch(74% 0.128 13.6)",
+          "oklch(85% 0.083 13.6)",
+          "oklch(95% 0.038 13.6)"
+        ]
+      },
+      "dead-light": {
+        "role": "secondary",
+        "displayName": "Dead Center Light",
+        "canonical": "#ece4c6",
+        "tonalRamp": [
+          "oklch(15% 0.018 94.7)",
+          "oklch(26% 0.028 94.7)",
+          "oklch(38% 0.036 94.7)",
+          "oklch(50% 0.041 94.7)",
+          "oklch(62% 0.041 94.7)",
+          "oklch(74% 0.034 94.7)",
+          "oklch(85% 0.022 94.7)",
+          "oklch(95% 0.010 94.7)"
+        ]
+      },
+      "collapsi-ground": {
+        "role": "secondary",
+        "displayName": "Collapsi Ground",
+        "canonical": "#0c0d1f",
+        "tonalRamp": [
+          "oklch(15% 0.017 279.2)",
+          "oklch(26% 0.026 279.2)",
+          "oklch(38% 0.034 279.2)",
+          "oklch(50% 0.037 279.2)",
+          "oklch(62% 0.037 279.2)",
+          "oklch(74% 0.032 279.2)",
+          "oklch(85% 0.020 279.2)",
+          "oklch(95% 0.009 279.2)"
+        ]
+      },
+      "collapsi-panel": {
+        "role": "secondary",
+        "displayName": "Collapsi Panel",
+        "canonical": "#252a55",
+        "tonalRamp": [
+          "oklch(15% 0.035 275.9)",
+          "oklch(26% 0.054 275.9)",
+          "oklch(38% 0.069 275.9)",
+          "oklch(50% 0.077 275.9)",
+          "oklch(62% 0.077 275.9)",
+          "oklch(74% 0.065 275.9)",
+          "oklch(85% 0.042 275.9)",
+          "oklch(95% 0.019 275.9)"
+        ]
+      },
+      "collapsi-mid": {
+        "role": "secondary",
+        "displayName": "Collapsi Mid",
+        "canonical": "#4a52a0",
+        "tonalRamp": [
+          "oklch(15% 0.056 276.1)",
+          "oklch(26% 0.087 276.1)",
+          "oklch(38% 0.112 276.1)",
+          "oklch(50% 0.125 276.1)",
+          "oklch(62% 0.125 276.1)",
+          "oklch(74% 0.106 276.1)",
+          "oklch(85% 0.069 276.1)",
+          "oklch(95% 0.031 276.1)"
+        ]
+      },
+      "collapsi-accent": {
+        "role": "secondary",
+        "displayName": "Collapsi Accent",
+        "canonical": "#cf4f2e",
+        "tonalRamp": [
+          "oklch(15% 0.076 35.4)",
+          "oklch(26% 0.118 35.4)",
+          "oklch(38% 0.152 35.4)",
+          "oklch(50% 0.169 35.4)",
+          "oklch(62% 0.169 35.4)",
+          "oklch(74% 0.144 35.4)",
+          "oklch(85% 0.093 35.4)",
+          "oklch(95% 0.042 35.4)"
+        ]
+      },
+      "collapsi-light": {
+        "role": "secondary",
+        "displayName": "Collapsi Light",
+        "canonical": "#dfe4ff",
+        "tonalRamp": [
+          "oklch(15% 0.017 277.3)",
+          "oklch(26% 0.026 277.3)",
+          "oklch(38% 0.033 277.3)",
+          "oklch(50% 0.037 277.3)",
+          "oklch(62% 0.037 277.3)",
+          "oklch(74% 0.032 277.3)",
+          "oklch(85% 0.020 277.3)",
+          "oklch(95% 0.009 277.3)"
+        ]
+      },
       "suit-clubs": {
         "role": "tertiary",
         "displayName": "Clubs Ink",
-        "canonical": "#1c6a35",
+        "canonical": "#0b7a5a",
         "tonalRamp": [
-          "oklch(15% 0.051 149.9)",
-          "oklch(26% 0.079 149.9)",
-          "oklch(38% 0.101 149.9)",
-          "oklch(50% 0.112 149.9)",
-          "oklch(62% 0.112 149.9)",
-          "oklch(74% 0.096 149.9)",
-          "oklch(85% 0.062 149.9)",
-          "oklch(95% 0.028 149.9)"
+          "oklch(15% 0.047 166.3)",
+          "oklch(26% 0.073 166.3)",
+          "oklch(38% 0.093 166.3)",
+          "oklch(50% 0.104 166.3)",
+          "oklch(62% 0.104 166.3)",
+          "oklch(74% 0.088 166.3)",
+          "oklch(85% 0.057 166.3)",
+          "oklch(95% 0.026 166.3)"
         ]
       },
       "suit-diamonds": {
         "role": "tertiary",
         "displayName": "Diamonds Ink",
-        "canonical": "#a24a00",
+        "canonical": "#c98a00",
         "tonalRamp": [
-          "oklch(15% 0.061 50.0)",
-          "oklch(26% 0.095 50.0)",
-          "oklch(38% 0.122 50.0)",
-          "oklch(50% 0.136 50.0)",
-          "oklch(62% 0.136 50.0)",
-          "oklch(74% 0.115 50.0)",
-          "oklch(85% 0.075 50.0)",
-          "oklch(95% 0.034 50.0)"
+          "oklch(15% 0.064 76.5)",
+          "oklch(26% 0.100 76.5)",
+          "oklch(38% 0.128 76.5)",
+          "oklch(50% 0.142 76.5)",
+          "oklch(62% 0.142 76.5)",
+          "oklch(74% 0.121 76.5)",
+          "oklch(85% 0.078 76.5)",
+          "oklch(95% 0.036 76.5)"
         ]
       },
       "suit-hearts": {
         "role": "tertiary",
         "displayName": "Hearts Ink",
-        "canonical": "#bd1a2b",
+        "canonical": "#b3122c",
         "tonalRamp": [
-          "oklch(15% 0.077 23.4)",
-          "oklch(26% 0.119 23.4)",
-          "oklch(38% 0.153 23.4)",
-          "oklch(50% 0.170 23.4)",
-          "oklch(62% 0.170 23.4)",
-          "oklch(74% 0.145 23.4)",
-          "oklch(85% 0.094 23.4)",
-          "oklch(95% 0.043 23.4)"
+          "oklch(15% 0.077 21.5)",
+          "oklch(26% 0.119 21.5)",
+          "oklch(38% 0.153 21.5)",
+          "oklch(50% 0.170 21.5)",
+          "oklch(62% 0.170 21.5)",
+          "oklch(74% 0.145 21.5)",
+          "oklch(85% 0.094 21.5)",
+          "oklch(95% 0.043 21.5)"
         ]
       },
       "suit-spades": {
         "role": "tertiary",
         "displayName": "Spades Ink",
-        "canonical": "#22306e",
+        "canonical": "#1b2350",
         "tonalRamp": [
-          "oklch(15% 0.049 270.0)",
-          "oklch(26% 0.076 270.0)",
-          "oklch(38% 0.098 270.0)",
-          "oklch(50% 0.109 270.0)",
-          "oklch(62% 0.109 270.0)",
-          "oklch(74% 0.092 270.0)",
-          "oklch(85% 0.060 270.0)",
-          "oklch(95% 0.027 270.0)"
+          "oklch(15% 0.037 272.3)",
+          "oklch(26% 0.058 272.3)",
+          "oklch(38% 0.074 272.3)",
+          "oklch(50% 0.083 272.3)",
+          "oklch(62% 0.083 272.3)",
+          "oklch(74% 0.070 272.3)",
+          "oklch(85% 0.045 272.3)",
+          "oklch(95% 0.021 272.3)"
         ]
       },
       "glow-clubs": {
         "role": "tertiary",
         "displayName": "Clubs Glow",
-        "canonical": "#7fcf6a",
+        "canonical": "#5fd0a0",
         "tonalRamp": [
-          "oklch(15% 0.071 139.4)",
-          "oklch(26% 0.110 139.4)",
-          "oklch(38% 0.141 139.4)",
-          "oklch(50% 0.157 139.4)",
-          "oklch(62% 0.157 139.4)",
-          "oklch(74% 0.134 139.4)",
-          "oklch(85% 0.086 139.4)",
-          "oklch(95% 0.039 139.4)"
+          "oklch(15% 0.057 163.1)",
+          "oklch(26% 0.088 163.1)",
+          "oklch(38% 0.113 163.1)",
+          "oklch(50% 0.126 163.1)",
+          "oklch(62% 0.126 163.1)",
+          "oklch(74% 0.107 163.1)",
+          "oklch(85% 0.069 163.1)",
+          "oklch(95% 0.031 163.1)"
         ]
       },
       "glow-diamonds": {
         "role": "tertiary",
         "displayName": "Diamonds Glow",
-        "canonical": "#ffc23d",
+        "canonical": "#ffd23f",
         "tonalRamp": [
-          "oklch(15% 0.070 82.4)",
-          "oklch(26% 0.109 82.4)",
-          "oklch(38% 0.141 82.4)",
-          "oklch(50% 0.156 82.4)",
-          "oklch(62% 0.156 82.4)",
-          "oklch(74% 0.133 82.4)",
-          "oklch(85% 0.086 82.4)",
-          "oklch(95% 0.039 82.4)"
+          "oklch(15% 0.073 90.9)",
+          "oklch(26% 0.113 90.9)",
+          "oklch(38% 0.146 90.9)",
+          "oklch(50% 0.162 90.9)",
+          "oklch(62% 0.162 90.9)",
+          "oklch(74% 0.137 90.9)",
+          "oklch(85% 0.089 90.9)",
+          "oklch(95% 0.040 90.9)"
         ]
       },
       "glow-hearts": {
         "role": "tertiary",
         "displayName": "Hearts Glow",
-        "canonical": "#ff7a66",
+        "canonical": "#ff6072",
         "tonalRamp": [
-          "oklch(15% 0.075 30.3)",
-          "oklch(26% 0.116 30.3)",
-          "oklch(38% 0.150 30.3)",
-          "oklch(50% 0.166 30.3)",
-          "oklch(62% 0.166 30.3)",
-          "oklch(74% 0.141 30.3)",
-          "oklch(85% 0.091 30.3)",
-          "oklch(95% 0.042 30.3)"
+          "oklch(15% 0.077 17.0)",
+          "oklch(26% 0.119 17.0)",
+          "oklch(38% 0.153 17.0)",
+          "oklch(50% 0.170 17.0)",
+          "oklch(62% 0.170 17.0)",
+          "oklch(74% 0.145 17.0)",
+          "oklch(85% 0.094 17.0)",
+          "oklch(95% 0.043 17.0)"
         ]
       },
       "glow-spades": {
         "role": "tertiary",
         "displayName": "Spades Glow",
-        "canonical": "#8dbbff",
+        "canonical": "#7fb0ff",
         "tonalRamp": [
-          "oklch(15% 0.049 258.0)",
-          "oklch(26% 0.077 258.0)",
-          "oklch(38% 0.098 258.0)",
-          "oklch(50% 0.109 258.0)",
-          "oklch(62% 0.109 258.0)",
-          "oklch(74% 0.093 258.0)",
-          "oklch(85% 0.060 258.0)",
-          "oklch(95% 0.027 258.0)"
+          "oklch(15% 0.057 259.6)",
+          "oklch(26% 0.088 259.6)",
+          "oklch(38% 0.113 259.6)",
+          "oklch(50% 0.126 259.6)",
+          "oklch(62% 0.126 259.6)",
+          "oklch(74% 0.107 259.6)",
+          "oklch(85% 0.069 259.6)",
+          "oklch(95% 0.032 259.6)"
         ]
       }
     },
@@ -485,6 +1160,51 @@
         "name": "beat-loop",
         "value": "180ms",
         "purpose": "One card travel in Loot the Loop."
+      },
+      {
+        "name": "beat-gin",
+        "value": "300ms",
+        "purpose": "One card travel in Gin Rummy."
+      },
+      {
+        "name": "beat-cuttle",
+        "value": "320ms",
+        "purpose": "One card travel in Cuttle."
+      },
+      {
+        "name": "beat-duel52",
+        "value": "280ms",
+        "purpose": "One card travel in Duel 52."
+      },
+      {
+        "name": "beat-crown",
+        "value": "360ms",
+        "purpose": "One card travel in Crown Duels."
+      },
+      {
+        "name": "beat-treasure",
+        "value": "240ms",
+        "purpose": "One card travel in Treasure, in Spades."
+      },
+      {
+        "name": "beat-capture",
+        "value": "300ms",
+        "purpose": "One card travel in Card Capture."
+      },
+      {
+        "name": "beat-emissary",
+        "value": "340ms",
+        "purpose": "One card travel in The Emissary."
+      },
+      {
+        "name": "beat-dead",
+        "value": "320ms",
+        "purpose": "One card travel in Dead Center."
+      },
+      {
+        "name": "beat-collapsi",
+        "value": "240ms",
+        "purpose": "One card travel in Collapsi."
       },
       {
         "name": "deal-stagger",
@@ -591,7 +1311,7 @@
       "refersTo": "card-light",
       "description": "Number card on cream paper, at rest.",
       "html": "<button type=\"button\" class=\"ds-card\" aria-label=\"7 of Spades\"><span class=\"ds-card-corner\"><span class=\"ds-card-rank\">7</span><svg class=\"ds-card-suit\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M12 1.500c2.300 3.900 9 7.200 9 12.200 0 4.300-5.200 5.600-7.700 2.600.3 2.300 1 4.200 2.700 6.200H8c1.700-2 2.400-3.900 2.700-6.200-2.500 3-7.700 1.700-7.700-2.600 0-5 6.700-8.300 9-12.200z\"/></svg></span><svg class=\"ds-card-big\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M12 1.500c2.300 3.900 9 7.200 9 12.200 0 4.300-5.200 5.600-7.700 2.600.3 2.300 1 4.200 2.700 6.200H8c1.700-2 2.400-3.900 2.700-6.200-2.500 3-7.700 1.700-7.700-2.600 0-5 6.700-8.300 9-12.200z\"/></svg></button>",
-      "css": ".ds-card{position:relative;display:block;width:5.25rem;height:7.35rem;padding:0;border:0;border-radius:.5rem;container-type:size;box-shadow:0 3px 8px rgb(0 0 0 / .45);cursor:pointer;transition:translate .2s cubic-bezier(.22,1,.36,1),opacity .2s cubic-bezier(.22,1,.36,1);background:#fff3dc;color:#2a0f18;}.ds-card:active{translate:0 1px}.ds-card:hover{cursor:pointer}.ds-card:focus-visible{outline:3px solid var(--light);outline-offset:2px}.ds-card-corner{position:absolute;top:4cqmin;left:7cqmin;display:flex;flex-direction:column;align-items:center}.ds-card-rank{font:400 clamp(1.25rem,44cqmin,3.4rem)/1 Rakkas,Georgia,serif;padding-bottom:.1em}.ds-card-suit{width:clamp(.8rem,24cqmin,1.9rem);aspect-ratio:1}.ds-card-suit,.ds-card-big{color:#22306e}.ds-card-big{position:absolute;right:7cqw;bottom:6cqh;width:min(62cqmin,50cqh);aspect-ratio:1}"
+      "css": ".ds-card{position:relative;display:block;width:5.25rem;height:7.35rem;padding:0;border:0;border-radius:.5rem;container-type:size;box-shadow:0 3px 8px rgb(0 0 0 / .45);cursor:pointer;transition:translate .2s cubic-bezier(.22,1,.36,1),opacity .2s cubic-bezier(.22,1,.36,1);background:#fff3dc;color:#2a0f18;}.ds-card:active{translate:0 1px}.ds-card:hover{cursor:pointer}.ds-card:focus-visible{outline:3px solid var(--light);outline-offset:2px}.ds-card-corner{position:absolute;top:4cqmin;left:7cqmin;display:flex;flex-direction:column;align-items:center}.ds-card-rank{font:400 clamp(1.25rem,44cqmin,3.4rem)/1 Rakkas,Georgia,serif;padding-bottom:.1em}.ds-card-suit{width:clamp(.8rem,24cqmin,1.9rem);aspect-ratio:1}.ds-card-suit,.ds-card-big{color:#1b2350}.ds-card-big{position:absolute;right:7cqw;bottom:6cqh;width:min(62cqmin,50cqh);aspect-ratio:1}"
     },
     {
       "name": "Chosen Card",
@@ -599,7 +1319,7 @@
       "refersTo": "card-light",
       "description": "Raised with a 4px ring in the light of the game.",
       "html": "<button type=\"button\" class=\"ds-chosen\" aria-label=\"7 of Spades\" aria-pressed=\"true\"><span class=\"ds-chosen-corner\"><span class=\"ds-chosen-rank\">7</span><svg class=\"ds-chosen-suit\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M12 1.500c2.300 3.900 9 7.200 9 12.200 0 4.300-5.200 5.600-7.700 2.600.3 2.300 1 4.200 2.700 6.200H8c1.700-2 2.400-3.900 2.700-6.200-2.500 3-7.700 1.700-7.700-2.600 0-5 6.700-8.300 9-12.200z\"/></svg></span><svg class=\"ds-chosen-big\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M12 1.500c2.300 3.900 9 7.200 9 12.200 0 4.300-5.200 5.600-7.700 2.600.3 2.300 1 4.200 2.700 6.200H8c1.700-2 2.400-3.900 2.700-6.200-2.500 3-7.700 1.700-7.700-2.600 0-5 6.700-8.300 9-12.200z\"/></svg></button>",
-      "css": ".ds-chosen{position:relative;display:block;width:5.25rem;height:7.35rem;padding:0;border:0;border-radius:.5rem;container-type:size;box-shadow:0 3px 8px rgb(0 0 0 / .45);cursor:pointer;transition:translate .2s cubic-bezier(.22,1,.36,1),opacity .2s cubic-bezier(.22,1,.36,1);background:#fff3dc;color:#2a0f18;translate:0 -.5rem;outline:4px solid var(--light);outline-offset:0;margin-top:.75rem}.ds-chosen:active{translate:0 -.5rem}.ds-chosen:hover{cursor:pointer}.ds-chosen:focus-visible{outline:3px solid var(--light);outline-offset:2px}.ds-chosen-corner{position:absolute;top:4cqmin;left:7cqmin;display:flex;flex-direction:column;align-items:center}.ds-chosen-rank{font:400 clamp(1.25rem,44cqmin,3.4rem)/1 Rakkas,Georgia,serif;padding-bottom:.1em}.ds-chosen-suit{width:clamp(.8rem,24cqmin,1.9rem);aspect-ratio:1}.ds-chosen-suit,.ds-chosen-big{color:#22306e}.ds-chosen-big{position:absolute;right:7cqw;bottom:6cqh;width:min(62cqmin,50cqh);aspect-ratio:1}"
+      "css": ".ds-chosen{position:relative;display:block;width:5.25rem;height:7.35rem;padding:0;border:0;border-radius:.5rem;container-type:size;box-shadow:0 3px 8px rgb(0 0 0 / .45);cursor:pointer;transition:translate .2s cubic-bezier(.22,1,.36,1),opacity .2s cubic-bezier(.22,1,.36,1);background:#fff3dc;color:#2a0f18;translate:0 -.5rem;outline:4px solid var(--light);outline-offset:0;margin-top:.75rem}.ds-chosen:active{translate:0 -.5rem}.ds-chosen:hover{cursor:pointer}.ds-chosen:focus-visible{outline:3px solid var(--light);outline-offset:2px}.ds-chosen-corner{position:absolute;top:4cqmin;left:7cqmin;display:flex;flex-direction:column;align-items:center}.ds-chosen-rank{font:400 clamp(1.25rem,44cqmin,3.4rem)/1 Rakkas,Georgia,serif;padding-bottom:.1em}.ds-chosen-suit{width:clamp(.8rem,24cqmin,1.9rem);aspect-ratio:1}.ds-chosen-suit,.ds-chosen-big{color:#1b2350}.ds-chosen-big{position:absolute;right:7cqw;bottom:6cqh;width:min(62cqmin,50cqh);aspect-ratio:1}"
     },
     {
       "name": "Card That Cannot Join",
@@ -607,7 +1327,7 @@
       "refersTo": "card-light",
       "description": "Dimmed because it does not fit the chosen card. It still takes a touch.",
       "html": "<button type=\"button\" class=\"ds-dimmed\" aria-label=\"9 of Spades\"><span class=\"ds-dimmed-corner\"><span class=\"ds-dimmed-rank\">9</span><svg class=\"ds-dimmed-suit\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M12 1.500c2.300 3.900 9 7.200 9 12.200 0 4.300-5.200 5.600-7.700 2.600.3 2.300 1 4.200 2.700 6.200H8c1.700-2 2.400-3.900 2.700-6.200-2.500 3-7.700 1.700-7.700-2.600 0-5 6.700-8.300 9-12.200z\"/></svg></span><svg class=\"ds-dimmed-big\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M12 1.500c2.300 3.900 9 7.200 9 12.200 0 4.300-5.200 5.600-7.700 2.600.3 2.300 1 4.200 2.700 6.200H8c1.700-2 2.400-3.900 2.700-6.200-2.500 3-7.700 1.700-7.700-2.600 0-5 6.700-8.300 9-12.200z\"/></svg></button>",
-      "css": ".ds-dimmed{position:relative;display:block;width:5.25rem;height:7.35rem;padding:0;border:0;border-radius:.5rem;container-type:size;box-shadow:0 3px 8px rgb(0 0 0 / .45);cursor:pointer;transition:translate .2s cubic-bezier(.22,1,.36,1),opacity .2s cubic-bezier(.22,1,.36,1);background:#fff3dc;color:#2a0f18;opacity:.55}.ds-dimmed:active{translate:0 1px}.ds-dimmed:hover{cursor:pointer}.ds-dimmed:focus-visible{outline:3px solid var(--light);outline-offset:2px}.ds-dimmed-corner{position:absolute;top:4cqmin;left:7cqmin;display:flex;flex-direction:column;align-items:center}.ds-dimmed-rank{font:400 clamp(1.25rem,44cqmin,3.4rem)/1 Rakkas,Georgia,serif;padding-bottom:.1em}.ds-dimmed-suit{width:clamp(.8rem,24cqmin,1.9rem);aspect-ratio:1}.ds-dimmed-suit,.ds-dimmed-big{color:#22306e}.ds-dimmed-big{position:absolute;right:7cqw;bottom:6cqh;width:min(62cqmin,50cqh);aspect-ratio:1}"
+      "css": ".ds-dimmed{position:relative;display:block;width:5.25rem;height:7.35rem;padding:0;border:0;border-radius:.5rem;container-type:size;box-shadow:0 3px 8px rgb(0 0 0 / .45);cursor:pointer;transition:translate .2s cubic-bezier(.22,1,.36,1),opacity .2s cubic-bezier(.22,1,.36,1);background:#fff3dc;color:#2a0f18;opacity:.55}.ds-dimmed:active{translate:0 1px}.ds-dimmed:hover{cursor:pointer}.ds-dimmed:focus-visible{outline:3px solid var(--light);outline-offset:2px}.ds-dimmed-corner{position:absolute;top:4cqmin;left:7cqmin;display:flex;flex-direction:column;align-items:center}.ds-dimmed-rank{font:400 clamp(1.25rem,44cqmin,3.4rem)/1 Rakkas,Georgia,serif;padding-bottom:.1em}.ds-dimmed-suit{width:clamp(.8rem,24cqmin,1.9rem);aspect-ratio:1}.ds-dimmed-suit,.ds-dimmed-big{color:#1b2350}.ds-dimmed-big{position:absolute;right:7cqw;bottom:6cqh;width:min(62cqmin,50cqh);aspect-ratio:1}"
     },
     {
       "name": "Backlit Card",
@@ -615,7 +1335,7 @@
       "refersTo": "card-backlit",
       "description": "Dark card with a light behind the figure. The gradient stands in for the picture.",
       "html": "<button type=\"button\" class=\"ds-backlit\" aria-label=\"King of Spades\"><span class=\"ds-backlit-corner\"><span class=\"ds-backlit-rank\">K</span><svg class=\"ds-backlit-suit\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M12 1.500c2.300 3.900 9 7.200 9 12.200 0 4.300-5.200 5.600-7.700 2.600.3 2.300 1 4.200 2.700 6.200H8c1.700-2 2.400-3.900 2.700-6.200-2.500 3-7.700 1.700-7.700-2.600 0-5 6.700-8.300 9-12.200z\"/></svg></span></button>",
-      "css": ".ds-backlit{position:relative;display:block;width:5.25rem;height:7.35rem;padding:0;border:0;border-radius:.5rem;container-type:size;box-shadow:0 3px 8px rgb(0 0 0 / .45);cursor:pointer;transition:translate .2s cubic-bezier(.22,1,.36,1),opacity .2s cubic-bezier(.22,1,.36,1);background:radial-gradient(at 0 0,rgb(0 0 0 / .75),transparent 55%),radial-gradient(circle at 65% 55%,#6fa8ff,#22306e 45%,var(--ground) 85%);color:#fff3dc}.ds-backlit:hover{cursor:pointer}.ds-backlit:active{translate:0 1px}.ds-backlit:focus-visible{outline:3px solid var(--light);outline-offset:2px}.ds-backlit-corner{position:absolute;top:4cqmin;left:7cqmin;display:flex;flex-direction:column;align-items:center}.ds-backlit-rank{font:400 clamp(1.25rem,44cqmin,3.4rem)/1 Rakkas,Georgia,serif;padding-bottom:.1em}.ds-backlit-suit{width:clamp(.8rem,24cqmin,1.9rem);aspect-ratio:1}.ds-backlit-suit{color:#8dbbff}"
+      "css": ".ds-backlit{position:relative;display:block;width:5.25rem;height:7.35rem;padding:0;border:0;border-radius:.5rem;container-type:size;box-shadow:0 3px 8px rgb(0 0 0 / .45);cursor:pointer;transition:translate .2s cubic-bezier(.22,1,.36,1),opacity .2s cubic-bezier(.22,1,.36,1);background:radial-gradient(at 0 0,rgb(0 0 0 / .75),transparent 55%),radial-gradient(circle at 65% 55%,#6fa8ff,#1b2350 45%,var(--ground) 85%);color:#fff3dc}.ds-backlit:hover{cursor:pointer}.ds-backlit:active{translate:0 1px}.ds-backlit:focus-visible{outline:3px solid var(--light);outline-offset:2px}.ds-backlit-corner{position:absolute;top:4cqmin;left:7cqmin;display:flex;flex-direction:column;align-items:center}.ds-backlit-rank{font:400 clamp(1.25rem,44cqmin,3.4rem)/1 Rakkas,Georgia,serif;padding-bottom:.1em}.ds-backlit-suit{width:clamp(.8rem,24cqmin,1.9rem);aspect-ratio:1}.ds-backlit-suit{color:#7fb0ff}"
     },
     {
       "name": "Action Panel",
@@ -653,7 +1373,7 @@
       },
       {
         "name": "The Ink or Glow Rule",
-        "body": "Suits use ink on cream and glow on dark. The shape always accompanies the colour, so suits are distinguishable without colour. The smallest prints may use plain Plum Ink because the shape carries the suit.",
+        "body": "Suits use ink on cream and glow on dark. Green, gold, red and midnight blue differ in lightness as well as in hue, so they stay apart by colour alone, also with a red-green colour blindness. The shape still always accompanies the colour, so suits are distinguishable without colour too. The smallest prints may use plain Plum Ink because the shape carries the suit.",
         "section": "colors"
       },
       {
@@ -726,6 +1446,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "e3405a2fef175289881110d3d975d86bbfcac481f15e6f3aad56cc785dc48f58"
+    "digest": "05894f4a1d1f335646458311cb94c3e4c2b0104196d6dc556f7ff867643c34d3"
   }
 }

@@ -1,10 +1,19 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { z } from 'zod'
 
+import { captureSchema } from '#/games/capture'
 import { GAMES, type GameId } from '#/games/catalog'
+import { collapsiSchema } from '#/games/collapsi'
+import { crownSchema } from '#/games/crown'
+import { cuttleSchema } from '#/games/cuttle'
+import { deadSchema } from '#/games/dead'
+import { duel52Schema } from '#/games/duel52'
+import { emissarySchema } from '#/games/emissary'
+import { ginSchema } from '#/games/gin'
 import { loopSchema } from '#/games/loop'
 import { regicideSchema } from '#/games/regicide'
 import { scoundrelSchema } from '#/games/scoundrel'
+import { treasureSchema } from '#/games/treasure'
 
 /**
  * Everything a player owns: unfinished games, records and settings.
@@ -14,6 +23,21 @@ import { scoundrelSchema } from '#/games/scoundrel'
 const recordSchema = z.object({ played: z.int(), won: z.int(), best: z.int().nullable() })
 export type GameRecord = z.infer<typeof recordSchema>
 const noRecord: GameRecord = { played: 0, won: 0, best: null }
+/** Something for every game. */
+const forAll = <T>(of: (game: GameId) => T): Record<GameId, T> => ({
+  regicide: of('regicide'),
+  scoundrel: of('scoundrel'),
+  loop: of('loop'),
+  gin: of('gin'),
+  cuttle: of('cuttle'),
+  duel52: of('duel52'),
+  crown: of('crown'),
+  treasure: of('treasure'),
+  capture: of('capture'),
+  emissary: of('emissary'),
+  dead: of('dead'),
+  collapsi: of('collapsi'),
+})
 
 // Each part falls back on its own, so one damaged save never takes the records with it.
 const profileSchema = z.object({
@@ -30,12 +54,21 @@ const profileSchema = z.object({
     regicide: regicideSchema.nullable().catch(null),
     scoundrel: scoundrelSchema.nullable().catch(null),
     loop: loopSchema.nullable().catch(null),
+    gin: ginSchema.nullable().catch(null),
+    cuttle: cuttleSchema.nullable().catch(null),
+    duel52: duel52Schema.nullable().catch(null),
+    crown: crownSchema.nullable().catch(null),
+    treasure: treasureSchema.nullable().catch(null),
+    capture: captureSchema.nullable().catch(null),
+    emissary: emissarySchema.nullable().catch(null),
+    dead: deadSchema.nullable().catch(null),
+    collapsi: collapsiSchema.nullable().catch(null),
   }),
-  records: z.object({
-    regicide: recordSchema.catch(noRecord),
-    scoundrel: recordSchema.catch(noRecord),
-    loop: recordSchema.catch(noRecord),
-  }),
+  records: z.object(forAll(() => recordSchema.catch(noRecord))),
+  /** Treasure, in Spades: dig for the Captain's Skull as well. */
+  skull: z.boolean().catch(false),
+  /** Dead Center: fewer Jokers make a harder game. */
+  jokers: z.int().min(0).max(2).catch(2),
 })
 export type Profile = z.infer<typeof profileSchema>
 export type Saves = Profile['saves']
@@ -62,7 +95,7 @@ function readLocal() {
   }
 }
 
-const createProfile = (): Profile => ({
+export const createProfile = (): Profile => ({
   v: 1,
   updatedAt: 0,
   vaultSeen: false,
@@ -70,8 +103,10 @@ const createProfile = (): Profile => ({
   name: '',
   music: false,
   sounds: true,
-  saves: { regicide: null, scoundrel: null, loop: null },
-  records: { regicide: noRecord, scoundrel: noRecord, loop: noRecord },
+  saves: forAll(() => null),
+  records: forAll(() => noRecord),
+  skull: false,
+  jokers: 2,
 })
 
 export function getProfile(): Profile {
@@ -153,6 +188,9 @@ const add = (a: GameRecord, b: GameRecord): GameRecord => ({
   best: a.best === null || b.best === null ? (a.best ?? b.best) : Math.max(a.best, b.best),
 })
 
+const started = (saves: Saves): Partial<Saves> =>
+  Object.fromEntries(Object.entries(saves).filter(([, save]) => save !== null))
+
 /** Adds what was played before the vault answered to the copy from the vault. */
 export function merge(stored: Profile, local: Profile): Profile {
   return {
@@ -162,16 +200,11 @@ export function merge(stored: Profile, local: Profile): Profile {
     name: local.name || stored.name,
     music: local.music || stored.music,
     sounds: local.sounds && stored.sounds,
-    saves: {
-      regicide: local.saves.regicide ?? stored.saves.regicide,
-      scoundrel: local.saves.scoundrel ?? stored.saves.scoundrel,
-      loop: local.saves.loop ?? stored.saves.loop,
-    },
-    records: {
-      regicide: add(stored.records.regicide, local.records.regicide),
-      scoundrel: add(stored.records.scoundrel, local.records.scoundrel),
-      loop: add(stored.records.loop, local.records.loop),
-    },
+    skull: local.skull || stored.skull,
+    jokers: Math.min(local.jokers, stored.jokers),
+    // A game that was started here is newer than the one in the vault.
+    saves: { ...stored.saves, ...started(local.saves) },
+    records: forAll((game) => add(stored.records[game], local.records[game])),
   }
 }
 

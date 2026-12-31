@@ -7,18 +7,24 @@ import { NameField } from '#/components/name-field'
 import { PaperEdge } from '#/components/paper-edge'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
+import { GAME_INFO, isTableGame, type TableGame } from '#/games/catalog'
 import { CODE_LENGTH, codeSchema } from '#/games/table-protocol'
 import { getProfile, profileReady, updateProfile } from '#/lib/profile'
 
 export const Route = createFileRoute('/together')({
   ssr: false,
+  validateSearch: (search): { game?: TableGame } =>
+    isTableGame(search['game']) ? { game: search['game'] } : {},
   beforeLoad: profileReady,
   head: () => ({ meta: [{ title: 'Play together | Ace & Ember' }] }),
   component: Together,
 })
 
+const playersOf = (game: TableGame) => GAME_INFO[game].players.replace('Solo or ', '')
+
 function Together() {
   const navigate = useNavigate()
+  const { game = 'regicide' } = Route.useSearch()
   const [name, setName] = useState(() => getProfile().name)
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -38,7 +44,11 @@ function Together() {
     setBusy(true)
     setError(null)
     try {
-      const response = await fetch('/api/tables', { method: 'POST' })
+      const response = await fetch('/api/tables', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ game }),
+      })
       const table = z.object({ code: z.string() }).parse(await response.json())
       await navigate({ to: '/table/$code', params: { code: table.code } })
     } catch {
@@ -56,11 +66,11 @@ function Together() {
   }
 
   return (
-    <GameFrame game="regicide" scrolls>
+    <GameFrame game={game} scrolls>
       <main className="mt-auto">
         <div className="px-5 pb-5">
           <h2 className="text-5xl">Play together</h2>
-          <p className="mt-2 text-lg">Two to four players, each on their own phone.</p>
+          <p className="mt-2 text-lg">{playersOf(game)}, each on their own phone.</p>
         </div>
         <PaperEdge className="text-panel" />
         <div className="grid gap-5 bg-panel px-5 pt-3 pb-safe">

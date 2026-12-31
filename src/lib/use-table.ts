@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { regicideCues } from '#/games/cues'
-import { royalJoins } from '#/games/regicide'
 import { serverMessageSchema, type ClientMessage, type TableState } from '#/games/table-protocol'
+import { isExactKill, TABLES } from '#/games/tables'
 
 import { withCardMotion } from './motion'
 import { getProfile } from './profile'
@@ -61,13 +60,14 @@ export function useTable(code: string, name: string): TableConnection {
           setRefusal(null)
           // Coming to a running table is not a move.
           const moved = latest !== null && latest.rev !== message.rev
-          if (moved && latest?.game && message.game) playCues(regicideCues(message.game))
+          if (moved && latest?.game && message.game)
+            playCues(TABLES[message.gameId].cues(latest.game, message.game))
           latest = message
           // Only a move has cards to show. A friend's signal must not cut off a running animation.
           if (moved)
             withCardMotion(
               () => setState(latest),
-              royalJoins(message.game?.events ?? []) ? 'exact' : undefined,
+              isExactKill(message.gameId, message.game) ? 'exact' : undefined,
             )
           else setState(message)
         }

@@ -1,7 +1,47 @@
 import type { Card } from './cards'
 
-export const GAMES = ['regicide', 'scoundrel', 'loop'] as const
+export const GAMES = [
+  'regicide',
+  'scoundrel',
+  'loop',
+  'gin',
+  'cuttle',
+  'duel52',
+  'crown',
+  'treasure',
+  'capture',
+  'emissary',
+  'dead',
+  'collapsi',
+] as const
 export type GameId = (typeof GAMES)[number]
+
+/** Games that are played on this phone alone. */
+export const SOLO_GAMES = [
+  'regicide',
+  'scoundrel',
+  'loop',
+  'treasure',
+  'capture',
+  'emissary',
+  'dead',
+  'duel52',
+] as const satisfies GameId[]
+export type SoloGame = (typeof SOLO_GAMES)[number]
+export const isSolo = (game: GameId): game is SoloGame => SOLO_GAMES.some((solo) => solo === game)
+
+/** Games for a table with friends, each on their own phone. */
+export const TABLE_GAMES = [
+  'regicide',
+  'gin',
+  'cuttle',
+  'duel52',
+  'crown',
+  'collapsi',
+] as const satisfies GameId[]
+export type TableGame = (typeof TABLE_GAMES)[number]
+export const isTableGame = (game: unknown): game is TableGame =>
+  TABLE_GAMES.some((table) => table === game)
 
 export const GAME_INFO: Record<GameId, { name: string; line: string; players: string }> = {
   regicide: {
@@ -18,6 +58,51 @@ export const GAME_INFO: Record<GameId, { name: string; line: string; players: st
     name: 'Loot the Loop',
     line: 'Four jewels, one exit, a temple without an end.',
     players: 'Solo',
+  },
+  gin: {
+    name: 'Gin Rummy',
+    line: 'Ten cards, a warm evening. Draw, throw, knock.',
+    players: '2 or 3 players',
+  },
+  cuttle: {
+    name: 'Cuttle',
+    line: 'Two mages, one deck. Every card is a spell.',
+    players: '2 to 4 players',
+  },
+  duel52: {
+    name: 'Duel 52',
+    line: 'Three lanes of hidden troops. Hold two of them.',
+    players: 'Solo or 2 to 4 players',
+  },
+  crown: {
+    name: 'Regicide: Crown Duels',
+    line: 'Royal against royal, with secrets on both sides.',
+    players: '2 players',
+  },
+  treasure: {
+    name: 'Treasure, in Spades',
+    line: 'Thirteen spades to dig out thirteen jewels.',
+    players: 'Solo',
+  },
+  capture: {
+    name: 'Card Capture',
+    line: 'Every beast you catch fights on your side.',
+    players: 'Solo',
+  },
+  emissary: {
+    name: 'The Emissary',
+    line: 'Eight courts to win over, one debate at a time.',
+    players: 'Solo',
+  },
+  dead: {
+    name: 'Dead Center',
+    line: 'Twelve zombies around one small cabin.',
+    players: 'Solo',
+  },
+  collapsi: {
+    name: 'Collapsi',
+    line: 'The tile you leave falls. Be the last to step.',
+    players: '2 to 4 players',
   },
 }
 
@@ -48,23 +133,62 @@ export const scoundrelName = (card: Card) =>
       ? named(WEAPONS, card.rank)
       : named(MONSTERS, card.rank === 1 ? 14 : card.rank)
 
-/** Allies stand on light paper: the guild of each suit, its animal companion and the Jester. */
-export const figureFor = (game: GameId, card: Card): string | null =>
-  game === 'regicide' && card.rank <= 10
-    ? `/art/regicide/crew/${card.suit ? `${card.suit}-${card.rank}` : 'jester'}.webp`
-    : null
+/** The guild of each suit, its animal companion, its bright court and the Jester. */
+const allyOf = (card: Card) => {
+  const court = COURT[card.rank - 11]
+  if (court) return `/art/court/${court}-${card.suit}.webp`
+  return `/art/regicide/crew/${card.suit ? `${card.suit}-${card.rank}` : 'jester'}.webp`
+}
 
-export function artFor(game: GameId, card: Card): string | null {
+/** A figure that stands on light paper. In Regicide and Card Capture light paper means a friend. */
+export function figureFor(game: GameId, card: Card, foe = false): string | null {
+  switch (game) {
+    case 'regicide':
+      return card.rank <= 10 ? allyOf(card) : null
+    case 'capture':
+      return foe ? null : allyOf(card)
+    case 'dead':
+      return card.rank <= 10 ? allyOf(card) : null
+    case 'emissary':
+    case 'crown':
+    case 'gin':
+      return allyOf(card)
+    case 'cuttle':
+      return card.rank === 0 ? allyOf(card) : null
+    case 'duel52':
+      return `/art/duel52/role-${card.rank}.webp`
+    default:
+      return null
+  }
+}
+
+/** A picture that fills the card. */
+export function artFor(game: GameId, card: Card, foe = false): string | null {
   const court = COURT[card.rank - 11]
   switch (game) {
     case 'regicide':
       // Dark paper with a light behind it means an enemy.
       return court ? `/art/regicide/court/${court}-${card.suit}.webp` : null
+    case 'capture':
+      if (!foe) return null
+      if (court) return `/art/regicide/court/${court}-${card.suit}.webp`
+      return `/art/capture/${card.rank === 1 ? 'ace' : 'foe'}-${card.suit}.webp`
     case 'scoundrel':
       return `/art/scoundrel/${scoundrelName(card)}.webp`
     case 'loop':
       if (card.rank === 0) return '/art/loop/exit.webp'
       if (card.rank === 1) return `/art/loop/jewel-${card.suit}.webp`
       return court ? `/art/loop/trap-${court}.webp` : null
+    case 'dead':
+      return court ? `/art/dead/${court}-${card.suit}.webp` : null
+    case 'cuttle':
+      return card.rank === 0 ? null : `/art/cuttle/card-${card.rank}.webp`
+    case 'treasure':
+      if (!card.suit) return '/art/treasure/trap.webp'
+      if (card.suit === 'diamonds')
+        return `/art/treasure/${card.rank >= 10 ? 'jewel' : 'coins'}.webp`
+      return `/art/treasure/${card.suit === 'hearts' ? 'rock' : 'soil'}.webp`
+    default:
+      return null
   }
 }

@@ -26,7 +26,54 @@ const GAMES = [
     by: 'Wilhelm Su, from the Isaludo collection',
     url: 'https://boardgamegeek.com/boardgame/358081/loot-the-loop',
   },
+  {
+    name: 'Gin Rummy',
+    by: 'Elwood T. Baker, 1909, with the rules as written down on pagat.com',
+    url: 'https://www.pagat.com/rummy/ginrummy.html',
+  },
+  {
+    name: 'Cuttle',
+    by: 'unknown players of the 1970s, with the rules of cuttle.cards',
+    url: 'https://www.cuttle.cards/rules',
+  },
+  {
+    name: 'Duel 52',
+    by: 'Judd Madden and Nina Riddell, with the expansion Heroes & Bannermen',
+    url: 'https://juddmadden.com/duel52/',
+  },
+  {
+    name: 'Regicide: Crown Duels',
+    by: 'Badgers from Mars',
+    url: 'https://www.badgersfrommars.com/regicide',
+  },
+  {
+    name: 'Treasure, in Spades',
+    by: 'D. Teuber, 2026',
+    url: null,
+  },
+  {
+    name: 'Card Capture',
+    by: 'Lucas Gentry, 2018',
+    url: null,
+  },
+  {
+    name: 'The Emissary',
+    by: 'Wilhelm Su, from the Isaludo collection',
+    url: 'https://boardgamegeek.com/filepage/301674/isaludo-collection',
+  },
+  {
+    name: 'Dead Center',
+    by: 'Wilhelm Su, based on Gridcannon by Tom Francis',
+    url: 'https://boardgamegeek.com/boardgame/385582',
+  },
+  {
+    name: 'Collapsi',
+    by: 'Mark S. Ball of Riffle Shuffle & Roll',
+    url: 'https://riffleshuffleandroll.itch.io/collapsi',
+  },
 ]
+/** A track can play in several games. */
+const RECORDINGS = [...new Set(Object.values(TRACKS).flat()), ...SOUND_SOURCES]
 const link = 'font-bold underline decoration-paper/50 underline-offset-4'
 
 function Credits() {
@@ -45,9 +92,13 @@ function Credits() {
       <ul className="mt-3 space-y-3 text-lg">
         {GAMES.map((game) => (
           <li key={game.name}>
-            <a href={game.url} className={link}>
-              {game.name}
-            </a>{' '}
+            {game.url ? (
+              <a href={game.url} className={link}>
+                {game.name}
+              </a>
+            ) : (
+              <strong>{game.name}</strong>
+            )}{' '}
             is by {game.by}.
           </li>
         ))}
@@ -59,7 +110,7 @@ function Credits() {
       <h2 className="mt-8 text-3xl">Music and sounds</h2>
       <p className="mt-3 text-lg">All recordings are in the public domain (CC0).</p>
       <ul className="mt-3 space-y-2 text-lg">
-        {[...Object.values(TRACKS).flat(), ...SOUND_SOURCES].map((track) => (
+        {RECORDINGS.map((track) => (
           <li key={track.source}>
             <a href={track.source} className={link}>
               {track.title}

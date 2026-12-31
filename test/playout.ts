@@ -1,0 +1,61 @@
+import { expect } from 'vitest'
+
+import { shuffle } from '#/games/cards'
+import type { DuelRules } from '#/games/duel'
+
+export const reload = (state: unknown): unknown => JSON.parse(JSON.stringify(state))
+
+/** Plays random legal moves, checks every state, and proves that it survives a reload. */
+export function playOut<S, A, V, O>(
+  rules: DuelRules<S, A, V, O>,
+  { seed, seats, options }: { seed: number; seats: number; options: O },
+  check: (state: S) => void,
+) {
+  let state = rules.create(seed, seats, options)
+  let rng = seed
+  for (let i = 0; i < 4000; i++) {
+    check(state)
+    if (i % 7 === 0) {
+      expect(rules.stateSchema.parse(reload(state))).toEqual(state)
+      for (let seat = 0; seat < seats; seat++) {
+        const view = rules.viewFor(state, seat)
+        expect(rules.viewSchema.parse(reload(view))).toEqual(view)
+      }
+    }
+    const seat = rules.turnOf(state)
+    if (seat === null) {
+      const outcomes = Array.from({ length: seats }, (_, s) => rules.outcomeFor(state, s))
+      expect(outcomes).not.toContain(null)
+      return state
+    }
+    const moves = rules.movesOf(state)
+    expect(moves.length).toBeGreaterThan(0)
+    const [shuffled, next] = shuffle(moves, rng)
+    rng = next
+    const result = rules.play(state, seat, shuffled[0]!)
+    if (!result.ok) throw new Error(`${result.reason} ${JSON.stringify(shuffled[0])}`)
+    state = result.state
+  }
+  throw new Error('This game never ends.')
+}
+
+export function mustPlay<S, A, V, O>(rules: DuelRules<S, A, V, O>, start: S, ...actions: A[]): S {
+  let state = start
+  for (const action of actions) {
+    const result = rules.play(state, rules.turnOf(state) ?? 0, action)
+    if (!result.ok) throw new Error(`${result.reason} ${JSON.stringify(action)}`)
+    state = result.state
+  }
+  return state
+}
+
+export const ids = (cards: readonly { id: string }[]) => cards.map((card) => card.id)
+export function expectComplete(all: string[], size: number) {
+  expect(new Set(all).size).toBe(all.length)
+  expect(all.length).toBe(size)
+}
+/** None of these cards may be named in what a player gets to see. */
+export function expectSecret(view: unknown, cards: readonly { id: string }[]) {
+  const text = JSON.stringify(view)
+  for (const { id } of cards) expect(text).not.toContain(`"${id}"`)
+}

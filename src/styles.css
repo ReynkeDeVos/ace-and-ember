@@ -31,9 +31,10 @@
   --animate-recoil-lunge:
     recoil 400ms ease-out calc(var(--beat) * 0.8), lunge 480ms ease-in-out calc(var(--beat) * 2.2);
   --animate-walk: walk var(--walk) cubic-bezier(0.4, 0, 0.2, 1);
-  --animate-ahead: ahead var(--walk) cubic-bezier(0.4, 0, 0.2, 1);
-  --animate-collect: collect 620ms var(--ease-paper) var(--walk) both;
+  --animate-beckon: beckon 1.1s ease-in-out infinite alternate;
   --animate-riffle: riffle calc(180ms + var(--beat) * 0.4) ease-in-out 180ms 2;
+  --animate-bob: bob 900ms ease-in-out infinite alternate;
+  --animate-turn: turn calc(var(--beat) * 0.9) var(--ease-paper) both;
   --animate-kindle: fade 160ms linear calc(var(--place) * 8ms) both;
 
   /* The last scene. */
@@ -51,14 +52,14 @@
   --color-paper-dim: #dcc6b4;
   --color-ink: #2a0f18;
   --color-danger: #d92f33;
-  --color-suit-clubs: #1c6a35;
-  --color-suit-diamonds: #a24a00;
-  --color-suit-hearts: #bd1a2b;
-  --color-suit-spades: #22306e;
-  --color-glow-clubs: #7fcf6a;
-  --color-glow-diamonds: #ffc23d;
-  --color-glow-hearts: #ff7a66;
-  --color-glow-spades: #8dbbff;
+  --color-suit-clubs: #0b7a5a;
+  --color-suit-diamonds: #c98a00;
+  --color-suit-hearts: #b3122c;
+  --color-suit-spades: #1b2350;
+  --color-glow-clubs: #5fd0a0;
+  --color-glow-diamonds: #ffd23f;
+  --color-glow-hearts: #ff6072;
+  --color-glow-spades: #7fb0ff;
 
   --radius-card: 0.5rem;
   --shadow-paper: 0 3px 8px rgb(0 0 0 / 0.45);
@@ -75,7 +76,7 @@
   --accent: #e2432b;
   --light: #ffbe7a;
   --night: #090004;
-  --back: url(/art/back.webp);
+  --back: url(/art/regicide/back.webp);
   --edge: var(--color-paper);
   --beat: 420ms;
 }
@@ -86,7 +87,7 @@
   --accent: #1c8f8b;
   --light: #a9f5e6;
   --night: #00080b;
-  --back: url(/art/back.webp);
+  --back: url(/art/scoundrel/back.webp);
   --edge: var(--color-paper);
   --beat: 260ms;
 }
@@ -100,6 +101,105 @@
   --back: url(/art/loop/back.webp);
   --edge: transparent;
   --beat: 180ms;
+}
+[data-game='capture'] {
+  --ground: #06140a;
+  --panel: #12301a;
+  --mid: #1f5a2e;
+  --accent: #4f9a3c;
+  --light: #d6f58a;
+  --night: #030a05;
+  --back: url(/art/capture/back.webp);
+  --edge: var(--color-paper);
+  --beat: 300ms;
+}
+[data-game='emissary'] {
+  --ground: #160a1c;
+  --panel: #331a40;
+  --mid: #5b2f72;
+  --accent: #b0518f;
+  --light: #ffc6e0;
+  --night: #0b0410;
+  --back: url(/art/emissary/back.webp);
+  --edge: var(--color-paper);
+  --beat: 340ms;
+}
+[data-game='treasure'] {
+  --ground: #070a1c;
+  --panel: #151d45;
+  --mid: #263677;
+  --accent: #d39a1e;
+  --light: #ffe08a;
+  --night: #04050f;
+  --back: url(/art/treasure/back.webp);
+  --edge: transparent;
+  --beat: 240ms;
+}
+[data-game='cuttle'] {
+  --ground: #060a12;
+  --panel: #10234a;
+  --mid: #1f4a80;
+  --accent: #2f7fd0;
+  --light: #d8ecff;
+  --night: #03050a;
+  --back: url(/art/cuttle/back.webp);
+  --edge: var(--color-paper);
+  --beat: 320ms;
+}
+[data-game='duel52'] {
+  --ground: #0e1013;
+  --panel: #23282f;
+  --mid: #414b58;
+  --accent: #d9571f;
+  --light: #e8eef5;
+  --night: #060708;
+  --back: url(/art/duel52/back.webp);
+  --edge: var(--color-paper);
+  --beat: 280ms;
+}
+[data-game='crown'] {
+  --ground: #12061f;
+  --panel: #2b0f4a;
+  --mid: #4f1f86;
+  --accent: #a87a12;
+  --light: #f1d27a;
+  --night: #090210;
+  --back: url(/art/crown/back.webp);
+  --edge: var(--color-paper);
+  --beat: 360ms;
+}
+[data-game='gin'] {
+  --ground: #14120a;
+  --panel: #353015;
+  --mid: #6f6424;
+  --accent: #a97f14;
+  --light: #fff2a8;
+  --night: #0a0905;
+  --back: url(/art/gin/back.webp);
+  --edge: var(--color-paper);
+  --beat: 300ms;
+}
+[data-game='dead'] {
+  --ground: #150c10;
+  --panel: #33222a;
+  --mid: #5e3f47;
+  --accent: #b23e52;
+  --light: #ece4c6;
+  --night: #0a0507;
+  --back: url(/art/dead/back.webp);
+  --edge: var(--color-paper);
+  --beat: 320ms;
+}
+[data-game='collapsi'] {
+  --ground: #0c0d1f;
+  --panel: #252a55;
+  --mid: #4a52a0;
+  --accent: #cf4f2e;
+  --light: #dfe4ff;
+  --night: #06070f;
+  --back: url(/art/collapsi/back.webp);
+  --edge: var(--color-paper);
+  --beat: 240ms;
 }
 
 @property --iris {
@@ -157,6 +257,10 @@
 
 /* Cards on the pile are too small for a figure and show their suit instead. */
 @custom-variant tiny-card (@container (max-height: 4.5rem));
+/* Much taller than a printed card, as in a full hand on a phone. */
+@custom-variant tall-card (@container (max-aspect-ratio: 5 / 8));
+/* Too low for a suit below the number, as in two rows on a small phone. */
+@custom-variant flat-card (@container (min-aspect-ratio: 5 / 3));
 
 @utility paper-shadow {
   filter: drop-shadow(0 -3px 5px rgb(0 0 0 / 0.45));
@@ -172,7 +276,14 @@
   font-size: clamp(1.25rem, 44cqmin, 3.4rem);
 }
 @utility card-suit-small {
-  width: clamp(0.8rem, 24cqmin, 1.9rem);
+  width: clamp(0.9rem, 30cqmin, 2.4rem);
+  @variant tall-card {
+    width: clamp(0.9rem, 36cqmin, 2.8rem);
+  }
+  /* A tiny card shows its suit a second time, large. */
+  @variant tiny-card {
+    width: clamp(0.8rem, 26cqmin, 1.9rem);
+  }
 }
 /* Number and suit are cut out of the card with a paper rim, in case a figure reaches behind them. */
 @utility card-cut {
@@ -182,10 +293,13 @@
   stroke-linejoin: round;
   -webkit-text-stroke: 0.14em var(--color-paper);
 }
-/* The figure stands below number and suit on a tall card, and beside them on a short one. */
+/* The figure fills the card below number and suit on a tall card, and stands beside them on others. */
 @utility card-figure {
   height: min(97cqh, max(100cqh - 76cqmin, (100cqw - 30cqmin) / 0.6));
   aspect-ratio: 3 / 5;
+  @variant tall-card {
+    height: min(100cqh - 48cqmin, 100cqw / 0.6);
+  }
 }
 @utility stage-dusk {
   --iris: -14%;
@@ -314,12 +428,33 @@
 [data-beat='avoid']::view-transition-old(.card):only-child {
   animation: from-pile var(--beat) ease-in reverse both;
 }
-/* Loot the Loop: rooms pass by while walking, and turn over when they are opened. */
+/*
+ * Loot the Loop: every room moves from the row ahead to its next place. On a walk the passed rooms run
+ * by, and the room at its end flies up in an arc. Loot shrinks into the middle of the ring.
+ */
+::view-transition-group(.room),
+::view-transition-group(.looted) {
+  animation-duration: 260ms;
+}
+[data-beat='walk']::view-transition-group(.room) {
+  animation-duration: 420ms;
+}
+::view-transition-group(.reached),
+::view-transition-group(.looted) {
+  z-index: 5;
+}
+[data-beat='walk']::view-transition-image-pair(.reached) {
+  animation: reach 420ms ease-in-out both;
+}
 ::view-transition-new(.room):only-child {
-  animation: pass-in var(--beat) var(--ease-paper) both;
+  animation: pass-in 300ms var(--ease-paper) both;
 }
 ::view-transition-old(.room):only-child {
-  animation: pass-out var(--beat) var(--ease-paper) both;
+  animation: pass-out 300ms ease-in both;
+}
+::view-transition-group(.looted) {
+  animation-duration: 420ms;
+  animation-timing-function: ease-in;
 }
 ::view-transition-old(.turns) {
   animation: turn calc(var(--beat) * 0.7) ease-in reverse both;
@@ -438,6 +573,12 @@
     filter: brightness(1.8);
   }
 }
+@keyframes reach {
+  45% {
+    scale: 1.18;
+    filter: brightness(1.35);
+  }
+}
 @keyframes pass-in {
   from {
     opacity: 0;
@@ -522,27 +663,14 @@
     transform: rotate(var(--turn));
   }
 }
-@keyframes ahead {
-  from {
-    translate: calc(var(--steps) * 100% / 9) 0;
+@keyframes bob {
+  to {
+    translate: 0 -7%;
   }
 }
-@keyframes collect {
-  from {
-    opacity: 0;
-    translate: 0 -40cqmin;
-    scale: 0.5;
-  }
-  35%,
-  65% {
-    opacity: 1;
-    translate: 0 -14cqmin;
-    scale: 1;
-  }
+@keyframes beckon {
   to {
-    opacity: 0;
-    translate: 0 0;
-    scale: 0.3;
+    box-shadow: 0 0 1.1rem 0.2rem currentColor;
   }
 }
 

@@ -21,14 +21,59 @@ colors:
   loop-mid: '#743909'
   loop-accent: '#b9650c'
   loop-light: '#ffdc82'
-  suit-clubs: '#1c6a35'
-  suit-diamonds: '#a24a00'
-  suit-hearts: '#bd1a2b'
-  suit-spades: '#22306e'
-  glow-clubs: '#7fcf6a'
-  glow-diamonds: '#ffc23d'
-  glow-hearts: '#ff7a66'
-  glow-spades: '#8dbbff'
+  gin-ground: '#14120a'
+  gin-panel: '#353015'
+  gin-mid: '#6f6424'
+  gin-accent: '#a97f14'
+  gin-light: '#fff2a8'
+  cuttle-ground: '#060a12'
+  cuttle-panel: '#10234a'
+  cuttle-mid: '#1f4a80'
+  cuttle-accent: '#2f7fd0'
+  cuttle-light: '#d8ecff'
+  duel52-ground: '#0e1013'
+  duel52-panel: '#23282f'
+  duel52-mid: '#414b58'
+  duel52-accent: '#d9571f'
+  duel52-light: '#e8eef5'
+  crown-ground: '#12061f'
+  crown-panel: '#2b0f4a'
+  crown-mid: '#4f1f86'
+  crown-accent: '#a87a12'
+  crown-light: '#f1d27a'
+  treasure-ground: '#070a1c'
+  treasure-panel: '#151d45'
+  treasure-mid: '#263677'
+  treasure-accent: '#d39a1e'
+  treasure-light: '#ffe08a'
+  capture-ground: '#06140a'
+  capture-panel: '#12301a'
+  capture-mid: '#1f5a2e'
+  capture-accent: '#4f9a3c'
+  capture-light: '#d6f58a'
+  emissary-ground: '#160a1c'
+  emissary-panel: '#331a40'
+  emissary-mid: '#5b2f72'
+  emissary-accent: '#b0518f'
+  emissary-light: '#ffc6e0'
+  dead-ground: '#150c10'
+  dead-panel: '#33222a'
+  dead-mid: '#5e3f47'
+  dead-accent: '#b23e52'
+  dead-light: '#ece4c6'
+  collapsi-ground: '#0c0d1f'
+  collapsi-panel: '#252a55'
+  collapsi-mid: '#4a52a0'
+  collapsi-accent: '#cf4f2e'
+  collapsi-light: '#dfe4ff'
+  suit-clubs: '#0b7a5a'
+  suit-diamonds: '#c98a00'
+  suit-hearts: '#b3122c'
+  suit-spades: '#1b2350'
+  glow-clubs: '#5fd0a0'
+  glow-diamonds: '#ffd23f'
+  glow-hearts: '#ff6072'
+  glow-spades: '#7fb0ff'
 typography:
   display:
     fontFamily: 'Rakkas, Georgia, serif'
@@ -190,10 +235,24 @@ Each game defines the same five roles. The start page and pages without a game u
 | Accent | a second way into play, glow of the ring, text selection  | #e2432b         | #1c8f8b              | #b9650c              |
 | Light  | chosen ring, focus ring, meter, preview, alert text       | #ffbe7a         | #a9f5e6              | #ffdc82              |
 
+The other games use the same roles in their own light:
+
+| Game                | Light                   | Ground  | Panel   | Mid     | Accent  | Light tone |
+| ------------------- | ----------------------- | ------- | ------- | ------- | ------- | ---------- |
+| Gin Rummy           | evening olive           | #14120a | #353015 | #6f6424 | #a97f14 | #fff2a8    |
+| Cuttle              | arcane blue             | #060a12 | #10234a | #1f4a80 | #2f7fd0 | #d8ecff    |
+| Duel 52             | steel and signal orange | #0e1013 | #23282f | #414b58 | #d9571f | #e8eef5    |
+| Crown Duels         | royal purple            | #12061f | #2b0f4a | #4f1f86 | #a87a12 | #f1d27a    |
+| Treasure, in Spades | night blue and gold     | #070a1c | #151d45 | #263677 | #d39a1e | #ffe08a    |
+| Card Capture        | moss green              | #06140a | #12301a | #1f5a2e | #4f9a3c | #d6f58a    |
+| The Emissary        | violet silk             | #160a1c | #331a40 | #5b2f72 | #b0518f | #ffc6e0    |
+| Dead Center         | dusty rose              | #150c10 | #33222a | #5e3f47 | #b23e52 | #ece4c6    |
+| Collapsi            | indigo paper            | #0c0d1f | #252a55 | #4a52a0 | #cf4f2e | #dfe4ff    |
+
 ### Tertiary
 
-- **Suit inks:** clubs #1c6a35, diamonds #a24a00, hearts #bd1a2b, spades #22306e. For suits printed on cream.
-- **Suit glows:** clubs #7fcf6a, diamonds #ffc23d, hearts #ff7a66, spades #8dbbff. For suits on dark paper. The clubs and hearts glows also colour a change that helps or hurts the player, always with a plus or minus sign.
+- **Suit inks:** clubs #0b7a5a, diamonds #c98a00, hearts #b3122c, spades #1b2350. For suits printed on cream.
+- **Suit glows:** clubs #5fd0a0, diamonds #ffd23f, hearts #ff6072, spades #7fb0ff. For suits on dark paper. The clubs and hearts glows also colour a change that helps or hurts the player, always with a plus or minus sign.
 - **Danger Red** (#d92f33): a deadly or final move, a trap, and the hit flash at the edge of the stage.
 
 ### Neutral
@@ -205,7 +264,7 @@ Each game defines the same five roles. The start page and pages without a game u
 
 **The One Light Rule.** A stage has one light. Interface colours come from `ground`, `panel`, `mid`, `accent` and `light`, never from another game. Only the picture inside a card may glow in the colour of its suit or role, such as a blue royal of spades or an amber weapon.
 
-**The Ink or Glow Rule.** Suits use ink on cream and glow on dark. The shape always accompanies the colour, so suits are distinguishable without colour. The smallest prints may use plain Plum Ink because the shape carries the suit.
+**The Ink or Glow Rule.** Suits use ink on cream and glow on dark. Green, gold, red and midnight blue differ in lightness as well as in hue, so they stay apart by colour alone, also with a red-green colour blindness. The shape still always accompanies the colour, so suits are distinguishable without colour too. The smallest prints may use plain Plum Ink because the shape carries the suit.
 
 ## Typography
 
@@ -283,11 +342,11 @@ Equal choices may both be primary, such as two walks in Loot the Loop. A button 
 
 ### Cards
 
-`CardFace` prints every card and fills whatever place it gets. Rank and suit always sit in the upper left corner, rank above suit.
+`CardFace` prints every card and fills whatever place it gets. Rank and suit always sit in the upper left corner. On a card much taller than a printed one (`tall-card`, up to 5:8) the suit stands beside the rank and the figure takes the whole space below. On every other card the suit stands below the rank, so the figure can use the height beside them.
 
 - **Light card:** cream paper, ink rank, suit in its ink. Without a figure a large suit fills the lower right.
 - **Backlit card:** a full picture on dark paper, cream rank, suit in its glow. A dark radial shade (75% black, gone at 55%) keeps the corner quiet.
-- **Back:** a picture that fills the card, with the same corners and shadow. The stone back of Loot the Loop is shown at 170% brightness to stay readable on a phone.
+- **Back:** a picture that fills the card, with the same corners and shadow. Every game has its own. The stone back of Loot the Loop is shown at 170% brightness to stay readable on a phone.
 
 **The Number First Rule.** Number and suit come before art. Every picture leaves the upper left quarter calm, and on cards with a figure both are cut out with a cream rim, in case the figure reaches behind them. On a tiny card the figure goes and the suit stays.
 
@@ -308,11 +367,15 @@ A place where a move would land is a different thing from a chosen card. Loot th
 
 ### Regicide figures
 
-Every number card from 2 to 10 is a member of a guild. An ace is the animal of its guild: bear, fox, stag and raven with a scarf in the colour of the suit. The Jester dances in plum and cream. All of them stand on light paper: hearts are healers in red, diamonds bards in orange and gold, clubs fighters in green, spades shield bearers in blue. Each is one full figure in flat cut paper with a strong outline and one large prop that is readable at 65 pixels. The figure stands on the lower right in a 3:5 frame: below number and suit on a tall card, beside them on a short one. Its size comes from the `card-figure` utility.
+Every number card from 2 to 10 is a member of a guild. An ace is the animal of its guild: bear, fox, stag and raven with a scarf in the colour of the suit. The Jester dances in plum and cream. All of them stand on light paper: hearts are healers in red, diamonds bards in gold, clubs fighters in green, spades shield bearers in blue. Each is one full figure in flat cut paper with a strong outline and one large prop that is readable at 65 pixels. The figure stands on the lower right in a 3:5 frame: below number and suit on a tall card, beside them on others. Its size comes from the `card-figure` utility.
 
 Royals are backlit: near-black silhouettes with cut-out eyes in front of one bright light in the colour of their suit.
 
 **The Friend or Foe Rule.** The guilds, their animals and the Jester stand on light paper and the royals stand dark before the light, so the enemy is recognised before a word is read. A royal that joined stays dark in the hand, because it was an enemy.
+
+### Figures of the other games
+
+The guilds and a bright court (`public/art/court`) are shared. Wherever a game has enemies, light paper means a card on the player's side and dark paper before the light means a foe. Crown Duels, Gin Rummy and The Emissary use the light court, Card Capture shows a caught beast as its guild member, and Dead Center keeps its royals dark. Duel 52 prints one role per rank and marks its powers with a small set of icons. Cuttle prints one spell picture per rank. Collapsi has no suits: its tiles are plain paper with a large number, and the pawns are four animals.
 
 ### Action panel
 
@@ -342,11 +405,20 @@ Seats are small `panel` sheets. The seat whose turn it is turns to cream with in
 
 Cards travel as one object between hand, table and piles (`travels` and `withCardMotion`). A move and its consequence are told one after the other: the card needs one beat, what it causes starts on the next.
 
-| Game          | `--beat` | Pace                |
-| ------------- | -------- | ------------------- |
-| Regicide      | 420ms    | slow, room to think |
-| Scoundrel     | 260ms    | brisk               |
-| Loot the Loop | 180ms    | very fast           |
+| Game                | `--beat` | Pace                      |
+| ------------------- | -------- | ------------------------- |
+| Regicide            | 420ms    | slow, room to think       |
+| Scoundrel           | 260ms    | brisk                     |
+| Loot the Loop       | 180ms    | very fast                 |
+| Gin Rummy           | 300ms    | relaxed                   |
+| Cuttle              | 320ms    | calm, one spell at a time |
+| Duel 52             | 280ms    | brisk                     |
+| Crown Duels         | 360ms    | slow and tense            |
+| Treasure, in Spades | 240ms    | quick digging             |
+| Card Capture        | 300ms    | brisk                     |
+| The Emissary        | 340ms    | measured                  |
+| Dead Center         | 320ms    | measured                  |
+| Collapsi            | 240ms    | quick                     |
 
 - **Travel:** one beat with `cubic-bezier(0.22, 1, 0.36, 1)`. New cards leave the pile face down and turn over at their place, one after the other at 0.4 beats per card and never more than a second for all of them.
 - **New game:** the deck lies in the middle and is shuffled twice, then the cards are dealt and the rest of the deck moves beside its number. This happens once per game, never after a reload. The moves wait until the shuffle ends, so a second tap on the start button plays nothing.

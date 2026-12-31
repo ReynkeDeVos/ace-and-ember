@@ -24,19 +24,27 @@ export function Deck({ game }: { game: GameId }) {
 }
 
 /** The rest of the deck, as a small pile beside its number. New cards come from here. */
-export function Pile({ empty, className }: { empty: boolean; className?: string }) {
+export function Pile({
+  game,
+  name = '',
+  empty,
+  className,
+}: {
+  game: GameId
+  /** For a table with more than one pile. */
+  name?: string
+  empty: boolean
+  className?: string
+}) {
   return (
     <span
-      data-pile=""
+      data-pile={name}
       aria-hidden="true"
-      style={place('deck')}
+      style={name ? undefined : place('deck')}
       className={cn('relative block shrink-0', empty && 'opacity-30', className)}
     >
-      <CardBack
-        game="regicide"
-        className="absolute inset-0 translate-x-0.5 translate-y-0.5 border"
-      />
-      <CardBack game="regicide" className="absolute inset-0 border" />
+      <CardBack game={game} className="absolute inset-0 translate-x-0.5 translate-y-0.5 border" />
+      <CardBack game={game} className="absolute inset-0 border" />
     </span>
   )
 }
