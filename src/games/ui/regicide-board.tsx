@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { Shield, Swords } from 'lucide-react'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 
 import { CardButton } from '#/components/card-button'
 import { CardFace } from '#/components/card-face'
@@ -19,6 +19,7 @@ import {
   isImmune,
   playBlocked,
   previewAttack,
+  ROYALS,
   shieldOf,
   SOLO_JESTERS,
   sumOf,
@@ -227,16 +228,76 @@ function Enemy({ view, preview }: { view: RegicideView; preview: AttackPreview |
             )}
           </span>
         </p>
-        <p className="flex items-center gap-2 text-base">
+        <p className="flex items-center gap-2 text-base short:text-sm">
           <SuitShape suit={suit} className={cn('w-5', SUIT_GLOW[suit])} />
           {isImmune(view, suit)
             ? t(`Immune to ${suitName(suit)}`, `Immun gegen ${suitName(suit)}`)
             : t('Immunity is broken', 'Immunität gebrochen')}
         </p>
+        <Castle view={view} />
       </div>
     </section>
   )
 }
+
+/** Who may come next, and behind it all twelve royals. */
+function Castle({ view: { royals, enemy } }: { view: RegicideView }) {
+  const next = royals.filter(({ rank }) => rank === royals[0]?.rank)
+  return (
+    <Drawer>
+      <DrawerTrigger className="text-left text-base short:text-sm">
+        <span className="flex items-center gap-1.5">
+          <span className="underline decoration-paper/50 underline-offset-3">
+            {next[0] ? nextName(next[0]) : t('The last royal', 'Der letzte Adlige')}
+          </span>
+          {next.map(
+            ({ id, suit }) =>
+              suit && (
+                <Fragment key={id}>
+                  <SuitShape suit={suit} className={cn('w-4', SUIT_GLOW[suit])} />
+                  <span className="sr-only">{suitName(suit)}</span>
+                </Fragment>
+              ),
+          )}
+        </span>
+      </DrawerTrigger>
+      <DrawerContent
+        title={t('The castle', 'Das Schloss')}
+        description={t(
+          'The bright ones can still come: first the Jacks, then the Queens, then the Kings. Nobody knows in which order the suits come.',
+          'Die hellen können noch kommen: erst die Buben, dann die Damen, dann die Könige. In welcher Reihenfolge die Farben kommen, weiß niemand.',
+        )}
+        footer={<BackToTable />}
+      >
+        <ul className="mx-auto mt-4 grid max-w-80 grid-cols-4 gap-2">
+          {ROYALS.map((card) => {
+            const waits = royals.some(({ id }) => id === card.id)
+            const fights = card.id === enemy.id
+            return (
+              <li
+                key={card.id}
+                aria-label={`${cardName(card)}, ${waits ? t('can still come', 'kann noch kommen') : fights ? t('fights now', 'kämpft gerade') : t('gone', 'weg')}`}
+                className={cn(
+                  'aspect-[5/7] rounded-card',
+                  fights && 'outline-4 outline-light',
+                  !waits && !fights && 'opacity-30 grayscale',
+                )}
+              >
+                <CardFace card={card} game="regicide" />
+              </li>
+            )
+          })}
+        </ul>
+      </DrawerContent>
+    </Drawer>
+  )
+}
+const nextName = ({ rank }: Card) =>
+  rank === 11
+    ? t('Next Jack', 'Nächster Bube')
+    : rank === 12
+      ? t('Next Queen', 'Nächste Dame')
+      : t('Next King', 'Nächster König')
 
 function Played({ view, dealt }: { view: RegicideView; dealt: boolean }) {
   const cards = view.played.flatMap((play) => play.cards)

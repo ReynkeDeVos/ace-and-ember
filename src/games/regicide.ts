@@ -82,6 +82,9 @@ export const regicideActionSchema = z.discriminatedUnion('type', [
 ])
 export type RegicideAction = z.infer<typeof regicideActionSchema>
 
+/** In the order they come: Jacks, Queens, Kings. */
+export const ROYALS = [11, 12, 13].flatMap((rank) => cardsOf([rank]))
+
 /** What one player is allowed to see. The table is drawn from this alone. */
 export const regicideViewSchema = regicideSchema
   .omit({ rng: true, hands: true, tavern: true, castle: true })
@@ -91,6 +94,8 @@ export const regicideViewSchema = regicideSchema
     handCounts: z.array(z.int()),
     tavernCount: z.int(),
     castleCount: z.int(),
+    /** Who is still in the castle. Nobody knows in which order the suits of a rank come. */
+    royals: z.array(cardSchema),
   })
 export type RegicideView = z.infer<typeof regicideViewSchema>
 
@@ -103,6 +108,7 @@ export function viewFor(state: RegicideState, me: number): RegicideView {
     handCounts: hands.map((hand) => hand.length),
     tavernCount: tavern.length,
     castleCount: castle.length,
+    royals: ROYALS.filter(({ id }) => castle.some((card) => card.id === id)),
   }
 }
 

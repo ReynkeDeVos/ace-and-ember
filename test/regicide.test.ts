@@ -222,6 +222,14 @@ test('a view never contains hidden cards', () => {
   expect(view.hand).toHaveLength(6)
 })
 
+const seen = (castle: Card[]) =>
+  viewFor(table({ enemy: card(11, 'clubs'), castle }), 0).royals.map(({ id }) => id)
+test('everybody sees which royals can still come, but not in which order', () => {
+  const [spades, hearts, clubs] = [card(11, 'spades'), card(11, 'hearts'), card(12, 'clubs')]
+  expect(seen([spades, hearts, clubs])).toEqual(['hearts-11', 'spades-11', 'clubs-12'])
+  expect(seen([hearts, spades, clubs])).toEqual(seen([spades, hearts, clubs]))
+})
+
 test('random games always end and never lose a card', () => {
   for (let seed = 1; seed <= 400; seed++) {
     const players = (seed % 4) + 1
