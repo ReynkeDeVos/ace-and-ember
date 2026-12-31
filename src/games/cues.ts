@@ -95,21 +95,28 @@ export function scoundrelCues(
   return cues
 }
 
-/** What is heard as a move begins, and what when the new room is there. */
+/** From one footprint in the temple to the next, in beats. */
+export const LOOP_STEP = 0.55
+
+/** What is heard while the footprints walk, as the cards move, and once they have arrived. */
 export function loopCues(
   before: LoopState,
   action: LoopAction,
   after: LoopState,
-): { leaving: Cue[]; arriving: Cue[] } {
+): { walking: Cue[]; moving: Cue[]; arriving: Cue[] } {
   const arriving: Cue[] = []
-  if (after.loot.length > before.loot.length) arriving.push(['coins', 2])
-  if (after.phase === 'trapped') arriving.push(['trap', 2])
-  const leaving: Cue[] =
+  if (after.loot.length > before.loot.length) arriving.push(['coins', 0])
+  // Together with the red flash.
+  if (after.phase === 'trapped') arriving.push(['trap', 1])
+  const walking: Cue[] =
     action.type === 'explore'
-      ? // One step for each room, as fast as the footprints on the table.
-        Array.from({ length: landingOf(before, action.from) }, (_, i) => ['foot', i * 0.72])
-      : [[action.type === 'look' ? 'turn' : 'slide', 0]]
-  return { leaving, arriving }
+      ? // One step for each room, heard as the footprint reaches it.
+        Array.from({ length: landingOf(before, action.from) }, (_, i) => [
+          'foot',
+          (i + 1) * LOOP_STEP,
+        ])
+      : []
+  return { walking, moving: [[action.type === 'look' ? 'turn' : 'slide', 0]], arriving }
 }
 
 export function captureCues(

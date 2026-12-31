@@ -37,7 +37,7 @@ test('opening a room sounds different from walking', () => {
   const before = createLoop(1)
   const result = playLoop(before, { type: 'look' })
   if (!result.ok) throw new Error(result.reason)
-  expect(loopCues(before, { type: 'look' }, result.state).leaving).toEqual([['turn', 0]])
+  expect(loopCues(before, { type: 'look' }, result.state).moving).toEqual([['turn', 0]])
 })
 
 test('a walk through the temple has one footstep for each room', () => {
@@ -46,9 +46,9 @@ test('a walk through the temple has one footstep for each room', () => {
   const from = canExplore(look.state, 0) ? 0 : 1
   const walk = playLoop(look.state, { type: 'explore', from })
   if (!walk.ok) throw new Error(walk.reason)
-  const { leaving } = loopCues(look.state, { type: 'explore', from }, walk.state)
-  expect(leaving).toHaveLength(landingOf(look.state, from))
-  expect(leaving.every(([sound]) => sound === 'foot')).toBe(true)
+  const { walking } = loopCues(look.state, { type: 'explore', from }, walk.state)
+  expect(walking).toHaveLength(landingOf(look.state, from))
+  expect(walking.every(([sound]) => sound === 'foot')).toBe(true)
 })
 
 test('every sound has its recording', () => {

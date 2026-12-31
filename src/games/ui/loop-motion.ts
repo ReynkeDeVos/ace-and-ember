@@ -1,11 +1,12 @@
-import { isCalm } from '#/lib/beat'
+import { LOOP_STEP, type Cue } from '#/games/cues'
+import { beatLength, isCalm } from '#/lib/beat'
+import { playCues } from '#/lib/sound'
 
 /**
  * How the temple moves. Everything is shown on the old table first, and only then the new state takes
  * its place, so a player can follow each card with the eye.
  */
 const EASE = 'cubic-bezier(0.45, 0, 0.25, 1)'
-const HOP = 130
 /** After this part of a move the two large rooms are out of sight. They hurry ahead of the row. */
 const GONE = 0.3
 
@@ -18,6 +19,9 @@ export interface Move {
   leaves?: string
   /** What comes back into the temple as its first room, as a CSS selector. */
   enters?: string
+  /** What is heard as the footprints walk, and as the cards move after them. */
+  walking?: Cue[]
+  moving: Cue[]
 }
 
 const find = (table: HTMLElement, selector: string) => table.querySelector<HTMLElement>(selector)
@@ -135,7 +139,7 @@ function fly(
 }
 
 /** Steps along the rooms and counts them, so it is clear which one a number reaches. */
-async function walkAlong(table: HTMLElement, chosen: 0 | 1, steps: number) {
+async function walkAlong(table: HTMLElement, chosen: 0 | 1, steps: number, sounds: Cue[]) {
   const walker = find(table, '[data-walker]')
   const start = roomAt(table, 0)?.getBoundingClientRect()
   if (!walker || !start) return
@@ -146,29 +150,37 @@ async function walkAlong(table: HTMLElement, chosen: 0 | 1, steps: number) {
     const y = place < 2 ? box.top + box.height * 0.55 : box.top + box.height * 0.45
     return `${box.left + box.width / 2 - home.left - home.width / 2}px ${y - home.top - home.height / 2}px`
   }
-  const frames = Array.from({ length: steps + 1 }, (_, place) => ({
+  const hop = beatLength() * LOOP_STEP
+  /** The footprints rest for a moment where the walk ends. */
+  const rest = hop * 1.6
+  const duration = steps * hop + rest
+  const frames: Keyframe[] = Array.from({ length: steps + 1 }, (_, place) => ({
     translate: spot(place),
     opacity: 1,
+    offset: (place * hop) / duration,
+    easing: 'ease-out',
   }))
   const lights = Array.from({ length: steps }, (_, i) =>
     roomAt(table, i + 1)?.animate(
       [{ filter: 'brightness(1)' }, { filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }],
-      { delay: 200 + i * HOP, duration: HOP * 2.2 },
+      { delay: (i + 1) * hop, duration: rest },
     ),
   )
   const card = roomAt(table, chosen)?.animate(
     [{ scale: '1' }, { scale: '1.08', filter: 'brightness(1.15)' }, { scale: '1' }],
-    { duration: 420, easing: 'ease-in-out' },
+    { duration: hop + rest, easing: 'ease-in-out' },
   )
+  const walk = walker.animate([...frames, { translate: spot(steps), opacity: 1 }], { duration })
+  // The browser needs a moment before the footprints really start, and the steps wait for it.
+  const heard = walk.ready.then(() => playCues(sounds))
   await finish(table, [
     ...(card ? [card] : []),
-    walker.animate([frames[0]!, ...frames, frames.at(-1)!], {
-      duration: 400 + steps * HOP,
-      easing: 'ease-in-out',
-      fill: 'none',
-    }),
+    walk,
     ...lights.flatMap((light) => (light ? [light] : [])),
   ])
+  // Steps that a tap has skipped are not heard later.
+  const hush = await heard
+  hush()
 }
 
 /** After each move the row shows its beginning again. */
@@ -189,14 +201,15 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
   }
   const row = find(table, '[data-row]')
   const belt = row?.firstElementChild
+  const { shift, chosen, walking = [], moving: sounds } = move
   if (isCalm() || !row || !belt || document.visibilityState === 'hidden') {
+    playCues([...walking, ...sounds])
     commit()
     row?.scrollTo({ left: 0 })
     return
   }
   await toStart(row)
-  const { shift } = move
-  if (table.isConnected && move.chosen !== undefined) await walkAlong(table, move.chosen, shift)
+  if (table.isConnected && chosen !== undefined) await walkAlong(table, chosen, shift, walking)
   if (!table.isConnected) return
 
   const [a, b] = [roomAt(table, 0), roomAt(table, 1)]
@@ -214,7 +227,7 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
     ? first.offsetWidth + Number.parseFloat(getComputedStyle(belt).columnGap)
     : here.width / 4
   const edge = row.getBoundingClientRect()
-  const options = { duration: move.chosen === undefined ? 700 : 780 + shift * 45 }
+  const options = { duration: chosen === undefined ? 460 : 500 + shift * 28 }
   const ahead = { duration: options.duration * GONE }
   const flights: ReturnType<typeof fly>[] = []
   /** The far left end of the row, where passed rooms go. */
@@ -297,6 +310,7 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
         ]
       : []),
   ]
+  playCues(sounds)
   await finish(table, moving)
   commit()
   for (const flight of flights) flight?.clear()
@@ -307,13 +321,14 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
 /** The rooms that open just now. */
 let turning: Animation[] = []
 /** Closed rooms turn over in place. */
-export async function openRooms(table: HTMLElement, show: () => void) {
+export async function openRooms(table: HTMLElement, sounds: Cue[], show: () => void) {
   const commit = () => {
     if (table.isConnected) show()
   }
   const row = find(table, '[data-row]')
   if (row) await toStart(row)
   if (!table.isConnected) return
+  playCues(sounds)
   const rooms = [0, 1]
     .map((place) => roomAt(table, place))
     .filter((room) => room?.dataset['closed'] !== undefined)
@@ -323,7 +338,7 @@ export async function openRooms(table: HTMLElement, show: () => void) {
   }
   const turn = (frames: Keyframe[], easing: string) =>
     rooms.flatMap((room, i) =>
-      room ? [room.animate(frames, { duration: 210, delay: i * 130, easing, fill: 'both' })] : [],
+      room ? [room.animate(frames, { duration: 140, delay: i * 90, easing, fill: 'both' })] : [],
     )
   const away = turn([{ scale: '1 1' }, { scale: '0 1.06' }], 'ease-in')
   await finish(table, away)

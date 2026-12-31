@@ -12,7 +12,7 @@ import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { cardName, newSeed, SUITS, type Card } from '#/games/cards'
-import { loopCues } from '#/games/cues'
+import { loopCues, type Cue } from '#/games/cues'
 import {
   canExplore,
   canLook,
@@ -88,22 +88,33 @@ function Raid({ onRestart }: { onRestart: () => void }) {
   /** Cards are on their way. A second tap only makes them faster. */
   const [busy, setBusy] = useState(false)
   /** The player stands in a room with loot. A moment later it is taken and the temple moves up. */
-  const [looting, setLooting] = useState<{ next: LoopState; played?: () => void } | null>(null)
+  const [looting, setLooting] = useState<{
+    next: LoopState
+    taken: Cue[]
+    played?: () => void
+  } | null>(null)
   useEffect(() => {
     if (!looting) return
-    const done = () =>
+    const done = () => {
+      playCues(looting.taken)
       flushSync(() => {
         looting.played?.()
         setState(looting.next)
         setLooting(null)
         setBusy(false)
       })
+    }
     const timer = setTimeout(
       () => {
-        if (table.current) void moveTemple(table.current, { shift: 1, leaves: '[data-loot]' }, done)
+        if (table.current)
+          void moveTemple(
+            table.current,
+            { shift: 1, leaves: '[data-loot]', moving: [['slide', 0]] },
+            done,
+          )
         else done()
       },
-      isCalm() ? 500 : 420 + beatLength() * 2,
+      isCalm() ? 500 : 240 + beatLength(),
     )
     return () => clearTimeout(timer)
   }, [looting, setState])
@@ -121,14 +132,13 @@ function Raid({ onRestart }: { onRestart: () => void }) {
       recordResult('loop', next.phase === 'won', next.phase === 'won' ? next.loot.length : null)
     const loots = next.loot.length > state.loot.length
     setBusy(true)
-    const { leaving, arriving } = loopCues(state, action, next)
-    playCues(leaving)
+    const { walking, moving, arriving } = loopCues(state, action, next)
     const show = (shown: LoopState) => () => {
-      playCues(arriving)
+      if (!loots) playCues(arriving)
       flushSync(() => {
         setState(shown)
         // The coach goes on once the loot is taken.
-        if (loots) setLooting({ next, ...(coach && { played: coach.played }) })
+        if (loots) setLooting({ next, taken: arriving, ...(coach && { played: coach.played }) })
         else {
           coach?.played()
           setBusy(false)
@@ -137,19 +147,19 @@ function Raid({ onRestart }: { onRestart: () => void }) {
     }
     switch (action.type) {
       case 'look':
-        void openRooms(stage, show(next))
+        void openRooms(stage, moving, show(next))
         break
       case 'mark':
         void moveTemple(
           stage,
-          { shift: 1, leaves: `[data-note="${state.notes.length}"]` },
+          { shift: 1, leaves: `[data-note="${state.notes.length}"]`, moving },
           show(next),
         )
         break
       case 'return':
         void moveTemple(
           stage,
-          { shift: -1, enters: `[data-note-card="${action.cardId}"]` },
+          { shift: -1, enters: `[data-note-card="${action.cardId}"]`, moving },
           show(next),
         )
         break
@@ -160,7 +170,11 @@ function Raid({ onRestart }: { onRestart: () => void }) {
           ...state,
           temple: [...temple.slice(steps), ...temple.slice(0, steps)],
         }
-        void moveTemple(stage, { shift: steps, chosen: action.from }, show(loots ? reached : next))
+        void moveTemple(
+          stage,
+          { shift: steps, chosen: action.from, walking, moving },
+          show(loots ? reached : next),
+        )
       }
     }
   }
@@ -228,7 +242,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
                 place === 1
                   ? t('Next', 'Danach')
                   : looting
-                    ? t('You loot this', 'Das wird Beute')
+                    ? t('You loot this', 'Deine Beute')
                     : t('You are here', 'Hier stehst du')
               }
               walk={walks.find(({ from }) => from === place)}
