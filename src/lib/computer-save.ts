@@ -4,6 +4,8 @@ import { LEVELS } from '#/bots/levels'
 import type { TableGame } from '#/games/catalog'
 import { TABLES } from '#/games/tables'
 
+import { keyOf } from './computer-runs'
+
 /** A table with computer players: how it was set up, and the running game. */
 const schema = z.object({
   level: z.enum(LEVELS),
@@ -14,8 +16,6 @@ const schema = z.object({
   state: z.unknown(),
 })
 export type ComputerSave = z.infer<typeof schema> & { state: object | null }
-
-const keyOf = (game: TableGame) => `ace-and-ember:computer:${game}`
 
 /** These games stay on the phone. The vault on the server only keeps the games for one. */
 export function loadComputer(game: TableGame): ComputerSave | null {

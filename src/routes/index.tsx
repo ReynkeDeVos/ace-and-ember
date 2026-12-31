@@ -7,13 +7,13 @@ import { AboutGame } from '#/components/about-game'
 import { LanguageSwitch } from '#/components/language-switch'
 import { MusicButton } from '#/components/music-button'
 import { PaperEdge } from '#/components/paper-edge'
+import { PlayButton } from '#/components/play-button'
 import { buttonVariants } from '#/components/ui/button'
 import { ROYALS, royalsWon } from '#/games/capture'
 import { cardName } from '#/games/cards'
 import {
   GAME_INFO,
   GAMES,
-  isSolo,
   isTableGame,
   levelName,
   LEVELS,
@@ -29,6 +29,7 @@ import { jewelsIn } from '#/games/loop'
 import { healthOf } from '#/games/regicide'
 import { DIAMONDS, found } from '#/games/treasure'
 import { describeScore } from '#/games/ui/regicide-game'
+import { computerRuns } from '#/lib/computer-runs'
 import { t } from '#/lib/language'
 import { lastGame } from '#/lib/last-game'
 import { setScene } from '#/lib/music'
@@ -166,7 +167,7 @@ function Home() {
         />
       </header>
       {order.map((game, i) => (
-        <Stage key={game} game={game} front={i === 0} profile={profile} />
+        <Stage key={game} game={game} front={i === 0} count={count} profile={profile} />
       ))}
       <footer
         data-game="home"
@@ -220,15 +221,23 @@ const SIDES = { team: Handshake, rivals: Swords, alone: User }
 function Stage({
   game,
   front,
+  count,
   profile,
 }: {
   game: GameId
   front: boolean
+  count: number | null
   profile: Profile | null
 }) {
   const info = GAME_INFO[game]
   const Side = SIDES[sideOf(game) ?? 'alone']
-  const running = !!profile?.saves[game]
+  const status = profile && statusOf(game, profile)
+  const running = {
+    ...(profile?.saves[game] && { solo: status }),
+    ...(profile &&
+      isTableGame(game) &&
+      computerRuns(game) && { computer: t('Your game is waiting.', 'Dein Spiel wartet.') }),
+  }
   const size = front ? 'large' : 'default'
   return (
     <section
@@ -277,15 +286,11 @@ function Stage({
         />
         {front && <div className="aspect-[100/92] sm:hidden" />}
         <div className={cn('w-full px-5', front ? 'pb-7 sm:w-1/2 sm:pt-24 sm:pb-10' : 'pt-4 pb-6')}>
-          {/* In front the buttons fill the row, so the info stands beside the name. */}
-          <div className="flex items-end justify-between gap-3 sm:justify-start">
-            <h2 className={front ? 'text-6xl' : 'max-w-[48%] text-4xl'}>{info.name}</h2>
-            {front && <AboutGame game={game} />}
-          </div>
+          <h2 className={front ? 'text-6xl' : 'max-w-[48%] text-4xl'}>{info.name}</h2>
           <p
             className={cn('mt-1 text-lg leading-snug', front ? 'min-h-6' : 'max-w-[46%] min-h-12')}
           >
-            {(profile && statusOf(game, profile)) ?? info.line}
+            {status ?? info.line}
           </p>
           <p className="mt-1.5 flex w-fit items-center gap-1.5 rounded-sm bg-ground/80 pr-2 text-base font-bold">
             <span className="flex" aria-hidden="true">
@@ -313,29 +318,7 @@ function Stage({
             )}
           </p>
           <div className={cn('mt-3 flex flex-wrap', front ? 'gap-3 *:grow' : 'gap-2')}>
-            {isSolo(game) && (
-              <Link to={`/${game}`} className={buttonVariants({ size })}>
-                {running
-                  ? t('Continue', 'Weiter')
-                  : isTableGame(game)
-                    ? t('Play solo', 'Allein')
-                    : t('Play', 'Spielen')}
-              </Link>
-            )}
-            {!isSolo(game) && isTableGame(game) && (
-              <Link to="/computer/$game" params={{ game }} className={buttonVariants({ size })}>
-                {t('Play', 'Spielen')}
-              </Link>
-            )}
-            {isTableGame(game) && (
-              <Link
-                to="/together"
-                search={{ game }}
-                className={buttonVariants({ variant: 'accent', size })}
-              >
-                {t('Play together', 'Zusammen')}
-              </Link>
-            )}
+            <PlayButton game={game} count={count} running={running} size={size} />
             <Link
               to="/learn/$game"
               params={{ game }}
@@ -343,12 +326,7 @@ function Stage({
             >
               {t('Learn', 'Lernen')}
             </Link>
-            {!front && (
-              // A phone has no room for a fourth button in the row.
-              <div className="absolute top-3 right-5 sm:static">
-                <AboutGame game={game} />
-              </div>
-            )}
+            <AboutGame game={game} size={size} />
           </div>
         </div>
       </div>

@@ -47,6 +47,17 @@ export type TableGame = (typeof TABLE_GAMES)[number]
 export const isTableGame = (game: unknown): game is TableGame =>
   TABLE_GAMES.some((table) => table === game)
 
+/** How a game can be started, the quickest way first. */
+export type Way = 'solo' | 'computer' | 'friends'
+/** The ways that fit so many players. Null is any number, and a computer player counts as one. */
+export function waysToPlay(game: GameId, count: number | null): Way[] {
+  const solo: Way[] = isSolo(game) && (count === null || count === 1) ? ['solo'] : []
+  if (!isTableGame(game)) return solo
+  // One player alone still has the computer to play against.
+  if (count === 1) return solo.length > 0 ? solo : ['computer']
+  return [...solo, 'computer', 'friends']
+}
+
 /** How hard a game is to learn and to win, from 1 to 3. */
 export const LEVELS = [1, 2, 3] as const
 export const levelName = (level: (typeof LEVELS)[number]) =>

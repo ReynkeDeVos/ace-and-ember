@@ -1,4 +1,4 @@
-import { ExternalLink, Info } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Button } from '#/components/ui/button'
@@ -10,16 +10,20 @@ import { t } from '#/lib/language'
 import { Part } from './rules-parts'
 
 /** The info button of a game: what it is, for somebody who has never heard of it. */
-export function AboutGame({ game }: { game: GameId }) {
+export function AboutGame({ game, size }: { game: GameId; size: 'default' | 'large' }) {
   const { name, level, minutes } = GAME_INFO[game]
   return (
     <Drawer>
       <DrawerTrigger
         render={
-          <Button variant="quiet" size="icon" aria-label={t(`About ${name}`, `Über ${name}`)} />
+          <Button
+            variant="quiet"
+            size={size}
+            aria-label={t(`Info on ${name}`, `Info zu ${name}`)}
+          />
         }
       >
-        <Info />
+        Info
       </DrawerTrigger>
       <DrawerContent
         game={game}

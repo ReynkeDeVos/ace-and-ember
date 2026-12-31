@@ -22,6 +22,8 @@ export const buttonVariants = cva(
         large: 'min-h-14 px-5 py-2 text-xl',
         small: 'min-h-12 px-2 py-1.5 text-base',
         icon: 'size-12',
+        /** The right end of another button, with more to choose from. */
+        arrow: 'min-h-12 rounded-l-none px-2.5',
       },
     },
     defaultVariants: { variant: 'primary', size: 'default' },
