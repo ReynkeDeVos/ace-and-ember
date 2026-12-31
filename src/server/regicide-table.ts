@@ -119,18 +119,17 @@ export class RegicideTable extends DurableObject<Env> {
 
   async #moveComputer(table: Table) {
     const next = computerTurn(table)
-    if (table.game && next) {
-      const game = gameOf(table)
-      const level = levelOf(game, table.level ?? 'easy', next.beside)
-      const thought = think(game, table.game, level, {
-        seat: next.seat,
-        most: level === 'strong' ? MOST_ROUNDS : undefined,
-      })
-      const action = heedSignals(game, table.game, thought, isComputerAt(table))
-      const refusal = this.#play(table, next.seat, action)
-      // The alarm rings again after an error, and the next thought is another one.
-      if (refusal) throw new Error(`${game}: ${refusal} ${JSON.stringify(action)}`)
-    }
+    if (!table.game || !next) return this.ctx.storage.setAlarm(table.until ?? Date.now())
+    const game = gameOf(table)
+    const level = levelOf(game, table.level ?? 'easy', next.beside)
+    const thought = think(game, table.game, level, {
+      seat: next.seat,
+      most: level === 'strong' ? MOST_ROUNDS : undefined,
+    })
+    const action = heedSignals(game, table.game, thought, isComputerAt(table))
+    const refusal = this.#play(table, next.seat, action)
+    // The alarm rings again after an error, and the next thought is another one.
+    if (refusal) throw new Error(`${game}: ${refusal} ${JSON.stringify(action)}`)
     await this.#save(table)
     this.#broadcast()
   }
@@ -205,6 +204,9 @@ export class RegicideTable extends DurableObject<Env> {
         ws,
         t('All seats at this table are taken.', 'Alle Plätze an diesem Tisch sind besetzt.'),
       )
+    // Two seats with one name could not be told apart, so a computer takes another one.
+    const namesake = table.seats.find((s) => s.computer && s.name === name)
+    if (namesake) namesake.name = freeName(table)
     if (seat) seat.name = name
     else table.seats[place] = { token, name }
     attach(ws, { token })
@@ -392,6 +394,9 @@ export class RegicideTable extends DurableObject<Env> {
   }
 }
 
+const freeName = (table: Table) =>
+  NAMES.find((free) => table.seats.every(({ name }) => name !== free)) ?? NAMES[0]!
+
 /** Seats this many computers, as far as there is room for them beside the people. */
 function seatComputers(table: Table, count: number) {
   const room = Math.max(...rulesOf(table).seats)
@@ -403,8 +408,7 @@ function seatComputers(table: Table, count: number) {
       1,
     )
   while (has(true) < wanted) {
-    const name = NAMES.find((free) => table.seats.every((s) => s.name !== free)) ?? NAMES[0]!
-    table.seats.push({ token: crypto.randomUUID(), name, computer: true })
+    table.seats.push({ token: crypto.randomUUID(), name: freeName(table), computer: true })
   }
 }
 

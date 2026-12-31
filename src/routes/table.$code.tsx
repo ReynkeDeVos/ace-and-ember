@@ -117,12 +117,18 @@ function Playing({
   const [round, setRound] = useState({ over, count: 0 })
   if (round.over !== over) setRound({ over, count: round.count + (over ? 0 : 1) })
 
-  const { said, speak } = useSpeech()
+  const { said, speak, hush } = useSpeech()
+  const latest = useRef(hush)
   const heard = useRef<typeof words>(null)
   useEffect(() => {
     if (words && words !== heard.current) speak(words)
     heard.current = words
+    latest.current = hush
   })
+  // The seats turn before the next game, so no bubble may stay.
+  useEffect(() => {
+    if (over) latest.current()
+  }, [over])
 
   const notice = online
     ? refusal
