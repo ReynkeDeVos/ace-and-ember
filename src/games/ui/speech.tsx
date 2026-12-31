@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { chooseRemark, type Remark, type Talked } from '#/games/chatter'
 import type { Said } from '#/games/table-protocol'
 import { beatLength } from '#/lib/beat'
+import { whenStill } from '#/lib/motion'
 
 /** What the others at the table are saying. They talk now and then, never on every move. */
 export function useSpeech(first: readonly Said[] = []) {
@@ -20,7 +21,10 @@ export function useSpeech(first: readonly Said[] = []) {
     const length = Math.max(0, ...next.map(({ text }) => text.length))
     timers.current = [
       setTimeout(() => setSaid(next), wait),
-      setTimeout(() => setSaid([]), wait + 2200 + length * 55),
+      setTimeout(
+        () => void whenStill().then(() => setSaid((now) => (now === next ? [] : now))),
+        wait + 2200 + length * 55,
+      ),
     ]
   }
   function hear(remarks: readonly Remark[]) {

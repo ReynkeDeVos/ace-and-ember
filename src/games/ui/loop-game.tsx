@@ -219,7 +219,6 @@ function Raid({ onRestart }: { onRestart: () => void }) {
               key={place}
               place={place}
               room={dealt ? state.temple[place] : undefined}
-              fresh={fresh}
               label={
                 place === 1
                   ? t('Next', 'Danach')
@@ -438,12 +437,12 @@ function RoomsAhead({
                 target
                   ? 'z-10 origin-bottom scale-114'
                   : walks.length > 0 && !room.open && 'opacity-70',
-                fresh && 'animate-kindle',
               )}
             >
               <span
                 className={cn(
                   'text-center leading-4 tabular-nums lining-nums',
+                  fresh && 'animate-kindle',
                   target
                     ? `rounded-t-sm text-base font-extrabold text-ink outline-3 ${target.look.tag} ${target.look.line}`
                     : 'text-sm text-paper-dim',
@@ -472,7 +471,6 @@ function RoomsAhead({
 function Room({
   place,
   room,
-  fresh,
   label,
   walk,
   onLook,
@@ -480,8 +478,6 @@ function Room({
 }: {
   place: number
   room: TempleRoom | undefined
-  /** Dealt from the deck. */
-  fresh: boolean
   label: string
   /** The walk that this card allows. */
   walk: Walk | undefined
@@ -503,8 +499,7 @@ function Room({
       >
         <span
           data-place={place}
-          data-card={fresh ? room?.card.id : undefined}
-          data-lies={fresh ? undefined : ''}
+          data-lies=""
           data-closed={room?.open ? undefined : ''}
           className={cn('block size-full rounded-card', walk && `outline-4 ${walk.look.line}`)}
         >

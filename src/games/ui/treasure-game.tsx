@@ -40,16 +40,16 @@ import { useRounds } from '#/lib/use-rounds'
 
 import { SoloEnding, SoloFrame, useSolo, type SoloRules } from './solo'
 
+const isUntouched = ({ grid, spades }: TreasureState) =>
+  spades === SPADES && grid.every((place, cell) => place?.open === cell < COLS)
 const RULES: SoloRules<TreasureState, TreasureAction> = {
   create: () => createTreasure(newSeed(), getProfile().skull),
   play: playTreasure,
-  isFresh: ({ grid }) => grid.every((place, cell) => place?.open === cell < COLS),
+  isFresh: isUntouched,
   endOf: (state) =>
     state.phase === 'playing' ? null : { won: state.phase === 'won', score: scoreOf(state) },
   cues: treasureCues,
 }
-const isUntouched = ({ grid, spades }: TreasureState) =>
-  spades === SPADES && grid.every((place, cell) => place?.open === cell < 5)
 
 const ARROW = { up: ArrowUp, down: ArrowDown, left: ArrowLeft, right: ArrowRight }
 const COUNT = ['no', 'one', 'two']
@@ -194,15 +194,17 @@ function Dig({ onRestart }: { onRestart: () => void }) {
       {end ? (
         <TreasureEnding state={state} won={end.won} onRestart={onRestart} />
       ) : (
-        <Moves
-          state={state}
-          chosen={chosen}
-          options={options}
-          way={way}
-          last={turn + 1 >= (options?.ways.length ?? 0)}
-          play={play}
-          onRestart={onRestart}
-        />
+        <div inert={!dealt} className="contents">
+          <Moves
+            state={state}
+            chosen={chosen}
+            options={options}
+            way={way}
+            last={turn + 1 >= (options?.ways.length ?? 0)}
+            play={play}
+            onRestart={onRestart}
+          />
+        </div>
       )}
     </SoloFrame>
   )

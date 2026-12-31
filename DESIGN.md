@@ -451,7 +451,7 @@ Cards travel as one object between hand, table and piles (`travels` and `withCar
 | Dead Center         | 320ms    | measured                  |
 | Collapsi            | 240ms    | quick                     |
 
-- **Travel:** one beat with `cubic-bezier(0.22, 1, 0.36, 1)`. New cards leave the pile face down and turn over at their place, one after the other at 0.4 beats per card, 140ms at least and never more than 1.6 seconds for all of them.
+- **Travel:** one beat with `cubic-bezier(0.22, 1, 0.36, 1)`. New cards leave the pile face down and turn over at their place, one after the other at 0.4 beats per card, 155ms at least and never more than 2.1 seconds for all of them.
 - **New game and new round:** the deck lies in the middle and is shuffled twice (1450ms in every game, `SHUFFLE_TIME`). The halves run together when the recording rustles. Then the cards, stones or rooms leave the deck one after the other, each with its own sound, and the rest of the deck moves beside its number. This never happens after a reload. Moves wait until the shuffle ends, and computer players, the coach and messages from the server wait until everybody has their cards.
 - **Events:** a beaten royal topples and its name and health change with it, a joining royal flies to the player, a potion rises, an avoided room returns to the pile, a closed room turns over.
 - **Effects:** recoil, lunge, pop, shake, flash and rise last a fixed 320 to 480ms. The beat decides when most of them begin.

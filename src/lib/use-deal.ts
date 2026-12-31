@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { isCalm } from './beat'
 import { useCoach } from './coach'
-import { playShuffle, SHUFFLE_TIME, withCardMotion } from './motion'
+import { holdShuffle, playShuffle, SHUFFLE_TIME, withCardMotion } from './motion'
 
 /** A new game begins with the shuffled deck on the table. Shortly after, its cards are dealt. */
 export function useDeal(fresh: boolean): boolean {
@@ -15,6 +15,7 @@ export function useDeal(fresh: boolean): boolean {
   useEffect(() => {
     if (!waits) return
     playShuffle()
+    holdShuffle()
     const timer = setTimeout(
       () => withCardMotion(() => setDealt(true), { deals: true }),
       SHUFFLE_TIME,

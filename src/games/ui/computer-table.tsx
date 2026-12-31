@@ -148,9 +148,16 @@ export function ComputerTable({
         const pause = (beside ? 120 : 350 + beatLength() * 1.5) - (performance.now() - start)
         const heeded = heedSignals(game, state, action, (seat) => seat !== me)
         const waits = awaitsSignal(game, state, (seat) => seat !== me)
+        let dealing = false
         const act = () => {
-          if (changeWaits() || isDealing()) timer = setTimeout(act, 60)
-          else if (heeded) latest.current.move(heeded, mover)
+          if (changeWaits() || isDealing()) {
+            dealing ||= isDealing()
+            timer = setTimeout(act, 60)
+          } else if (dealing) {
+            // A short look at the new cards.
+            dealing = false
+            timer = setTimeout(act, 500)
+          } else if (heeded) latest.current.move(heeded, mover)
         }
         timer = setTimeout(act, Math.max(waits ? TIME_TO_SIGNAL : 0, pause))
       },

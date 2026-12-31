@@ -472,6 +472,12 @@
 [data-beat='shuffle']::view-transition-new(.deck) {
   animation: fade 260ms linear var(--dealing) both;
 }
+/* Signs that lie on cards are not there before the cards are. */
+@utility after-deal {
+  [data-beat='shuffle'] & {
+    animation: fade 260ms linear var(--dealing) both;
+  }
+}
 /* The next game lifts the curtain of the last one. */
 ::view-transition-group(.curtain) {
   z-index: 10;

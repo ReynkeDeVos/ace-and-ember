@@ -208,9 +208,11 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
     return
   }
   const cells = row.querySelectorAll<HTMLElement>('li')
-  const [first, second] = [cells[0], cells[1]]
-  // Rooms where a walk ends are drawn larger, so their place in the layout counts.
-  const cell = first && second ? second.offsetLeft - first.offsetLeft : here.width / 4
+  const first = cells[0]
+  // Rooms where a walk ends are drawn larger, so their width in the layout counts.
+  const cell = first
+    ? first.offsetWidth + Number.parseFloat(getComputedStyle(belt).columnGap)
+    : here.width / 4
   const edge = row.getBoundingClientRect()
   const options = { duration: move.chosen === undefined ? 700 : 780 + shift * 45 }
   const ahead = { duration: options.duration * GONE }
@@ -236,15 +238,21 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
   const small = first?.querySelector('[data-place]')?.getBoundingClientRect()
   for (let i = 0; move.chosen !== undefined && i < shift; i++) {
     const room = roomAt(table, i)
-    if (!room || !first || !small) break
+    if (!room) break
+    const sight = comes(i < 2 ? GONE : Math.max(GONE, timeOf((i - 1) / shift)))
+    const place = rooms + i - shift
+    if (!first || !small) {
+      // Only the two large rooms are left, so there is no row to come from.
+      const from = { left: edge.right, top: next.top, width: next.width, height: next.height }
+      flights.push(fly(room, place === 0 ? here : next, options, { from, sight }))
+      continue
+    }
     const copy = copyOf(first)
     const face = copyOf(room)
     if (!copy || !face) break
-    const sight = comes(i < 2 ? GONE : Math.max(GONE, timeOf((i - 1) / shift)))
-    const place = rooms + i - shift
     copy.className = 'room-width flex flex-col'
     copy.firstElementChild!.textContent = ''
-    copy.firstElementChild!.className = 'text-sm leading-4'
+    copy.firstElementChild!.className = 'h-4'
     copy.lastElementChild!.className = 'relative block min-h-0 flex-1 rounded-b-sm'
     copy.lastElementChild!.replaceChildren(...face.childNodes)
     belt.insertAdjacentElement('beforeend', copy)
