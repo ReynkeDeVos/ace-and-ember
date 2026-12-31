@@ -141,7 +141,7 @@ export const lesson = teach<TreasureState, TreasureAction>('treasure', [
       {
         say: t(
           'A diamond! Treasure costs nothing. Take it.',
-          'Ein Karo! Schätze kosten nichts. Nimm ihn.',
+          'Ein Karo! Schätze kosten nichts. Nimm es.',
         ),
         do: clear(3, 1),
         look: [place(3, 1)],
@@ -250,7 +250,7 @@ export const lesson = teach<TreasureState, TreasureAction>('treasure', [
         do: { type: 'fill', cell: at(6, 3), stay: at(7, 3) },
         look: [place(6, 3)],
       },
-      { say: t('And take it.', 'Und nimm es.'), do: clear(7, 2), look: [place(7, 2)] },
+      { say: t('And take it.', 'Und nimm sie.'), do: clear(7, 2), look: [place(7, 2)] },
       {
         say: t(
           'You move freely through your tunnel, but the upper part is out of reach now. You have to dig a new way up.',
