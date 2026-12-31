@@ -6,6 +6,7 @@ import { Button } from '#/components/ui/button'
 import type { MoveResult } from '#/games/cards'
 import type { SoloGame } from '#/games/catalog'
 import type { Cue } from '#/games/cues'
+import { useCoach } from '#/lib/coach'
 import { changeWaits, withCardMotion, type Beat } from '#/lib/motion'
 import { recordResult, saveGame, useSavedGame, type Saves } from '#/lib/profile'
 import { playCues } from '#/lib/sound'
@@ -24,7 +25,11 @@ export interface SoloRules<S, A> {
 }
 
 /** Everything a game for one player shares: saving, dealing, sounds, motion and the record. */
-export function useSolo<G extends SoloGame, A>(game: G, rules: SoloRules<State<G>, A>) {
+export function useSolo<G extends SoloGame, A extends object>(
+  game: G,
+  rules: SoloRules<State<G>, A>,
+) {
+  const coach = useCoach()
   const [state, setState] = useSavedGame(game, rules.create)
   const [last, setLast] = useState<{ before: State<G>; action: A; times: number } | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
@@ -33,7 +38,7 @@ export function useSolo<G extends SoloGame, A>(game: G, rules: SoloRules<State<G
 
   /** Plays a move and tells whether the rules allowed it. */
   function act(action: A, beat?: Beat): boolean {
-    if (changeWaits() || end) return false
+    if (changeWaits() || end || (coach && !coach.allows(action))) return false
     const result = rules.play(state, action)
     if (!result.ok) {
       setRefusal(result.reason)
@@ -42,9 +47,12 @@ export function useSolo<G extends SoloGame, A>(game: G, rules: SoloRules<State<G
     const next = result.state
     const ended = rules.endOf(next)
     playCues(rules.cues(state, action, next))
-    saveGame(game, ended ? null : next)
-    if (ended) recordResult(game, ended.won, ended.score)
+    if (!coach) {
+      saveGame(game, ended ? null : next)
+      if (ended) recordResult(game, ended.won, ended.score)
+    }
     withCardMotion(() => {
+      coach?.played()
       setState(next)
       setRefusal(null)
       setLast({ before: state, action, times: (last?.times ?? 0) + 1 })

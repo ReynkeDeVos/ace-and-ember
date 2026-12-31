@@ -323,7 +323,7 @@ function Answer({
         {answers.length === 0 ? 'You cannot stop it' : 'Let it happen'}
       </Button>
       {answers.map((move) => (
-        <Button key={move.cardId} variant="glow" onClick={() => play(move)}>
+        <Button key={move.cardId} variant="glow" data-spot="counter" onClick={() => play(move)}>
           {view.step === 'nine' ? 'Send it back with' : 'Stop it with'} the{' '}
           {move.cardId.replace(/^(\w+)-(\d+).*$/, '$2 of $1')}
         </Button>
@@ -501,7 +501,9 @@ function Place({
 /** Deck and scrap pile, and between them the spell that everybody may still answer. */
 function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => string }) {
   const { pending, scrap } = view
-  const top = scrap.at(-1)
+  const played = pending ? [pending.card, ...pending.twos] : []
+  // A spell that still asks for a choice is scrapped already, but it lies in the middle.
+  const top = scrap.findLast((card) => !played.some(({ id }) => id === card.id))
   return (
     <div className="flex h-18 shrink-0 items-center gap-3 px-3 text-base leading-tight short:h-14">
       <Pile game="cuttle" empty={view.deckCount === 0} className="h-14 w-10 short:h-11 short:w-8" />
@@ -510,7 +512,7 @@ function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => 
       </span>
       <div className="flex h-full flex-1 items-center justify-center">
         {pending &&
-          [pending.card, ...pending.twos].map((card, i) => (
+          played.map((card, i) => (
             <span
               key={card.id}
               data-card={card.id}

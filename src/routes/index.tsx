@@ -154,14 +154,14 @@ function Stage({
           )}
         />
         {front && <div className="aspect-[100/92]" />}
-        <div className={cn('px-5', front ? 'pb-7' : 'py-4')}>
+        <div className={cn('w-full px-5', front ? 'pb-7' : 'py-4')}>
           <h2 className={front ? 'text-6xl' : 'max-w-[48%] text-4xl'}>{info.name}</h2>
           <p
             className={cn('mt-1 text-lg leading-snug', front ? 'min-h-6' : 'max-w-[46%] min-h-12')}
           >
             {(profile && statusOf(game, profile)) ?? info.line}
           </p>
-          <div className={cn('mt-3 flex gap-3', front ? '*:flex-1' : 'max-w-[52%] flex-wrap')}>
+          <div className={cn('mt-3 flex flex-wrap gap-3', front ? '*:grow' : 'max-w-[54%]')}>
             {isSolo(game) && (
               <Link to={`/${game}`} className={buttonVariants({ size })}>
                 {running ? 'Continue' : isTableGame(game) ? 'Play solo' : 'Play'}
@@ -176,6 +176,13 @@ function Stage({
                 Play together
               </Link>
             )}
+            <Link
+              to="/learn/$game"
+              params={{ game }}
+              className={buttonVariants({ variant: 'quiet', size })}
+            >
+              Learn
+            </Link>
           </div>
         </div>
       </div>

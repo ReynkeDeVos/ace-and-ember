@@ -118,7 +118,9 @@ export function Duel52Board({
       : pick?.kind === 'card'
         ? move.type === 'play' && move.cardId === pick.id
         : pick?.kind === 'unit'
-          ? 'unit' in move && move.unit === pick.uid && move.type !== 'cast'
+          ? 'unit' in move &&
+            move.type !== 'cast' &&
+            (move.unit === pick.uid || (move.type === 'pair' && move.with === pick.uid))
           : pick?.kind === 'hero'
             ? move.type === 'hero' || move.type === 'cast'
             : false,
@@ -136,7 +138,11 @@ export function Duel52Board({
   const attack = complete.find((move) => move.targets[0] === targets[0]) ?? complete[0]
   const flip = own.find((move) => move.type === 'flip')
   const pairs = own.flatMap((move) => (move.type === 'pair' ? [move] : []))
-  const pair = targets.length === 1 ? pairs.find((move) => move.with === targets[0]) : undefined
+  /** Either card of a pair can be tapped first. */
+  const pair =
+    targets.length === 1
+      ? pairs.find((move) => move.with === targets[0] || move.unit === targets[0])
+      : undefined
   const castUnit = casts.find(
     (move) => move.type === 'cast' && move.unit !== undefined && move.unit === targets[0],
   )
@@ -145,7 +151,7 @@ export function Duel52Board({
   const lit = new Set<number>()
   for (const move of asking ? moves : own) {
     if (move.type === 'attack' && targets.length === 0) for (const uid of move.targets) lit.add(uid)
-    if (move.type === 'pair') lit.add(move.with)
+    if (move.type === 'pair') lit.add(move.unit === unit?.uid ? move.with : move.unit)
     if ((asking || pick?.kind === 'hero') && 'unit' in move && typeof move.unit === 'number')
       lit.add(move.unit)
   }

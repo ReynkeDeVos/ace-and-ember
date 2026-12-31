@@ -20,6 +20,7 @@ import { Route as RegicideRouteImport } from './routes/regicide'
 import { Route as ScoundrelRouteImport } from './routes/scoundrel'
 import { Route as TogetherRouteImport } from './routes/together'
 import { Route as TreasureRouteImport } from './routes/treasure'
+import { Route as LearnGameRouteImport } from './routes/learn.$game'
 import { Route as TableCodeRouteImport } from './routes/table.$code'
 
 const IndexRoute = IndexRouteImport.update({
@@ -77,6 +78,11 @@ const TreasureRoute = TreasureRouteImport.update({
   path: '/treasure',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LearnGameRoute = LearnGameRouteImport.update({
+  id: '/learn/$game',
+  path: '/learn/$game',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TableCodeRoute = TableCodeRouteImport.update({
   id: '/table/$code',
   path: '/table/$code',
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/scoundrel': typeof ScoundrelRoute
   '/together': typeof TogetherRoute
   '/treasure': typeof TreasureRoute
+  '/learn/$game': typeof LearnGameRoute
   '/table/$code': typeof TableCodeRoute
 }
 export interface FileRoutesByTo {
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/scoundrel': typeof ScoundrelRoute
   '/together': typeof TogetherRoute
   '/treasure': typeof TreasureRoute
+  '/learn/$game': typeof LearnGameRoute
   '/table/$code': typeof TableCodeRoute
 }
 export interface FileRoutesById {
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/scoundrel': typeof ScoundrelRoute
   '/together': typeof TogetherRoute
   '/treasure': typeof TreasureRoute
+  '/learn/$game': typeof LearnGameRoute
   '/table/$code': typeof TableCodeRoute
 }
 export interface FileRouteTypes {
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | '/scoundrel'
     | '/together'
     | '/treasure'
+    | '/learn/$game'
     | '/table/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -154,6 +164,7 @@ export interface FileRouteTypes {
     | '/scoundrel'
     | '/together'
     | '/treasure'
+    | '/learn/$game'
     | '/table/$code'
   id:
     | '__root__'
@@ -168,6 +179,7 @@ export interface FileRouteTypes {
     | '/scoundrel'
     | '/together'
     | '/treasure'
+    | '/learn/$game'
     | '/table/$code'
   fileRoutesById: FileRoutesById
 }
@@ -183,6 +195,7 @@ export interface RootRouteChildren {
   ScoundrelRoute: typeof ScoundrelRoute
   TogetherRoute: typeof TogetherRoute
   TreasureRoute: typeof TreasureRoute
+  LearnGameRoute: typeof LearnGameRoute
   TableCodeRoute: typeof TableCodeRoute
 }
 
@@ -265,6 +278,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TreasureRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/learn/$game': {
+      id: '/learn/$game'
+      path: '/learn/$game'
+      fullPath: '/learn/$game'
+      preLoaderRoute: typeof LearnGameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/table/$code': {
       id: '/table/$code'
       path: '/table/$code'
@@ -287,6 +307,7 @@ const rootRouteChildren: RootRouteChildren = {
   ScoundrelRoute: ScoundrelRoute,
   TogetherRoute: TogetherRoute,
   TreasureRoute: TreasureRoute,
+  LearnGameRoute: LearnGameRoute,
   TableCodeRoute: TableCodeRoute,
 }
 export const routeTree = rootRouteImport

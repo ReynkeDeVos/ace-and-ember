@@ -22,6 +22,7 @@ import {
   type CrownView,
   type Zone,
 } from '#/games/crown'
+import { useCoach } from '#/lib/coach'
 import { travels } from '#/lib/motion'
 
 import { cardsText, does, namesOf, Waiting, type BoardProps } from './table-parts'
@@ -75,6 +76,9 @@ export function CrownBoard({
   const [chosenId, setChosenId] = useState<string | null>(null)
   /** The round whose report was put away. */
   const [read, setRead] = useState(view.report ? view.round : 1)
+  const coach = useCoach()
+  // The coach has a button of its own, so its next question puts the report away.
+  if (coach && !coach.next && view.report && read !== view.round) setRead(view.round)
   const nameOf = namesOf(seats, view.me)
   const { mine, theirs } = view
   const foe = view.me === 0 ? 1 : 0
@@ -122,6 +126,7 @@ export function CrownBoard({
               <button
                 key={zone}
                 type="button"
+                data-spot={zone}
                 disabled={!open}
                 onClick={() => {
                   if (chosen) onAction({ type: 'place', cardId: chosen.id, zone })
