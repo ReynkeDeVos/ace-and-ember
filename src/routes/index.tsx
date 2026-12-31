@@ -211,6 +211,7 @@ function Stage({
           src={`/art/${game}/${front ? 'stage-tall' : 'stage-wide'}.webp`}
           alt=""
           fetchPriority={front ? 'high' : 'auto'}
+          loading={front ? 'eager' : 'lazy'}
           className={cn(
             'absolute top-0 left-0 -z-10 max-w-none object-cover',
             front
