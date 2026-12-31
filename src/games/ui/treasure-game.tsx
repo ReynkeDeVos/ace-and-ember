@@ -423,7 +423,7 @@ function Moves({
         ? `You cannot reach it yet, but a probe can.${more}`
         : 'You cannot reach it yet.'
     : !place.open
-      ? `A rock costs a spade, a trap ends the dig.${way ? ` A probe is safe.${more}` : ''}`
+      ? `A rock costs a spade, a trap ends the dig.${way ? ` A probe looks first.${more}` : ''}`
       : boom
         ? 'Careful: this sets off the trap beside it.'
         : `${groundName(state, place.card)}.${costs ? ' Clearing it costs a spade.' : suit === 'diamonds' ? ` Worth ${pointsOf(place.card)} points.` : ' Clearing it is free.'}`

@@ -198,7 +198,7 @@ const canAct = (state: TreasureState) =>
     return place.card.suit !== null
   }) ||
   (state.spades > 0 && probes(state).length > 0) ||
-  worth(state.diamonds) >= 15
+  (state.spades < SPADES && worth(state.diamonds) >= 15)
 
 /** Traps, victory and dead ends. */
 function settle(state: TreasureState): MoveResult<TreasureState> {
@@ -267,7 +267,9 @@ export function playTreasure(
     }
     case 'fill': {
       if (state.spades === 0) return refuse('Filling a place costs a spade.')
-      if (state.grid[action.cell] || !tunnelOf(state.grid, state.at).has(action.cell))
+      if (action.cell === SURFACE || state.grid[action.cell])
+        return refuse('Choose a cleared place.')
+      if (!tunnelOf(state.grid, state.at).has(action.cell))
         return refuse('You can only fill a cleared place of your tunnel.')
       const card = state.clubs.pop() ?? state.hearts.pop()
       if (!card) return refuse('You have no soil or rock to fill it with.')

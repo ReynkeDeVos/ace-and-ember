@@ -150,13 +150,7 @@ export function CollapsiBoard({
       </div>
       {result ??
         (view.step === 'scored' ? (
-          <RoundOver
-            view={view}
-            nameOf={nameOf}
-            moves={moves}
-            notice={notice}
-            onAction={onAction}
-          />
+          <RoundOver view={view} nameOf={nameOf} notice={notice} onAction={onAction} />
         ) : !mine ? (
           <Waiting
             hint={notice ?? newsOf(view, nameOf)}
@@ -285,16 +279,15 @@ function newsOf(view: CollapsiView, nameOf: (seat: number) => string) {
 function RoundOver({
   view,
   nameOf,
-  moves,
   notice,
   onAction,
-}: Pick<BoardProps<CollapsiView, CollapsiAction>, 'view' | 'moves' | 'notice' | 'onAction'> & {
+}: Pick<BoardProps<CollapsiView, CollapsiAction>, 'view' | 'notice' | 'onAction'> & {
   nameOf: (seat: number) => string
 }) {
   const winner = view.scores.findIndex((_, seat) => !view.out.includes(seat))
   const points = view.gained[winner] ?? 0
   const goal = view.seats === 2 ? ` First to ${TARGET} wins.` : ''
-  const waiting = moves.length === 0
+  const waiting = view.ready[view.me]
   return (
     <ActionPanel
       hint={notice ?? `${does(nameOf(winner), 'win')} the round and ${points} points.${goal}`}

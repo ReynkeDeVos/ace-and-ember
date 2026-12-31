@@ -69,7 +69,10 @@ function statusOf(game: GameId, { saves, records }: Profile): string | null {
       return bestOf(records.dead.best, 'Most cards to spare:')
     }
     case 'duel52':
-      return saves.duel52 ? `${saves.duel52.deck.length} cards left to draw` : null
+      if (saves.duel52) return `${saves.duel52.deck.length} cards left to draw`
+      return records.duel52.played === 0
+        ? null
+        : `${records.duel52.won} of ${records.duel52.played} bets won`
     default: {
       const { played, won } = records[game]
       return played === 0 ? null : `${won} of ${played} games won`

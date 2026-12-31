@@ -244,4 +244,19 @@ test('forts: three open cards let the other side build one', () => {
   expect(s.forts).toHaveLength(1)
   expect(duel52.viewFor(s, 1).lanes[0]![1]!.at(-1)?.card?.rank).toBe(2)
   expect(duel52.viewFor(s, 0).lanes[0]![1]!.at(-1)?.card).toBe(null)
+  const won = [0, null, null]
+  const held = field(crowd, [], { forts, won, deck: [] }, { forts: true })
+  expect(go(held, { type: 'end' }).lanes[0]![1]).toEqual([])
+})
+
+test('a pair waits for its frozen half, frost spares sleepers', () => {
+  const [a, b] = [unit(5, { pair: 1 }), unit(5, { uid: 1, card: card(5, 'spades') })]
+  const target = foe(8)
+  const pair = [a, { ...b, pair: a.uid }]
+  expect(duel52.play(field(pair, [target]), 0, strike(a, target)).ok).toBe(true)
+  const half = pair.with(1, { ...pair[1]!, frozen: true })
+  expect(duel52.play(field(half, [target]), 0, strike(a, target)).ok).toBe(false)
+  const mage = unit(6, { open: false })
+  const cold = go(field([mage], [foe(4, { open: false, base: true })]), flip(mage))
+  expect(cold.lanes[0]![1]![0]!.frozen).toBe(false)
 })

@@ -156,7 +156,8 @@ export function playEmissary(
       if (state.topic) return refuse('Answer the ruler first.')
       if (state.discarding) return refuse('Finish the trade first.')
       state.topic = drawOne(state)
-      if (!state.topic) return refuse('No card is left to talk about.')
+      // Every other card is in your hand or won, so this court cannot be finished any more.
+      if (!state.topic) state.phase = 'lost'
       break
     }
     case 'answer': {

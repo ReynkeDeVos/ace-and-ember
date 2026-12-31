@@ -15,7 +15,7 @@ import {
 } from './cues'
 import { cuttle } from './cuttle'
 import type { DuelRules } from './duel'
-import { duel52, PLAIN } from './duel52'
+import { duel52, duel52OptionsSchema, PLAIN } from './duel52'
 import { gin } from './gin'
 import {
   createRegicide,
@@ -97,11 +97,17 @@ const regicide: DuelRules<
   movesOf: () => [],
 }
 
+/** The game for one shows both hands, so a table with others never plays it. */
+const duel52Together: typeof duel52 = {
+  ...duel52,
+  optionsSchema: duel52OptionsSchema.transform((options) => ({ ...options, solo: false })),
+}
+
 export const TABLES: Record<TableGame, TableRules> = {
   regicide: table(regicide, {}, (_, after) => regicideCues(after)),
   gin: table(gin, { mode: 'classic' as const }, ginCues),
   cuttle: table(cuttle, {}, (_, after) => cuttleCues(after)),
-  duel52: table(duel52, PLAIN, (_, after) => duel52Cues(after)),
+  duel52: table(duel52Together, PLAIN, (_, after) => duel52Cues(after)),
   crown: table(crown, {}, crownCues),
   collapsi: table(collapsi, SIMPLE, collapsiCues),
 }

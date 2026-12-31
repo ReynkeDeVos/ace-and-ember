@@ -2,7 +2,6 @@ import { z } from 'zod'
 
 import { TABLE_GAMES } from './catalog'
 
-export const MAX_SEATS = 4
 export const NAME_LENGTH = 16
 /** Without letters and digits that look alike on a phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ'

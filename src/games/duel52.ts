@@ -554,16 +554,16 @@ function movesOf(state: Duel52State): Duel52Action[] {
       mine.forEach((unit, i) => {
         if (canFlip(unit, deck.length)) moves.push({ type: 'flip', unit: unit.uid })
         // The first of a pair speaks for both.
-        const speaks = unit.pair === null || mine.findIndex((u) => u.uid === unit.pair) > i
-        if (canAttack(unit) && speaks) {
+        const mate = mine.findIndex((u) => u.uid === unit.pair)
+        if (canAttack(unit) && (mate === -1 || (mate > i && canAttack(mine[mate]!)))) {
           const strong = banneredBy(state, side, 10)
           for (const targets of attacksOf(unit, strong, enemies, deck.length))
             moves.push({ type: 'attack', unit: unit.uid, targets })
         }
         if (unit.open && unit.pair === null)
-          for (const mate of mine.slice(i + 1))
-            if (mate.open && mate.pair === null && mate.card.rank === unit.card.rank)
-              moves.push({ type: 'pair', unit: unit.uid, with: mate.uid })
+          for (const other of mine.slice(i + 1))
+            if (other.open && other.pair === null && other.card.rank === unit.card.rank)
+              moves.push({ type: 'pair', unit: unit.uid, with: other.uid })
       })
     }
   const heroic = heroMoves(state)
@@ -624,7 +624,9 @@ function activate(state: Duel52State, side: number, unit: Unit, tell: Tell) {
       break
     }
     case 6: {
-      const cold = enemiesIn(state.lanes[lane]!, side).filter((u) => !isOpen(u, 9))
+      const cold = enemiesIn(state.lanes[lane]!, side).filter(
+        (u) => !isOpen(u, 9) && !isAsleep(u, state.deck.length),
+      )
       for (const u of cold) u.frozen = true
       if (strong) state.shut[lane] = state.shut[lane]!.map((_, i) => i !== side)
       tell('freeze', { lane, uid: unit.uid, targets: uidsOf(cold) })
@@ -774,7 +776,11 @@ function endTurn(state: Duel52State, tell: Tell) {
   // Three open cards of one side let the other side raise a fort.
   const next = sideOf(state, state.turn)
   const crowded = state.lanes.flatMap((sides, lane) =>
-    sides[side]!.filter((unit) => unit.open).length >= 3 && !state.built[lane]![next] ? [lane] : [],
+    state.won[lane] === null &&
+    !state.built[lane]![next] &&
+    sides[side]!.filter((unit) => unit.open).length >= 3
+      ? [lane]
+      : [],
   )
   for (const lane of crowded.slice(0, state.forts.length)) {
     state.prompts.push({ type: 'fort', lane })
