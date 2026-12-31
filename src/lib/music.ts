@@ -62,7 +62,9 @@ let playing: Track | null = null
 /** After a defeat the music is silent until the next game. */
 let hushed = false
 /** Browsers refuse sound before the first touch, although the music is turned on. */
-let blocked = false
+let blocked = true
+/** Only the last try to play decides whether the music is blocked. */
+let tries = 0
 let fade: ReturnType<typeof setInterval> | undefined
 const VOLUME = 0.6
 const listeners = new Set<() => void>()
@@ -87,12 +89,15 @@ function start() {
   if (playing !== next) element.src = next.file
   else if (element.ended) element.currentTime = 0
   playing = next
+  tries += 1
+  const own = tries
   element
     .play()
-    .then(() => setBlocked(false))
+    .then(() => own === tries && setBlocked(false))
     .catch((error: unknown) => {
       // The next touch tries again.
-      if (error instanceof DOMException && error.name === 'NotAllowedError') setBlocked(true)
+      if (own === tries && error instanceof DOMException && error.name === 'NotAllowedError')
+        setBlocked(true)
     })
   for (const listener of listeners) listener()
 }
@@ -113,9 +118,14 @@ export function setScene(next: Scene) {
 export function toggleMusic() {
   // The button shows silence then, so it turns the music on.
   const music = blocked || !getProfile().music
-  updateProfile({ music })
+  if (music !== getProfile().music) updateProfile({ music })
+  // The button answers at once, also while a slow network still loads the track.
+  setBlocked(false)
   if (music) start()
-  else player().pause()
+  else {
+    tries += 1
+    player().pause()
+  }
 }
 
 export function nextTrack() {
