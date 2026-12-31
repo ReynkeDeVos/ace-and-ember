@@ -459,7 +459,7 @@ export const lesson = teach<Duel52State, Duel52Action>('duel52', [
     ],
   },
   {
-    title: t('Winning a lane', 'Eine Bahn gewinnen'),
+    title: t('Winning a lane', 'Bahn gewinnen'),
     names,
     steps: [
       {

@@ -62,7 +62,7 @@ export function GameFrame({
             className={cn(
               'min-w-0 flex-1 truncate pt-1',
               // German titles are longer, and beside the buttons there is little room.
-              (coach?.title.length ?? 0) > 18 ? 'text-xl' : 'text-2xl',
+              (coach?.title.length ?? 0) > 16 ? 'text-xl' : 'text-2xl',
             )}
           >
             {/* Beside three buttons there is no room for the name of the series. */}

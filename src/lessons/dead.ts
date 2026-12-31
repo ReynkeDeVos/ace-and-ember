@@ -225,7 +225,7 @@ export const lesson = teach<DeadState, DeadAction>('dead', [
     ],
   },
   {
-    title: t('The rest of the night', 'Bis zum Morgen'),
+    title: t('Rest of the night', 'Bis zum Morgen'),
     steps: [
       {
         say: t(
