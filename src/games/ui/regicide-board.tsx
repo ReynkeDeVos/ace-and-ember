@@ -1,6 +1,6 @@
 import { cn } from 'cn'
-import { Shield, Swords } from 'lucide-react'
-import { Fragment, useState } from 'react'
+import { Shield, Swords, X } from 'lucide-react'
+import { useState } from 'react'
 
 import { CardButton } from '#/components/card-button'
 import { CardFace } from '#/components/card-face'
@@ -241,12 +241,12 @@ function Enemy({ view, preview }: { view: RegicideView; preview: AttackPreview |
 }
 
 /** Who may come next, and behind it all twelve royals. */
-function Castle({ view: { royals, enemy } }: { view: RegicideView }) {
+function Castle({ view: { royals, enemy, phase } }: { view: RegicideView }) {
   const next = royals.filter(({ rank }) => rank === royals[0]?.rank)
   return (
     <Drawer>
-      <DrawerTrigger className="text-left text-base short:text-sm">
-        <span className="flex items-center gap-1.5">
+      <DrawerTrigger className="relative text-left text-sm whitespace-nowrap after:absolute after:inset-x-0 after:-top-4 after:-bottom-2 sm:text-base">
+        <span className="flex items-center gap-1 sm:gap-1.5">
           <span className="underline decoration-paper/50 underline-offset-3">
             {next[0] ? nextName(next[0]) : t('The last royal', 'Der letzte Adlige')}
             {next.length > 1 && '?'}
@@ -254,37 +254,42 @@ function Castle({ view: { royals, enemy } }: { view: RegicideView }) {
           {next.map(
             ({ id, suit }) =>
               suit && (
-                <Fragment key={id}>
-                  <SuitShape suit={suit} className={cn('w-4', SUIT_GLOW[suit])} />
-                  <span className="sr-only">{suitName(suit)}</span>
-                </Fragment>
+                <SuitShape key={id} suit={suit} className={cn('w-3.5 sm:w-4', SUIT_GLOW[suit])} />
               ),
           )}
+          <span className="sr-only">
+            {next.map(({ suit }) => suit && suitName(suit)).join(', ')}
+          </span>
         </span>
       </DrawerTrigger>
       <DrawerContent
         title={t('The castle', 'Das Schloss')}
         description={t(
-          'The bright ones can still come: first the Jacks, then the Queens, then the Kings. Nobody knows in which order the suits come.',
-          'Die hellen können noch kommen: erst die Buben, dann die Damen, dann die Könige. In welcher Reihenfolge die Farben kommen, weiß niemand.',
+          'Bright cards can still come: first the Jacks, then the Queens, then the Kings. Nobody knows in which order the suits come.',
+          'Helle Karten können noch kommen: erst die Buben, dann die Damen, dann die Könige. In welcher Reihenfolge die Farben kommen, weiß niemand.',
         )}
         footer={<BackToTable />}
       >
         <ul className="mx-auto mt-4 grid max-w-80 grid-cols-4 gap-2">
           {ROYALS.map((card) => {
             const waits = royals.some(({ id }) => id === card.id)
-            const fights = card.id === enemy.id
+            const fights = card.id === enemy.id && phase !== 'won'
             return (
               <li
                 key={card.id}
-                aria-label={`${cardName(card)}, ${waits ? t('can still come', 'kann noch kommen') : fights ? t('fights now', 'kämpft gerade') : t('gone', 'weg')}`}
                 className={cn(
-                  'aspect-[5/7] rounded-card',
+                  'relative aspect-[5/7] rounded-card',
                   fights && 'outline-4 outline-light',
-                  !waits && !fights && 'opacity-30 grayscale',
                 )}
               >
-                <CardFace card={card} game="regicide" />
+                <span
+                  role="img"
+                  aria-label={`${cardName(card)}, ${waits ? t('can still come', 'kann noch kommen') : fights ? t('fighting now', 'kämpft gerade') : t('gone', 'weg')}`}
+                  className={cn('block size-full', !waits && !fights && 'opacity-30 grayscale')}
+                >
+                  <CardFace card={card} game="regicide" />
+                </span>
+                {!waits && !fights && <X className="absolute inset-0 m-auto size-10" />}
               </li>
             )
           })}
