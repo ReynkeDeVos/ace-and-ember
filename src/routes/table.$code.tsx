@@ -234,11 +234,7 @@ function Lobby({
                     <>
                       <span className="truncate">{seat.name}</span>
                       <span className="text-base font-medium">
-                        {i === me
-                          ? t('You', 'Du')
-                          : seat.online
-                            ? t('Ready', 'Bereit')
-                            : t('Offline', 'Offline')}
+                        {i === me ? t('You', 'Du') : seat.online ? t('Ready', 'Bereit') : 'Offline'}
                       </span>
                     </>
                   ) : (
@@ -282,7 +278,7 @@ function Lobby({
               disabled={!fits || !online}
               onClick={() => send({ type: 'start' })}
             >
-              {t('Start', 'Start')}
+              Start
             </Button>
           </div>
         </div>

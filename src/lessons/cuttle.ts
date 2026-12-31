@@ -299,7 +299,7 @@ export const lesson = teach<CuttleState, CuttleAction>('cuttle', [
           'There lies Mia’s hand, open for you. Another Queen!',
           'Da liegt Mias Hand, offen für dich. Noch eine Dame!',
         ),
-        look: [t('[aria-label="Mia holds"] li', '[aria-label="Mia: ausgelegt"] li')],
+        look: [t('[aria-label="Mia holds"] li', '[aria-label="Mia: Handkarten"] li')],
       },
       {
         say: t(

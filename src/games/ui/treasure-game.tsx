@@ -151,7 +151,7 @@ function Dig({ onRestart }: { onRestart: () => void }) {
               disabled={!!end}
               data-lies=""
               aria-pressed={cell === chosen}
-              aria-label={`${!place ? (tunnel.has(cell) ? 'Tunnel' : 'Cut off tunnel') : place.open ? groundName(state, place.card) : 'Closed'}, ${where}`}
+              aria-label={`${!place ? (tunnel.has(cell) ? 'Tunnel' : t('Cut off tunnel', 'Abgeschnittener Tunnel')) : place.open ? groundName(state, place.card) : t('Closed', 'Verdeckt')}, ${where}`}
               onClick={() => choose(cell)}
               className={cn(
                 'relative min-h-0 min-w-0 rounded-sm transition-[filter] duration-200',
@@ -237,8 +237,7 @@ function Purse({
             </>,
             <>
               <strong className="block font-display text-3xl leading-none font-normal lining-nums">
-                {' '}
-                {state.spades}{' '}
+                {state.spades}
               </strong>{' '}
               Spaten
             </>,
@@ -249,7 +248,7 @@ function Purse({
       <Drawer>
         <DrawerTrigger
           render={
-            <Button variant="quiet" disabled={over} data-spot="trade">
+            <Button size="small" variant="quiet" disabled={over} data-spot="trade">
               <span className="flex items-center gap-2 text-left text-base leading-tight">
                 <span className="h-9 w-6.5 shrink-0 rounded-sm bg-black/30">
                   {jewel && (
@@ -265,7 +264,7 @@ function Purse({
                       <span className="block text-sm">Trade</span>
                     </>,
                     <>
-                      {found(state)} von {DIAMONDS} <span className="block text-sm">Tauschen</span>
+                      {found(state)} von {DIAMONDS} <span className="block text-sm">Tausch</span>
                     </>,
                   )}
                 </span>
@@ -286,8 +285,7 @@ function Purse({
             </>,
             <>
               <strong className="block text-xl leading-none lining-nums">
-                {' '}
-                {state.clubs.length + state.hearts.length}{' '}
+                {state.clubs.length + state.hearts.length}
               </strong>{' '}
               zum Füllen
             </>,

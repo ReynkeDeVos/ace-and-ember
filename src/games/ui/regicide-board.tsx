@@ -269,7 +269,7 @@ function Seats({ view, seats }: { view: RegicideView; seats: SeatInfo[] }) {
           <span className="block truncate font-extrabold">{i === view.me ? you() : seat.name}</span>
           <span className="block truncate">
             {!seat.online
-              ? t('Offline', 'Offline')
+              ? 'Offline'
               : view.signals[i] === 'ready'
                 ? t('Good play', 'Guter Zug da')
                 : view.signals[i] === 'pass'
@@ -602,7 +602,7 @@ function describe(events: RegicideEvent[], nameOf: (player: number) => string): 
           return event.exact
             ? t(
                 `The ${cardName(event.enemy)} joins you!`,
-                `${cardName(event.enemy)} wechselt auf eure Seite!`,
+                `${cardName(event.enemy)} wechselt die Seite!`,
               )
             : t(`The ${cardName(event.enemy)} falls.`, `${cardName(event.enemy)} fällt.`)
         case 'yield':

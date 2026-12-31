@@ -938,9 +938,8 @@ export function DuelsRules() {
                 rel="noreferrer"
                 className="underline"
               >
-                {' '}
-                Postmark Games{' '}
-              </a>{' '}
+                Postmark Games
+              </a>
               .
             </>,
           )}

@@ -303,8 +303,7 @@ function Court({
               </>,
               <>
                 <strong className="font-display text-3xl font-normal lining-nums">
-                  {' '}
-                  {state.scored.length}{' '}
+                  {state.scored.length}
                 </strong>{' '}
                 von {mal(goal, 'Sieg', 'Siegen')}
               </>,
@@ -410,6 +409,7 @@ function Advisors({
         return (
           <Button
             key={suit}
+            size="small"
             variant={chosen ? 'glow' : 'quiet'}
             aria-pressed={chosen}
             disabled={tired || !!helpBlocked(state) || state.phase !== 'playing'}

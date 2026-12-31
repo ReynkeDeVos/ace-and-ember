@@ -634,15 +634,18 @@ function Question({
             )
           }
         >
-          {view.forts.map((unit) => (
-            <Button
-              key={unit.uid}
-              variant="quiet"
-              onClick={() => play({ type: 'fort', unit: unit.uid })}
-            >
-              {unit.card ? ROLES[unit.card.rank]?.name : t('Unknown', 'Unbekannt')}
-            </Button>
-          ))}
+          <div className="grid grid-cols-2 gap-2">
+            {view.forts.map((unit) => (
+              <Button
+                key={unit.uid}
+                size="small"
+                variant="quiet"
+                onClick={() => play({ type: 'fort', unit: unit.uid })}
+              >
+                {unit.card ? ROLES[unit.card.rank]?.name : t('Unknown', 'Unbekannt')}
+              </Button>
+            ))}
+          </div>
         </ActionPanel>
       )
     case 'move': {

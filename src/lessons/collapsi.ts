@@ -163,7 +163,7 @@ export const lesson = teach<CollapsiState, CollapsiAction>('collapsi', [
       {
         say: t(
           'Mia cannot move and loses the round. Often it is not about your own way, but about closing theirs.',
-          'Mia kann nicht ziehen und verliert die Runde. Oft geht es nicht um deinen eigenen Weg, sondern darum, ihren zu versperren.',
+          'Mia kann nicht ziehen und verliert die Runde. Oft geht es nicht um deinen eigenen Weg, sondern darum, Mias Weg zu versperren.',
         ),
       },
       {

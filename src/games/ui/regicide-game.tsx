@@ -22,7 +22,7 @@ import { useRounds } from '#/lib/use-rounds'
 
 import { lastWords, RegicideBoard } from './regicide-board'
 
-const MEDALS = [
+const medals = () => [
   t('Gold victory', 'Sieg in Gold'),
   t('Silver victory', 'Sieg in Silber'),
   t('Bronze victory', 'Sieg in Bronze'),
@@ -33,7 +33,7 @@ const scoreOf = (view: RegicideView) =>
   defeatedCount(view) + (view.phase === 'won' ? 2 - view.jestersUsed : 0)
 export const describeScore = (score: number) =>
   score >= ENEMIES
-    ? (MEDALS[ENEMIES + 2 - score] ?? '')
+    ? (medals()[ENEMIES + 2 - score] ?? '')
     : t(`${score} of ${ENEMIES} royals defeated`, `${score} von ${ENEMIES} Adligen besiegt`)
 
 export function RegicideGame() {
@@ -86,7 +86,7 @@ function Game({ onRestart }: { onRestart: () => void }) {
               won={view.phase === 'won'}
               title={
                 view.phase === 'won'
-                  ? (MEDALS[view.jestersUsed] ?? t('Victory', 'Sieg'))
+                  ? (medals()[view.jestersUsed] ?? t('Victory', 'Sieg'))
                   : t('You have fallen', 'Du bist gefallen')
               }
               last={lastWords(view)}

@@ -37,7 +37,7 @@ const CHOICES: Partial<Record<TableGame, Setting[]>> = {
         ],
         [
           'oklahoma',
-          t('Oklahoma', 'Oklahoma'),
+          'Oklahoma',
           t(
             'The first card sets the limit, play to 150.',
             'Die erste Karte setzt die Grenze, gespielt wird bis 150.',
@@ -53,7 +53,7 @@ const CHOICES: Partial<Record<TableGame, Setting[]>> = {
       key: 'cup',
       label: t('Four players', 'Zu viert'),
       values: [
-        ['none', t('Teams', 'Teams'), t('Two against two.', 'Zwei gegen zwei.')],
+        ['none', 'Teams', t('Two against two.', 'Zwei gegen zwei.')],
         [
           'single',
           t('Cup', 'Pokal'),
@@ -187,6 +187,7 @@ export function Choice<Value extends string | number>({
         {values.map(([value, name, note]) => (
           <Button
             key={value}
+            size="small"
             variant={chosen === value ? 'glow' : 'quiet'}
             aria-pressed={chosen === value}
             onClick={() => onChoose(value)}

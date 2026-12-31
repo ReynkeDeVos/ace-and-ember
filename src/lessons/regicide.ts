@@ -332,7 +332,7 @@ export const lesson = teach<RegicideState, RegicideAction>('regicide', [
       {
         say: t(
           'A Jester breaks the immunity of the enemy, and there is no hit. Then Ben chooses who goes next. You could now signal: I have a good play.',
-          'Ein Narr bricht die Immunität des Gegners, und er schlägt nicht zu. Dann wählt Ben, wer weitermacht. Du dürftest jetzt andeuten: Ich habe was Gutes.',
+          'Ein Narr bricht die Immunität des Gegners, und er schlägt nicht zu. Dann wählt Ben, wer weitermacht. Du dürftest jetzt andeuten: Ich habe einen guten Zug.',
         ),
         auto: [{ type: 'chooseNext', player: 0 }],
       },

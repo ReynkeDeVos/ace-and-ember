@@ -107,7 +107,7 @@ function Run({ onRestart }: { onRestart: () => void }) {
           won={state.phase === 'won'}
           title={
             state.phase === 'won'
-              ? t('You made it out', 'Du hast es hinausgeschafft')
+              ? t('You made it out', 'Du hast es geschafft')
               : t('The dungeon wins', 'Der Dungeon gewinnt')
           }
           last={
@@ -142,8 +142,8 @@ function Run({ onRestart }: { onRestart: () => void }) {
                 {best !== null && best === state.score && ', your best so far'}
               </>,
               <>
-                Punkte: <strong className="text-2xl">{state.score}</strong>{' '}
-                {best !== null && best !== state.score && `, dein Rekord ist ${best}`}{' '}
+                Punkte: <strong className="text-2xl">{state.score}</strong>
+                {best !== null && best !== state.score && `, dein Rekord ist ${best}`}
                 {best !== null && best === state.score && ', dein bisheriger Rekord'}
               </>,
             )}

@@ -117,8 +117,7 @@ function Night({ onRestart }: { onRestart: () => void }) {
             </>,
             <>
               <strong className="font-display text-3xl leading-none font-normal lining-nums">
-                {' '}
-                {killed(state)}{' '}
+                {killed(state)}
               </strong>{' '}
               von {ZOMBIES}
             </>,
@@ -277,7 +276,7 @@ function Moves({
                 onRestart()
               }}
             >
-              {jokers === 1 ? t('1 Joker', '1 Joker') : t(`${jokers} Jokers`, `${jokers} Joker`)}
+              {jokers === 1 ? '1 Joker' : t(`${jokers} Jokers`, `${jokers} Joker`)}
             </Button>
           ))
         ) : (

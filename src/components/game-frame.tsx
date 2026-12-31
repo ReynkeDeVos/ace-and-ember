@@ -28,6 +28,8 @@ export function GameFrame({
   children: ReactNode
 }) {
   const coach = useCoach()
+  // Beside three buttons there is no room for the name of the series.
+  const title = coach?.title ?? GAME_INFO[game].name.replace('Regicide: ', '')
   useEffect(() => {
     setScene(game)
     document.documentElement.dataset['game'] = game
@@ -61,12 +63,11 @@ export function GameFrame({
           <h1
             className={cn(
               'min-w-0 flex-1 truncate pt-1',
-              // German titles are longer, and beside the buttons there is little room.
-              (coach?.title.length ?? 0) > 16 ? 'text-xl' : 'text-2xl',
+              // Beside the buttons there is little room.
+              title.length > 16 ? 'text-xl' : 'text-2xl',
             )}
           >
-            {/* Beside three buttons there is no room for the name of the series. */}
-            {coach?.title ?? GAME_INFO[game].name.replace('Regicide: ', '')}
+            {title}
           </h1>
           <MusicButton />
           <Drawer>

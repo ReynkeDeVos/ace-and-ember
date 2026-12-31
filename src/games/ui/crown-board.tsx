@@ -147,8 +147,8 @@ export function CrownBoard({
                   open && 'bg-mid outline-3 outline-light',
                 )}
               >
-                <span className="flex items-center gap-1 text-sm font-extrabold">
-                  <Icon className="size-4 shrink-0" aria-hidden="true" /> {name}
+                <span className="flex flex-col items-center gap-0.5 text-sm leading-tight font-extrabold">
+                  <Icon className="size-4 shrink-0 short:hidden" aria-hidden="true" /> {name}
                 </span>
                 <span className="flex min-h-0 w-full flex-1 flex-col items-center justify-end">
                   {chosen && active ? (
@@ -294,9 +294,7 @@ function Royal({
         >
           <strong className="truncate">{name}</strong>
           <span className="shrink-0">
-            {online
-              ? `${cardsText(cards)}${jester ? t(', Jester', ', Narr') : ''}`
-              : t('Offline', 'Offline')}
+            {online ? `${cardsText(cards)}${jester ? t(', Jester', ', Narr') : ''}` : 'Offline'}
           </span>
         </p>
         <p
@@ -402,7 +400,7 @@ function verdict(view: CrownView, nameOf: (seat: number) => string) {
       return [
         t(
           `${name === you() ? 'Your' : `${name}’s`} ${royal} falls.`,
-          `${name === you() ? 'Gefallen: dein eigener' : `Gefallen: ${name}s`} ${royal}.`,
+          `${name !== you() ? `${name}s` : fallen === 1 ? 'Deine' : 'Dein'} ${royal} fällt.`,
         ),
       ]
     return lost > 0

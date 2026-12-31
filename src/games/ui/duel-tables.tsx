@@ -153,7 +153,7 @@ export const DUEL_TABLES: Record<
           {...end}
           last={t(
             `${teamName(view.winner ?? 0, view.me, nameOf)} reach ${view.scores[view.winner ?? 0]} points.`,
-            `${teamName(view.winner ?? 0, view.me, nameOf)} erreichen ${view.scores[view.winner ?? 0]} Punkte.`,
+            `${teamName(view.winner ?? 0, view.me, nameOf)}: ${view.scores[view.winner ?? 0]} Punkte.`,
           )}
           hero={
             <CardFace

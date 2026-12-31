@@ -445,7 +445,7 @@ function Realm({
         )}
       >
         <strong className="min-w-0 truncate">{name}</strong>
-        {!online && <span>{t('Offline', 'Offline')}</span>}
+        {!online && <span>Offline</span>}
         {player.royals.some((place) => place.card.rank === 8) && (
           <Glasses className="size-5" aria-label={t('wears glasses', 'trägt eine Brille')} />
         )}
@@ -489,7 +489,7 @@ function Realm({
         ))}
         {open && (
           <ul
-            aria-label={t(`${name} holds`, `${name}: ausgelegt`)}
+            aria-label={t(`${name} holds`, `${name}: Handkarten`)}
             className="ml-auto flex min-w-0 pl-3"
           >
             {sorted(player.hand ?? []).map((card) => (
@@ -693,7 +693,7 @@ function sentence({ type, seat, card, target }: CuttleEvent, nameOf: (seat: numb
     case 'draw':
       return t(`${does(who, 'draw')} a card.`, `${tut(who, 'ziehst', 'zieht')} eine Karte.`)
     case 'pass':
-      return `${does(who, 'pass')}.`
+      return t(`${does(who, 'pass')}.`, `${tut(who, 'passt', 'passt')}.`)
     case 'points':
       return t(
         `${does(who, 'play')} the ${a} for points.`,

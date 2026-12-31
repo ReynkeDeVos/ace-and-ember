@@ -108,8 +108,7 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
             <>
               <Change value={royalsWon(state)} good="up" className="-top-2 right-full mr-2" />{' '}
               <strong className="font-display text-2xl leading-none font-normal lining-nums">
-                {' '}
-                {royalsWon(state)}{' '}
+                {royalsWon(state)}
               </strong>{' '}
               von {ROYALS} Adligen
             </>,

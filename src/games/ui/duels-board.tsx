@@ -769,9 +769,7 @@ function FighterBar({
           </span>
           <span className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-base leading-tight short:grid short:grid-cols-[minmax(0,1fr)_auto] short:content-center short:items-center">
             <span className="flex items-baseline gap-2">
-              <strong className="truncate">
-                {online ? name : t(`${name}, offline`, `${name}, offline`)}
-              </strong>
+              <strong className="truncate">{online ? name : `${name}, offline`}</strong>
               <span className="truncate text-sm">
                 <span className="short:hidden">
                   {heroName(fighter)}

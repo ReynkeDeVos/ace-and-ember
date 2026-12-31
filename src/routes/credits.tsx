@@ -177,9 +177,8 @@ function Credits() {
             Die Seite ist freie Software unter der GPL, Version 3 oder neuer. Den Quellcode findest
             du{' '}
             <a href="https://github.com/ReynkeDeVos/ace-and-ember" className={link}>
-              {' '}
-              auf GitHub{' '}
-            </a>{' '}
+              auf GitHub
+            </a>
             .
           </>,
         )}

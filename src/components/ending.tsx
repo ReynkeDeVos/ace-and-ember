@@ -112,7 +112,9 @@ export function Ending({
                 ref={heading}
                 tabIndex={-1}
                 className={cn(
-                  'text-6xl outline-none short:text-5xl',
+                  'outline-none short:text-5xl',
+                  // One long word, like Unentschieden, would leave the screen.
+                  /\S{12}/.test(title) ? 'text-5xl' : 'text-6xl',
                   won ? 'animate-lift-up' : 'animate-drop',
                 )}
               >

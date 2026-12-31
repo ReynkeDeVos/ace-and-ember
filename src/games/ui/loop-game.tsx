@@ -283,7 +283,9 @@ function Raid({ onRestart }: { onRestart: () => void }) {
               )}
             {state.phase === 'stuck' &&
               t('There is no way forward from here', 'Von hier führt kein Weg weiter')}
-            {best !== null ? `. Your best haul is ${best}.` : '.'}
+            {best !== null
+              ? t(`. Your best haul is ${best}.`, `. Deine beste Beute: ${best}.`)
+              : '.'}
           </p>
         </Ending>
       ) : (
@@ -383,7 +385,9 @@ function LoopHint({ state, walks }: { state: LoopState; walks: Walk[] }) {
               {room?.open && isTrap(room.card) && ', a trap'}
             </>,
             <>
-              {steps} gehen führt zu {target} {room?.open && isTrap(room.card) && ', einer Falle'}
+              {steps} gehen führt{' '}
+              {room?.open && room.card.rank === 0 ? 'zum Ausgang' : `zu ${target}`}
+              {room?.open && isTrap(room.card) && ', einer Falle'}
             </>,
           )}
         </span>

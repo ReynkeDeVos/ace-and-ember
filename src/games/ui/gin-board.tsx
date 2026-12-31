@@ -60,7 +60,8 @@ export function GinBoard({
                 </>,
                 <>
                   <strong className="lining-nums">{view.scores[seat]}</strong> von{' '}
-                  {targetOf(view.options)} {!view.pair.includes(seat) && ', wartet'}
+                  {targetOf(view.options)}
+                  {!view.pair.includes(seat) && ', wartet'}
                 </>,
               )}
             </>
@@ -338,7 +339,7 @@ function Moves({
         >
           {knocks && (
             <Button variant="glow" onClick={() => onAction({ type: 'knock', cardId })}>
-              {left === 0 ? t('Gin!', 'Gin!') : t(`Knock with ${left}`, `Klopfen mit ${left}`)}
+              {left === 0 ? 'Gin!' : t(`Knock with ${left}`, `Klopfen mit ${left}`)}
             </Button>
           )}
           <Button
