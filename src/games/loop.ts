@@ -60,6 +60,13 @@ export const canReturn = (state: LoopState) => state.notes.length > 0
 export const landingOf = (state: LoopState, from: 0 | 1) =>
   (state.temple[from]?.card.rank ?? 0) % Math.max(1, state.temple.length)
 
+/**
+ * Position in the temple as it lies now that a note would reach once it is back on top. A note that
+ * goes all the way round reaches only itself, which is -1.
+ */
+export const landingOfNote = (state: LoopState, note: Card) =>
+  landingOf({ ...state, temple: [{ card: note, open: true }, ...state.temple] }, 0) - 1
+
 function checkStuck(state: LoopState): LoopState {
   const free =
     canLook(state) ||

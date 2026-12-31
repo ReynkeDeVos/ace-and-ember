@@ -12,7 +12,7 @@ import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { cardName, newSeed, SUITS, type Card } from '#/games/cards'
-import { loopCues } from '#/games/cues'
+import { loopCues, type Cue } from '#/games/cues'
 import {
   canExplore,
   canLook,
@@ -23,6 +23,7 @@ import {
   isTrinket,
   jewelsIn,
   landingOf,
+  landingOfNote,
   MAX_NOTES,
   playLoop,
   type LoopAction,
@@ -87,22 +88,33 @@ function Raid({ onRestart }: { onRestart: () => void }) {
   /** Cards are on their way. A second tap only makes them faster. */
   const [busy, setBusy] = useState(false)
   /** The player stands in a room with loot. A moment later it is taken and the temple moves up. */
-  const [looting, setLooting] = useState<{ next: LoopState; played?: () => void } | null>(null)
+  const [looting, setLooting] = useState<{
+    next: LoopState
+    taken: Cue[]
+    played?: () => void
+  } | null>(null)
   useEffect(() => {
     if (!looting) return
-    const done = () =>
+    const done = () => {
+      playCues(looting.taken)
       flushSync(() => {
         looting.played?.()
         setState(looting.next)
         setLooting(null)
         setBusy(false)
       })
+    }
     const timer = setTimeout(
       () => {
-        if (table.current) void moveTemple(table.current, { shift: 1, leaves: '[data-loot]' }, done)
+        if (table.current)
+          void moveTemple(
+            table.current,
+            { shift: 1, leaves: '[data-loot]', moving: [['slide', 0]] },
+            done,
+          )
         else done()
       },
-      isCalm() ? 500 : 420 + beatLength() * 2,
+      isCalm() ? 500 : 240 + beatLength(),
     )
     return () => clearTimeout(timer)
   }, [looting, setState])
@@ -120,14 +132,13 @@ function Raid({ onRestart }: { onRestart: () => void }) {
       recordResult('loop', next.phase === 'won', next.phase === 'won' ? next.loot.length : null)
     const loots = next.loot.length > state.loot.length
     setBusy(true)
-    const { leaving, arriving } = loopCues(state, action, next)
-    playCues(leaving)
+    const { walking, moving, arriving } = loopCues(state, action, next)
     const show = (shown: LoopState) => () => {
-      playCues(arriving)
+      if (!loots) playCues(arriving)
       flushSync(() => {
         setState(shown)
         // The coach goes on once the loot is taken.
-        if (loots) setLooting({ next, ...(coach && { played: coach.played }) })
+        if (loots) setLooting({ next, taken: arriving, ...(coach && { played: coach.played }) })
         else {
           coach?.played()
           setBusy(false)
@@ -136,19 +147,19 @@ function Raid({ onRestart }: { onRestart: () => void }) {
     }
     switch (action.type) {
       case 'look':
-        void openRooms(stage, show(next))
+        void openRooms(stage, moving, show(next))
         break
       case 'mark':
         void moveTemple(
           stage,
-          { shift: 1, leaves: `[data-note="${state.notes.length}"]` },
+          { shift: 1, leaves: `[data-note="${state.notes.length}"]`, moving },
           show(next),
         )
         break
       case 'return':
         void moveTemple(
           stage,
-          { shift: -1, enters: `[data-note-card="${action.cardId}"]` },
+          { shift: -1, enters: `[data-note-card="${action.cardId}"]`, moving },
           show(next),
         )
         break
@@ -159,7 +170,11 @@ function Raid({ onRestart }: { onRestart: () => void }) {
           ...state,
           temple: [...temple.slice(steps), ...temple.slice(0, steps)],
         }
-        void moveTemple(stage, { shift: steps, chosen: action.from }, show(loots ? reached : next))
+        void moveTemple(
+          stage,
+          { shift: steps, chosen: action.from, walking, moving },
+          show(loots ? reached : next),
+        )
       }
     }
   }
@@ -181,6 +196,10 @@ function Raid({ onRestart }: { onRestart: () => void }) {
     })
     // Two equal numbers are the same walk.
     .filter(({ steps }, i, all) => all.findIndex((other) => other.steps === steps) === i)
+
+  /** The note that would end in a room. It waits while cards are on their way. */
+  const noteTo = (place: number) =>
+    over || busy ? undefined : state.notes.find((note) => landingOfNote(state, note) === place)
 
   return (
     <GameFrame
@@ -223,10 +242,11 @@ function Raid({ onRestart }: { onRestart: () => void }) {
                 place === 1
                   ? t('Next', 'Danach')
                   : looting
-                    ? t('You loot this', 'Das wird Beute')
+                    ? t('You loot this', 'Deine Beute')
                     : t('You are here', 'Hier stehst du')
               }
               walk={walks.find(({ from }) => from === place)}
+              note={noteTo(place)}
               onLook={over || !canLook(state) ? undefined : () => play({ type: 'look' })}
               onWalk={() => play({ type: 'explore', from: place })}
             />
@@ -234,7 +254,12 @@ function Raid({ onRestart }: { onRestart: () => void }) {
           <Notes state={state} onReturn={(cardId) => play({ type: 'return', cardId })} />
         </div>
 
-        <RoomsAhead temple={dealt ? state.temple : []} walks={walks} fresh={fresh} />
+        <RoomsAhead
+          temple={dealt ? state.temple : []}
+          walks={walks}
+          noteTo={noteTo}
+          fresh={fresh}
+        />
 
         <span
           data-walker=""
@@ -401,10 +426,12 @@ function LoopHint({ state, walks }: { state: LoopState; walks: Walk[] }) {
 function RoomsAhead({
   temple,
   walks,
+  noteTo,
   fresh,
 }: {
   temple: TempleRoom[]
   walks: Walk[]
+  noteTo: (place: number) => Card | undefined
   fresh: boolean
 }) {
   const row = useRef<HTMLDivElement>(null)
@@ -459,6 +486,7 @@ function RoomsAhead({
                 )}
               >
                 <SmallRoom room={room} />
+                <NoteMark note={noteTo(place)} />
               </span>
             </li>
           )
@@ -468,11 +496,29 @@ function RoomsAhead({
   )
 }
 
+/** A quiet sign on the room where a note would end, if it were put back on top. */
+function NoteMark({ note }: { note: Card | undefined }) {
+  if (!note) return null
+  return (
+    <span
+      role="img"
+      aria-label={t(
+        `Your note ${note.rank} would end here`,
+        `Deine Notiz ${note.rank} würde hier enden`,
+      )}
+      className="absolute inset-x-0 bottom-1 mx-auto w-fit rounded-sm bg-panel px-1.5 text-sm leading-4 font-bold text-paper lining-nums tabular-nums"
+    >
+      {note.rank}
+    </span>
+  )
+}
+
 function Room({
   place,
   room,
   label,
   walk,
+  note,
   onLook,
   onWalk,
 }: {
@@ -481,6 +527,7 @@ function Room({
   label: string
   /** The walk that this card allows. */
   walk: Walk | undefined
+  note: Card | undefined
   /** Present while a dark room can be opened. */
   onLook: (() => void) | undefined
   onWalk: () => void
@@ -501,10 +548,14 @@ function Room({
           data-place={place}
           data-lies=""
           data-closed={room?.open ? undefined : ''}
-          className={cn('block size-full rounded-card', walk && `outline-4 ${walk.look.line}`)}
+          className={cn(
+            'relative block size-full rounded-card',
+            walk && `outline-4 ${walk.look.line}`,
+          )}
         >
           {room &&
             (room.open ? <CardFace card={room.card} game="loop" /> : <CardBack game="loop" />)}
+          <NoteMark note={note} />
         </span>
       </button>
     </div>

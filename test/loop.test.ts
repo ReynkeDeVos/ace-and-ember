@@ -6,6 +6,7 @@ import {
   canLook,
   canMark,
   createLoop,
+  landingOfNote,
   loopSchema,
   playLoop,
   type LoopAction,
@@ -98,6 +99,25 @@ test('notes hold three paths and give one back to the top', () => {
   expect(ids(back)).toEqual(['clubs-3', 'clubs-6', 'clubs-7'])
   expect(back.temple[0]?.open).toBe(true)
   expect(back.notes).toHaveLength(2)
+})
+
+test('a note announces the room it ends in once it is back on top', () => {
+  const notes = [card(2, 'clubs'), card(4, 'clubs'), card(5, 'clubs')]
+  const state = temple(
+    [
+      [card(6, 'hearts'), false],
+      [card(7, 'hearts'), false],
+      [card(8, 'hearts'), false],
+      [card(9, 'hearts'), false],
+    ],
+    { notes },
+  )
+  expect(notes.map((note) => landingOfNote(state, note))).toEqual([1, 3, -1])
+  for (const note of notes.slice(0, 2)) {
+    const back = play(state, { type: 'return', cardId: note.id })
+    const landed = play(back, { type: 'explore', from: 0 }).temple[0]
+    expect(landed).toEqual(state.temple[landingOfNote(state, note)])
+  }
 })
 
 test('no possible action means stuck', () => {

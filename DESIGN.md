@@ -375,7 +375,7 @@ In Collapsi only the number and the pawns count. So the pictures and suits of it
 
 **The One State, One Look Rule.** A state looks the same in every game. The ring in `light` means chosen. Dimming means "cannot join your choice" and nothing else: not waiting, not unaffordable, not already seen. A dimmed card still takes a touch and starts a new choice.
 
-A place where a move would land is a different thing from a chosen card. Loot the Loop marks it with a cream outline and a cream number tab.
+A place where a move would land is a different thing from a chosen card. Loot the Loop marks it with a cream outline and a cream number tab. A room that a note would reach, once it is back on top, carries the number of that note on a small dark tag. The tag adds no outline.
 
 **The Picture Means Something Rule.** A number card has a picture only when it is more than a number: a character, a power, a weapon, a monster, a treasure or a beast to hunt. A plain value shows its suit large instead, as in Gin Rummy, The Emissary and on your own numbers in Card Capture. Jack, Queen, King and Joker always have a picture.
 
@@ -456,7 +456,7 @@ Cards travel as one object between hand, table and piles (`travels` and `withCar
 - **Events:** a beaten royal topples and its name and health change with it, a joining royal flies to the player, a potion rises, an avoided room returns to the pile, a closed room turns over.
 - **Effects:** recoil, lunge, pop, shake, flash and rise last a fixed 320 to 480ms. The beat decides when most of them begin.
 - **Changes:** the difference floats away from its number with a sign.
-- **Walking in Loot the Loop:** the footprints count every room they pass (130ms each), and the row pushes along below as one piece. A room that leaves on the left comes back on the right behind the last one, never while it is still seen on the left. Then the new room flies up and turns over, and loot flies to the ring. A tap skips ahead. The row can be dragged to look further and starts at the far left again after each move.
+- **Walking in Loot the Loop:** the footprints count every room they pass (0.55 beats each), every step is heard as a footprint reaches its room, and the row pushes along below as one piece. A room that leaves on the left comes back on the right behind the last one, never while it is still seen on the left. Then the new room flies up and turns over, and loot flies to the ring, where the coins ring as it lands. A tap skips ahead. The row can be dragged to look further and starts at the far left again after each move.
 - **Reduced motion:** all of it lasts 1ms without a delay, and the new state is there at once.
 
 ### Sound

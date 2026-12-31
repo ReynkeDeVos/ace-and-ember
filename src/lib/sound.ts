@@ -128,9 +128,15 @@ export function startSound() {
 /** When each sound began last. Two at the same moment would only be one that is too loud. */
 const begun = new Map<Sound, number>()
 
-export function playCues(cues: Cue[]) {
-  if (context?.state !== 'running' || !getProfile().sounds) return
-  if (document.visibilityState === 'hidden') return
+/** Returns how to silence what has not been heard yet. */
+export function playCues(cues: Cue[]): () => void {
+  const sources: [source: AudioBufferSourceNode, start: number][] = []
+  const hush = () => {
+    // What sounds already may end by itself.
+    for (const [source, start] of sources) if (start > source.context.currentTime) source.stop()
+  }
+  if (context?.state !== 'running' || !getProfile().sounds) return hush
+  if (document.visibilityState === 'hidden') return hush
   const beat = beatLength() / 1000
   for (const [sound, at, pitch = 0] of cues) {
     const files = FILES[sound]
@@ -146,7 +152,9 @@ export function playCues(cues: Cue[]) {
     level.gain.value = LEVELS[sound]
     source.connect(level).connect(context.destination)
     source.start(start)
+    sources.push([source, start])
   }
+  return hush
 }
 
 export function toggleSounds() {
