@@ -43,8 +43,8 @@ export function Pile({
       style={name ? undefined : place('deck')}
       className={cn('relative block shrink-0', empty && 'opacity-30', className)}
     >
-      <CardBack game={game} className="absolute inset-0 translate-x-0.5 translate-y-0.5 border" />
-      <CardBack game={game} className="absolute inset-0 border" />
+      <CardBack game={game} className="absolute inset-0 translate-x-0.5 translate-y-0.5" />
+      <CardBack game={game} className="absolute inset-0" />
     </span>
   )
 }
