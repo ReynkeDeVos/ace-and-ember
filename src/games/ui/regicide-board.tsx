@@ -32,7 +32,7 @@ import { t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { useDeal } from '#/lib/use-deal'
 
-import { tut, you } from './table-parts'
+import { cardsText, tut, you } from './table-parts'
 
 export interface SeatInfo {
   name: string
@@ -274,7 +274,7 @@ function Seats({ view, seats }: { view: RegicideView; seats: SeatInfo[] }) {
                 ? t('Good play', 'Guter Zug da')
                 : view.signals[i] === 'pass'
                   ? t('Rather not', 'Lieber nicht')
-                  : `${view.handCounts[i]} ${view.handCounts[i] === 1 ? 'card' : 'cards'}`}
+                  : cardsText(view.handCounts[i])}
           </span>
         </li>
       ))}
