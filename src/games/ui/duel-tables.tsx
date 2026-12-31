@@ -16,6 +16,7 @@ import {
   type CupAction,
   type CupView,
 } from '#/games/duel52-cup'
+import { duelsActionSchema, duelsViewSchema } from '#/games/duels'
 import { finalScore, ginActionSchema, type GinAction, type GinView } from '#/games/gin'
 import { ginForAll, teamOf, type GinTeamsView } from '#/games/gin-teams'
 
@@ -24,6 +25,7 @@ import { CrownBoard } from './crown-board'
 import { CupBoard, Results } from './cup-board'
 import { CuttleBoard, newsOf as cuttleNews } from './cuttle-board'
 import { Duel52Board, newsOf as duel52News } from './duel52-board'
+import { DuelsBoard, heroName, lifeOf } from './duels-board'
 import { GinBoard, resultText } from './gin-board'
 import { GinTeamsBoard, teamName } from './gin-teams-board'
 import { does, DuelEnding, namesOf, type BoardProps, type SeatInfo } from './table-parts'
@@ -245,6 +247,35 @@ export const DUEL_TABLES: Record<
         </p>
       </DuelEnding>
     ),
+  }),
+  duels: duelTable({
+    viewSchema: duelsViewSchema,
+    actionSchema: duelsActionSchema,
+    outcomeOf: (view) => outcome(view.phase === 'over', view.winner, view.me),
+    Board: DuelsBoard,
+    End: ({ view, nameOf, ...end }) => {
+      const won = view.winner === view.me
+      const { hero } = won ? view.mine : view.theirs
+      return (
+        <DuelEnding
+          {...end}
+          last={winnerText(nameOf, view.winner)}
+          hero={
+            <img
+              src={`/art/duels/${hero}${won ? '' : '-dark'}.webp`}
+              alt=""
+              className={won ? 'size-full object-contain' : 'size-full rounded-card object-cover'}
+            />
+          }
+        >
+          <p>
+            {won
+              ? `${heroName(view.theirs)} has no card left. You still had ${lifeOf(view.mine)}.`
+              : `You have no card left. ${heroName(view.theirs)} still had ${lifeOf(view.theirs)}.`}
+          </p>
+        </DuelEnding>
+      )
+    },
   }),
   duel52: duelTable({
     viewSchema: duel52ForAll.viewSchema,

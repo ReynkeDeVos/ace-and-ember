@@ -1,0 +1,702 @@
+import { cn } from 'cn'
+import { Droplet, Hand, Heart } from 'lucide-react'
+import { useState, type ReactElement, type ReactNode } from 'react'
+
+import { CardButton } from '#/components/card-button'
+import { CardBack, CardFace } from '#/components/card-face'
+import { HitFlash } from '#/components/change'
+import { Pile } from '#/components/deck'
+import { ActionPanel, Meter } from '#/components/game-frame'
+import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
+import { Button } from '#/components/ui/button'
+import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
+import { cardName, type Card } from '#/games/cards'
+import {
+  abilityOf,
+  effectAt,
+  guardOf,
+  ITEM_OF,
+  stoppedBy,
+  totalOf,
+  wardOf,
+  type DuelsAction,
+  type DuelsEvent,
+  type DuelsFighter,
+  type DuelsView,
+} from '#/games/duels'
+import { HERO_IDS, HEROES, NEMESIS_SUITS, type HeroId } from '#/games/duels-heroes'
+import { useCoach } from '#/lib/coach'
+import { travels } from '#/lib/motion'
+
+import { Effects, effectText, HeroSheet, ITEM, NEED, newcomer, wardText } from './duels-sheet'
+import { cardsText, does, namesOf, Waiting, type BoardProps } from './table-parts'
+
+const SLOTS = [0, 1, 2, 3]
+const DECK = 52
+type ItemMove = Extract<DuelsAction, { type: 'bomb' | 'cloak' | 'potion' | 'crystal' }>
+/** A move that lays cards at an ability. */
+type Placing = Extract<DuelsAction, { type: 'add' | 'cloak' | 'potion' }>
+/** An item card was chosen for what it does. The other cards then mean something else. */
+type Mode = { type: ItemMove['type']; cardId: string }
+
+const sorted = (cards: readonly Card[]) =>
+  cards.toSorted((a, b) => a.rank - b.rank || (a.suit ?? '').localeCompare(b.suit ?? ''))
+const sameIds = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id) => b.includes(id))
+/** The cards that can still be lost. */
+export const lifeOf = ({ deckCount, discardCount }: DuelsFighter) => deckCount + discardCount
+export const heroName = ({ hero, nemesis }: Pick<DuelsFighter, 'hero' | 'nemesis'>) =>
+  hero ? `${nemesis ? 'Dark ' : ''}${HEROES[hero].name}` : ''
+
+export function DuelsBoard(props: BoardProps<DuelsView, DuelsAction>) {
+  return props.view.step === 'pick' ? <HeroChoice {...props} /> : <Arena {...props} />
+}
+
+function HeroChoice({ view, moves, seats, notice, onAction }: BoardProps<DuelsView, DuelsAction>) {
+  const [seen, setSeen] = useState<HeroId | null>(null)
+  const nameOf = namesOf(seats, view.me)
+  const open = new Set(moves.flatMap((move) => (move.type === 'pick' ? [move.hero] : [])))
+  // Against the Nemesis the first choice is your own, the second one is what you fight.
+  const nemesis = view.theirs.nemesis && view.mine.hero !== null
+  const hero = seen && open.has(seen) ? seen : null
+  return (
+    <>
+      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-2 px-3 pb-2">
+        {HERO_IDS.map((id) => {
+          const taken = id === view.mine.hero || id === view.theirs.hero
+          return (
+            <button
+              key={id}
+              type="button"
+              data-hero={id}
+              aria-pressed={hero === id}
+              disabled={!open.has(id)}
+              onClick={() => setSeen(id)}
+              className={cn(
+                'relative min-h-0 overflow-hidden rounded-card text-left transition-[translate] duration-200 ease-paper',
+                nemesis ? 'bg-night text-paper' : 'bg-paper text-ink',
+                hero === id && '-translate-y-1 outline-4 outline-light',
+                taken && 'opacity-40',
+              )}
+            >
+              <img
+                src={`/art/duels/${id}${nemesis ? '-dark' : ''}.webp`}
+                alt=""
+                draggable={false}
+                className={cn(
+                  'absolute inset-x-0 bottom-0 mx-auto',
+                  nemesis
+                    ? 'size-full object-cover'
+                    : 'h-[70%] object-contain object-bottom short:h-[88%]',
+                )}
+              />
+              <span
+                className={cn(
+                  'absolute inset-x-0 top-0 px-2 pt-1 font-display text-xl',
+                  nemesis && 'bg-linear-to-b from-black/80 to-transparent pb-3',
+                )}
+              >
+                {HEROES[id].name}
+                {!nemesis && (
+                  <span className="block pt-1 font-sans text-base leading-tight short:hidden">
+                    {HEROES[id].line}
+                  </span>
+                )}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      {moves.length === 0 ? (
+        <Waiting hint={notice ?? 'Both of you choose a hero.'} who={nameOf(view.turn)} />
+      ) : (
+        <ActionPanel
+          hint={
+            notice ??
+            (hero
+              ? nemesis
+                ? wardText(HEROES[hero].nemesis.ward)
+                : HEROES[hero].line
+              : nemesis
+                ? 'And who do you fight? Choose your Nemesis.'
+                : 'Who do you play? Choose a hero.')
+          }
+        >
+          {hero && (
+            <SheetDrawer
+              fighter={newcomer(hero, nemesis)}
+              trigger={<Button variant="quiet">Abilities</Button>}
+            />
+          )}
+          <Button disabled={!hero} onClick={() => hero && onAction({ type: 'pick', hero })}>
+            {hero ? `${nemesis ? 'Fight' : 'Play'} the ${HEROES[hero].name}` : 'Choose one'}
+          </Button>
+        </ActionPanel>
+      )}
+    </>
+  )
+}
+
+function SheetDrawer({
+  fighter,
+  trigger,
+}: {
+  fighter: Parameters<typeof HeroSheet>[0]['fighter']
+  trigger: ReactElement
+}) {
+  return (
+    <Drawer>
+      <DrawerTrigger render={trigger} />
+      <DrawerContent
+        title={heroName(fighter)}
+        footer={<DrawerClose render={<Button>Back to the table</Button>} />}
+      >
+        <HeroSheet fighter={fighter} />
+      </DrawerContent>
+    </Drawer>
+  )
+}
+
+function Arena({
+  view,
+  moves,
+  seats,
+  notice,
+  onAction,
+  result,
+}: BoardProps<DuelsView, DuelsAction>) {
+  const [picked, setPicked] = useState<string[]>([])
+  const [mode, setMode] = useState<Mode | null>(null)
+  /** An ability that can be used now or later, and waits for the answer. */
+  const [spot, setSpot] = useState<number | null>(null)
+  const nameOf = namesOf(seats, view.me)
+  const { mine, theirs, hand } = view
+  const foe = view.me === 0 ? 1 : 0
+  // The coach needs room, and the abilities say more than the pictures of the hand.
+  const coached = useCoach() !== null
+  const active = moves.length > 0 && !result
+  const defends = active && view.step === 'defend'
+  const item = active && !defends ? mode : null
+  const chosen = active ? hand.filter(({ id }) => picked.includes(id) && id !== item?.cardId) : []
+  const ids = chosen.map(({ id }) => id)
+
+  function reset() {
+    setPicked([])
+    setMode(null)
+    setSpot(null)
+  }
+  function act(action: DuelsAction) {
+    reset()
+    onAction(action)
+  }
+  function tapCard(card: Card) {
+    setSpot(null)
+    if (card.id === item?.cardId) return reset()
+    // Only one card goes under the cloak.
+    if (item?.type === 'cloak') return setPicked(ids.includes(card.id) ? [] : [card.id])
+    setPicked(ids.includes(card.id) ? ids.filter((id) => id !== card.id) : [...ids, card.id])
+  }
+
+  /** What the chosen cards can do at the abilities. */
+  const placings = moves.flatMap((move): Placing[] => {
+    if (!item) return move.type === 'add' && sameIds(move.cardIds, ids) ? [move] : []
+    if (move.type === 'cloak')
+      return item.cardId === move.cardId && ids[0] === move.wildId ? [move] : []
+    return move.type === 'potion' && item.cardId === move.cardId && move.slot !== null ? [move] : []
+  })
+  const at = (slot: number) => placings.filter((move) => move.slot === slot)
+  const waiting = spot === null ? [] : at(spot)
+  const bombs = moves.flatMap((move) =>
+    item?.type === 'bomb' && move.type === 'bomb' && move.cardId === item.cardId ? [move] : [],
+  )
+  const added = item ? 1 : ids.length
+
+  return (
+    <>
+      <FighterBar
+        fighter={theirs}
+        name={nameOf(foe)}
+        active={!result && deciding(view) === foe}
+        online={seats[foe]?.online ?? true}
+        events={view.events}
+        seat={foe}
+        foe
+      />
+      <div className="grid h-24 shrink-0 grid-cols-4 gap-2 px-3 pb-2 short:h-17">
+        {SLOTS.map((slot) => (
+          <Slot key={slot} label={`${nameOf(foe)}: ${abilityOf(theirs, slot).name}`}>
+            <span className="flex w-full items-center gap-1 text-sm leading-tight font-bold">
+              {theirs.nemesis && (
+                <SuitShape
+                  suit={NEMESIS_SUITS[slot]!}
+                  className={cn('w-3.5', SUIT_GLOW[NEMESIS_SUITS[slot]!])}
+                />
+              )}
+              <span className="truncate">{abilityOf(theirs, slot).name}</span>
+            </span>
+            <Lying cards={theirs.slots[slot]!} owner={`foe-${slot}`} low>
+              {(place) => {
+                const bomb = bombs.find((move) => move.slot === slot && move.place === place)
+                return (
+                  bomb && (
+                    <button
+                      type="button"
+                      aria-label="Bomb this card"
+                      onClick={() => act(bomb)}
+                      className="absolute -inset-0.5 z-10 rounded-card outline-3 outline-light"
+                    />
+                  )
+                )
+              }}
+            </Lying>
+          </Slot>
+        ))}
+      </div>
+
+      <div className="grid min-h-0 flex-1 grid-cols-4 gap-2 px-3 pb-2">
+        {SLOTS.map((slot) => {
+          const options = at(slot)
+          const { name, need, steps, while: lasting } = abilityOf(mine, slot)
+          const lying = mine.slots[slot]!
+          const count = lying.length + (options.length > 0 ? added : 0)
+          return (
+            <button
+              key={slot}
+              type="button"
+              data-spot={slot}
+              aria-label={`${name}, ${NEED[need].long}`}
+              disabled={options.length === 0}
+              onClick={() => (options.length === 1 ? act(options[0]!) : setSpot(slot))}
+              className={cn(
+                'flex min-h-0 min-w-0 flex-col overflow-hidden rounded-card bg-black/35 p-1 text-left',
+                options.length > 0 && 'bg-mid outline-3 outline-light',
+                spot === slot && 'outline-5',
+              )}
+            >
+              <span className="text-sm leading-[1.05] font-extrabold">{name}</span>
+              <span
+                className={cn(
+                  'text-sm leading-tight text-light',
+                  lying.length > (coached ? 0 : 1) && 'short:hidden',
+                )}
+              >
+                {NEED[need].short}
+              </span>
+              <span className="mt-0.5 grid w-full gap-px text-base leading-tight short:text-sm">
+                {/* Cards only get more here, so a number that has been passed cannot come again. */}
+                {steps
+                  .filter(({ at: step }) => step > lying.length)
+                  .map(({ at: step }, i) => (
+                    <span
+                      key={step}
+                      className={cn(
+                        'flex items-center gap-1 rounded-sm',
+                        step === count && 'bg-light text-ink',
+                        coached && lying.length > 0 && i > 0 && 'short:hidden',
+                      )}
+                    >
+                      <span className="lining-nums opacity-80">{step}</span>
+                      <Effects effect={effectAt(mine, slot, step) ?? {}} />
+                    </span>
+                  ))}
+                {lasting && (
+                  <span className={cn('text-sm', coached && 'short:hidden')}>
+                    {lasting.shield ? `Hits −${lasting.shield}` : `Others +${lasting.fury}`}
+                  </span>
+                )}
+              </span>
+              <Lying cards={lying} owner={`mine-${slot}`} />
+            </button>
+          )
+        })}
+      </div>
+
+      <FighterBar
+        fighter={mine}
+        name="You"
+        active={!result && deciding(view) === view.me}
+        online
+        events={view.events}
+        seat={view.me}
+      />
+      <div
+        style={{ gridTemplateColumns: `repeat(${Math.max(5, hand.length)}, minmax(0, 1fr))` }}
+        className={cn(
+          'grid h-30 shrink-0 gap-1.5 px-3 pt-2.5 pb-2 short:h-22',
+          coached && 'tight:h-22 short:h-18',
+        )}
+      >
+        {sorted(hand).map((card) => (
+          <CardButton
+            key={card.id}
+            card={card}
+            game="duels"
+            from={`seat-${view.me}`}
+            chosen={ids.includes(card.id) || card.id === item?.cardId}
+            disabled={!active}
+            onClick={() => tapCard(card)}
+            className="card-place"
+          />
+        ))}
+      </div>
+      {result ??
+        (active ? (
+          panel()
+        ) : (
+          <Waiting
+            hint={notice ?? (newsOf(view, nameOf) || 'The duel goes on.')}
+            who={nameOf(deciding(view))}
+          />
+        ))}
+    </>
+  )
+
+  function panel() {
+    if (defends) return <Defence view={view} chosen={chosen} notice={notice} act={act} />
+    if (waiting.length > 0 && spot !== null) {
+      const now = waiting.find((move) => move.fire)
+      const later = waiting.find((move) => !move.fire)
+      const effect = effectAt(mine, spot, mine.slots[spot]!.length + added)
+      return (
+        <ActionPanel
+          hint={
+            notice ??
+            `${abilityOf(mine, spot).name}: ${effectText(effect ?? {})}. Now, or do you wait for more?`
+          }
+        >
+          {later && (
+            <Button variant="quiet" onClick={() => act(later)}>
+              Wait for more
+            </Button>
+          )}
+          {now && <Button onClick={() => act(now)}>Use it now</Button>}
+        </ActionPanel>
+      )
+    }
+    if (item) return itemPanel(item)
+    const next = mine.hero && HEROES[mine.hero].levels[mine.level]
+    const single = chosen.length === 1 ? chosen[0]! : null
+    const total = totalOf(chosen)
+    const kind = single?.suit && ITEM_OF[single.suit]
+    if (chosen.length === 0)
+      return (
+        <ActionPanel hint={notice ?? `${newsOf(view, nameOf)} ${actionsText(view.actions)}`}>
+          <Button disabled>Choose cards</Button>
+          <Button variant="quiet" onClick={() => act({ type: 'end' })}>
+            End turn
+          </Button>
+        </ActionPanel>
+      )
+    return (
+      <ActionPanel
+        hint={
+          notice ??
+          (placings.length > 0 ? 'Tap a lit ability.' : 'These cards fit nowhere together.')
+        }
+      >
+        {kind && (
+          <Button
+            variant="quiet"
+            disabled={!moves.some((move) => move.type === kind && move.cardId === single.id)}
+            onClick={() => {
+              setPicked([])
+              setMode({ type: kind, cardId: single.id })
+            }}
+          >
+            {ITEM[kind]}
+          </Button>
+        )}
+        <Button
+          disabled={!next || total < next.sum}
+          onClick={() => act({ type: 'level', cardIds: ids })}
+        >
+          {next ? `Level ${mine.level + 1}: ${total} of ${next.sum}` : 'Highest level'}
+        </Button>
+      </ActionPanel>
+    )
+  }
+
+  function itemPanel({ type, cardId }: Mode) {
+    const back = (
+      <Button variant="quiet" onClick={reset}>
+        Back
+      </Button>
+    )
+    const blind = bombs.find((move) => move.slot === null)
+    const toHand = moves.find(
+      (move) => move.type === 'potion' && move.cardId === cardId && move.slot === null,
+    )
+    switch (type) {
+      case 'bomb':
+        return (
+          <ActionPanel hint={notice ?? 'Tap a card on the other side, or hit one in the hand.'}>
+            {back}
+            <Button disabled={!blind} onClick={() => blind && act(blind)}>
+              Hit the hand
+            </Button>
+          </ActionPanel>
+        )
+      case 'cloak':
+        return (
+          <ActionPanel
+            hint={
+              notice ??
+              (ids.length === 0
+                ? 'Choose the card to hide. It counts as whatever you need.'
+                : 'Tap a lit ability.')
+            }
+          >
+            {back}
+          </ActionPanel>
+        )
+      case 'potion':
+        return (
+          <ActionPanel
+            hint={
+              notice ??
+              `${mine.wound ? cardName(mine.wound) : 'A wound'} comes back. ${placings.length > 0 ? 'Tap a lit ability, or take it.' : ''}`
+            }
+          >
+            {back}
+            <Button onClick={() => toHand && act(toHand)}>Into my hand</Button>
+          </ActionPanel>
+        )
+      case 'crystal':
+        return (
+          <ActionPanel
+            hint={notice ?? 'Throw away what you do not need. You draw up to five cards.'}
+          >
+            {back}
+            <Button onClick={() => act({ type: 'crystal', cardId, cardIds: ids })}>
+              {ids.length === 0 ? 'Only draw' : `Swap ${cardsText(ids.length)}`}
+            </Button>
+          </ActionPanel>
+        )
+    }
+  }
+}
+
+const deciding = ({ step, turn }: Pick<DuelsView, 'step' | 'turn'>) =>
+  step === 'defend' ? 1 - turn : turn
+const actionsText = (actions: number) => `${actions} ${actions === 1 ? 'action' : 'actions'} left.`
+
+function Defence({
+  view: { mine, theirs, threat },
+  chosen,
+  notice,
+  act,
+}: {
+  view: DuelsView
+  chosen: Card[]
+  notice?: string | null
+  act: (action: DuelsAction) => void
+}) {
+  const ward = wardOf(mine)
+  const { damage, slot } = threat ?? { damage: 0, slot: 0 }
+  const stopped = ward && stoppedBy(ward, guardOf(mine), chosen)
+  return (
+    <ActionPanel
+      hint={
+        notice ?? (
+          <>
+            {abilityOf(theirs, slot).name} hits for {damage}. {ward && wardText(ward)}
+          </>
+        )
+      }
+    >
+      <Button variant="danger" onClick={() => act({ type: 'defend', cardIds: [] })}>
+        Take {damage}
+      </Button>
+      <Button
+        disabled={!stopped}
+        onClick={() => act({ type: 'defend', cardIds: chosen.map(({ id }) => id) })}
+      >
+        {!stopped
+          ? chosen.length === 0
+            ? 'Or defend'
+            : 'Does not work'
+          : stopped >= damage
+            ? 'Stop it all'
+            : `Stop ${stopped}, take ${damage - stopped}`}
+      </Button>
+    </ActionPanel>
+  )
+}
+
+function Slot({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section
+      aria-label={label}
+      className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-card bg-black/35 p-1.5 short:p-1"
+    >
+      {children}
+    </section>
+  )
+}
+
+/** Cards at an ability. Each covers the one before, but not its number and suit. */
+function Lying({
+  cards,
+  owner,
+  low = false,
+  children,
+}: {
+  cards: readonly { card: Card | null; wild: boolean }[]
+  owner: string
+  low?: boolean
+  children?: (place: number) => ReactNode
+}) {
+  return (
+    <span className="mt-1 flex min-h-0 w-full flex-1 flex-col short:mt-0.5">
+      {cards.map(({ card, wild }, i) => (
+        <span
+          key={card?.id ?? `${owner}-${i}`}
+          data-card={card?.id}
+          style={travels(card?.id ?? `${owner}-${i}`)}
+          className={cn(
+            'relative min-h-5 w-full shrink short:h-8',
+            low ? 'h-9' : 'h-12',
+            i > 0 && (low ? '-mt-3.5 short:-mt-2' : '-mt-5 short:-mt-2'),
+            i > 0 && low && cards.length > 2 && 'short:-mt-3',
+          )}
+        >
+          {card ? <CardFace card={card} game="duels" /> : <CardBack game="duels" />}
+          {wild && card && (
+            <span className="absolute inset-0 grid place-content-center rounded-card bg-glow-spades/70 text-sm font-extrabold text-ink">
+              Any
+            </span>
+          )}
+          {children?.(i)}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function FighterBar({
+  fighter,
+  name,
+  active,
+  online,
+  foe = false,
+  events,
+  seat,
+}: {
+  fighter: DuelsFighter
+  name: string
+  active: boolean
+  online: boolean
+  foe?: boolean
+  events: readonly DuelsEvent[]
+  seat: number
+}) {
+  const { hero, level, woundCount, handCount, deckCount } = fighter
+  const life = lifeOf(fighter)
+  const happened = (type: DuelsEvent['type']) =>
+    events.some((event) => event.type === type && event.seat === seat)
+  const hurt = happened('hit')
+  return (
+    <SheetDrawer
+      fighter={fighter}
+      trigger={
+        <button
+          type="button"
+          aria-label={`${name}: ${heroName(fighter)}, ${life} life. Show abilities`}
+          className={cn(
+            'relative mx-3 mb-2 flex h-17 shrink-0 items-stretch gap-2.5 rounded-card pr-2 text-left short:h-11',
+            active ? 'bg-paper text-ink' : 'bg-panel',
+          )}
+        >
+          {hurt && !foe && <HitFlash key={woundCount} />}
+          <span
+            key={`${woundCount} ${happened('fire') ? events.length : 0}`}
+            className={cn(
+              'relative w-14 shrink-0 overflow-hidden rounded-card short:w-11',
+              foe ? 'bg-night' : 'bg-light',
+              hurt ? 'animate-recoil' : happened('fire') && 'animate-lunge',
+            )}
+          >
+            <img
+              src={`/art/duels/${hero}${foe ? '-dark' : ''}.webp`}
+              alt=""
+              className={cn(
+                'absolute max-w-none',
+                foe
+                  ? 'inset-0 size-full object-cover object-[60%_30%]'
+                  : 'top-0 left-1/2 w-[125%] -translate-x-1/2',
+              )}
+            />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-base leading-tight short:grid short:grid-cols-[minmax(0,1fr)_auto] short:content-center short:items-center">
+            <span className="flex items-baseline gap-2">
+              <strong className="truncate">{online ? name : `${name}, offline`}</strong>
+              <span className="truncate text-sm">
+                <span className="short:hidden">
+                  {heroName(fighter)}
+                  {level > 0 && ', '}
+                </span>
+                {level > 0 && `level ${level}`}
+              </span>
+            </span>
+            <span
+              className={cn(
+                'block short:order-last short:col-span-2',
+                active && '[&_[role=meter]]:bg-ink/60',
+              )}
+            >
+              <Meter value={life} max={DECK} label={`${name}: life`} />
+            </span>
+            <span className="flex gap-3 text-sm leading-none font-bold lining-nums">
+              <Count Icon={Heart} n={life} label="life" />
+              <Count Icon={Droplet} n={woundCount} label="wounds" />
+              <Count Icon={Hand} n={handCount} label="cards in hand" />
+            </span>
+          </span>
+          <Pile
+            game="duels"
+            name={`seat-${seat}`}
+            empty={deckCount === 0}
+            className="my-auto h-12 w-8.5 short:h-9 short:w-6.5"
+          />
+        </button>
+      }
+    />
+  )
+}
+function Count({ Icon, n, label }: { Icon: typeof Heart; n: number; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      <Icon className="size-4" aria-label={label} /> {n}
+    </span>
+  )
+}
+
+/** What has just happened, in one or two short sentences. */
+export function newsOf(view: DuelsView, nameOf: (seat: number) => string): string {
+  const { events, mine, theirs, me } = view
+  const lines = events.flatMap(({ type, seat, n, slot, cards }): string[] => {
+    const name = nameOf(seat)
+    const sheet = seat === me ? mine : theirs
+    switch (type) {
+      case 'fire':
+        return slot === null ? [] : [`${does(name, 'use')} ${abilityOf(sheet, slot).name}.`]
+      case 'hit':
+        return [`${does(name, 'take')} ${n} damage.`]
+      case 'ward':
+        return [`${does(name, 'stop')} ${n}.`]
+      case 'spoil':
+        return [`${does(name, 'lose')} ${cardsText(n)}.`]
+      case 'level':
+        return [`${does(name, 'reach')} level ${n}.`]
+      case 'item': {
+        const suit = cards[0]?.suit
+        return suit ? [`${does(name, 'use')} a ${ITEM[ITEM_OF[suit]].toLowerCase()}.`] : []
+      }
+      case 'reveal':
+        return [`${does(name, 'show')} all cards.`]
+      default:
+        return []
+    }
+  })
+  return lines.slice(-2).join(' ')
+}

@@ -9,6 +9,7 @@ import {
   crownCues,
   cupCues,
   cuttleCues,
+  duelsCues,
   ginCues,
   regicideCues,
   type Cue,
@@ -16,6 +17,7 @@ import {
 import { cuttle } from './cuttle'
 import type { DuelRules } from './duel'
 import { duel52ForAll, PLAIN_TABLE } from './duel52-cup'
+import { duels, PLAIN_DUEL } from './duels'
 import { ginForAll } from './gin-teams'
 import {
   createRegicide,
@@ -132,6 +134,7 @@ export const TABLES: Record<TableGame, TableRules> = {
   cuttle: table(cuttle, {}, (_, after) => cuttleCues(after)),
   duel52: table(duel52ForAll, PLAIN_TABLE, cupCues),
   crown: table(crown, {}, crownCues),
+  duels: table(duels, PLAIN_DUEL, (_, after) => duelsCues(after)),
   collapsi: table(collapsi, SIMPLE, collapsiCues),
 }
 

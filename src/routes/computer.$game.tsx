@@ -63,7 +63,7 @@ function ComputerGame({ game }: { game: TableGame }) {
     change({
       ...save,
       // Nobody always goes first.
-      me: Math.floor(Math.random() * players),
+      me: options['rival'] === 'nemesis' ? 0 : Math.floor(Math.random() * players),
       state: TABLES[game].create(newSeed(), players, options),
     })
   }
@@ -110,6 +110,7 @@ function Setup({
             game={game}
             options={save.options}
             players={save.players}
+            alone
             onChange={(next, options) => {
               if (next === game) onChange({ ...save, options })
               else void navigate({ to: '/computer/$game', params: { game: next }, replace: true })
@@ -123,7 +124,7 @@ function Setup({
               onChoose={(players) => onChange({ ...save, players })}
             />
           )}
-          {!together && (
+          {!together && save.options['rival'] !== 'nemesis' && (
             <Choice
               label="Strength"
               value={save.level}

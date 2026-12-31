@@ -33,6 +33,8 @@ const GAMES: [game: TableGame, players: number, options: object][] = [
   ['duel52', 3, {}],
   ['duel52', 4, {}],
   ['duel52', 4, { ...PLAIN, cup: 'double' }],
+  ['duels', 2, { rival: 'hero' }],
+  ['duels', 2, { rival: 'nemesis', start: 2 }],
   ['collapsi', 2, {}],
   ['collapsi', 2, { ...BIG, choice: false }],
   ['collapsi', 4, BIG],

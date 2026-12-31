@@ -5,6 +5,7 @@ import type { CuttleView } from './cuttle'
 import type { DeadAction, DeadState } from './dead'
 import type { Duel52View } from './duel52'
 import type { CupView } from './duel52-cup'
+import type { DuelsView } from './duels'
 import type { EmissaryAction, EmissaryState } from './emissary'
 import type { GinView } from './gin'
 import type { GinTeamsView } from './gin-teams'
@@ -235,6 +236,25 @@ export function cuttleCues({ events }: Pick<CuttleView, 'events'>): Cue[] {
     }
   })
 }
+
+const DUELS_SOUNDS: Partial<Record<DuelsView['events'][number]['type'], Sound>> = {
+  add: 'slide',
+  fire: 'strike',
+  item: 'turn',
+  level: 'coins',
+  spoil: 'trap',
+  heal: 'drink',
+  draw: 'slide',
+  ward: 'block',
+  hit: 'hit',
+  reveal: 'turn',
+  mend: 'drink',
+}
+export const duelsCues = ({ events }: Pick<DuelsView, 'events'>): Cue[] =>
+  events.flatMap(({ type }, i): Cue[] => {
+    const sound = DUELS_SOUNDS[type]
+    return sound ? [[sound, i * 0.7]] : []
+  })
 
 const DUEL_SOUNDS: Partial<Record<Duel52View['events'][number]['type'], Sound>> = {
   draw: 'slide',

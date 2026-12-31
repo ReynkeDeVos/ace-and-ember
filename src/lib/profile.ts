@@ -8,6 +8,7 @@ import { crownSchema } from '#/games/crown'
 import { cuttleSchema } from '#/games/cuttle'
 import { deadSchema } from '#/games/dead'
 import { duel52Schema } from '#/games/duel52'
+import { duelsSchema } from '#/games/duels'
 import { emissarySchema } from '#/games/emissary'
 import { ginSchema } from '#/games/gin'
 import { loopSchema } from '#/games/loop'
@@ -34,6 +35,7 @@ const forAll = <T>(of: (game: GameId) => T): Record<GameId, T> => ({
   cuttle: of('cuttle'),
   duel52: of('duel52'),
   crown: of('crown'),
+  duels: of('duels'),
   treasure: of('treasure'),
   capture: of('capture'),
   emissary: of('emissary'),
@@ -50,6 +52,7 @@ const savesSchema = z.object({
   cuttle: cuttleSchema.nullable().catch(null),
   duel52: duel52Schema.nullable().catch(null),
   crown: crownSchema.nullable().catch(null),
+  duels: duelsSchema.nullable().catch(null),
   treasure: treasureSchema.nullable().catch(null),
   capture: captureSchema.nullable().catch(null),
   emissary: emissarySchema.nullable().catch(null),

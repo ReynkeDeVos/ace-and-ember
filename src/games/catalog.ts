@@ -8,6 +8,7 @@ export const GAMES = [
   'cuttle',
   'duel52',
   'crown',
+  'duels',
   'treasure',
   'capture',
   'emissary',
@@ -37,6 +38,7 @@ export const TABLE_GAMES = [
   'cuttle',
   'duel52',
   'crown',
+  'duels',
   'collapsi',
 ] as const satisfies GameId[]
 export type TableGame = (typeof TABLE_GAMES)[number]
@@ -103,6 +105,13 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
     players: '2 players',
     level: 3,
     minutes: 15,
+  },
+  duels: {
+    name: '52 Duels',
+    line: 'Six heroes, one arena. Your deck is your life.',
+    players: '2 players, or against the Nemesis',
+    level: 3,
+    minutes: 20,
   },
   treasure: {
     name: 'Treasure, in Spades',
@@ -197,6 +206,12 @@ export function figureFor(game: GameId, card: Card, foe = false): string | null 
         : card.rank <= 10
           ? `/art/dead/survivor-${card.rank}.webp`
           : null
+    case 'duels':
+      // Any number card can be thrown as the item of its suit.
+      return (
+        courtOf(card) ??
+        `/art/duels/item-${card.suit}-${card.rank >= 8 ? 3 : card.rank >= 5 ? 2 : 1}.webp`
+      )
     case 'emissary':
     case 'gin':
       return courtOf(card)

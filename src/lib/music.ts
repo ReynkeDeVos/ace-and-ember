@@ -47,6 +47,7 @@ export const TRACKS: Record<Scene, Track[]> = {
   cuttle: [AUTUMN, EXPLORATION],
   duel52: [BATTLE, JUNGLE],
   crown: [FEAST, PURSUIT],
+  duels: [BATTLE, FEAST],
   treasure: [KRAKATOA, BAMBOO],
   capture: [JUNGLE, AUTUMN],
   emissary: [EXPLORATION, FEAST],

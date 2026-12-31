@@ -3,9 +3,11 @@ import { collapsiSchema } from '#/games/collapsi'
 import { crownSchema } from '#/games/crown'
 import { cuttleSchema } from '#/games/cuttle'
 import { duel52ForAll, duelOf } from '#/games/duel52-cup'
+import { duelsSchema } from '#/games/duels'
 import { ginForAll, handOf } from '#/games/gin-teams'
 import { regicideSchema } from '#/games/regicide'
 
+import { duelsMove } from './duels'
 import { ginMove } from './gin'
 import { collapsiMind, crownMind, cuttleMind, duel52Mind, regicideMind } from './minds'
 import { search, type Random } from './search'
@@ -52,6 +54,8 @@ export function think(
       return search(cuttleMind, cuttleSchema.parse(state), goOn, random)
     case 'crown':
       return search(crownMind, crownSchema.parse(state), goOn, random)
+    case 'duels':
+      return duelsMove(duelsSchema.parse(state), level === 'strong', random)
     case 'collapsi':
       return search(collapsiMind, collapsiSchema.parse(state), goOn, random)
     case 'duel52': {
