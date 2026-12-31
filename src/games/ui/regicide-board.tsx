@@ -27,6 +27,7 @@ import {
   type RegicideView,
   type Signal,
 } from '#/games/regicide'
+import { useCoach } from '#/lib/coach'
 import { travels } from '#/lib/motion'
 import { useDeal } from '#/lib/use-deal'
 
@@ -68,6 +69,7 @@ export function lastWords(view: RegicideView) {
 export function RegicideBoard(props: BoardProps) {
   const { view, seats, result } = props
   const dealt = useDeal(view.events.length === 0 && view.played.length === 0)
+  const coached = useCoach() !== null
   const suffering = view.phase === 'suffer' && view.turn === view.me
   // A choice only counts for the hand and the question it was made for.
   const moment = `${suffering} ${view.hand.map((card) => card.id).join()}`
@@ -106,6 +108,11 @@ export function RegicideBoard(props: BoardProps) {
         className={cn(
           'relative grid min-h-0 flex-1 gap-2 px-3 pt-4 pb-3',
           view.hand.length > 4 ? 'grid-cols-4 grid-rows-2' : 'max-h-44 grid-cols-4 grid-rows-1',
+          // With a coach and other players there is only room for one row on a short screen.
+          coached &&
+            view.hand.length > 4 &&
+            seats.length > 0 &&
+            'tight:grid-cols-7 tight:grid-rows-1 tight:gap-1',
         )}
       >
         {!dealt && <Deck game="regicide" />}

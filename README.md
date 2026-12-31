@@ -20,6 +20,7 @@ Card games for one deck and one phone. Open the site and play, no account needed
 | Collapsi              | 2 to 4 players                              | Mark S. Ball                              |
 
 - The original rules are enforced, and the table explains every move. Official variants, such as Heroes & Bannermen for Duel 52, are chosen in the lobby.
+- Every game has a lesson of a few minutes. It is a real game with a prepared deck, and a coach explains the rules and special cases while you play.
 - Unfinished games and records are saved on the phone, with an anonymous copy on the server.
 - A table with friends is shared with a link or a five-letter code. Phones can lock or lose their connection and come back to the same hand.
 - Every game has music and motion at its own pace, calm in Regicide and fast in Loot the Loop. Short card sounds tell what just happened. Music and sounds can be switched off separately.
@@ -49,8 +50,9 @@ aube run deploy
 
 - `src/games/*.ts` holds the rules as pure functions. The phone and the server use the same code.
 - `src/games/ui` holds the tables. `src/games/tables.ts` and `duel-tables.tsx` list the games that friends can play together.
+- `src/lessons` holds the lessons: a prepared table, and what the coach says before each move. They run on the normal boards with the normal rules.
 - `src/server` holds the API and the Durable Objects. A player only ever receives their own hand.
-- `test` checks the rules, including thousands of random moves.
+- `test` checks the rules, including thousands of random moves, and plays every lesson from start to end.
 
 TanStack Start on TanStack Redact, TypeScript 7 (tsrs), Tailwind 4, shadcn/ui on Base UI, Zod, oxlint and oxfmt.
 

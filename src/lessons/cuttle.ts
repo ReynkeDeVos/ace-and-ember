@@ -44,7 +44,7 @@ const on = (id: string) => `[data-card="${id}"]`
 
 export const lesson = teach<CuttleState, CuttleAction>('cuttle', [
   {
-    title: 'Points and attacks',
+    title: 'First points',
     names,
     start: table({ hand: 'S10 D9 H7 C5 S11' }, { hand: 'C9 H4 D6 S3 C12 H2' }, 'S8 D1'),
     steps: [
@@ -220,7 +220,7 @@ export const lesson = teach<CuttleState, CuttleAction>('cuttle', [
     ],
   },
   {
-    title: 'The end, and more players',
+    title: 'How it ends',
     names,
     start: table({ hand: 'H2 D7', points: 'S7 C6' }, { hand: 'C12 H11', points: 'D10' }, '', {
       empty: true,

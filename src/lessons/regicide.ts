@@ -141,7 +141,7 @@ export const lesson = teach<RegicideState, RegicideAction>('regicide', [
     ],
   },
   {
-    title: 'When it gets tight',
+    title: 'A tight spot',
     start: table({
       enemy: 'S13',
       castle: 'C13',

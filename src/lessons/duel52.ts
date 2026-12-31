@@ -336,7 +336,7 @@ export const lesson = teach<Duel52State, Duel52Action>('duel52', [
     ],
   },
   {
-    title: 'Heroes and banners',
+    title: 'The expansion',
     names,
     start: table({
       hand: 'H7 S9',

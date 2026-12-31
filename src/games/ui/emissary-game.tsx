@@ -58,6 +58,7 @@ function Journey({ onRestart }: { onRestart: () => void }) {
   const [ids, setIds] = useState<string[]>([])
   const [place, setPlace] = useState<number | null>(null)
   /** Spades: the helper waits until another ruler is chosen. */
+  const coached = useCoach() !== null
   const [helper, setHelper] = useState<Helper | null>(null)
   const chosen = state.hand.filter((card) => ids.includes(card.id))
   const { topic } = state
@@ -157,9 +158,14 @@ function Journey({ onRestart }: { onRestart: () => void }) {
 
       <div
         style={{
-          gridTemplateColumns: `repeat(${Math.max(4, Math.ceil(state.hand.length / 2))}, minmax(0, 1fr))`,
+          '--half': Math.max(4, Math.ceil(state.hand.length / 2)),
+          '--all': Math.max(4, state.hand.length),
         }}
-        className="relative grid min-h-0 flex-1 auto-rows-fr gap-2 px-3 pt-4 pb-3"
+        className={cn(
+          'relative grid min-h-0 flex-1 auto-rows-fr grid-cols-[repeat(var(--half),minmax(0,1fr))] gap-2 px-3 pt-4 pb-3',
+          // Below the coach there is only room for one row on a short screen.
+          coached && 'tight:grid-cols-[repeat(var(--all),minmax(0,1fr))] tight:gap-1',
+        )}
       >
         {!dealt && <Deck game="emissary" />}
         {(dealt ? state.hand : [])
@@ -326,7 +332,7 @@ function Advisors({
   onChoose: (helper: Helper) => void
 }) {
   // The coach explains them, and on short screens the hand needs the room.
-  const short = useCoach() !== null
+  const coached = useCoach() !== null
   return (
     <div role="group" aria-label="Advisors" className="mt-3 grid shrink-0 grid-cols-4 gap-2 px-3">
       {SUITS.map((suit) => {
@@ -346,7 +352,7 @@ function Advisors({
                 suit={suit}
                 className={cn('size-5', chosen ? SUIT_INK[suit] : SUIT_GLOW[suit])}
               />
-              <span className={cn(short && 'short:hidden')}>
+              <span className={cn(coached && 'tight:hidden')}>
                 {tired ? 'Has helped' : HELP[suit].short}
               </span>
             </span>

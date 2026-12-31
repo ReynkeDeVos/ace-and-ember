@@ -254,6 +254,8 @@
 
 /* Phones whose browser bars leave little height. */
 @custom-variant short (@media (max-height: 640px));
+/* In a lesson the coach needs room, so the table gets tight on taller screens too. */
+@custom-variant tight (@media (max-height: 760px));
 
 /* Cards on the pile are too small for a figure and show their suit instead. */
 @custom-variant tiny-card (@container (max-height: 4.5rem));

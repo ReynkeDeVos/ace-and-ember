@@ -98,7 +98,7 @@ export const lesson = teach<DeadState, DeadAction>('dead', [
     ],
   },
   {
-    title: 'Queens and Kings',
+    title: 'Higher ranks',
     start: night(
       'H6 D5 D8 C2 S10 J D4 S9 H7',
       'H11 C11+ S13 H12* D13 S11 C12 C13 D12 S12 H13* D11',

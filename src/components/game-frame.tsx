@@ -130,7 +130,7 @@ export function ActionPanel({
         <div
           className={cn(
             'absolute bottom-3 left-4 z-10',
-            coach ? 'h-24 w-17 short:h-16 short:w-11' : 'h-34 w-24',
+            coach ? 'h-24 w-17 tight:h-16 tight:w-11' : 'h-34 w-24',
           )}
         >
           {aside}
@@ -142,7 +142,7 @@ export function ActionPanel({
           aria-live="polite"
           className={cn(
             'flex min-h-12 items-center justify-center text-center text-lg leading-tight font-bold text-balance',
-            coach && 'min-h-10 text-base font-medium short:hidden',
+            coach && 'min-h-10 text-base font-medium tight:hidden',
             aside && (coach ? 'pl-21' : 'pl-28'),
           )}
         >
@@ -151,7 +151,7 @@ export function ActionPanel({
         <div
           className={cn(
             'mt-1 grid auto-cols-fr grid-flow-col gap-3',
-            aside && (coach ? 'pl-21 short:pl-15' : 'pl-28'),
+            aside && (coach ? 'pl-21 tight:pl-15' : 'pl-28'),
           )}
         >
           {coach?.next ? (
@@ -170,7 +170,7 @@ export function ActionPanel({
 /** The Jester who runs the lesson, and what they say. */
 function CoachSays({ coach: { say, nudged } }: { coach: Coach }) {
   return (
-    <div className="relative mb-1.5 flex min-h-26 items-center rounded-card bg-paper py-2 pr-3 pl-14 text-ink shadow-paper short:min-h-22">
+    <div className="relative mb-1.5 flex min-h-26 items-center rounded-card bg-paper py-2 pr-3 pl-14 text-ink shadow-paper tight:min-h-22">
       <img
         src="/art/regicide/crew/jester.webp"
         alt=""
@@ -180,7 +180,7 @@ function CoachSays({ coach: { say, nudged } }: { coach: Coach }) {
         key={nudged}
         aria-live="polite"
         className={cn(
-          'text-lg leading-tight font-bold short:text-base',
+          'text-lg leading-tight font-bold tight:text-base',
           nudged > 0 && 'animate-shake',
         )}
       >

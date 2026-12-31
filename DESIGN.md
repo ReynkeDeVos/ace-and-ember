@@ -381,6 +381,10 @@ The guilds and a bright court (`public/art/court`) are shared. Wherever a game h
 
 The front paper layer, in `panel`, begins with a paper edge. One hint line explains the moment, the rule or the outcome of the chosen move; a row of up to three actions lies below it. The hint keeps at least 3rem of height so the buttons do not jump, and it is announced politely to screen readers. A move that is not possible is explained here instead of failing silently.
 
+### Coach
+
+A lesson is the normal game with a prepared deck. The Jester stands on a paper card on top of the action panel and says at most three short sentences. What the text is about, or the card to tap, glows with a paper ring and a slow pulse of `light`. A thin line below the title shows how far the part has come. While the coach only talks, one button takes the place of the moves; when a move is asked for, the real buttons are there and every other move just shakes the coach. Below 760px of height the coach leaves out the normal hint, and full hands lie in one row.
+
 ### Last scene
 
 The end of a game is a scene of its own (`Ending`), so it never feels like one more move. The last blow lands first while the panel names it. Then a defeat closes the light around the middle until the stage is black (`--night`), and the card that brought it steps out of the dark in a red glow. The music dips. A victory floods the stage with the light of the game, and paper sparks rise. Headline, one or two sentences and the next game follow. The next game lifts this scene like a curtain and the new deck lies below.

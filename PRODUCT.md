@@ -38,6 +38,7 @@ Portrait phone screens, touch input, intermittent mobile connections, screens th
 - Regicide: Crown Duels: 2 players. Rules by Badgers from Mars.
 - Collapsi: 2 to 4 players. Rules by Mark S. Ball.
 - Only official variants. House rules are a later topic (user decision).
+- Every game has a lesson in short parts. It teaches all rules by playing, with a prepared deck, on the normal board.
 - Unfinished games are saved. Best scores are kept. No login.
 - Every game has its own background music that can be switched on and off.
 - Music and motion keep the pace of the game: Regicide is slow and leaves room to think, Scoundrel is brisk, Loot the Loop is very fast, and every other game has its own beat. Motion shows what a move caused and never blocks the next touch.
