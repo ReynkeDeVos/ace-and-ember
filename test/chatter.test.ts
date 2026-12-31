@@ -1,0 +1,75 @@
+import { expect, test } from 'vitest'
+
+import { signalFor, withSignals } from '#/bots/signals'
+import { think } from '#/bots/think'
+import { card } from '#/games/cards'
+import type { TableGame } from '#/games/catalog'
+import { createRegicide, type RegicideState } from '#/games/regicide'
+import { TABLES } from '#/games/tables'
+
+const TABLE: [TableGame, number, object][] = [
+  ['regicide', 2, {}],
+  ['regicide', 4, {}],
+  ['gin', 3, {}],
+  ['gin', 4, {}],
+  ['cuttle', 2, {}],
+  ['cuttle', 4, {}],
+  ['crown', 2, {}],
+  ['duel52', 2, {}],
+  ['duel52', 4, { cup: 'single' }],
+  ['duels', 2, { rival: 'nemesis' }],
+  ['collapsi', 2, {}],
+  ['collapsi', 4, { board: 'big' }],
+]
+
+test.each(TABLE)(
+  'the others at a table of %s for %i have something to say',
+  (game, players, options) => {
+    const rules = TABLES[game]
+    const lines = new Set<string>()
+    for (let seed = 1; seed <= 8; seed++) {
+      let state = rules.create(seed, players, options)
+      for (let i = 0; i < 150; i++) {
+        const seat = rules.turnsOf(state)[0]
+        if (seat === undefined) break
+        const action = think(game, state, 'easy', { seat, most: 6 })
+        const result = rules.play(state, seat, action)
+        if (!result.ok) throw new Error(result.reason)
+        const remarks = rules.talk(rules.viewFor(state, 0), rules.viewFor(result.state, 0))
+        for (const remark of remarks) {
+          expect(remark.seat, 'never puts words into your mouth').toBeGreaterThan(0)
+          expect(remark.seat).toBeLessThan(players)
+          for (const line of remark.lines) lines.add(line)
+        }
+        state = result.state
+      }
+    }
+    expect(lines.size).toBeGreaterThan(1)
+    // Regicide forbids every word about what a hand holds or needs.
+    if (game === 'regicide')
+      expect([...lines].join(' ')).not.toMatch(
+        /heart|diamond|club|spade|need|please|leave|wish|hope/i,
+      )
+  },
+)
+
+const table = (hand: RegicideState['hands'][number]): RegicideState => ({
+  ...createRegicide(1, 3),
+  phase: 'chooseNext',
+  immunityCancelled: true,
+  enemy: card(11, 'clubs'),
+  damage: 0,
+  played: [],
+  hands: [[card(2, 'hearts')], hand, [card(2, 'spades')]],
+})
+
+test('after a Jester the computers say whether they would like to go', () => {
+  // An attack of 10 with enough left to pay for the hit.
+  expect(signalFor(table([card(10, 'hearts'), card(10, 'diamonds')]), 1)).toBe('ready')
+  // Whatever it plays, it could not pay.
+  expect(signalFor(table([card(2, 'hearts'), card(3, 'diamonds')]), 1)).toBe('pass')
+  const mine = { ...table([card(10, 'hearts'), card(10, 'diamonds')]), turn: 0 }
+  expect(withSignals('regicide', mine, 0)).toMatchObject({ signals: [null, 'ready', 'pass'] })
+  // When a computer chooses, nobody speaks for you.
+  expect(withSignals('regicide', { ...mine, turn: 1 }, 0)).toMatchObject({ signals: mine.signals })
+})

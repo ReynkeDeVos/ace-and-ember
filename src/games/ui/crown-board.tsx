@@ -290,6 +290,7 @@ function Royal({
       </span>
       <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5 text-base leading-tight">
         <p
+          data-voice={name}
           className={cn(
             'flex justify-between gap-2 rounded-sm px-2 py-0.5',
             active ? 'bg-paper text-ink' : 'bg-panel',

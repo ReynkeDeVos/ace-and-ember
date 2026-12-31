@@ -231,8 +231,8 @@ export function CuttleRules() {
               away.
             </>,
             <>
-              <strong>Ziehen:</strong> eine Karte. Hast du am Ende deines Zugs mehr als acht, wirfst du
-              eine ab.
+              <strong>Ziehen:</strong> eine Karte. Hast du am Ende deines Zugs mehr als acht, wirfst
+              du eine ab.
             </>,
           )}
         </p>

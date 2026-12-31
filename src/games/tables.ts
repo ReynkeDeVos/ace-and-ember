@@ -4,6 +4,16 @@ import { t } from '#/lib/language'
 
 import type { MoveResult } from './cards'
 import type { TableGame } from './catalog'
+import {
+  collapsiTalk,
+  crownTalk,
+  cupTalk,
+  cuttleTalk,
+  duelsTalk,
+  ginTalk,
+  regicideTalk,
+  type Remark,
+} from './chatter'
 import { collapsi, SIMPLE } from './collapsi'
 import { crown } from './crown'
 import {
@@ -62,12 +72,15 @@ export interface TableRules {
   hasWon: (state: unknown, seat: number) => boolean
   /** What a move sounds like for everyone at the table. */
   cues: (before: unknown, after: unknown) => Cue[]
+  /** What the computer players could say about it. Both views belong to the same seat. */
+  talk: (before: unknown, after: unknown) => Remark[]
 }
 
 function table<S extends object, A extends object, V extends object, O extends object>(
   rules: DuelRules<S, A, V, O>,
   plain: O,
   cues: (before: V, after: V) => Cue[],
+  talk: (before: V, after: V) => Remark[],
   shared: (options: O) => O = (options) => options,
 ): TableRules {
   const state = (value: unknown) => rules.stateSchema.parse(value)
@@ -76,6 +89,15 @@ function table<S extends object, A extends object, V extends object, O extends o
     const turn = rules.turnOf(now)
     return rules.turnsOf?.(now) ?? (turn === null ? [] : [turn])
   }
+  const both =
+    <T>(read: (before: V, after: V) => T[]) =>
+    (before: unknown, after: unknown): T[] => {
+      const [a, b] = [
+        rules.viewSchema.safeParse(before).data,
+        rules.viewSchema.safeParse(after).data,
+      ]
+      return a && b ? read(a, b) : []
+    }
   return {
     seats: rules.seats,
     options,
@@ -108,13 +130,8 @@ function table<S extends object, A extends object, V extends object, O extends o
       return rules.turnOf(now) === null || (rules.isOut?.(now, seat) ?? false)
     },
     hasWon: (value, seat) => rules.outcomeFor(state(value), seat) === 'won',
-    cues(before, after) {
-      const [a, b] = [
-        rules.viewSchema.safeParse(before).data,
-        rules.viewSchema.safeParse(after).data,
-      ]
-      return a && b ? cues(a, b) : []
-    },
+    cues: both(cues),
+    talk: both(talk),
   }
 }
 
@@ -141,19 +158,20 @@ const regicide: DuelRules<
 }
 
 export const TABLES: Record<TableGame, TableRules> = {
-  regicide: table(regicide, {}, (_, after) => regicideCues(after)),
-  gin: table(ginForAll, { mode: 'classic' as const }, ginCues),
-  cuttle: table(cuttle, {}, (_, after) => cuttleCues(after)),
-  duel52: table(duel52ForAll, PLAIN_TABLE, cupCues),
-  crown: table(crown, {}, crownCues),
+  regicide: table(regicide, {}, (_, after) => regicideCues(after), regicideTalk),
+  gin: table(ginForAll, { mode: 'classic' as const }, ginCues, ginTalk),
+  cuttle: table(cuttle, {}, (_, after) => cuttleCues(after), cuttleTalk),
+  duel52: table(duel52ForAll, PLAIN_TABLE, cupCues, cupTalk),
+  crown: table(crown, {}, crownCues, crownTalk),
   duels: table(
     duels,
     PLAIN_DUEL,
     (_, after) => duelsCues(after),
+    duelsTalk,
     // Nobody would move for a Nemesis.
     () => PLAIN_DUEL,
   ),
-  collapsi: table(collapsi, SIMPLE, collapsiCues),
+  collapsi: table(collapsi, SIMPLE, collapsiCues, collapsiTalk),
 }
 
 /**

@@ -213,7 +213,7 @@ export const duel52Mind: Mind<Duel52State, Duel52Action> = {
 }
 
 /** All attacks: single cards, an ace with another card, and equal numbers up to ten. */
-function attacksOf(hand: readonly Card[]): RegicideAction[] {
+export function attacksOf(hand: readonly Card[]) {
   const groups: Card[][] = []
   const grow = (group: Card[], from: number) => {
     for (let i = from; i < hand.length; i++) {
@@ -224,7 +224,7 @@ function attacksOf(hand: readonly Card[]): RegicideAction[] {
     }
   }
   grow([], 0)
-  return groups.map((cards) => ({ type: 'attack', cardIds: cards.map(({ id }) => id) }))
+  return groups.map((cards) => ({ type: 'attack' as const, cardIds: cards.map(({ id }) => id) }))
 }
 /** Ways to pay for a hit without a card too many, the cheapest first. */
 function paymentsOf(hand: readonly Card[], damage: number): RegicideAction[] {

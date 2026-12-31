@@ -261,6 +261,7 @@ function Seats({ view, seats }: { view: RegicideView; seats: SeatInfo[] }) {
           // oxlint-disable-next-line react/no-array-index-key
           key={i}
           aria-current={view.turn === i}
+          data-voice={seat.name}
           className={cn(
             'min-w-0 flex-1 rounded-sm px-2 py-1 text-base leading-tight',
             view.turn === i ? 'bg-paper text-ink' : 'bg-panel text-paper',
@@ -422,7 +423,6 @@ function Moves({
     />
   )
 
-  // A computer does not read signals.
   if (view.phase === 'chooseNext' && (myTurn || onSignal)) {
     if (myTurn)
       return (

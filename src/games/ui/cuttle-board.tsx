@@ -440,6 +440,7 @@ function Realm({
       <button
         type="button"
         data-pile={seatId}
+        data-voice={name}
         disabled={!aims.has(seatId)}
         aria-pressed={aim === seatId}
         onClick={() => onAim(seatId)}

@@ -153,8 +153,7 @@ export function playScoundrel(
     return { ok: true, state: { ...next, phase: 'lost', score: 0 - remaining } }
   }
   if (next.dungeon.length === 0 && next.room.every((c) => c === null)) {
-    const bonus =
-      next.health === MAX_HEALTH && kindOf(card) === 'potion' && !state.potionUsed ? card.rank : 0
+    const bonus = next.health === MAX_HEALTH && kindOf(card) === 'potion' ? card.rank : 0
     return { ok: true, state: { ...next, phase: 'won', score: next.health + bonus } }
   }
   if (next.taken === 3)

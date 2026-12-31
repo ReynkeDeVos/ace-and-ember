@@ -738,6 +738,7 @@ function FighterBar({
       trigger={
         <button
           type="button"
+          data-voice={name}
           aria-label={t(
             `${name}: ${heroName(fighter)}, ${life} life. Show abilities`,
             `${name}: ${heroName(fighter)}, ${life} Leben. Fähigkeiten zeigen`,

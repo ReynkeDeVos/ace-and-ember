@@ -1,11 +1,13 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
+import { choosingNext, withSignals } from '#/bots/signals'
 import { think, type Level } from '#/bots/think'
 import { PATIENCE, type Answer, type Question } from '#/bots/worker-protocol'
 import { ToAllGames } from '#/components/ending'
 import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { isSolo, type TableGame } from '#/games/catalog'
+import { greetings, patience, SIGNALS } from '#/games/chatter'
 import { TABLES } from '#/games/tables'
 import { beatLength } from '#/lib/beat'
 import { saveComputer, type ComputerSave } from '#/lib/computer-save'
@@ -14,10 +16,15 @@ import { changeWaits } from '#/lib/motion'
 import { recordResult } from '#/lib/profile'
 
 import { useLocalTable } from './local-table'
+import { Speeches, useSpeech, type Said } from './speech'
 import { TableBoard } from './table-board'
 import { you } from './table-parts'
 
 const NAMES = ['Mia', 'Ben', 'Kim']
+/** Time to say whether you would like to go next, before a computer chooses. */
+const TIME_TO_SIGNAL = 6000
+/** After this long somebody says that there is no hurry. */
+const LONG_THOUGHT = 40_000
 
 /**
  * Asks the computer for a move. It thinks in a worker that lives as long as the table. When the
@@ -84,7 +91,11 @@ export function ComputerTable({
   const names = Array.from({ length: players }, (_, seat) =>
     seat === me ? you() : (others.next().value ?? t('Someone', 'Jemand')),
   )
-  const { state, play, board } = useLocalTable(game, save.state, me, names)
+  const { state, play, set, board } = useLocalTable(game, save.state, me, names, (next) =>
+    withSignals(game, next, me),
+  )
+  const [hello] = useState(() => greeting(game, me === 0 ? 1 : 0))
+  const { said, speak, hear, hush } = useSpeech(hello)
   const ask = useComputer()
   const over = TABLES[game].isDone(state, me)
   // Where two games run at once, the one beside me goes on during my turn. My own comes first.
@@ -99,15 +110,23 @@ export function ComputerTable({
         saveComputer(game, { ...save, state: ended ? null : next })
         // The records of the other games belong to the game for one.
         if (ended && !isSolo(game)) recordResult(game, TABLES[game].hasWon(next, me), null)
+        if (ended) return hush()
+        const signals = choosingNext(game, next)
+        const answers = (signals?.turn === me ? signals.signals : []).flatMap((signal, from) =>
+          signal ? [{ seat: from, text: SIGNALS[signal] }] : [],
+        )
+        if (answers.length > 0) speak(answers)
+        else
+          hear(TABLES[game].talk(TABLES[game].viewFor(state, me), TABLES[game].viewFor(next, me)))
       },
       seat,
     )
   }
 
   // The newest functions for a timer that was set in an earlier drawing.
-  const latest = useRef({ ask, move })
+  const latest = useRef({ ask, move, hear })
   useEffect(() => {
-    latest.current = { ask, move }
+    latest.current = { ask, move, hear }
   })
   useEffect(() => {
     if (mover === undefined) return
@@ -125,11 +144,18 @@ export function ComputerTable({
       (action) => {
         // Fast answers wait, so everybody can follow what happens.
         const pause = (beside ? 120 : 350 + beatLength() * 1.5) - (performance.now() - start)
+        const wish = choosingNext(game, state)?.signals[me]
+        const heeded =
+          wish === 'ready'
+            ? { type: 'chooseNext', player: me }
+            : wish === 'pass' && action && 'player' in action && action.player === me
+              ? { type: 'chooseNext', player: mover }
+              : action
         const act = () => {
           if (changeWaits()) timer = setTimeout(act, 60)
-          else if (action) latest.current.move(action, mover)
+          else if (heeded) latest.current.move(heeded, mover)
         }
-        timer = setTimeout(act, Math.max(0, pause))
+        timer = setTimeout(act, Math.max(wish === null ? TIME_TO_SIGNAL : 0, pause))
       },
     )
     return () => {
@@ -137,6 +163,14 @@ export function ComputerTable({
       clearTimeout(timer)
     }
   }, [game, level, me, mover, state])
+  useEffect(() => {
+    if (over || mover !== undefined || !state) return
+    const timer = setTimeout(
+      () => latest.current.hear([{ seat: me === 0 ? 1 : 0, weight: 2, lines: patience() }]),
+      LONG_THOUGHT,
+    )
+    return () => clearTimeout(timer)
+  }, [me, mover, over, state])
 
   return (
     <GameFrame
@@ -159,6 +193,11 @@ export function ComputerTable({
       <TableBoard
         {...board}
         alone
+        onSignal={(signal) => {
+          const table = choosingNext(game, state)
+          if (table)
+            set({ ...table, signals: table.signals.map((old, i) => (i === me ? signal : old)) })
+        }}
         onAction={(action) => {
           // The next hand can start before the others are ready, so the rules decide whose turn it is.
           if (!changeWaits() && typeof action === 'object' && action) move(action, me)
@@ -172,8 +211,16 @@ export function ComputerTable({
           </>
         }
       />
+      <Speeches said={said} names={names} />
     </GameFrame>
   )
+}
+
+/** Now and then somebody says hello. */
+function greeting(game: TableGame, seat: number): Said[] {
+  const lines = greetings(game)
+  const text = lines[Math.floor(Math.random() * lines.length * 1.6)]
+  return text ? [{ seat, text }] : []
 }
 
 /** A companion always does its best. */
