@@ -48,8 +48,8 @@ export function GameFrame({
       {/* The table never scrolls, so a finger that slips down must not reload the page. */}
       <div
         className={cn(
-          'mx-auto flex max-w-lg flex-col pt-safe',
-          scrolls ? 'min-h-dvh' : 'h-dvh touch-pinch-zoom',
+          'mx-auto flex flex-col pt-safe',
+          scrolls ? 'min-h-dvh max-w-lg' : 'h-dvh max-w-(--stage) touch-pinch-zoom',
         )}
       >
         <header className="flex shrink-0 items-center gap-1 px-1">
@@ -148,7 +148,14 @@ export function ActionPanel({
   const coach = useCoach()
   return (
     <section className="relative z-10 mt-auto shrink-0">
-      <PaperEdge className="text-panel" />
+      {/* The front layer of paper reaches from edge to edge, however wide the screen is. */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-0 left-1/2 flex w-screen -translate-x-1/2 flex-col"
+      >
+        <PaperEdge className="text-panel" />
+        <span className="flex-1 bg-panel" />
+      </span>
       {aside && (
         <div
           className={cn(
@@ -159,7 +166,7 @@ export function ActionPanel({
           {aside}
         </div>
       )}
-      <div className="bg-panel px-4 pt-1 pb-safe">
+      <div className="relative mx-auto max-w-lg px-4 pt-4.5 pb-safe">
         {coach && <CoachSays coach={coach} />}
         <p
           aria-live="polite"

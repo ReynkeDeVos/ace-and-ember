@@ -324,7 +324,7 @@ export function Duel52Board({
                   type="button"
                   onClick={() => touchLane(lane)}
                   className={cn(
-                    'absolute inset-x-0 z-20 flex h-1/2 items-center justify-center rounded-card bg-light/25 text-lg font-extrabold outline-3 -outline-offset-3 outline-light',
+                    'absolute inset-x-0 z-20 flex h-[calc(50%-1.1rem)] items-center justify-center rounded-card bg-light/25 text-lg font-extrabold outline-3 -outline-offset-3 outline-light',
                     side === sideOf(view, view.me) ? 'bottom-0' : 'top-0',
                   )}
                 >
@@ -336,7 +336,7 @@ export function Duel52Board({
         })}
       </div>
 
-      <div className="flex h-29 shrink-0 gap-2 px-2 pt-3 pb-2 short:h-22">
+      <div className="flex h-29 shrink-0 gap-2 px-2 pt-3 pb-2 short:h-22 wide:h-38">
         {hero && hero.state !== 'gone' && (
           <button
             type="button"
@@ -363,7 +363,7 @@ export function Duel52Board({
         <div
           data-pile="hand"
           style={{ gridTemplateColumns: `repeat(${Math.max(5, hand.length)}, minmax(0, 1fr))` }}
-          className="grid min-w-0 flex-1 gap-1"
+          className="grid min-w-0 flex-1 card-row gap-1 [--fit:5.5rem] wide:gap-2"
         >
           {hand.map((c) => (
             <CardButton
@@ -742,7 +742,7 @@ function Troop({
   return (
     <div
       style={{
-        gridTemplateColumns: `repeat(${columns}, minmax(0, ${columns === 1 ? '62%' : '1fr'}))`,
+        gridTemplateColumns: `repeat(${columns}, minmax(0, ${columns === 1 ? 'min(62%, 7rem)' : '7rem'}))`,
         gridTemplateRows: `repeat(${Math.max(1, rows)}, minmax(0, auto))`,
       }}
       className={cn(

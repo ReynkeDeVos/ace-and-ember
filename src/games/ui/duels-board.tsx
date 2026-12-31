@@ -351,7 +351,7 @@ function Arena({
       <div
         style={{ gridTemplateColumns: `repeat(${Math.max(5, hand.length)}, minmax(0, 1fr))` }}
         className={cn(
-          'grid h-30 shrink-0 gap-1.5 px-3 pt-2.5 pb-2 short:h-22',
+          'grid h-30 shrink-0 card-row gap-1.5 px-3 pt-2.5 pb-2 [--fit:6.5rem] short:h-22 wide:h-40',
           coached && 'tight:h-22 short:h-18',
         )}
       >

@@ -106,14 +106,14 @@ export function RegicideBoard(props: BoardProps) {
       {dealt ? (
         <Enemy key={view.enemy.id} view={view} preview={preview} />
       ) : (
-        <div className="h-46 shrink-0 short:h-38" />
+        <div className="h-46 shrink-0 short:h-38 wide:h-60" />
       )}
       {seats.length > 0 && <Seats view={view} seats={seats} />}
       <Played view={view} dealt={dealt} />
 
       <div
         className={cn(
-          'relative grid min-h-0 flex-1 gap-2 px-3 pt-4 pb-3',
+          'relative grid min-h-0 flex-1 card-row gap-2 px-3 pt-4 pb-3 [--fit:8.5rem]',
           view.hand.length > 4
             ? 'grid-cols-4 grid-rows-[repeat(2,minmax(0,auto))] content-center'
             : 'grid-cols-4 grid-rows-1',
@@ -178,7 +178,10 @@ function Enemy({ view, preview }: { view: RegicideView; preview: AttackPreview |
   const strikes = view.phase === 'suffer' || view.phase === 'lost'
 
   return (
-    <section aria-label={t('Enemy', 'Gegner')} className="flex h-46 shrink-0 gap-4 px-4 short:h-38">
+    <section
+      aria-label={t('Enemy', 'Gegner')}
+      className="flex h-46 shrink-0 gap-4 px-4 short:h-38 wide:h-60"
+    >
       <div className="aspect-[5/7] h-full" style={travels(enemy.id, 'royal')}>
         <div
           key={`${damage} ${view.phase} ${view.turn}`}

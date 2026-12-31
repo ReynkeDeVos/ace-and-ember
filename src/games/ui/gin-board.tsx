@@ -83,7 +83,7 @@ export function GinBoard({
               )}
               onClick={() => onAction({ type: 'draw' })}
               className={cn(
-                'relative aspect-[5/7] h-full max-h-44 max-w-full rounded-card text-light',
+                'relative aspect-[5/7] h-full max-h-44 wide:max-h-56 max-w-full rounded-card text-light',
                 can('draw') && 'animate-beckon',
               )}
             >
@@ -102,7 +102,7 @@ export function GinBoard({
               }
               onClick={() => onAction({ type: 'take' })}
               className={cn(
-                'relative aspect-[5/7] h-full max-h-44 max-w-full rounded-card bg-black/25 text-light',
+                'relative aspect-[5/7] h-full max-h-44 wide:max-h-56 max-w-full rounded-card bg-black/25 text-light',
                 can('take') && 'animate-beckon',
               )}
             >
@@ -210,7 +210,7 @@ function Hand({
           )}
         </span>
       </p>
-      <ul className="grid min-h-0 flex-1 grid-cols-6 grid-rows-[repeat(2,minmax(0,auto))] content-center gap-x-1.5 gap-y-3 pb-3">
+      <ul className="grid min-h-0 flex-1 card-row grid-cols-6 grid-rows-[repeat(2,minmax(0,auto))] content-center gap-x-1.5 gap-y-3 pb-3 [--fit:7.5rem]">
         {cards.map(({ card, meld }) => (
           <li key={card.id} className="relative card-place min-h-0">
             <CardButton

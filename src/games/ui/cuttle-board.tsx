@@ -158,7 +158,10 @@ export function CuttleBoard({
             ? t('Cards to choose from', 'Karten zur Auswahl')
             : t('Your hand', 'Deine Hand')
         }
-        className={cn('flex min-h-0 flex-col px-3 pt-2', foes.length > 1 ? 'flex-4' : 'flex-5')}
+        className={cn(
+          'flex min-h-0 flex-col px-3 pt-2',
+          foes.length > 1 ? 'flex-4' : 'flex-5 wide:flex-4',
+        )}
       >
         {source && mine && (
           <p className="pb-1 text-base font-bold">
@@ -173,7 +176,7 @@ export function CuttleBoard({
           style={{
             gridTemplateColumns: `repeat(${Math.max(4, Math.ceil(pool.length / (pool.length > 14 ? 4 : 2)))}, minmax(0, 1fr))`,
           }}
-          className="grid min-h-0 flex-1 auto-rows-fr gap-2 pt-1.5 pb-3"
+          className="grid min-h-0 flex-1 card-row auto-rows-fr gap-2 pt-1.5 pb-3 [--fit:7rem]"
         >
           {(source && mine ? pool : sorted(pool)).map((c) => (
             <CardButton

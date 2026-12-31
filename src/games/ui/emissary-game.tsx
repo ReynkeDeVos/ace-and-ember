@@ -106,7 +106,7 @@ function Journey({ onRestart }: { onRestart: () => void }) {
     <SoloFrame game="emissary" what="journey" over={!!end} onRestart={onRestart}>
       <ol
         aria-label={t('Kingdoms', 'Königreiche')}
-        className="grid h-21 shrink-0 grid-cols-8 gap-1.5 px-3"
+        className="grid h-21 shrink-0 card-row grid-cols-8 gap-1.5 px-3 [--fit:5.5rem] wide:h-38 wide:gap-3"
       >
         {state.rulers.map((ruler, i) => {
           const won = state.won.includes(i)
@@ -177,7 +177,7 @@ function Journey({ onRestart }: { onRestart: () => void }) {
           '--all': Math.max(4, state.hand.length),
         }}
         className={cn(
-          'relative grid min-h-0 flex-1 auto-rows-fr grid-cols-[repeat(var(--half),minmax(0,1fr))] gap-2 px-3 pt-4 pb-3 short:grid-cols-[repeat(var(--all),minmax(0,1fr))] short:gap-1',
+          'relative grid min-h-0 flex-1 card-row auto-rows-fr grid-cols-[repeat(var(--half),minmax(0,1fr))] gap-2 px-3 pt-4 pb-3 short:grid-cols-[repeat(var(--all),minmax(0,1fr))] short:gap-1 [--fit:9rem]',
           // Below the coach there is only room for one row on a taller screen too.
           coached && 'tight:grid-cols-[repeat(var(--all),minmax(0,1fr))] tight:gap-1',
         )}

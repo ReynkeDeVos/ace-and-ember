@@ -201,7 +201,10 @@ function Raid({ onRestart }: { onRestart: () => void }) {
       }
     >
       {state.phase === 'trapped' && <HitFlash />}
-      <div ref={table} className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={table}
+        className="relative flex min-h-0 flex-1 flex-col wide:grid wide:grid-cols-2 wide:grid-rows-[minmax(0,1fr)_auto]"
+      >
         {dealt ? (
           <TempleRing state={state} walks={walks} fresh={fresh} />
         ) : (
@@ -210,7 +213,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
           </div>
         )}
 
-        <div className="grid h-42 shrink-0 grid-cols-[1fr_1fr_auto] gap-3 px-4 short:h-40">
+        <div className="grid h-42 shrink-0 grid-cols-[1fr_1fr_auto] gap-3 px-4 short:h-40 wide:h-72 wide:max-h-full wide:self-center">
           {([0, 1] as const).map((place) => (
             <Room
               key={place}
@@ -434,7 +437,7 @@ function RoomsAhead({
         if (event.pointerType === 'mouse' && event.buttons === 1)
           row.current?.scrollBy({ left: -event.movementX })
       }}
-      className="mt-2 h-21 shrink-0 touch-pan-x row-fade overflow-x-auto overscroll-x-contain pt-2 short:mt-1 short:h-18"
+      className="mt-2 h-21 shrink-0 touch-pan-x row-fade overflow-x-auto overscroll-x-contain pt-2 short:mt-1 short:h-18 wide:col-span-2 wide:h-29 wide:pt-3.5"
     >
       <ol style={{ '--in-view': IN_VIEW }} className="flex h-full w-max gap-1.5 px-4">
         {temple.slice(2).map((room, i) => {
@@ -605,7 +608,7 @@ function TempleRing({ state, walks, fresh }: { state: LoopState; walks: Walk[]; 
       <Drawer>
         <DrawerTrigger
           aria-label={t('See every room of the temple', 'Alle Räume des Tempels ansehen')}
-          className="ring-size relative aspect-square h-full max-h-72"
+          className="ring-size relative aspect-square h-full max-h-72 wide:h-auto wide:max-h-full wide:w-full wide:max-w-104"
         >
           <svg
             viewBox={`0 -12 ${SIZE} ${SIZE + 12}`}

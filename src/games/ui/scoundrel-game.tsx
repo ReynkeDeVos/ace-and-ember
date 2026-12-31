@@ -69,7 +69,7 @@ function Run({ onRestart }: { onRestart: () => void }) {
     <SoloFrame game="scoundrel" what="run" over={over} onRestart={onRestart}>
       <Health state={state} chosen={chosen} dealt={dealt} />
 
-      <div className="relative grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 px-4">
+      <div className="relative grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 px-4 wide:grid-cols-4 wide:grid-rows-1 wide:gap-4 wide:py-2">
         {state.room.map((card, place) =>
           card && dealt ? (
             <button

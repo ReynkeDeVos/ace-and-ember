@@ -203,7 +203,7 @@ export function CrownBoard({
           style={{
             gridTemplateColumns: `repeat(${Math.max(5, mine.hand.length)}, minmax(0, 1fr))`,
           }}
-          className="grid min-h-0 flex-3 gap-1.5 px-3 pt-3 pb-3"
+          className="grid min-h-0 flex-3 card-row gap-1.5 px-3 pt-3 pb-3 [--fit:6.5rem]"
         >
           {sorted(mine.hand).map((card) => (
             <CardButton

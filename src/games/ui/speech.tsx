@@ -92,7 +92,8 @@ function Bubble({
       if (narrow) own.style.maxWidth = `${seat.width}px`
       const { offsetWidth: width, offsetHeight: height } = own
       // At the top it covers the title of the game. Further down it hangs below the name.
-      const high = seat.top < 140 && seat.top - height - 8 >= 4
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+      const high = seat.top < 8.5 * rem && seat.top - height - 8 >= 4
       const right = (frame?.right ?? window.innerWidth) - width - 8
       const left = Math.max(8, Math.min(seat.left + (narrow ? 0 : 4), right))
       own.style.left = `${left}px`
