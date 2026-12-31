@@ -72,7 +72,7 @@ function HeroChoice({ view, moves, seats, notice, onAction }: BoardProps<DuelsVi
   const hero = seen && open.has(seen) ? seen : null
   return (
     <>
-      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-2 px-3 pb-2 wide:max-h-104 wide:grid-cols-6 wide:grid-rows-1">
+      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-2 px-3 pb-2 wide:my-auto wide:max-h-104 wide:grid-cols-6 wide:grid-rows-1">
         {HERO_IDS.map((id) => {
           const taken = id === view.mine.hero || id === view.theirs.hero
           return (
