@@ -660,6 +660,12 @@ export function GinRules() {
             'Gewinnen beide Partner, bekommt ihr Team die Punkte von beiden. Gewinnt jedes Team eine Hand, bekommt das bessere die Differenz. Das erste Team mit 125 Punkten gewinnt.',
           )}
         </p>
+        <p>
+          {t(
+            'After a knock, the game always adds cards to melds for you in the best way, so partners need not discuss it.',
+            'Nach dem Klopfen legt das Spiel für euch immer bestmöglich an, Partner müssen sich dabei nicht beraten.',
+          )}
+        </p>
       </Part>
       <Part title={t('Origin', 'Herkunft')}>
         <p>
