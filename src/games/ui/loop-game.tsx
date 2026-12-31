@@ -120,10 +120,10 @@ function Raid({ onRestart }: { onRestart: () => void }) {
       recordResult('loop', next.phase === 'won', next.phase === 'won' ? next.loot.length : null)
     const loots = next.loot.length > state.loot.length
     setBusy(true)
-    const [start, ...arrival] = loopCues(state, action, next)
-    if (start) playCues([start])
+    const { leaving, arriving } = loopCues(state, action, next)
+    playCues(leaving)
     const show = (shown: LoopState) => () => {
-      playCues(arrival)
+      playCues(arriving)
       flushSync(() => {
         setState(shown)
         // The coach goes on once the loot is taken.

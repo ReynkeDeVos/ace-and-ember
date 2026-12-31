@@ -1,8 +1,12 @@
+import { existsSync } from 'node:fs'
+
 import { expect, test } from 'vitest'
 
-import { loopCues, regicideCues, scoundrelCues } from '#/games/cues'
-import { createLoop, playLoop } from '#/games/loop'
+import { collapsi, SIMPLE } from '#/games/collapsi'
+import { collapsiCues, loopCues, regicideCues, scoundrelCues } from '#/games/cues'
+import { canExplore, createLoop, landingOf, playLoop } from '#/games/loop'
 import { createScoundrel, playScoundrel } from '#/games/scoundrel'
+import { FILES, LEVELS } from '#/lib/sound'
 
 const royal = { id: 'clubs-11', suit: 'clubs', rank: 11 } as const
 
@@ -32,5 +36,35 @@ test('opening a room sounds different from walking', () => {
   const before = createLoop(1)
   const result = playLoop(before, { type: 'look' })
   if (!result.ok) throw new Error(result.reason)
-  expect(loopCues(before, { type: 'look' }, result.state)[0]).toEqual(['turn', 0])
+  expect(loopCues(before, { type: 'look' }, result.state).leaving).toEqual([['turn', 0]])
+})
+
+test('a walk through the temple has one footstep for each room', () => {
+  const look = playLoop(createLoop(1), { type: 'look' })
+  if (!look.ok) throw new Error(look.reason)
+  const from = canExplore(look.state, 0) ? 0 : 1
+  const walk = playLoop(look.state, { type: 'explore', from })
+  if (!walk.ok) throw new Error(walk.reason)
+  const { leaving } = loopCues(look.state, { type: 'explore', from }, walk.state)
+  expect(leaving).toHaveLength(landingOf(look.state, from))
+  expect(leaving.every(([sound]) => sound === 'foot')).toBe(true)
+})
+
+test('every sound has its recording and its level', () => {
+  for (const [sound, files] of Object.entries(FILES)) {
+    expect(LEVELS).toHaveProperty(sound)
+    for (const file of files) expect(existsSync(`public${file}`), file).toBe(true)
+  }
+})
+
+test('a pawn climbs with every step, and the stone it leaves sinks', () => {
+  const before = collapsi.create(5, 2, SIMPLE)
+  const move = collapsi.movesOf(before, before.turn).find((action) => action.type === 'move')!
+  const result = collapsi.play(before, before.turn, move)
+  if (!result.ok) throw new Error(result.reason)
+  const cues = collapsiCues(collapsi.viewFor(before, 0), collapsi.viewFor(result.state, 0))
+  const steps = result.state.path!.tiles.length - 1
+  const notes = cues.filter(([sound]) => sound === 'step').map(([, , pitch]) => pitch)
+  expect(notes).toEqual([0, 2, 4, 7].slice(0, steps))
+  expect(cues.filter(([sound]) => sound === 'sink')).toHaveLength(1)
 })

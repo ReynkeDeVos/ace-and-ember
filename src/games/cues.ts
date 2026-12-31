@@ -1,4 +1,4 @@
-import type { CaptureAction, CaptureState } from './capture'
+import { royalsWon, type CaptureAction, type CaptureState } from './capture'
 import type { CollapsiView } from './collapsi'
 import type { CrownView } from './crown'
 import type { CuttleView } from './cuttle'
@@ -9,7 +9,7 @@ import type { DuelsView } from './duels'
 import type { EmissaryAction, EmissaryState } from './emissary'
 import type { GinView } from './gin'
 import type { GinTeamsView } from './gin-teams'
-import type { LoopAction, LoopState } from './loop'
+import { landingOf, type LoopAction, type LoopState } from './loop'
 import type { RegicideView } from './regicide'
 import { kindOf, type ScoundrelAction, type ScoundrelState } from './scoundrel'
 import type { TreasureAction, TreasureState } from './treasure'
@@ -27,9 +27,30 @@ export type Sound =
   | 'trap'
   | 'win'
   | 'lose'
+  | 'step'
+  | 'sink'
+  | 'foot'
+  | 'stones'
+  | 'knock'
+  | 'bell'
+  | 'book'
+  | 'page'
+  | 'creak'
+  | 'spell'
+  | 'glass'
+  | 'blade'
+  | 'cloth'
+  | 'bomb'
 
-/** A sound and when it plays, counted in beats of the game. It lands with the motion it belongs to. */
-export type Cue = [sound: Sound, beat: number]
+/**
+ * A sound and when it plays, counted in beats of the game. It lands with the motion it belongs to.
+ * The pitch is in semitones above the recording.
+ */
+export type Cue = [sound: Sound, beat: number, pitch?: number]
+
+/** A few notes of the wooden bars, one after the other. */
+const tune = (notes: number[], from: number, apart: number): Cue[] =>
+  notes.map((note, i) => ['step', from + i * apart, note])
 
 export function regicideCues({ events, phase }: Pick<RegicideView, 'events' | 'phase'>): Cue[] {
   const cues = events.flatMap((event): Cue[] => {
@@ -67,22 +88,32 @@ export function scoundrelCues(
     const card = before.room.find((other) => other?.id === action.cardId)
     const kind = card && kindOf(card)
     if (kind === 'potion') cues.push(['drink', 0.3])
-    else if (kind === 'weapon') cues.push(['slide', 0], ['block', 0.8])
+    else if (kind === 'weapon') cues.push(['slide', 0], ['blade', 0.8])
     else cues.push(['strike', 0.3])
     if (after.health < before.health) cues.push(['hit', 1])
   }
   return cues
 }
 
-export function loopCues(before: LoopState, action: LoopAction, after: LoopState): Cue[] {
-  const cues: Cue[] = [[action.type === 'look' ? 'turn' : 'slide', 0]]
-  if (after.loot.length > before.loot.length) cues.push(['coins', 2])
-  if (after.phase === 'trapped') cues.push(['trap', 2])
-  return cues
+/** What is heard as a move begins, and what when the new room is there. */
+export function loopCues(
+  before: LoopState,
+  action: LoopAction,
+  after: LoopState,
+): { leaving: Cue[]; arriving: Cue[] } {
+  const arriving: Cue[] = []
+  if (after.loot.length > before.loot.length) arriving.push(['coins', 2])
+  if (after.phase === 'trapped') arriving.push(['trap', 2])
+  const leaving: Cue[] =
+    action.type === 'explore'
+      ? // One step for each room, as fast as the footprints on the table.
+        Array.from({ length: landingOf(before, action.from) }, (_, i) => ['foot', i * 0.72])
+      : [[action.type === 'look' ? 'turn' : 'slide', 0]]
+  return { leaving, arriving }
 }
 
 export function captureCues(
-  _before: CaptureState,
+  before: CaptureState,
   action: CaptureAction,
   after: CaptureState,
 ): Cue[] {
@@ -93,7 +124,8 @@ export function captureCues(
       return [
         ['slide', 0],
         ['strike', 0.6],
-        ['coins', 1.4],
+        // A noble is what the hunt is about. A beast only changes to your side.
+        [royalsWon(after) > royalsWon(before) ? 'coins' : 'cloth', 1.4],
       ]
     case 'yield':
       return after.phase === 'lost'
@@ -117,16 +149,18 @@ export function emissaryCues(
 ): Cue[] {
   switch (action.type) {
     case 'visit':
-      return [['turn', 0]]
+      return [['page', 0]]
     case 'listen':
       return []
     case 'answer':
       return [
         ['slide', 0],
-        [after.last?.won || after.at === null ? 'coins' : 'block', 0.9],
+        // A lost debate closes the book. A court that is won over rings once more, and higher.
+        [after.last?.won || after.at === null ? 'bell' : 'book', 0.9],
+        ...(after.at === null ? [['bell', 1.4, 5] satisfies Cue] : []),
       ]
     case 'help':
-      return [['drink', 0]]
+      return [['page', 0]]
     case 'discard':
       return [['slide', 0]]
   }
@@ -148,13 +182,13 @@ export function treasureCues(
       return after.spades < before.spades
         ? [
             ['turn', 0],
-            ['strike', 0.8],
+            ['stones', 0.6],
           ]
         : [['turn', 0]]
     case 'clear':
-      return [[after.diamonds.length > before.diamonds.length ? 'coins' : 'strike', 0.2]]
+      return [[after.diamonds.length > before.diamonds.length ? 'coins' : 'stones', 0.2]]
     case 'fill':
-      return [['fall', 0]]
+      return [['stones', 0, -5]]
     case 'trade':
       return [['coins', 0]]
   }
@@ -164,7 +198,7 @@ export function deadCues(_before: DeadState, action: DeadAction, after: DeadStat
   const lost: Cue[] = after.phase === 'lost' ? [['hit', 1.5]] : []
   switch (action.type) {
     case 'reveal':
-      return [['turn', 0], ...lost]
+      return [['creak', 0], ...lost]
     case 'play':
       return [['slide', 0], ...lost]
     case 'kill':
@@ -172,12 +206,30 @@ export function deadCues(_before: DeadState, action: DeadAction, after: DeadStat
   }
 }
 
+/** Each step of a pawn sounds a little higher than the one before. */
+const LADDER = [0, 2, 4, 7]
+
 export function collapsiCues(before: CollapsiView, after: CollapsiView): Cue[] {
   const steps = after.path && after.path !== before.path ? after.path.tiles.length - 1 : 0
-  const cues: Cue[] = Array.from({ length: steps }, (_, i) => ['slide', i])
-  // The stone that was left falls when the pawn is gone.
-  if (steps > 0) cues.push(['fall', 1.5])
-  if (after.step === 'scored' && before.step !== 'scored') cues.push(['coins', steps + 1])
+  const cues: Cue[] = Array.from({ length: steps }, (_, i) => [
+    'step',
+    i + 0.8,
+    LADDER[i % LADDER.length],
+  ])
+  // The stone that was left sinks when the pawn is gone.
+  if (steps > 0) cues.push(['sink', 1.3])
+  if (steps > 0 && after.options.shift) cues.push(['stones', steps + 0.5])
+  // A pawn takes its place at the start.
+  if (
+    steps === 0 &&
+    after.pawns.some(
+      (stone, seat) => stone !== null && !after.out.includes(seat) && before.pawns[seat] === null,
+    )
+  )
+    cues.push(['step', 0.3])
+  if (after.step === 'scored' && before.step !== 'scored')
+    cues.push(...tune([0, 4, 7, 12], steps + 1.5, 0.5))
+  else if (after.out.length > before.out.length) cues.push(...tune([4, 0, -5], steps + 1.5, 0.7))
   return cues
 }
 
@@ -192,7 +244,7 @@ export function ginCues(before: GinView | GinTeamsView, after: GinView | GinTeam
   }
   if (after.step === 'scored' && before.step !== 'scored')
     return [
-      ['block', 0],
+      ['knock', 0],
       [after.result?.kind === 'void' ? 'slide' : 'coins', 2],
     ]
   if (after.hands !== before.hands) return [['shuffle', 0]]
@@ -230,7 +282,7 @@ export function cuttleCues({ events }: Pick<CuttleView, 'events'>): Cue[] {
       case 'returned':
         return [['block', i + 0.4]]
       case 'resolved':
-        return [['drink', i + 0.4]]
+        return [['spell', i + 0.4]]
       case 'pass':
         return []
     }
@@ -265,14 +317,14 @@ const DUEL_SOUNDS: Partial<Record<Duel52View['events'][number]['type'], Sound>> 
   hurt: 'hit',
   killed: 'fall',
   trap: 'trap',
-  bomb: 'trap',
+  bomb: 'bomb',
   pair: 'slide',
-  freeze: 'block',
+  freeze: 'glass',
   heal: 'drink',
   move: 'slide',
   peek: 'turn',
   recruit: 'slide',
-  cast: 'drink',
+  cast: 'spell',
   hero: 'strike',
   fort: 'block',
   lane: 'coins',

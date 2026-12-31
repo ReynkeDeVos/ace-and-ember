@@ -459,6 +459,12 @@ Cards travel as one object between hand, table and piles (`travels` and `withCar
 - **Walking in Loot the Loop:** the footprints count every room they pass (130ms each), and the row slides along below. Then the new room flies up and turns over, and loot flies to the ring. A tap skips ahead. The row can be dragged to look further and starts at the far left again after each move.
 - **Reduced motion:** all of it lasts 1ms without a delay, and the new state is there at once.
 
+### Sound
+
+Short recordings follow the motion they belong to (`cues.ts`), and a sound names what happened: cards slide, a blade is drawn, a book closes, rock crumbles, a boarded window creaks. What happens all the time is soft and a hit is loud, by about 8 dB at most (`LEVELS`). A new recording is measured and gets its level before it is used.
+
+Collapsi has its own voice, because its stones are no cards: every step of a pawn is a note on wooden bars, each higher than the one before, and the stone it leaves sinks with a low, soft tone. The four notes of a won round come from the same bars.
+
 **The Cause and Effect Rule.** Motion shows what a move caused. Nothing moves to decorate or to idle, and only a finished game is celebrated or mourned.
 
 **The Never Wait Rule.** Motion never blocks a touch. State changes at once, transitions and floating numbers ignore the pointer, and no control waits for an animation to end. The shuffle of a new game is the only pause, below one second. A browser ignores touches on everything that travels, so only the card inside a button gets `travels`, never the button, and the page itself stays out of the transition.
