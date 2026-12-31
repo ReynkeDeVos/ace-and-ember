@@ -342,7 +342,7 @@ Buttons are cut from paper: flat, solid, extra bold. Pressing moves one down by 
 
 - **Primary:** cream with ink and the paper shadow. The recommended move. White on hover, recessed when disabled.
 - **Quiet:** `mid` with cream text and no shadow. The alternative beside a primary move, and actions in the menu. It lies on `panel`, `ground` or a table picture; on a `mid` layer it would disappear.
-- **Accent:** `accent` with white text. A second way into play beside a cream button: Join.
+- **Accent:** `accent` with white text. A second way into play beside a cream button: Join, and Play together at the end of a lesson.
 - **Danger:** Danger Red with white text. A move that kills, and the confirming button of something final.
 - **Bare:** cream icon with no surface, a 3rem square, cream at 10% on hover. Header controls.
 
