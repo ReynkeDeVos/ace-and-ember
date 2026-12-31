@@ -62,7 +62,8 @@ function Run({ onRestart }: { onRestart: () => void }) {
   function play(action: ScoundrelAction) {
     if (!act(action, action.type === 'avoid' ? 'avoid' : undefined)) return
     setChosenId(null)
-    if (chosen && kindOf(chosen) === 'monster') setFoe(chosen)
+    if (action.type === 'take' && action.cardId === chosen?.id && kindOf(chosen) === 'monster')
+      setFoe(chosen)
   }
 
   return (

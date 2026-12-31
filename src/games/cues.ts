@@ -1,5 +1,5 @@
 import { royalsWon, type CaptureAction, type CaptureState } from './capture'
-import type { CollapsiView } from './collapsi'
+import { hasWalked, type CollapsiView } from './collapsi'
 import type { CrownView } from './crown'
 import type { CuttleView } from './cuttle'
 import type { DeadAction, DeadState } from './dead'
@@ -210,7 +210,7 @@ export function deadCues(_before: DeadState, action: DeadAction, after: DeadStat
 const LADDER = [0, 2, 4, 7]
 
 export function collapsiCues(before: CollapsiView, after: CollapsiView): Cue[] {
-  const steps = after.path && after.path !== before.path ? after.path.tiles.length - 1 : 0
+  const steps = after.path && hasWalked(before, after) ? after.path.tiles.length - 1 : 0
   const cues: Cue[] = Array.from({ length: steps }, (_, i) => [
     'step',
     i + 0.8,

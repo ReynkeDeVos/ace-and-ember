@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { choosingNext, withSignals } from '#/bots/signals'
+import { choosingNext, heedSignal, withSignals } from '#/bots/signals'
 import { think, type Level } from '#/bots/think'
 import { PATIENCE, type Answer, type Question } from '#/bots/worker-protocol'
 import { ToAllGames } from '#/components/ending'
@@ -94,7 +94,10 @@ export function ComputerTable({
   const { state, play, set, board } = useLocalTable(game, save.state, me, names, (next) =>
     withSignals(game, next, me),
   )
-  const [hello] = useState(() => greeting(game, me === 0 ? 1 : 0))
+  // With two games at once, only those at your own table can be seen talking.
+  const neighbourIn = (now: object) =>
+    names.findIndex((_, seat) => seat !== me && TABLES[game].sharesTable(now, me, seat))
+  const [hello] = useState(() => greeting(game, neighbourIn(save.state)))
   const { said, speak, hear, hush } = useSpeech(hello)
   const ask = useComputer()
   const over = TABLES[game].isDone(state, me)
@@ -124,9 +127,9 @@ export function ComputerTable({
   }
 
   // The newest functions for a timer that was set in an earlier drawing.
-  const latest = useRef({ ask, move, hear })
+  const latest = useRef({ ask, move, hear, neighbourIn })
   useEffect(() => {
-    latest.current = { ask, move, hear }
+    latest.current = { ask, move, hear, neighbourIn }
   })
   useEffect(() => {
     if (mover === undefined) return
@@ -144,18 +147,13 @@ export function ComputerTable({
       (action) => {
         // Fast answers wait, so everybody can follow what happens.
         const pause = (beside ? 120 : 350 + beatLength() * 1.5) - (performance.now() - start)
-        const wish = choosingNext(game, state)?.signals[me]
-        const heeded =
-          wish === 'ready'
-            ? { type: 'chooseNext', player: me }
-            : wish === 'pass' && action && 'player' in action && action.player === me
-              ? { type: 'chooseNext', player: mover }
-              : action
+        const choice = choosingNext(game, state)
+        const heeded = choice ? heedSignal(choice, action, me) : action
         const act = () => {
           if (changeWaits()) timer = setTimeout(act, 60)
           else if (heeded) latest.current.move(heeded, mover)
         }
-        timer = setTimeout(act, Math.max(wish === null ? TIME_TO_SIGNAL : 0, pause))
+        timer = setTimeout(act, Math.max(choice?.signals[me] === null ? TIME_TO_SIGNAL : 0, pause))
       },
     )
     return () => {
@@ -166,11 +164,14 @@ export function ComputerTable({
   useEffect(() => {
     if (over || mover !== undefined || !state) return
     const timer = setTimeout(
-      () => latest.current.hear([{ seat: me === 0 ? 1 : 0, weight: 2, lines: patience() }]),
+      () =>
+        latest.current.hear([
+          { seat: latest.current.neighbourIn(state), weight: 2, lines: patience() },
+        ]),
       LONG_THOUGHT,
     )
     return () => clearTimeout(timer)
-  }, [me, mover, over, state])
+  }, [mover, over, state])
 
   return (
     <GameFrame

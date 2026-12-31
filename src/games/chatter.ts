@@ -1,7 +1,7 @@
 import { t } from '#/lib/language'
 
 import type { TableGame } from './catalog'
-import type { CollapsiView } from './collapsi'
+import { hasWalked, type CollapsiView } from './collapsi'
 import type { CrownView } from './crown'
 import { areFoes, goalFor, pointsOf, type CuttleView } from './cuttle'
 import { sideOf, type Duel52View } from './duel52'
@@ -216,17 +216,15 @@ export function crownTalk(before: CrownView, after: CrownView): Remark[] {
 const standing = (view: CollapsiView) => view.tiles.filter((tile) => !tile.down).length
 export function collapsiTalk(before: CollapsiView, after: CollapsiView): Remark[] {
   const { me, seats } = after
-  const others = after.pawns.flatMap((_, seat) => (seat === me ? [] : [seat]))
+  const others = after.pawns.flatMap((_, seat) =>
+    seat === me || after.out.includes(seat) ? [] : [seat],
+  )
   const fallen = after.out.find((seat) => !before.out.includes(seat))
   if (fallen !== undefined)
     return fallen === me
-      ? say(
-          others.find((seat) => !after.out.includes(seat)),
-          3,
-          t('Mind the gap.', 'Vorsicht, Lücke.'),
-        )
+      ? say(others[0], 3, t('Mind the gap.', 'Vorsicht, Lücke.'))
       : say(fallen, 3, t('I am stuck!', 'Ich stecke fest!'), t('Well trapped.', 'Gut gefangen.'))
-  if (after.path === before.path || !after.path) return []
+  if (!after.path || !hasWalked(before, after)) return []
   const few = seats * 4
   if (standing(after) <= few && standing(before) > few)
     return say(others[0], 3, t('It is getting tight.', 'Langsam wird es eng.'))
@@ -356,10 +354,10 @@ export function duelsTalk(before: DuelsView, after: DuelsView): Remark[] {
   return remarks
 }
 
-/** The two things that Regicide allows after a Jester. */
+/** The two things that Regicide allows after a Jester. Short, because three may speak at once. */
 export const SIGNALS = {
-  ready: t('I have a good play.', 'Ich habe einen guten Zug.'),
-  pass: t('I would rather not.', 'Lieber nicht ich.'),
+  ready: t('I can go.', 'Ich kann.'),
+  pass: t('Rather not.', 'Lieber nicht.'),
 }
 
 export const greetings = (game: TableGame): string[] =>

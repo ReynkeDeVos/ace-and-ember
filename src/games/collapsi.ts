@@ -243,6 +243,10 @@ function pass(state: CollapsiState) {
 }
 
 /** The result of a round waits until everyone has seen it. */
+/** Has a pawn walked between these two views? They are read anew each time, so no part is the same object. */
+export const hasWalked = (before: CollapsiView, after: CollapsiView) =>
+  after.path !== null && JSON.stringify(after.path) !== JSON.stringify(before.path)
+
 const turnOf = (state: CollapsiState): number | null =>
   state.phase === 'over' ? null : state.step === 'scored' ? state.ready.indexOf(false) : state.turn
 

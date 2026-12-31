@@ -542,8 +542,9 @@ function SpellNote({
               `breaks ${against.shattered.map((c) => c.rank).join(' and ')}`,
               `zerbricht ${against.shattered.map((c) => c.rank).join(' und ')}`,
             )
-        : from.placed.spell.some((c) => c.suit === (suit === 'clubs' ? 'spades' : 'clubs'))
-          ? t('pulls against the other black spell', 'zieht gegen den anderen schwarzen Zauber')
+        : from.placed.spell.filter((c) => c.suit === (suit === 'clubs' ? 'spades' : 'clubs'))
+              .length === 1
+          ? t('attack and defence drop to 0', 'Angriff und Abwehr fallen auf 0')
           : suit === 'clubs'
             ? t('everything into the attack', 'alles in den Angriff')
             : t('everything into the defence', 'alles in die Abwehr')

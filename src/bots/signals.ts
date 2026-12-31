@@ -45,3 +45,19 @@ export function withSignals(game: TableGame, state: object, me: number): object 
     signals: table.hands.map((_, seat) => (seat === me ? null : signalFor(table, seat))),
   }
 }
+
+const choose = (player: number) => ({ type: 'chooseNext', player })
+/**
+ * The choice of a computer after a Jester, which heeds what the person at the phone has signalled.
+ * Whoever would rather not go is only chosen when no computer could go either.
+ */
+export function heedSignal(state: RegicideState, action: object | null, me: number): object | null {
+  if (state.signals[me] === 'ready') return choose(me)
+  if (state.signals[me] !== 'pass' || !action || !('player' in action) || action.player !== me)
+    return action
+  const able = state.hands.flatMap((_, seat) =>
+    seat === me || signalFor(state, seat) === 'pass' ? [] : [seat],
+  )
+  const next = able.includes(state.turn) ? state.turn : able[0]
+  return next === undefined ? action : choose(next)
+}

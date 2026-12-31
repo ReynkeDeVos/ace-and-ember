@@ -176,7 +176,11 @@ export function CuttleBoard({
           style={{
             gridTemplateColumns: `repeat(${Math.max(4, Math.ceil(pool.length / (pool.length > 14 ? 4 : 2)))}, minmax(0, 1fr))`,
           }}
-          className="grid min-h-0 flex-1 card-row auto-rows-fr gap-2 pt-1.5 pb-3 [--fit:7rem]"
+          className={cn(
+            'grid min-h-0 flex-1 auto-rows-fr gap-2 pt-1.5 pb-3 [--fit:7rem]',
+            // The scrap pile is too large for one row.
+            view.step !== 'three' && 'card-row',
+          )}
         >
           {(source && mine ? pool : sorted(pool)).map((c) => (
             <CardButton
@@ -213,10 +217,7 @@ export function CuttleBoard({
             {view.step === 'seven' ? (
               <Button disabled>{t('Choose one of the two', 'Wähle eine der beiden')}</Button>
             ) : (
-              <Button
-                disabled={!moves.some((move) => move.type === 'draw')}
-                onClick={() => play({ type: 'draw' })}
-              >
+              <Button onClick={() => play({ type: 'draw' })}>
                 {view.deckCount === 0 ? t('Pass', 'Passen') : t('Draw a card', 'Karte ziehen')}
               </Button>
             )}

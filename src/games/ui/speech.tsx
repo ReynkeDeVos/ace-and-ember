@@ -17,7 +17,7 @@ const QUIET = [0, 25_000, 14_000, 7000]
 export function useSpeech(first: readonly Said[] = []) {
   const [said, setSaid] = useState<readonly Said[]>([])
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
-  const last = useRef({ at: 0, lines: [] as string[] })
+  const last = useRef({ at: -Infinity, lines: [] as string[] })
 
   function speak(next: readonly Said[], wait = beatLength() * 2) {
     timers.current.forEach(clearTimeout)
@@ -115,6 +115,7 @@ function Bubble({
         above ? 'origin-bottom-left' : 'origin-top-left',
       )}
     >
+      <span className="sr-only">{name}: </span>
       {text}
       <span
         aria-hidden="true"

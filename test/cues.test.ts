@@ -67,4 +67,7 @@ test('a pawn climbs with every step, and the stone it leaves sinks', () => {
   const notes = cues.filter(([sound]) => sound === 'step').map(([, , pitch]) => pitch)
   expect(notes).toEqual([0, 2, 4, 7].slice(0, steps))
   expect(cues.filter(([sound]) => sound === 'sink')).toHaveLength(1)
+  // Somebody is ready for the next round. The views come from the network, so nothing is the same object.
+  const after = collapsi.viewFor(result.state, 0)
+  expect(collapsiCues(after, structuredClone(after))).toEqual([])
 })

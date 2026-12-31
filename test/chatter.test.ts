@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { signalFor, withSignals } from '#/bots/signals'
+import { heedSignal, signalFor, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
 import { card } from '#/games/cards'
 import type { TableGame } from '#/games/catalog'
@@ -72,4 +72,19 @@ test('after a Jester the computers say whether they would like to go', () => {
   expect(withSignals('regicide', mine, 0)).toMatchObject({ signals: [null, 'ready', 'pass'] })
   // When a computer chooses, nobody speaks for you.
   expect(withSignals('regicide', { ...mine, turn: 1 }, 0)).toMatchObject({ signals: mine.signals })
+})
+
+test('a computer that may choose never sends itself to its death', () => {
+  const strong = [card(10, 'hearts'), card(10, 'diamonds')]
+  const asked = (hand: typeof strong, signal: 'ready' | 'pass') => ({
+    ...table(hand),
+    // Seat 2 has played its last card and chooses.
+    hands: [[card(2, 'hearts')], hand, []],
+    turn: 2,
+    signals: [signal, null, null],
+  })
+  const me = { type: 'chooseNext', player: 0 }
+  expect(heedSignal(asked(strong, 'pass'), me, 0)).toMatchObject({ player: 1 })
+  expect(heedSignal(asked([], 'pass'), me, 0)).toBe(me)
+  expect(heedSignal(asked(strong, 'ready'), { type: 'chooseNext', player: 1 }, 0)).toEqual(me)
 })
