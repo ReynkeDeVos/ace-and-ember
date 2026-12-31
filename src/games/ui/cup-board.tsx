@@ -69,7 +69,7 @@ export function CupBoard({
     return (
       <>
         <Drawer>
-          <DrawerTrigger className="mb-1.5 h-7 shrink-0 text-left text-base">
+          <DrawerTrigger className="relative mb-1.5 h-7 shrink-0 text-left text-base after:absolute after:inset-x-0 after:-inset-y-2">
             <span className="flex h-full items-center gap-2 px-3">
               <Trophy className="size-4.5 shrink-0 text-light" aria-hidden="true" />
               <span className="min-w-0 truncate">
@@ -138,7 +138,9 @@ export function CupBoard({
             </Button>
           ) : (
             <Button disabled>
-              {rival === undefined ? 'Waiting for the others' : `Waiting for ${nameOf(rival)}`}
+              {rival === undefined || view.ready.includes(rival)
+                ? 'Waiting for the others'
+                : `Waiting for ${nameOf(rival)}`}
             </Button>
           )}
         </ActionPanel>
@@ -234,7 +236,7 @@ export function Results({ view, nameOf }: { view: CupView; nameOf: NameOf }) {
       {view.done.map(({ n, winner, loser }) => (
         <li key={n}>
           {nameOfDuel(view, n)}: {does(nameOf(winner), 'beat')}{' '}
-          {nameOf(loser).replace('You', 'you')}
+          {loser === view.me ? 'you' : nameOf(loser)}
         </li>
       ))}
     </ol>

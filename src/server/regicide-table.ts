@@ -170,7 +170,7 @@ export class RegicideTable extends DurableObject<Env> {
         table.game = result.state
         table.rev += 1
         table.since = since.map((old, i) =>
-          rules.sharesTable(result.state, seat, i) ? table.rev : old,
+          i === seat || rules.sharesTable(result.state, seat, i) ? table.rev : old,
         )
         return null
       }

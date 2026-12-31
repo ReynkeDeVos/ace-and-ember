@@ -28,9 +28,8 @@ const base = {
   v: z.literal(1),
   /** Counts the deals. */
   round: z.int(),
-  /** The points of both teams, and how often each of them has won a deal. */
+  /** The points of both teams. */
   scores: pairSchema,
-  wins: pairSchema,
   /** What the last deal brought, once both hands are over. */
   gain: z.object({ team: z.int().nullable(), points: z.int() }).nullable(),
   /** Who has seen the result. */
@@ -59,7 +58,6 @@ export const ginTeamsViewSchema = z.object({
   /** What everybody can see of the other hand. */
   across: z.object({
     at: pairSchema,
-    turn: z.int(),
     top: cardSchema.nullable(),
     stockCount: z.int(),
     result: ginResultSchema.nullable(),
@@ -100,7 +98,6 @@ function create(seed: number): GinTeamsState {
     v: 1,
     round: 0,
     scores: [0, 0],
-    wins: [0, 0],
     gain: null,
     ready: [],
     phase: 'playing',
@@ -143,7 +140,6 @@ function score(state: GinTeamsState) {
   state.gain = { team, points: gap }
   if (team === null) return
   state.scores[team] += gap
-  state.wins[team] += 1
   if (state.scores[team] < TEAM_TARGET) return
   state.phase = 'over'
   state.winner = team
@@ -180,7 +176,6 @@ function viewFor(state: GinTeamsState, me: number): GinTeamsView {
     hand: gin.viewFor(hand, place),
     across: {
       at: other.at,
-      turn: other.at[other.hand.turn]!,
       top: other.hand.pile.at(-1) ?? null,
       stockCount: other.hand.stock.length,
       result: other.hand.result,

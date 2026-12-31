@@ -85,8 +85,9 @@ export function ComputerTable({
   const { state, play, board } = useLocalTable(game, save.state, me, names)
   const ask = useComputer()
   const over = TABLES[game].isDone(state, me)
-  // The first of the others who can move. Where two games run at once, it does not wait for me.
-  const mover = over ? undefined : TABLES[game].turnsOf(state).find((seat) => seat !== me)
+  // Where two games run at once, the one beside me goes on during my turn. My own comes first.
+  const waiting = over ? [] : TABLES[game].turnsOf(state).filter((seat) => seat !== me)
+  const mover = waiting.find((seat) => TABLES[game].sharesTable(state, me, seat)) ?? waiting[0]
 
   function move(action: object, seat: number) {
     play(
@@ -108,13 +109,20 @@ export function ComputerTable({
   })
   useEffect(() => {
     if (mover === undefined) return
+    // Nobody watches a game beside this one, so it is quick and never holds up the worker.
+    const beside = !TABLES[game].sharesTable(state, me, mover)
     const start = performance.now()
     let timer: ReturnType<typeof setTimeout> | undefined
     const cancel = latest.current.ask(
-      { game, state, seat: mover, level: levelOf(game, level) },
+      {
+        game,
+        state,
+        seat: mover,
+        level: beside && game === 'duel52' ? 'easy' : levelOf(game, level),
+      },
       (action) => {
         // Fast answers wait, so everybody can follow what happens.
-        const pause = 350 + beatLength() * 1.5 - (performance.now() - start)
+        const pause = (beside ? 120 : 350 + beatLength() * 1.5) - (performance.now() - start)
         const act = () => {
           if (changeWaits()) timer = setTimeout(act, 60)
           else if (action) latest.current.move(action, mover)
@@ -126,7 +134,7 @@ export function ComputerTable({
       cancel()
       clearTimeout(timer)
     }
-  }, [game, level, mover, state])
+  }, [game, level, me, mover, state])
 
   return (
     <GameFrame

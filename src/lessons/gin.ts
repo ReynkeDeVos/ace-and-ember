@@ -34,7 +34,6 @@ function teams(): GinTeamsState | GinState {
   return {
     ...state,
     scores: [61, 74],
-    wins: [2, 2],
     tables: [
       {
         at: [0, 1],

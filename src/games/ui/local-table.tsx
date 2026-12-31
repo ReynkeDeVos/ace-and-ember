@@ -34,11 +34,11 @@ export function useLocalTable(
     const seen = rules.viewFor(next, me)
     const change = () => {
       setState(next)
-      setNotice(null)
       after?.(next)
     }
     // A game beside this one goes on without a sound.
     if (isAcross(view, seen)) return change()
+    setNotice(null)
     playCues(rules.cues(view, seen))
     withCardMotion(change, isExactKill(game, seen) ? 'exact' : undefined)
   }

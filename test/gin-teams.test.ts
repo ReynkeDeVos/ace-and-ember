@@ -68,7 +68,7 @@ test('random matches in teams end, keep every card and every secret', { timeout:
           view.hand,
           [...mine.stock, ...mine.cards[1 - place]!].filter(({ id }) => id !== mine.taken),
         )
-        expect(Object.keys(view.across)).toEqual(['at', 'turn', 'top', 'stockCount', 'result'])
+        expect(Object.keys(view.across)).toEqual(['at', 'top', 'stockCount', 'result'])
       }),
     )
     expect(end.scores[end.winner === 0 ? 0 : 1]).toBeGreaterThanOrEqual(TEAM_TARGET)
@@ -98,7 +98,7 @@ test('two wins of a team add up', () => {
   expect(state.gain, 'the other hand still runs').toBeNull()
   expect(ginForAll.play(state, 1, { type: 'next' }).ok).toBe(false)
   state = play(state, 2, KNOCK)
-  expect(state).toMatchObject({ gain: { team: 0, points: 80 }, scores: [80, 0], wins: [1, 0] })
+  expect(state).toMatchObject({ gain: { team: 0, points: 80 }, scores: [80, 0] })
 })
 
 test('one win each leaves the difference, and equal wins leave nothing', () => {
@@ -109,7 +109,7 @@ test('one win each leaves the difference, and equal wins leave nothing', () => {
   expect(state).toMatchObject({ gain: { team: 1, points: high! - low! } })
   let even = set(start(), ready(40, 0), ready(40, 1))
   even = play(play(even, 0, KNOCK), 3, KNOCK)
-  expect(even).toMatchObject({ gain: { team: null, points: 0 }, scores: [0, 0], wins: [0, 0] })
+  expect(even).toMatchObject({ gain: { team: null, points: 0 }, scores: [0, 0] })
 })
 
 test('the first team with 125 points wins, both partners together', () => {

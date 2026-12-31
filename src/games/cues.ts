@@ -261,7 +261,7 @@ export function cupCues(before: CupView | Duel52View, after: CupView | Duel52Vie
   if (!('cup' in after)) return duel52Cues(after)
   const old = 'cup' in before ? before.mine : null
   if (!after.mine || JSON.stringify(old) === JSON.stringify(after.mine)) return []
-  return old?.n === after.mine.n && after.mine.view.turns > 0
+  return old?.n === after.mine.n && old.view.phase !== 'over'
     ? duel52Cues(after.mine.view)
     : [['shuffle', 0]]
 }

@@ -57,10 +57,11 @@ export function useTable(code: string, name: string): TableConnection {
           setClosed(message.reason)
         } else {
           setOnline(true)
-          setRefusal(null)
+          const across =
+            latest !== null && latest.rev !== message.rev && isAcross(latest.game, message.game)
+          if (!across) setRefusal(null)
           // Coming to a running table is not a move.
-          const moved =
-            latest !== null && latest.rev !== message.rev && !isAcross(latest.game, message.game)
+          const moved = latest !== null && latest.rev !== message.rev && !across
           if (moved && latest?.game && message.game)
             playCues(TABLES[message.gameId].cues(latest.game, message.game))
           latest = message

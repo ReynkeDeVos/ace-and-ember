@@ -58,7 +58,8 @@ export function think(
       const all = duel52ForAll.stateSchema.parse(state)
       if (!('cup' in all)) return search(duel52Mind, all, goOn, random)
       const who = seat ?? duel52ForAll.turnOf(all)
-      const own = who === null ? undefined : duelOf(all, who)
+      if (who === null) return null
+      const own = duelOf(all, who)
       // Between two duels there is nothing to think about.
       return own && own.duel.phase !== 'over'
         ? search(duel52Mind, own.duel, goOn, random)
