@@ -344,7 +344,7 @@ Equal choices may both be primary, such as two walks in Loot the Loop. A button 
 
 `CardFace` prints every card and fills whatever place it gets. The rank always sits in the upper left corner and the suit in the upper right one, on every card of every game and in every size. Both shrink with the card but never below a size that can be read on a phone. The picture stands below them and may reach up between them.
 
-- **Light card:** cream paper, ink rank, suit in its ink. In Loot the Loop a treasure lies where others have a figure.
+- **Light card:** cream paper, ink rank, suit in its ink. In the middle stands a figure, a treasure in Loot the Loop, or on a plain number its suit once more, large (`card-pip`).
 - **Backlit card:** a full picture on dark paper, cream rank, suit in its glow. A dark shade from the top edge keeps both corners quiet.
 - **Back:** a picture that fills the card, with the same corners and shadow. Every game has its own. The stone back of Loot the Loop is shown at 170% brightness to stay readable on a phone.
 
@@ -365,6 +365,8 @@ Equal choices may both be primary, such as two walks in Loot the Loop. A button 
 
 A place where a move would land is a different thing from a chosen card. Loot the Loop marks it with a cream outline and a cream number tab.
 
+**The Picture Means Something Rule.** A number card has a picture only when it is more than a number: a character, a power, a monster, a treasure or a beast to hunt. A plain value shows its suit large instead, as in Gin Rummy, The Emissary, Dead Center and on your own numbers in Card Capture. Jack, Queen, King and Joker always have a picture.
+
 ### Regicide figures
 
 Every number card from 2 to 10 is a member of a guild. An ace is the animal of its guild: bear, fox, stag and raven with a scarf in the colour of the suit. The Jester dances in plum and cream. All of them stand on light paper: hearts are healers in red, diamonds bards in gold, clubs fighters in green, spades shield bearers in blue. Each is one full figure in flat cut paper with a strong outline and one large prop that is readable at 65 pixels. The figure stands on the lower right in a 3:5 frame: below number and suit on a tall card, beside them on others. Its size comes from the `card-figure` utility.
@@ -375,7 +377,7 @@ Royals are backlit: near-black silhouettes with cut-out eyes in front of one bri
 
 ### Figures of the other games
 
-The guilds and a bright court (`public/art/court`) are shared. Wherever a game has enemies, light paper means a card on the player's side and dark paper before the light means a foe. Crown Duels, Gin Rummy and The Emissary use the light court, Card Capture shows a caught beast as its guild member, and Dead Center keeps its royals dark. Duel 52 prints one role per rank and marks its powers with a small set of icons. Cuttle prints one spell picture per rank. Collapsi shows one thing of the forest per rank on its tiles, and the pawns are four animals.
+The guilds and a bright court (`public/art/court`) are shared. Wherever a game has enemies, light paper means a card on the player's side and dark paper before the light means a foe. Crown Duels, Gin Rummy and The Emissary use the light court, Card Capture shows the aces and the court you have caught, and Dead Center keeps its royals dark. Duel 52 prints one role per rank and marks its powers with a small set of icons. Cuttle prints one spell picture per rank. Collapsi shows one thing of the forest per rank on its tiles, and the pawns are four animals.
 
 ### Action panel
 

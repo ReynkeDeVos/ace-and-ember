@@ -258,7 +258,7 @@
 /* In a lesson the coach needs room, so the table gets tight on taller screens too. */
 @custom-variant tight (@media (max-height: 760px));
 
-/* Wide and low, as in two rows on a small phone. Number and suit get smaller there. */
+/* Wide and low, as in two rows on a small phone. The picture stands between number and suit there. */
 @custom-variant flat-card (@container (min-aspect-ratio: 5 / 3));
 
 @utility paper-shadow {
@@ -306,6 +306,18 @@
 @utility card-object {
   height: min(125cqh, 96cqw / 0.6);
   aspect-ratio: 3 / 5;
+}
+/* A plain number shows its suit once more, large. */
+@utility card-pip {
+  position: absolute;
+  /* In the middle of what number and suit leave free. */
+  inset: 46cqmin 0 0;
+  display: grid;
+  place-content: center;
+  grid-template-columns: min(70cqw, 100cqh - 60cqmin);
+  @variant flat-card {
+    display: none;
+  }
 }
 @utility stage-dusk {
   --iris: -14%;

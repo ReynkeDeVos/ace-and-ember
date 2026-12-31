@@ -29,16 +29,19 @@ interface Box {
   height: number
 }
 
-const drop = (event: Event) => {
-  event.preventDefault()
-  event.stopPropagation()
-}
 /** The tap that skips an animation must not press what lies below the finger. */
 function dropTap() {
-  const end = () => setTimeout(() => window.removeEventListener('click', drop, true), 80)
-  window.addEventListener('click', drop, { capture: true, once: true })
-  window.addEventListener('pointerup', end, { once: true })
-  window.addEventListener('pointercancel', end, { once: true })
+  const tap = new AbortController()
+  const { signal } = tap
+  const drop = (event: Event) => {
+    event.preventDefault()
+    event.stopPropagation()
+    tap.abort()
+  }
+  window.addEventListener('click', drop, { capture: true, signal })
+  // Not every touch ends in a click.
+  for (const end of ['pointerup', 'pointercancel'])
+    window.addEventListener(end, () => setTimeout(() => tap.abort(), 80), { signal })
 }
 
 /** Runs animations until they end or until the player taps to skip them. */
@@ -161,7 +164,8 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
   }
   await toStart(row)
   const { shift } = move
-  if (move.chosen !== undefined) await walkAlong(table, move.chosen, shift)
+  if (table.isConnected && move.chosen !== undefined) await walkAlong(table, move.chosen, shift)
+  if (!table.isConnected) return
 
   const [a, b] = [roomAt(table, 0), roomAt(table, 1)]
   const places = [a, b].map((room) => room?.getBoundingClientRect())
@@ -234,6 +238,7 @@ export async function openRooms(table: HTMLElement, show: () => void) {
   }
   const row = find(table, '[data-row]')
   if (row) await toStart(row)
+  if (!table.isConnected) return
   const rooms = [0, 1]
     .map((place) => roomAt(table, place))
     .filter((room) => room?.dataset['closed'] !== undefined)
@@ -250,6 +255,7 @@ export async function openRooms(table: HTMLElement, show: () => void) {
   commit()
   const back = turn([{ scale: '0 1.06' }, { scale: '1 1' }], 'ease-out')
   for (const animation of away) animation.cancel()
-  await finish(back)
+  // The next move is open now, so a tap belongs to its button and skips nothing.
+  await Promise.allSettled(back.map((animation) => animation.finished))
   for (const animation of back) animation.cancel()
 }

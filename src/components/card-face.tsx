@@ -54,6 +54,11 @@ export function CardFace({
           )}
         />
       )}
+      {!art && !figure && card.suit && (
+        <span className="card-pip">
+          <SuitShape suit={card.suit} className={cn('w-full', SUIT_INK[card.suit])} />
+        </span>
+      )}
       {/* Every game prints the number on the upper left and the suit on the upper right. */}
       <span className="absolute inset-x-[6cqmin] top-[4cqmin] flex items-center justify-between">
         <span
@@ -68,7 +73,8 @@ export function CardFace({
               'card-suit',
               art ? SUIT_GLOW[card.suit] : SUIT_INK[card.suit],
               // Number and suit stay readable where the figure reaches behind them.
-              figure ? 'card-cut overflow-visible' : 'drop-shadow-[0_1px_2px_rgb(0_0_0/0.8)]',
+              figure && 'card-cut overflow-visible',
+              art && 'drop-shadow-[0_1px_2px_rgb(0_0_0/0.8)]',
             )}
           />
         )}

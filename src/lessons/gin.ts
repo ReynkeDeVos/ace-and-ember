@@ -159,7 +159,7 @@ export const lesson = teach<GinState, GinAction>('gin', [
         auto: [...both, { type: 'draw' }, { type: 'discard', cardId: 'clubs-12' }],
       },
       {
-        say: 'Without the Queen you have only 3 deadwood, so you could knock once you have drawn. But one more club would finish everything. Draw.',
+        say: 'Without the Queen you have only 3 deadwood, so knocking is close. But one more club would even finish everything. Draw.',
         do: { type: 'draw' },
         look: [HIDDEN],
       },
