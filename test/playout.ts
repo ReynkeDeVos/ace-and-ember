@@ -57,5 +57,6 @@ export function expectComplete(all: string[], size: number) {
 /** None of these cards may be named in what a player gets to see. */
 export function expectSecret(view: unknown, cards: readonly { id: string }[]) {
   const text = JSON.stringify(view)
-  for (const { id } of cards) expect(text).not.toContain(`"${id}"`)
+  // One check for all cards. One for each card would take a tenth of the time of all tests.
+  expect(cards.filter(({ id }) => text.includes(`"${id}"`))).toEqual([])
 }
