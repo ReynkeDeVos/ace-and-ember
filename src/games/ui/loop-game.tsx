@@ -637,6 +637,29 @@ function roomColor({ open, card }: TempleRoom) {
   return card.suit ? `${SUIT_GLOW[card.suit]} fill-current` : 'fill-white'
 }
 
+/** The suit of a jewel or the gate of the exit, upright on the outside of the ring. */
+function RingSign({ room: { card, open }, angle }: { room: TempleRoom; angle: number }) {
+  if (!open || card.rank > 1) return null
+  const box = { x: -6, y: -6, width: 12, height: 12 }
+  return (
+    <g transform={`rotate(${angle} ${CENTER} ${CENTER}) translate(${CENTER} -7) rotate(${-angle})`}>
+      <g data-upright="">
+        {card.suit ? (
+          <SuitShape suit={card.suit} className={SUIT_GLOW[card.suit]} {...box} />
+        ) : (
+          <svg viewBox="0 0 24 24" {...box}>
+            <path
+              className="fill-white"
+              fillRule="evenodd"
+              d="M3 18V10a9 9 0 0 1 18 0v8h3v5H0v-5zM9 18h6v-7a3 3 0 0 0-6 0z"
+            />
+          </svg>
+        )}
+      </g>
+    </g>
+  )
+}
+
 /** The whole temple as the ring it is. The player always stands at the top. */
 function TempleRing({
   state,
@@ -692,27 +715,37 @@ function TempleRing({
             </defs>
             <circle cx={CENTER} cy={CENTER} r="98" fill="url(#ring-light)" />
             <g data-ring={count} className="origin-[100px_100px]">
-              {state.temple.map((room, i) => {
-                const special = room.open && !isTrinket(room.card)
-                const target = walks.find(({ lands }) => lands === i)
-                const outer = target ? 99 : special ? 95 : 90
-                const inner = 70
-                const half = 0.42 * step
-                return (
-                  <path
-                    key={room.card.id}
-                    style={{ '--place': i }}
-                    className={cn(
-                      roomColor(room),
-                      target && `stroke-3 ${target.look.slab}`,
-                      fresh && 'animate-kindle',
-                    )}
-                    fill="url(#ring-slab)"
-                    transform={`rotate(${(360 * i) / count} ${CENTER} ${CENTER})`}
-                    d={`M${point(-half, inner)}L${point(-half, outer)}L${point(half, outer)}L${point(half, inner)}z`}
-                  />
-                )
-              })}
+              <g>
+                {state.temple.map((room, i) => {
+                  const special = room.open && !isTrinket(room.card)
+                  const target = walks.find(({ lands }) => lands === i)
+                  const outer = target ? 99 : special ? 95 : 90
+                  const inner = 70
+                  const half = 0.42 * step
+                  return (
+                    <path
+                      key={room.card.id}
+                      style={{ '--place': i }}
+                      className={cn(
+                        roomColor(room),
+                        target && `stroke-3 ${target.look.slab}`,
+                        fresh && 'animate-kindle',
+                      )}
+                      fill="url(#ring-slab)"
+                      transform={`rotate(${(360 * i) / count} ${CENTER} ${CENTER})`}
+                      d={`M${point(-half, inner)}L${point(-half, outer)}L${point(half, outer)}L${point(half, inner)}z`}
+                    />
+                  )
+                })}
+              </g>
+              {/* In a group of its own. Redact mixes up two lists with equal keys in one parent. */}
+              <g>
+                {state.temple.map(
+                  // The arrow takes the first place, and the large card below shows that room.
+                  (room, i) =>
+                    i > 0 && <RingSign key={room.card.id} room={room} angle={(360 * i) / count} />,
+                )}
+              </g>
             </g>
             {/* A dot inside the ring for every room that a note would reach. */}
             {state.temple.map(

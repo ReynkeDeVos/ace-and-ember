@@ -307,6 +307,14 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
             easing: EASE,
             ...options,
           }),
+          // The signs on the ring stay upright while it turns.
+          ...[...ring.querySelectorAll('[data-upright]')].map((sign) =>
+            sign.animate([{ rotate: '0deg' }, { rotate: `${turn}deg` }], {
+              fill: 'both',
+              easing: EASE,
+              ...options,
+            }),
+          ),
         ]
       : []),
   ]
