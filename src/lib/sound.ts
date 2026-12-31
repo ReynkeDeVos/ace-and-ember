@@ -130,9 +130,10 @@ const begun = new Map<Sound, number>()
 
 /** Returns how to silence what has not been heard yet. */
 export function playCues(cues: Cue[]): () => void {
-  const sources: AudioBufferSourceNode[] = []
+  const sources: [source: AudioBufferSourceNode, start: number][] = []
   const hush = () => {
-    for (const source of sources) source.stop()
+    // What sounds already may end by itself.
+    for (const [source, start] of sources) if (start > source.context.currentTime) source.stop()
   }
   if (context?.state !== 'running' || !getProfile().sounds) return hush
   if (document.visibilityState === 'hidden') return hush
@@ -151,7 +152,7 @@ export function playCues(cues: Cue[]): () => void {
     level.gain.value = LEVELS[sound]
     source.connect(level).connect(context.destination)
     source.start(start)
-    sources.push(source)
+    sources.push([source, start])
   }
   return hush
 }

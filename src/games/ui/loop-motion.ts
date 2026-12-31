@@ -203,7 +203,7 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
   const belt = row?.firstElementChild
   const { shift, chosen, walking = [], moving: sounds } = move
   if (isCalm() || !row || !belt || document.visibilityState === 'hidden') {
-    playCues([...walking, ...sounds])
+    playCues(sounds)
     commit()
     row?.scrollTo({ left: 0 })
     return

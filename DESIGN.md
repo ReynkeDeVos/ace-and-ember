@@ -375,7 +375,7 @@ In Collapsi only the number and the pawns count. So the pictures and suits of it
 
 **The One State, One Look Rule.** A state looks the same in every game. The ring in `light` means chosen. Dimming means "cannot join your choice" and nothing else: not waiting, not unaffordable, not already seen. A dimmed card still takes a touch and starts a new choice.
 
-A place where a move would land is a different thing from a chosen card. Loot the Loop marks it with a cream outline and a cream number tab. A room that only a note would reach, once it is back on top, carries the number of that note on a small dark tag, without an outline.
+A place where a move would land is a different thing from a chosen card. Loot the Loop marks it with a cream outline and a cream number tab. A room that a note would reach, once it is back on top, carries the number of that note on a small dark tag. The tag adds no outline.
 
 **The Picture Means Something Rule.** A number card has a picture only when it is more than a number: a character, a power, a weapon, a monster, a treasure or a beast to hunt. A plain value shows its suit large instead, as in Gin Rummy, The Emissary and on your own numbers in Card Capture. Jack, Queen, King and Joker always have a picture.
 
