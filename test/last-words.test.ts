@@ -3,6 +3,7 @@ import { expect, test } from 'vitest'
 import { card } from '#/games/cards'
 import { createRegicide, playRegicide, viewFor, type RegicideState } from '#/games/regicide'
 import { lastWords } from '#/games/ui/regicide-board'
+import { does } from '#/games/ui/table-parts'
 
 const words = (more: Partial<RegicideState>, action: Parameters<typeof playRegicide>[1]) => {
   const start: RegicideState = {
@@ -27,4 +28,10 @@ test('the last words name the hit, or the hand that ran empty', () => {
   expect(words({ hands: [[ten]], phase: 'suffer' }, { type: 'suffer', cardIds: [ten.id] })).toBe(
     'No card is left to play.',
   )
+})
+
+test('a verb fits whoever does it, whatever their name is', () => {
+  expect(does('Argos', 'go')).toBe('Argos goes')
+  expect(does('Mia', 'pass')).toBe('Mia passes')
+  expect(does('You', 'go')).toBe('You go')
 })

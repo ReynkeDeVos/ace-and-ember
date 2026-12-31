@@ -369,7 +369,7 @@ export function resultText({ result }: GinView, nameOf: (seat: number) => string
   switch (result.kind) {
     case 'gin':
       return t(
-        `${does(knocker, 'go').replace('gos', 'goes')} gin. ${winner} ${result.points} points.`,
+        `${does(knocker, 'go')} gin. ${winner} ${result.points} points.`,
         `${tut(knocker, 'hast', 'hat')} Gin. ${winner} ${result.points} Punkte.`,
       )
     case 'undercut':

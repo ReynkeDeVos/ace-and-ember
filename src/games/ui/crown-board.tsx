@@ -301,25 +301,28 @@ function Royal({
             {online ? `${cardsText(cards)}${jester ? t(', Jester', ', Narr') : ''}` : 'Offline'}
           </span>
         </p>
-        <p
-          aria-label={t(
-            `${health - side.damage} of ${health} health`,
-            `${health - side.damage} von ${health} Leben`,
-          )}
-          className="flex gap-1"
-        >
-          {Array.from({ length: health }, (_, i) => (
-            <Heart
-              // oxlint-disable-next-line react/no-array-index-key
-              key={i}
-              aria-hidden="true"
-              className={cn(
-                'size-6',
-                i < health - side.damage ? 'fill-glow-hearts text-glow-hearts' : 'text-paper/40',
-              )}
-            />
-          ))}
-          <span className="ml-auto text-sm">
+        <p className="flex">
+          <span
+            role="img"
+            aria-label={t(
+              `${Math.max(0, health - side.damage)} of ${health} health`,
+              `${Math.max(0, health - side.damage)} von ${health} Leben`,
+            )}
+            className="flex gap-1"
+          >
+            {Array.from({ length: health }, (_, i) => (
+              <Heart
+                // oxlint-disable-next-line react/no-array-index-key
+                key={i}
+                aria-hidden="true"
+                className={cn(
+                  'size-6',
+                  i < health - side.damage ? 'fill-glow-hearts text-glow-hearts' : 'text-paper/40',
+                )}
+              />
+            ))}
+          </span>
+          <span className="ml-auto pl-1 text-sm">
             {side.corrupt
               ? t('Corrupt!', 'Verdorben!')
               : t(
@@ -403,7 +406,7 @@ function verdict(view: CrownView, nameOf: (seat: number) => string) {
       return [
         t(
           `${name === you() ? 'Your' : `${name}’s`} ${royal} falls.`,
-          `${name !== you() ? `${name}s` : fallen === 1 ? 'Deine' : 'Dein'} ${royal} fällt.`,
+          `${name !== you() ? (/[sßxz]$/i.test(name) ? `${name}’` : `${name}s`) : fallen === 1 ? 'Deine' : 'Dein'} ${royal} fällt.`,
         ),
       ]
     return lost > 0

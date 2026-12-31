@@ -88,6 +88,8 @@ export type Saves = Profile['saves']
 const KEY = 'ace-and-ember'
 const listeners = new Set<() => void>()
 let profile: Profile | null = null
+/** What the storage held when it refused a change. As long as it holds that, memory is newer. */
+let outdated: string | null | undefined
 let pushTimer: ReturnType<typeof setTimeout> | undefined
 
 function parse(text: string | null): Profile | null {
@@ -101,7 +103,7 @@ function parse(text: string | null): Profile | null {
 
 function readLocal() {
   try {
-    return parse(localStorage.getItem(KEY))
+    return localStorage.getItem(KEY)
   } catch {
     return null
   }
@@ -123,22 +125,25 @@ export const createProfile = (): Profile => ({
 })
 
 export function getProfile(): Profile {
-  profile ??= readLocal() ?? createProfile()
+  profile ??= parse(readLocal()) ?? createProfile()
   return profile
 }
 
 /** The base of every change. Another tab may have written since this one last looked. */
 function freshProfile(): Profile {
-  profile = readLocal() ?? getProfile()
-  return profile
+  const text = readLocal()
+  if (text !== outdated) profile = parse(text) ?? getProfile()
+  return getProfile()
 }
 
 function commit(next: Profile) {
   profile = next
   try {
     localStorage.setItem(KEY, JSON.stringify(next))
+    outdated = undefined
   } catch {
-    // Private windows can refuse storage. The game still runs from memory.
+    // Private windows and full phones can refuse storage. The game still runs from memory.
+    outdated = readLocal()
   }
   for (const listener of listeners) listener()
 }

@@ -1,8 +1,8 @@
-import { expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import { createLoop } from '#/games/loop'
 import { createScoundrel } from '#/games/scoundrel'
-import { createProfile, merge, type Profile } from '#/lib/profile'
+import { createProfile, getProfile, merge, recordResult, type Profile } from '#/lib/profile'
 
 const profile = (change: Partial<Profile>): Profile => ({
   ...createProfile(),
@@ -45,4 +45,35 @@ test('a seat taken before the vault answered stays with this phone', () => {
     name: 'Mara',
     token: local.token,
   })
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+test('what a full storage refuses is kept in memory and written later', () => {
+  let text: string | null = JSON.stringify(profile({ name: 'Mara' }))
+  let full = false
+  vi.stubGlobal('localStorage', {
+    getItem: () => text,
+    setItem(_: string, next: string) {
+      if (full) throw new Error('QuotaExceededError')
+      text = next
+    },
+  })
+  vi.stubGlobal('setTimeout', () => 1)
+  recordResult('gin', true, null)
+  full = true
+  recordResult('gin', true, null)
+  recordResult('gin', false, null)
+  expect(getProfile().records.gin).toMatchObject({ played: 3, won: 2 })
+  full = false
+  recordResult('gin', true, null)
+  expect(JSON.parse(text)).toMatchObject({ name: 'Mara', records: { gin: { played: 4, won: 3 } } })
+  // Another tab may find room first. Then its progress counts, or this one would write over it.
+  full = true
+  recordResult('gin', true, null)
+  const { gin } = getProfile().records
+  text = JSON.stringify(profile({ records: { ...records, gin: { ...gin, played: 9 } } }))
+  full = false
+  recordResult('gin', false, null)
+  expect(JSON.parse(text)).toMatchObject({ records: { gin: { played: 10 } } })
 })
