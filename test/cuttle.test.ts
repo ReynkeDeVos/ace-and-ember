@@ -207,3 +207,21 @@ test('a Three never brings back another Three', () => {
   const more = act({ ...s, scrap: [...s.scrap, card(4, 'hearts')] }, three)
   expect(cuttle.movesOf(more)).toEqual([{ type: 'choose', cardIds: ['hearts-4'] }])
 })
+
+test('a full hand may still draw, and throws away what is too much at the end of the turn', () => {
+  const full = [2, 3, 4, 6, 7, 8, 9].map((rank) => card(rank, 'hearts'))
+  const drawn = act(table([player([...full, card(13, 'hearts')]), player([])]), { type: 'draw' })
+  expect(drawn).toMatchObject({ step: 'limit', turn: 0 })
+  const after = act(drawn, { type: 'choose', cardIds: ['hearts-2'] })
+  expect(after).toMatchObject({ step: 'main', turn: 1 })
+  expect(after.players[0]!.hand).toHaveLength(8)
+  expect(ids(after.scrap)).toEqual(['hearts-2'])
+  // A Five draws its three cards first.
+  const five = act(
+    table([player([...full, card(5, 'hearts')]), player([])]),
+    { type: 'oneOff', cardId: 'hearts-5' },
+    { type: 'choose', cardIds: ['hearts-2'] },
+  )
+  expect(five.step).toBe('limit')
+  expect(five.players[0]!.hand).toHaveLength(9)
+})

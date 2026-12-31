@@ -50,6 +50,9 @@ function effectOf({ mine }: CrownView, card: Card, zone: Zone): string {
   if (zone === 'spell') {
     if (mine.placed.spell.some((other) => other.suit === suit))
       return t('Cancels its twin', 'Hebt seinen Zwilling auf')
+    const opposite = suit === 'clubs' ? 'spades' : suit === 'spades' ? 'clubs' : null
+    if (mine.placed.spell.filter((other) => other.suit === opposite).length === 1)
+      return t('Attack and defence drop to 0', 'Angriff und Abwehr fallen auf 0')
     return {
       clubs: t('Defence joins attack', 'Abwehr hilft beim Angriff'),
       spades: t('Attack joins defence', 'Angriff hilft bei der Abwehr'),

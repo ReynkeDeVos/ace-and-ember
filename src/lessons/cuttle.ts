@@ -138,8 +138,8 @@ export const lesson = teach<CuttleState, CuttleAction>('cuttle', [
       },
       {
         say: t(
-          'Draw a card. You can hold eight.',
-          'Zieh eine Karte. Acht darfst du auf der Hand haben.',
+          'Draw a card. More than eight at the end of your turn, and you throw one away.',
+          'Zieh eine Karte. Hast du am Ende deines Zugs mehr als acht, wirfst du eine ab.',
         ),
         do: { type: 'draw' },
       },
@@ -459,8 +459,8 @@ export const lesson = teach<CuttleState, CuttleAction>('cuttle', [
       },
       {
         say: t(
-          'With three or four players two Jokers join. A Joker steals a lasting card, as a Jack steals points. You hold up to seven cards.',
-          'Zu dritt oder viert kommen zwei Joker dazu. Ein Joker stiehlt eine bleibende Karte, so wie ein Bube Punkte stiehlt. Bis zu sieben Karten sind erlaubt.',
+          'With three or four players two Jokers join. A Joker steals a lasting card, as a Jack steals points. You keep up to seven cards.',
+          'Zu dritt oder viert kommen zwei Joker dazu. Ein Joker stiehlt eine bleibende Karte, so wie ein Bube Punkte stiehlt. Behalten darfst du bis zu sieben Karten.',
         ),
       },
       {

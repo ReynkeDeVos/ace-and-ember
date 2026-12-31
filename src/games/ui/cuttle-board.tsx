@@ -295,6 +295,7 @@ const ASK_VERB: Partial<Record<CuttleView['step'], string>> = {
   four: t('Scrap them', 'Vernichten'),
   five: t('Throw it away, draw three', 'Abwerfen, drei ziehen'),
   seven: t('Scrap it', 'Ablegen'),
+  limit: t('Throw it away', 'Abwerfen'),
 }
 function questionOf(view: CuttleView, asks: number) {
   switch (view.step) {
@@ -309,6 +310,11 @@ function questionOf(view: CuttleView, asks: number) {
       return t('Which two cards does your enemy lose?', 'Welche zwei Karten verliert dein Gegner?')
     case 'five':
       return t('Which card do you throw away?', 'Welche Karte wirfst du ab?')
+    case 'limit':
+      return t(
+        'Your hand is too full. Which card do you throw away?',
+        'Deine Hand ist zu voll. Welche Karte wirfst du ab?',
+      )
     default:
       return t(
         `Neither can be played. Choose ${asks === 1 ? 'one' : asks} for the scrap pile.`,

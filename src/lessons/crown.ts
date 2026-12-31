@@ -314,14 +314,14 @@ export const lesson = teach<CrownState, CrownAction>('crown', [
       },
       {
         say: t(
-          'Spades do the opposite of clubs: your attack joins your defence. If you cast a club and a spade in one round, they cancel each other.',
-          'Pik ist das Gegenteil von Kreuz: Dein Angriff hilft bei der Abwehr. Wirkst du Kreuz und Pik in einer Runde, heben sie sich auf.',
+          'Spades do the opposite of clubs: your attack joins your defence. But cast a club and a spade in one round, and both drop to 0.',
+          'Pik ist das Gegenteil von Kreuz: Dein Angriff hilft bei der Abwehr. Wirkst du aber Kreuz und Pik in einer Runde, fällt beides auf 0.',
         ),
       },
       {
         say: t(
-          'Two of your own spells with the same suit cancel each other as well.',
-          'Auch zwei eigene Zauber derselben Farbe heben sich auf.',
+          'Two of your own spells with the same suit cancel each other.',
+          'Zwei eigene Zauber derselben Farbe heben sich auf.',
         ),
       },
     ],
