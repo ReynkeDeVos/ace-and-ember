@@ -16,9 +16,9 @@ export function useLocalTable(game: TableGame, start: object, me: number, names:
   const turn = rules.turnOf(state)
   const seats: SeatInfo[] = names.map((name) => ({ name, online: true }))
 
-  /** Plays for whoever has to decide. */
-  function play(action: object, after?: (next: object) => void) {
-    const result = rules.play(state, turn ?? me, action)
+  /** Plays for whoever has to decide, or for a seat that may move at any time. */
+  function play(action: object, after?: (next: object) => void, seat = turn ?? me) {
+    const result = rules.play(state, seat, action)
     if (!result.ok) {
       setNotice(result.reason)
       return

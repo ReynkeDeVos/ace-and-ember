@@ -830,12 +830,11 @@ export function playDuel52(
 ): MoveResult<Duel52State> {
   if (current.phase === 'over') return refuse('This game is over.')
   if (current.turn !== seat) return refuse('It is not your turn.')
-  const wanted = written(action)
-  if (
-    !known &&
-    !movesOf(current).some((move) => move.type === action.type && written(move) === wanted)
-  )
-    return refuse(reasonFor(current, action))
+  if (!known) {
+    const wanted = written(action)
+    if (!movesOf(current).some((move) => move.type === action.type && written(move) === wanted))
+      return refuse(reasonFor(current, action))
+  }
   const state = copyOf(current)
   apply(state, action)
   return { ok: true, state }

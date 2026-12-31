@@ -21,7 +21,13 @@ const keyOf = (game: TableGame) => `ace-and-ember:computer:${game}`
 export function loadComputer(game: TableGame): ComputerSave | null {
   try {
     const save = schema.safeParse(JSON.parse(localStorage.getItem(keyOf(game)) ?? 'null')).data
-    return save ? { ...save, state: TABLES[game].read(save.state) } : null
+    const rules = TABLES[game]
+    if (!save || !rules.seats.includes(save.players) || save.me >= save.players) return null
+    return {
+      ...save,
+      options: { ...rules.options(save.options) },
+      state: rules.read(save.state),
+    }
   } catch {
     return null
   }

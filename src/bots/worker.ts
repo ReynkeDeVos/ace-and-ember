@@ -1,20 +1,5 @@
-import type { TableGame } from '#/games/catalog'
-
-import { think, type Level } from './think'
-
-export interface Question {
-  id: number
-  game: TableGame
-  state: object
-  level: Level
-}
-export interface Answer {
-  id: number
-  action: object | null
-}
-
-/** A strong player thinks this long, in milliseconds. */
-const PATIENCE = 700
+import { think } from './think'
+import { PATIENCE, type Answer, type Question } from './worker-protocol'
 
 // The computer thinks beside the page, so animations and touches never wait for it.
 addEventListener('message', ({ data }: MessageEvent<Question>) => {

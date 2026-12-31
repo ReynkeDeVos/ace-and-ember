@@ -70,7 +70,7 @@ export const lesson = teach<RegicideState, RegicideAction>('regicide', [
         say: '6 and 14 make 20, exactly his health. An exact hit brings him to your side: he now lies on top of your deck, the tavern.',
       },
       {
-        say: 'Whoever defeats a royal takes no hit and plays again. Hit for more than you need, and the royal is simply gone.',
+        say: 'Whoever defeats a royal takes no hit and plays again. Hit for more than you need, and the royal goes to the discard pile.',
       },
     ],
   },

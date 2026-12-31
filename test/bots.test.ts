@@ -4,6 +4,8 @@ import { collapsiMind, crownMind, cuttleMind, duel52Mind, regicideMind } from '#
 import type { Mind, Random } from '#/bots/search'
 import { think } from '#/bots/think'
 import { TABLE_GAMES, type TableGame } from '#/games/catalog'
+import { cuttleSchema } from '#/games/cuttle'
+import { PLAIN } from '#/games/duel52'
 import { TABLES } from '#/games/tables'
 
 /** The same random numbers in every run. */
@@ -15,7 +17,7 @@ function dice(seed: number): Random {
   }
 }
 const BIG = { board: 'big', shift: true, choice: true, match: true }
-const ALL = { length: 'standard', heroes: true, banners: true, forts: true }
+const ALL = { ...PLAIN, length: 'standard', heroes: true, banners: true, forts: true }
 const GAMES: [game: TableGame, players: number, options: object][] = [
   ['regicide', 2, {}],
   ['regicide', 4, {}],
@@ -25,7 +27,7 @@ const GAMES: [game: TableGame, players: number, options: object][] = [
   ['cuttle', 3, {}],
   ['cuttle', 4, {}],
   ['crown', 2, {}],
-  ['duel52', 2, { length: 'quick' }],
+  ['duel52', 2, { ...PLAIN, length: 'quick' }],
   ['duel52', 2, ALL],
   ['duel52', 3, {}],
   ['duel52', 4, {}],
@@ -43,6 +45,7 @@ function run(
   each?: (state: object, seat: number) => void,
 ) {
   const rules = TABLES[game]
+  expect(rules.options(options), 'these options exist').toMatchObject(options)
   let state = rules.create(seed, players, options)
   for (let i = 0; i < most; i++) {
     const seat = rules.turnOf(state)
@@ -94,6 +97,12 @@ describe('the computer knows no more than a player', () => {
           )
           expect(cardsOn(imagined).length).toBe(cardsOn(state).length)
           if (game === 'collapsi') return
+          // Cards that a Four has shown stay in the hand they are in.
+          const { step, shown, players } = cuttleSchema.safeParse(imagined).data ?? {}
+          if (step === 'four')
+            expect(cardsOn(players?.map(({ hand }) => hand))).toEqual(
+              expect.arrayContaining(cardsOn(shown)),
+            )
           hidden += 1
           if (JSON.stringify(cardsOn(imagined)) !== JSON.stringify(cardsOn(state))) changed += 1
         },

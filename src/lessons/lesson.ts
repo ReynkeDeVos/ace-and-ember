@@ -13,6 +13,8 @@ export interface Step<Action = object> {
   auto?: Action[]
   /** What glows, as CSS selectors. The cards of `do` glow by themselves. */
   look?: string[]
+  /** The move is a button, so its cards do not glow. */
+  onlyLook?: boolean
 }
 
 export interface Chapter<State = object, Action = object> {
