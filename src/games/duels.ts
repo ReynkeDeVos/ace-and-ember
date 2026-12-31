@@ -242,7 +242,7 @@ export function stoppedBy(
 type Known = Pick<Fighter, 'hero' | 'nemesis' | 'level'>
 const giftsOf = ({ hero, nemesis, level }: Known): Gift[] => {
   if (!hero) return []
-  const all = nemesis ? HEROES[hero].nemesis.gifts : HEROES[hero].levels.map(({ gift }) => gift)
+  const all = nemesis ? HEROES()[hero].nemesis.gifts : HEROES()[hero].levels.map(({ gift }) => gift)
   return all.slice(0, level)
 }
 const sumOf = (fighter: Known, type: 'guard' | 'hand' | 'mend') =>
@@ -252,11 +252,11 @@ export const handOf = (fighter: Known) => HAND + sumOf(fighter, 'hand')
 const hasGift = (fighter: Known, type: Gift['type']) =>
   giftsOf(fighter).some((gift) => gift.type === type)
 export const wardOf = ({ hero, nemesis }: Known): Ward | null =>
-  hero ? (nemesis ? HEROES[hero].nemesis.ward : HEROES[hero].ward) : null
+  hero ? (nemesis ? HEROES()[hero].nemesis.ward : HEROES()[hero].ward) : null
 
 /** The ability at one of the four places, the same for a hero and for the Nemesis. */
 export function abilityOf({ hero, nemesis }: Pick<Known, 'hero' | 'nemesis'>, slot: number) {
-  const sheet = HEROES[hero ?? 'warden']
+  const sheet = HEROES()[hero ?? 'warden']
   if (!nemesis) return sheet.abilities[slot]!
   const suit = NEMESIS_SUITS[slot] ?? 'clubs'
   return {
@@ -678,7 +678,7 @@ function movesOf(state: DuelsState): DuelsAction[] {
         cards.map((card) => lay(card)),
       ))
         moves.push({ type: 'add', slot, cardIds: cards.map(({ id }) => id), fire: use })
-  const next = fighter.hero && HEROES[fighter.hero].levels[fighter.level]
+  const next = fighter.hero && HEROES()[fighter.hero].levels[fighter.level]
   if (next)
     for (const cards of some) {
       const spare = totalOf([...saved, ...cards]) - next.sum
@@ -824,7 +824,7 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
     }
     case 'level': {
       const cards = take(action.cardIds)
-      const next = HEROES[fighter.hero!].levels[fighter.level]
+      const next = HEROES()[fighter.hero!].levels[fighter.level]
       if (!cards)
         return refuse(t('You do not hold that card.', 'Diese Karte hast du nicht auf der Hand.'))
       if (!next) return refuse(t('You have reached every level.', 'Du hast alle Stufen erreicht.'))

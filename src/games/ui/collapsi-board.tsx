@@ -16,7 +16,7 @@ import {
   type Tile,
 } from '#/games/collapsi'
 import { beatLength, isCalm } from '#/lib/beat'
-import { t } from '#/lib/language'
+import { spoken, t } from '#/lib/language'
 
 import { does, tut, namesOf, Players, Waiting, type BoardProps } from './table-parts'
 
@@ -27,12 +27,12 @@ const DIRECTIONS_DE = {
   left: 'nach links',
   right: 'nach rechts',
 }
-export const PAWNS = [
+export const PAWNS = spoken(() => [
   t('Fox', 'Fuchs'),
   t('Owl', 'Eule'),
   t('Frog', 'Frosch'),
   t('Hedgehog', 'Igel'),
-]
+])
 const pawnArt = (seat: number) => `/art/collapsi/pawn-${seat + 1}.webp`
 
 export function CollapsiBoard({
@@ -100,7 +100,7 @@ export function CollapsiBoard({
                 ? crowded
                   ? t(`${view.scores[seat]} pts`, `${view.scores[seat]} Pkt.`)
                   : t(`${view.scores[seat]} points`, `${view.scores[seat]} Punkte`)
-                : PAWNS[seat]}
+                : PAWNS()[seat]}
           </span>
         )}
       </Players>
@@ -300,7 +300,7 @@ function Pawn({
     >
       <img
         src={pawnArt(seat)}
-        alt={PAWNS[seat]}
+        alt={PAWNS()[seat]}
         className={cn(
           'h-[72%] object-contain drop-shadow-lg',
           view.turn === seat && view.step === 'move' && 'animate-bob',

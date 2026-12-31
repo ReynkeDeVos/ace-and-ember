@@ -42,7 +42,7 @@ import {
   type Duel52View,
   type UnitView,
 } from '#/games/duel52'
-import { t } from '#/lib/language'
+import { spoken, t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 
 import { cardsText, does, tut, namesOf, Players, Waiting, type BoardProps } from './table-parts'
@@ -63,7 +63,7 @@ const POWER_ICON: Record<number, LucideIcon> = {
   12: ArrowLeftRight,
   13: Crown,
 }
-const RANK = [
+const RANK = spoken(() => [
   '',
   t('Aces', 'Asse'),
   t('Twos', 'Zweien'),
@@ -78,11 +78,11 @@ const RANK = [
   t('Jacks', 'Buben'),
   t('Queens', 'Damen'),
   t('Kings', 'Könige'),
-]
+])
 const SIDE_INK = ['bg-glow-hearts', 'bg-glow-spades', 'bg-glow-clubs']
 
 const roleOf = (view: Duel52View, rank: number) =>
-  view.options.solo && (rank === 3 || rank === 4) ? VAMPIRE : ROLES[rank]!
+  view.options.solo && (rank === 3 || rank === 4) ? VAMPIRE() : ROLES()[rank]!
 const sorted = (cards: readonly Card[]) => cards.toSorted((a, b) => a.rank - b.rank)
 
 /** What is chosen: a hand card, a card in a lane, or the hero. */
@@ -349,8 +349,8 @@ export function Duel52Board({
             disabled={!active || asking}
             aria-pressed={pick?.kind === 'hero'}
             aria-label={t(
-              `Your hero, ${ROLES[hero.card.rank]?.name}`,
-              `Dein Held, ${ROLES[hero.card.rank]?.name}`,
+              `Your hero, ${ROLES()[hero.card.rank]?.name}`,
+              `Dein Held, ${ROLES()[hero.card.rank]?.name}`,
             )}
             onClick={() => {
               reset()
@@ -418,7 +418,7 @@ export function Duel52Board({
             hint={
               notice ??
               (pick?.kind === 'hero' && hero
-                ? `${ROLES[hero.card.rank]?.name}: ${HERO_POWERS[hero.card.rank]}`
+                ? `${ROLES()[hero.card.rank]?.name}: ${HERO_POWERS()[hero.card.rank]}`
                 : card
                   ? `${roleOf(view, card.rank).name}: ${roleOf(view, card.rank).power}`
                   : unit
@@ -609,7 +609,7 @@ function Question({
             (banner
               ? card
                 ? move
-                  ? BANNER_POWERS[card.rank]
+                  ? BANNER_POWERS()[card.rank]
                   : t(
                       'No card of this number is left in the deck.',
                       'Von dieser Zahl ist keine Karte mehr im Deck.',
@@ -648,7 +648,7 @@ function Question({
                 variant="quiet"
                 onClick={() => play({ type: 'fort', unit: unit.uid })}
               >
-                {unit.card ? ROLES[unit.card.rank]?.name : t('Unknown', 'Unbekannt')}
+                {unit.card ? ROLES()[unit.card.rank]?.name : t('Unknown', 'Unbekannt')}
               </Button>
             ))}
           </div>
@@ -919,7 +919,7 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
                           : 'bg-paper text-ink',
                       )}
                     >
-                      <Icon className="size-4.5" aria-label={ROLES[card.rank]?.name} />
+                      <Icon className="size-4.5" aria-label={ROLES()[card.rank]?.name} />
                     </span>
                   )
                 )
@@ -944,7 +944,7 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
                   >
                     <Icon
                       className="size-3.5"
-                      aria-label={card ? ROLES[card.rank]?.name : t('closed', 'verdeckt')}
+                      aria-label={card ? ROLES()[card.rank]?.name : t('closed', 'verdeckt')}
                     />
                   </span>
                 )
@@ -969,24 +969,27 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
                   <strong>
                     {t(
                       <>
-                        Hero, {ROLES[hero.card.rank]?.name} (
+                        Hero, {ROLES()[hero.card.rank]?.name} (
                         {isWarrior(hero.card.rank) ? 'warrior' : 'mage'}):
                       </>,
                       <>
-                        {ROLES[hero.card.rank]?.name} als Held (
+                        {ROLES()[hero.card.rank]?.name} als Held (
                         {isWarrior(hero.card.rank) ? 'Krieger' : 'Magier'}):
                       </>,
                     )}
                   </strong>{' '}
-                  {HERO_POWERS[hero.card.rank]}
+                  {HERO_POWERS()[hero.card.rank]}
                 </p>
               )}
               {banners[side]?.map((card) => (
                 <p key={card.id} className="mt-1">
                   <strong>
-                    {t(<>Banner of the {RANK[card.rank]}:</>, <>Banner der {RANK[card.rank]}:</>)}
+                    {t(
+                      <>Banner of the {RANK()[card.rank]}:</>,
+                      <>Banner der {RANK()[card.rank]}:</>,
+                    )}
                   </strong>{' '}
-                  {BANNER_POWERS[card.rank]}
+                  {BANNER_POWERS()[card.rank]}
                 </p>
               ))}
             </section>
@@ -995,7 +998,7 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
         {forts.some(({ card }) => card) && (
           <p className="mt-5 text-lg">
             <strong>{t('Forts you have seen:', 'Festungen, die du gesehen hast:')}</strong>{' '}
-            {forts.flatMap(({ card }) => (card ? [ROLES[card.rank]?.name] : [])).join(', ')}
+            {forts.flatMap(({ card }) => (card ? [ROLES()[card.rank]?.name] : [])).join(', ')}
           </p>
         )}
       </DrawerContent>
@@ -1006,8 +1009,8 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
 function aboutUnit(view: Duel52View, unit: UnitView) {
   if (unit.base && view.deckCount > 0)
     return t(
-      `Asleep until the draw pile is empty.${unit.card ? ` It is a ${ROLES[unit.card.rank]?.name}.` : ''}`,
-      `Schläft, bis der Nachziehstapel leer ist.${unit.card ? ` Es ist: ${ROLES[unit.card.rank]?.name}.` : ''}`,
+      `Asleep until the draw pile is empty.${unit.card ? ` It is a ${ROLES()[unit.card.rank]?.name}.` : ''}`,
+      `Schläft, bis der Nachziehstapel leer ist.${unit.card ? ` Es ist: ${ROLES()[unit.card.rank]?.name}.` : ''}`,
     )
   if (!unit.card) return t('Nobody knows yet who this is.', 'Noch weiß niemand, wer das ist.')
   const { name, power } = roleOf(view, unit.card.rank)

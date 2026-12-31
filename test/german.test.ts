@@ -1,17 +1,20 @@
-import { beforeEach, expect, test, vi } from 'vitest'
+import { beforeEach, expect, test } from 'vitest'
 
+import { cardName, card, rankLabel } from '#/games/cards'
 import { GAMES } from '#/games/catalog'
-import { languageOf } from '#/lib/language'
+import { LESSONS } from '#/lessons'
+import { languageOf, setLanguageSource, spoken, t } from '#/lib/language'
 
-// Texts are chosen when a file is loaded, so every test loads the files again.
-beforeEach(async () => {
-  vi.resetModules()
-  const { setLanguageSource } = await import('#/lib/language')
-  setLanguageSource(() => 'de')
+beforeEach(() => setLanguageSource(() => 'de'))
+
+test('a text outside a function follows the language', () => {
+  const word = spoken(() => t('card', 'Karte'))
+  expect(word()).toBe('Karte')
+  setLanguageSource(() => 'en')
+  expect(word()).toBe('card')
 })
 
 test.each(GAMES)('%s: the German lesson is translated and fits beside the table', async (game) => {
-  const { LESSONS } = await import('#/lessons')
   const { chapters } = await LESSONS[game]()
   for (const { kit, steps } of chapters)
     for (const { say } of [...(kit?.steps ?? []), ...steps]) {
@@ -20,8 +23,7 @@ test.each(GAMES)('%s: the German lesson is translated and fits beside the table'
     }
 })
 
-test('cards have German names', async () => {
-  const { card, cardName, rankLabel } = await import('#/games/cards')
+test('cards have German names', () => {
   expect(cardName(card(12, 'hearts'))).toBe('Herz-Dame')
   expect(rankLabel(card(11, 'clubs'))).toBe('B')
 })

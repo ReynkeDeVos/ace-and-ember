@@ -235,7 +235,7 @@ test('levels are bought with numbers, one after the other', () => {
   const up = must(s, { type: 'level', cardIds: ['spades-9', 'clubs-6'] })
   expect(up.players[0].level).toBe(1)
   expect(ids(up.players[0].spent)).toEqual(['spades-9', 'clubs-6'])
-  expect(stoppedBy(HEROES.warden.ward, 1, cards('3h 4h'))).toBe(3)
+  expect(stoppedBy(HEROES().warden.ward, 1, cards('3h 4h'))).toBe(3)
 })
 
 test('a crystal draws up to the size of the hand, and never itself', () => {
@@ -348,7 +348,7 @@ test('a harder Nemesis begins with court cards and levels', () => {
 test('every hero has sound numbers', () => {
   for (const id of HERO_IDS) {
     const fighter = { ...duels.create(1, 2, PLAIN_DUEL).players[0], hero: id }
-    for (const [slot, { steps }] of HEROES[id].abilities.entries()) {
+    for (const [slot, { steps }] of HEROES()[id].abilities.entries()) {
       const damage = steps.map(({ at }) => effectAt(fighter, slot, at)?.damage ?? 0)
       expect(damage).toEqual(damage.toSorted((a, b) => a - b))
     }

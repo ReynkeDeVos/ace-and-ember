@@ -1,10 +1,10 @@
 import { TARGET } from '#/games/collapsi'
 import { BANNER_POWERS, HERO_POWERS, ROLES } from '#/games/duel52'
-import { t } from '#/lib/language'
+import { spoken, t } from '#/lib/language'
 
 import { CardRules, Part, SuitRule } from './rules-parts'
 
-const RANKS = [
+const RANKS = spoken(() => [
   t('Ace', 'Ass'),
   '2',
   '3',
@@ -18,9 +18,9 @@ const RANKS = [
   t('Jack', 'Bube'),
   t('Queen', 'Dame'),
   t('King', 'König'),
-]
+])
 const listed = (rules: Record<number, string>) =>
-  RANKS.map((name, i) => [name, rules[i + 1] ?? ''] as const)
+  RANKS().map((name, i) => [name, rules[i + 1] ?? ''] as const)
 
 export function Duel52Rules() {
   return (
@@ -107,8 +107,8 @@ export function Duel52Rules() {
       </Part>
       <Part title={t('Powers', 'Kräfte')}>
         <CardRules
-          rules={RANKS.map((name, i) => {
-            const role = ROLES[i + 1]!
+          rules={RANKS().map((name, i) => {
+            const role = ROLES()[i + 1]!
             return [name, `${role.name}. ${role.power}`] as const
           })}
         />
@@ -174,7 +174,7 @@ export function Duel52Rules() {
             'Jede Seite hat einen offenen Helden neben den Bahnen. Magier wirken einmal pro Zug ohne Aktion, solange es Karten zu ziehen gibt. Krieger kommen einmal in eine Bahn, ebenfalls ohne Aktion, und müssen es, wenn der Nachziehstapel leer ist.',
           )}
         </p>
-        <CardRules rules={listed(HERO_POWERS)} />
+        <CardRules rules={listed(HERO_POWERS())} />
       </Part>
       <Part title={t('Bannermen', 'Bannerträger')}>
         <p>
@@ -183,7 +183,7 @@ export function Duel52Rules() {
             'Vor dem Spiel zeigt jede Seite zwei Handkarten und nimmt jeweils eine Karte derselben Zahl aus dem Deck. Dieses Banner macht alle ihre Karten dieser Zahl stärker.',
           )}
         </p>
-        <CardRules rules={listed(BANNER_POWERS)} />
+        <CardRules rules={listed(BANNER_POWERS())} />
       </Part>
       <Part title={t('Forts', 'Festungen')}>
         <p>

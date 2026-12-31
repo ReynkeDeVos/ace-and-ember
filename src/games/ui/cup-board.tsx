@@ -13,7 +13,7 @@ import {
   type CupView,
   type Fixture,
 } from '#/games/duel52-cup'
-import { t } from '#/lib/language'
+import { spoken, t } from '#/lib/language'
 
 import { Duel52Board, newsOf } from './duel52-board'
 import { does, tut, namesOf, type BoardProps } from './table-parts'
@@ -21,7 +21,7 @@ import { does, tut, namesOf, type BoardProps } from './table-parts'
 type NameOf = (seat: number) => string
 
 /** By round from top to bottom: the number of each duel, and who meets in it. */
-const SHEET = {
+const SHEET = spoken(() => ({
   single: [
     [
       { n: 1, name: t('Duel 1', 'Duell 1'), from: ['', ''] },
@@ -77,12 +77,12 @@ const SHEET = {
       },
     ],
   ],
+}))
+const nameOfDuel = ({ cup }: CupView, n: number) => {
+  const rounds = SHEET()[cup]
+  const duel = rounds.flat().find((each) => each.n === n)
+  return duel?.name.split(',')[0] ?? t(`Duel ${n}`, `Duell ${n}`)
 }
-const nameOfDuel = ({ cup }: CupView, n: number) =>
-  SHEET[cup]
-    .flat()
-    .find((duel) => duel.n === n)
-    ?.name.split(',')[0] ?? t(`Duel ${n}`, `Duell ${n}`)
 
 /** A tournament: your own duel, and the sheet between two duels. */
 export function CupBoard({
@@ -217,7 +217,7 @@ const newsOfDuel = ({ at, turn, won, left }: CupView['across'][number], nameOf: 
 function Sheet({ view, nameOf }: { view: CupView; nameOf: NameOf }) {
   return (
     <ol className="grid gap-2">
-      {SHEET[view.cup].map((round) => (
+      {SHEET()[view.cup].map((round) => (
         <li key={round[0]!.n} className="grid auto-cols-fr grid-flow-col gap-2">
           {round.map(({ n, name, from }) => (
             <Duel key={n} n={n} name={name} from={from} view={view} nameOf={nameOf} />

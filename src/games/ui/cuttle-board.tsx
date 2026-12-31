@@ -22,13 +22,13 @@ import {
   type CuttleView,
 } from '#/games/cuttle'
 import { useCoach } from '#/lib/coach'
-import { t } from '#/lib/language'
+import { spoken, t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 
 import { does, tut, you, namesOf, Waiting, type BoardProps } from './table-parts'
 
 /** What each card does as a spell or as a lasting card, in a few words. */
-export const SPELLS: Record<number, string> = {
+export const SPELLS = spoken((): Record<number, string> => ({
   0: t('Steals a lasting card.', 'Stiehlt eine bleibende Karte.'),
   1: t('Spell: scraps all points on the table.', 'Zauber: vernichtet alle Punkte auf dem Tisch.'),
   2: t(
@@ -61,7 +61,7 @@ export const SPELLS: Record<number, string> = {
   11: t('Steals the points of an enemy.', 'Stiehlt die Punkte eines Gegners.'),
   12: t('Protects your other cards.', 'Schützt deine anderen Karten.'),
   13: t('Lowers your goal.', 'Senkt dein Ziel.'),
-}
+}))
 const nameOfCard = (card: Card) => (card.rank === 0 ? 'Joker' : cardName(card))
 const sorted = (cards: readonly Card[]) => cards.toSorted((a, b) => a.rank - b.rank)
 const cardIdOf = (move: CuttleAction) => ('cardId' in move ? move.cardId : null)
@@ -207,7 +207,7 @@ export function CuttleBoard({
               disabled={chosen.length !== asks}
               onClick={() => play({ type: 'choose', cardIds: chosen.map((c) => c.id) })}
             >
-              {ASK_VERB[view.step] ?? t('Choose', 'Wählen')}
+              {ASK_VERB()[view.step] ?? t('Choose', 'Wählen')}
             </Button>
           </ActionPanel>
         ) : view.step === 'counter' || view.step === 'nine' ? (
@@ -228,15 +228,15 @@ export function CuttleBoard({
               notice ??
               (own.length === 0
                 ? t(
-                    `${SPELLS[card.rank]} Not possible now.`,
-                    `${SPELLS[card.rank]} Geht gerade nicht.`,
+                    `${SPELLS()[card.rank]} Not possible now.`,
+                    `${SPELLS()[card.rank]} Geht gerade nicht.`,
                   )
                 : aims.size > 0 && !aim
                   ? t(
-                      `${SPELLS[card.rank]} Or tap a lit card.`,
-                      `${SPELLS[card.rank]} Oder tippe eine leuchtende Karte an.`,
+                      `${SPELLS()[card.rank]} Or tap a lit card.`,
+                      `${SPELLS()[card.rank]} Oder tippe eine leuchtende Karte an.`,
                     )
-                  : SPELLS[card.rank])
+                  : SPELLS()[card.rank])
             }
           >
             {options.length === 0 ? (
@@ -293,14 +293,14 @@ const deciderOf = (view: CuttleView) =>
       ? (view.pending?.seat ?? view.turn)
       : view.turn
 
-const ASK_VERB: Partial<Record<CuttleView['step'], string>> = {
+const ASK_VERB = spoken((): Partial<Record<CuttleView['step'], string>> => ({
   three: t('Take it', 'Nehmen'),
   reveal: t('Show them', 'Zeigen'),
   four: t('Scrap them', 'Vernichten'),
   five: t('Throw it away, draw three', 'Abwerfen, drei ziehen'),
   seven: t('Scrap it', 'Ablegen'),
   limit: t('Throw it away', 'Abwerfen'),
-}
+}))
 function questionOf(view: CuttleView, asks: number) {
   switch (view.step) {
     case 'three':
@@ -388,8 +388,8 @@ function Answer({
           `${tut(nameOf(pending.by), 'wirfst', 'wirft')} eine Zwei gegen ${nameOfCard(pending.twos.at(-2) ?? pending.card)}.`,
         )
       : t(
-          `${does(nameOf(view.turn), 'cast')} the ${nameOfCard(pending.card)}. ${SPELLS[pending.card.rank]}`,
-          `${tut(nameOf(view.turn), 'wirkst', 'wirkt')} ${nameOfCard(pending.card)}. ${SPELLS[pending.card.rank]}`,
+          `${does(nameOf(view.turn), 'cast')} the ${nameOfCard(pending.card)}. ${SPELLS()[pending.card.rank]}`,
+          `${tut(nameOf(view.turn), 'wirkst', 'wirkt')} ${nameOfCard(pending.card)}. ${SPELLS()[pending.card.rank]}`,
         )
   return (
     <ActionPanel hint={notice ?? hint}>
