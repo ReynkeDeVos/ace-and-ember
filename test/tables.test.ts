@@ -24,6 +24,7 @@ test.each(duels)('a table for %s runs with what the network and the storage carr
       rev: i,
       me: seat,
       seats: [],
+      level: 'easy',
       gameId: game,
       options: rules.options(null),
       game: view,

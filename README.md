@@ -30,7 +30,7 @@ Thirteen card games for your phone. All they need is an ordinary deck of 52 card
 ## Good to know
 
 - **You do not have to read any rules.** Every game has a lesson in which you play one whole game, and a jester tells you what to do.
-- **Playing with friends** takes a link or a code of five letters. Everyone uses their own phone.
+- **Playing with friends** takes a link or a code of five letters. Everyone uses their own phone. Computer players can fill the free seats.
 - **You can stop at any time.** Your game is still there when you come back.
 - **German or English:** the switch is at the top of the start page.
 - Every game has its own music. You can turn it off.

@@ -8,7 +8,7 @@ import { newSeed } from '#/games/cards'
 import { GAME_INFO, isTableGame, type TableGame } from '#/games/catalog'
 import { TABLES } from '#/games/tables'
 import { ComputerTable } from '#/games/ui/computer-table'
-import { Choice, TableSetup } from '#/games/ui/table-setup'
+import { Choice, ComputerLevel, TableSetup } from '#/games/ui/table-setup'
 import { loadComputer, saveComputer, type ComputerSave } from '#/lib/computer-save'
 import { t } from '#/lib/language'
 import { changeWaits, withCardMotion } from '#/lib/motion'
@@ -131,15 +131,7 @@ function Setup({
             />
           )}
           {!together && save.options['rival'] !== 'nemesis' && (
-            <Choice
-              label={t('Strength', 'Stärke')}
-              value={save.level}
-              values={[
-                ['easy', t('Easy', 'Leicht'), t('Makes mistakes.', 'Macht Fehler.')],
-                ['strong', t('Strong', 'Stark'), t('Thinks ahead.', 'Denkt voraus.')],
-              ]}
-              onChoose={(level) => onChange({ ...save, level })}
-            />
+            <ComputerLevel level={save.level} onChoose={(level) => onChange({ ...save, level })} />
           )}
           <Button size="large" onClick={onStart}>
             {t('Deal the cards', 'Karten austeilen')}

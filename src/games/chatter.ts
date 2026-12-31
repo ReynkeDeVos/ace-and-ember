@@ -23,6 +23,29 @@ export interface Remark {
   lines: string[]
 }
 
+/** What was said last, so the others talk now and then and do not repeat themselves. */
+export interface Talked {
+  at: number
+  lines: string[]
+}
+/** How often a remark is made, and how long it has to be quiet before it, by weight. */
+const CHANCE = [0, 0.25, 0.5, 0.85]
+const QUIET = [0, 25_000, 14_000, 7000]
+
+/** The remark that is made, if any, and which of its lines. */
+export function chooseRemark(
+  remarks: readonly Remark[],
+  talked: Talked,
+  now: number,
+): { remark: number; line: number } | null {
+  const [best] = remarks.toSorted((a, b) => b.weight - a.weight)
+  if (!best || now - talked.at < QUIET[best.weight]! || Math.random() > CHANCE[best.weight]!)
+    return null
+  const fresh = best.lines.flatMap((text, line) => (talked.lines.includes(text) ? [] : [line]))
+  const line = fresh[Math.floor(Math.random() * fresh.length)]
+  return line === undefined ? null : { remark: remarks.indexOf(best), line }
+}
+
 const say = (seat: number | undefined, weight: Remark['weight'], ...lines: string[]): Remark[] =>
   seat === undefined ? [] : [{ seat, weight, lines }]
 
@@ -356,8 +379,8 @@ export function duelsTalk(before: DuelsView, after: DuelsView): Remark[] {
 
 /** The two things that Regicide allows after a Jester. Short, because three may speak at once. */
 export const SIGNALS = spoken(() => ({
-  ready: t('I can go.', 'Ich kann.'),
-  pass: t('Rather not.', 'Lieber nicht.'),
+  ready: [t('I can go.', 'Ich kann.'), t('Let me!', 'Lass mich!')],
+  pass: [t('Rather not.', 'Lieber nicht.'), t('Not me.', 'Nicht ich.')],
 }))
 
 export const greetings = (game: TableGame): string[] =>

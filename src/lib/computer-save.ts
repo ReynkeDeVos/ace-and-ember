@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { LEVELS } from '#/bots/think'
+import { LEVELS } from '#/bots/levels'
 import type { TableGame } from '#/games/catalog'
 import { TABLES } from '#/games/tables'
 

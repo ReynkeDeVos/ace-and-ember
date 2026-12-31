@@ -1,0 +1,108 @@
+import { expect, test } from 'vitest'
+
+import { awaitsSignal, nextComputer, tableTalk } from '#/bots/company'
+import { imagineDuel } from '#/bots/duels'
+import { crownMind, cuttleMind, duel52Mind, regicideMind } from '#/bots/minds'
+import { heedSignals, withSignals } from '#/bots/signals'
+import { think } from '#/bots/think'
+import { card } from '#/games/cards'
+import { TABLE_GAMES, type TableGame } from '#/games/catalog'
+import { createRegicide, type RegicideState } from '#/games/regicide'
+import { TABLES } from '#/games/tables'
+import { setLanguageSource } from '#/lib/language'
+
+test.each(TABLE_GAMES)('%s: a table of people and computers plays to the end', (game) => {
+  const rules = TABLES[game]
+  const seats = Math.max(...rules.seats)
+  const isComputer = (seat: number) => seat >= seats / 2
+  let state = rules.create(4, seats, null)
+  let computers = 0
+  for (let i = 0; i < 4000 && rules.turnOf(state) !== null; i++) {
+    const next = nextComputer(game, state, seats, isComputer)
+    // The people play at random moments, also while a computer could move.
+    const person = rules.turnsOf(state).find((seat) => !isComputer(seat))
+    const seat = next && (person === undefined || i % 2) ? next.seat : person!
+    if (isComputer(seat)) computers += 1
+    const thought = think(game, state, 'easy', { seat, most: 6 })
+    const result = rules.play(state, seat, heedSignals(game, state, thought, isComputer))
+    if (!result.ok) throw new Error(result.reason)
+    state = withSignals(game, result.state, isComputer)
+  }
+  expect(rules.turnOf(state)).toBeNull()
+  expect(nextComputer(game, state, seats, isComputer)).toBeNull()
+  expect(computers).toBeGreaterThan(0)
+})
+
+const isLate = (seat: number) => seat > 1
+const asked = (signals: RegicideState['signals']): RegicideState => ({
+  ...createRegicide(1, 4),
+  phase: 'chooseNext',
+  turn: 2,
+  enemy: card(11, 'clubs'),
+  signals,
+})
+const choose = (player: number) => ({ type: 'chooseNext', player })
+
+test('after a Jester a computer waits for the people and heeds them', () => {
+  const heed = (signals: RegicideState['signals'], player: number) =>
+    heedSignals('regicide', asked(signals), choose(player), isLate)
+  expect(awaitsSignal('regicide', asked([null, 'pass', null, null]), isLate)).toBe(true)
+  expect(awaitsSignal('regicide', asked(['pass', 'pass', null, null]), isLate)).toBe(false)
+  expect(heed(['pass', 'ready', null, null], 3)).toEqual(choose(1))
+  expect(heed([null, null, null, 'ready'], 0)).toEqual(choose(3))
+  expect(heed([null, 'ready', null, 'ready'], 2)).toEqual(choose(1))
+  expect(heed(['pass', null, null, null], 0)).toEqual(choose(2))
+  expect(heed(['pass', null, null, null], 3)).toEqual(choose(3))
+  // The chooser has no cards and the other computer would rather not, so the silent person goes.
+  const stuck = asked(['pass', null, null, 'pass'])
+  stuck.hands[2] = []
+  expect(heedSignals('regicide', stuck, choose(0), isLate)).toEqual(choose(1))
+})
+
+// The states are typed where they are made, and each game only meets its own.
+// oxlint-disable-next-line typescript/no-explicit-any
+const IMAGINE: [TableGame, (state: any, seat: number, random: () => number) => object][] = [
+  ['regicide', regicideMind.imagine],
+  ['cuttle', cuttleMind.imagine],
+  ['crown', crownMind.imagine],
+  ['duel52', duel52Mind.imagine],
+  ['duels', imagineDuel],
+]
+test.each(IMAGINE)(
+  '%s: a computer only says what it can know from its own seat',
+  (game, imagine) => {
+    const rules = TABLES[game]
+    const seats = Math.max(...rules.seats)
+    const isComputer = (seat: number) => seat >= seats / 2
+    let remarks = 0
+    for (const seed of [1, 2, 3, 4]) {
+      let state = rules.create(seed, seats, null)
+      for (let i = 0; i < 150; i++) {
+        const seat = rules.turnOf(state)
+        if (seat === null) break
+        const result = rules.play(state, seat, think(game, state, 'easy', { seat, most: 6 }))
+        if (!result.ok) throw new Error(result.reason)
+        const change: [object, object] = [state, result.state]
+        const said = tableTalk(game, change, seat, seats, isComputer)
+        for (const remark of said) {
+          // All cards that the speaker cannot see are dealt anew, and it still says the same.
+          const seen = change.map((table) => imagine(table, remark.seat, Math.random))
+          expect(isComputer(remark.seat)).toBe(true)
+          expect(tableTalk(game, [seen[0]!, seen[1]!], seat, seats, isComputer)).toContainEqual(
+            remark,
+          )
+        }
+        setLanguageSource(() => 'de')
+        const german = tableTalk(game, change, seat, seats, isComputer)
+        setLanguageSource(() => 'en')
+        expect(
+          german.map((remark) => [remark.seat, remark.lines.length]),
+          'the same remarks in both languages',
+        ).toEqual(said.map((remark) => [remark.seat, remark.lines.length]))
+        remarks += said.length
+        state = result.state
+      }
+    }
+    expect(remarks).toBeGreaterThan(3)
+  },
+)

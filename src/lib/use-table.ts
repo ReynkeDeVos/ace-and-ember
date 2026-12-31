@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { serverMessageSchema, type ClientMessage, type TableState } from '#/games/table-protocol'
+import {
+  serverMessageSchema,
+  type ClientMessage,
+  type Said,
+  type TableState,
+} from '#/games/table-protocol'
 import { isAcross, isExactKill, TABLES } from '#/games/tables'
 
 import { withCardMotion } from './motion'
@@ -10,6 +15,8 @@ import { playCues } from './sound'
 export interface TableConnection {
   state: TableState | null
   online: boolean
+  /** What the computer players said last. A new list each time. */
+  said: Said[] | null
   /** The last refused move. */
   refusal: string | null
   /** Set when this phone cannot sit at the table at all. */
@@ -23,6 +30,7 @@ const HEARTBEAT = 20_000
 export function useTable(code: string, name: string): TableConnection {
   const [state, setState] = useState<TableState | null>(null)
   const [online, setOnline] = useState(false)
+  const [said, setSaid] = useState<Said[] | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [closed, setClosed] = useState<string | null>(null)
   const socket = useRef<WebSocket | null>(null)
@@ -51,12 +59,15 @@ export function useTable(code: string, name: string): TableConnection {
         if (event.data === 'pong') return
         const message = serverMessageSchema.safeParse(JSON.parse(String(event.data))).data
         if (!message) return
-        if (message.type === 'refused') setRefusal(message.reason)
+        if (message.type === 'said') setSaid(message.said)
+        else if (message.type === 'refused') setRefusal(message.reason)
         else if (message.type === 'closed') {
           done = true
           setClosed(message.reason)
         } else {
           setOnline(true)
+          // What was said in the last game is not said again in the next one.
+          if (!message.game) setSaid(null)
           const across =
             latest !== null && latest.rev !== message.rev && isAcross(latest.game, message.game)
           if (!across) setRefusal(null)
@@ -117,5 +128,5 @@ export function useTable(code: string, name: string): TableConnection {
   const send = (message: ClientMessage) => {
     if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(message))
   }
-  return { state, online, refusal, closed, send }
+  return { state, online, said, refusal, closed, send }
 }

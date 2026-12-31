@@ -9,11 +9,9 @@ import { regicideSchema } from '#/games/regicide'
 
 import { duelsMove } from './duels'
 import { ginMove } from './gin'
+import type { Level } from './levels'
 import { collapsiMind, crownMind, cuttleMind, duel52Mind, regicideMind } from './minds'
 import { search, type Random } from './search'
-
-export const LEVELS = ['easy', 'strong'] as const
-export type Level = (typeof LEVELS)[number]
 
 /** Tables it plays through in the head for each possible move. The time may be up earlier. */
 const ROUNDS: Record<Level, number> = { easy: 8, strong: 400 }

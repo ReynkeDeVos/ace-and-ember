@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Share2 } from 'lucide-react'
-import { useState } from 'react'
+import { Bot, Share2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 
 import { ConfirmButton, GameFrame } from '#/components/game-frame'
@@ -10,11 +10,12 @@ import { Button, buttonVariants } from '#/components/ui/button'
 import { friendsFor, GAME_INFO } from '#/games/catalog'
 import { codeSchema, type TableState } from '#/games/table-protocol'
 import { TABLES } from '#/games/tables'
+import { Speeches, useSpeech } from '#/games/ui/speech'
 import { TableBoard } from '#/games/ui/table-board'
-import { TableSetup } from '#/games/ui/table-setup'
+import { ComputerLevel, Choice, TableSetup } from '#/games/ui/table-setup'
 import { t } from '#/lib/language'
 import { profileReady, updateProfile, useProfile } from '#/lib/profile'
-import { useTable } from '#/lib/use-table'
+import { useTable, type TableConnection } from '#/lib/use-table'
 
 export const Route = createFileRoute('/table/$code')({
   ssr: false,
@@ -84,7 +85,7 @@ function Introduce() {
 }
 
 function Table({ code, name }: { code: string; name: string }) {
-  const { state, online, refusal, closed, send } = useTable(code, name)
+  const { state, online, said, refusal, closed, send } = useTable(code, name)
 
   if (closed) return <NoTable title={t('No seat for you', 'Kein Platz für dich')} reason={closed} />
   if (!state)
@@ -96,19 +97,38 @@ function Table({ code, name }: { code: string; name: string }) {
     )
   if (!state.game)
     return <Lobby code={code} state={state} online={online} refusal={refusal} send={send} />
-  return <Playing state={state} online={online} refusal={refusal} send={send} />
+  return <Playing state={state} online={online} said={said} refusal={refusal} send={send} />
 }
 
 /** Every game says in its view whether it is over. */
 const stageSchema = z.object({ phase: z.string() })
 
-function Playing({ state, online, refusal, send }: LobbyProps) {
+function Playing({
+  state,
+  online,
+  said: words,
+  refusal,
+  send,
+}: LobbyProps & Pick<TableConnection, 'said'>) {
   const { game, gameId, moves, seats, rev } = state
   const phase = stageSchema.safeParse(game).data?.phase
   const over = phase === 'won' || phase === 'lost' || phase === 'over'
   // "Play again" deals a new game on the same table. Its numbers did not change, they start over.
   const [round, setRound] = useState({ over, count: 0 })
   if (round.over !== over) setRound({ over, count: round.count + (over ? 0 : 1) })
+
+  const { said, speak, hush } = useSpeech()
+  const latest = useRef(hush)
+  const heard = useRef<typeof words>(null)
+  useEffect(() => {
+    if (words && words !== heard.current) speak(words)
+    heard.current = words
+    latest.current = hush
+  })
+  // The seats turn before the next game, so no bubble may stay.
+  useEffect(() => {
+    if (over) latest.current()
+  }, [over])
 
   const notice = online
     ? refusal
@@ -151,6 +171,7 @@ function Playing({ state, online, refusal, send }: LobbyProps) {
         onSignal={(signal) => send({ type: 'signal', signal })}
         actions={actions}
       />
+      {!over && <Speeches said={said} names={seats.map((seat) => seat.name)} />}
     </GameFrame>
   )
 }
@@ -164,7 +185,7 @@ interface LobbyProps {
 
 function Lobby({
   code,
-  state: { seats, me, gameId, options },
+  state: { seats, me, gameId, options, level },
   online,
   refusal,
   send,
@@ -174,6 +195,8 @@ function Lobby({
   const present = seats.filter((seat) => seat.online).length
   const sizes = TABLES[gameId].seats
   const fits = sizes.includes(present)
+  const computers = seats.filter((seat) => seat.computer).length
+  const room = Math.max(...sizes) - (seats.length - computers)
 
   async function invite() {
     const url = location.href
@@ -233,8 +256,15 @@ function Lobby({
                   {seat ? (
                     <>
                       <span className="truncate">{seat.name}</span>
-                      <span className="text-base font-medium">
-                        {i === me ? t('You', 'Du') : seat.online ? t('Ready', 'Bereit') : 'Offline'}
+                      <span className="flex items-center gap-1.5 text-base font-medium">
+                        {seat.computer && <Bot className="size-5" />}
+                        {i === me
+                          ? t('You', 'Du')
+                          : seat.computer
+                            ? 'Computer'
+                            : seat.online
+                              ? t('Ready', 'Bereit')
+                              : 'Offline'}
                       </span>
                     </>
                   ) : (
@@ -250,6 +280,20 @@ function Lobby({
             players={present}
             onChange={(game, next) => send({ type: 'setup', game, options: next })}
           />
+          {room > 0 && (
+            <Choice
+              label={t('Computer players', 'Computerspieler')}
+              value={computers}
+              values={Array.from({ length: room + 1 }, (_, count) => [count, String(count), ''])}
+              onChoose={(count) => send({ type: 'computers', count, level })}
+            />
+          )}
+          {computers > 0 && gameId !== 'regicide' && (
+            <ComputerLevel
+              level={level}
+              onChoose={(next) => send({ type: 'computers', count: computers, level: next })}
+            />
+          )}
           <p aria-live="polite" className="min-h-6 text-center text-lg font-bold">
             {!online
               ? t(
@@ -261,8 +305,8 @@ function Lobby({
                   ? t('Any player can start the game.', 'Jeder am Tisch kann das Spiel starten.')
                   : present < Math.min(...sizes)
                     ? t(
-                        'Invite at least one more player.',
-                        'Lade mindestens eine weitere Person ein.',
+                        'Invite somebody or add a computer player.',
+                        'Lade jemanden ein oder nimm einen Computerspieler dazu.',
                       )
                     : t(
                         `${GAME_INFO[gameId].name} is for ${friendsFor(gameId)}.`,

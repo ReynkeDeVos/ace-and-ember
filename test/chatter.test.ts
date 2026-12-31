@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { heedSignal, signalFor, withSignals } from '#/bots/signals'
+import { heedSignals, signalFor, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
 import { card } from '#/games/cards'
 import type { TableGame } from '#/games/catalog'
@@ -63,28 +63,43 @@ const table = (hand: RegicideState['hands'][number]): RegicideState => ({
   hands: [[card(2, 'hearts')], hand, [card(2, 'spades')]],
 })
 
+const isComputer = (seat: number) => seat > 0
+
 test('after a Jester the computers say whether they would like to go', () => {
   // An attack of 10 with enough left to pay for the hit.
   expect(signalFor(table([card(10, 'hearts'), card(10, 'diamonds')]), 1)).toBe('ready')
   // Whatever it plays, it could not pay.
   expect(signalFor(table([card(2, 'hearts'), card(3, 'diamonds')]), 1)).toBe('pass')
   const mine = { ...table([card(10, 'hearts'), card(10, 'diamonds')]), turn: 0 }
-  expect(withSignals('regicide', mine, 0)).toMatchObject({ signals: [null, 'ready', 'pass'] })
-  // When a computer chooses, nobody speaks for you.
-  expect(withSignals('regicide', { ...mine, turn: 1 }, 0)).toMatchObject({ signals: mine.signals })
+  expect(withSignals('regicide', mine, isComputer)).toMatchObject({
+    signals: [null, 'ready', 'pass'],
+  })
+  // When a computer chooses, the others tell it, but nobody speaks for you.
+  expect(withSignals('regicide', { ...mine, turn: 1 }, isComputer)).toMatchObject({
+    signals: [null, null, 'pass'],
+  })
 })
 
 test('a computer that may choose never sends itself to its death', () => {
   const strong = [card(10, 'hearts'), card(10, 'diamonds')]
-  const asked = (hand: typeof strong, signal: 'ready' | 'pass') => ({
-    ...table(hand),
-    // Seat 2 has played its last card and chooses.
-    hands: [[card(2, 'hearts')], hand, []],
-    turn: 2,
-    signals: [signal, null, null],
-  })
+  const asked = (hand: typeof strong, signal: 'ready' | 'pass') =>
+    withSignals(
+      'regicide',
+      {
+        ...table(hand),
+        // Seat 2 has played its last card and chooses.
+        hands: [[card(2, 'hearts')], hand, []],
+        turn: 2,
+        signals: [signal, null, null],
+      },
+      isComputer,
+    )
   const me = { type: 'chooseNext', player: 0 }
-  expect(heedSignal(asked(strong, 'pass'), me, 0)).toMatchObject({ player: 1 })
-  expect(heedSignal(asked([], 'pass'), me, 0)).toBe(me)
-  expect(heedSignal(asked(strong, 'ready'), { type: 'chooseNext', player: 1 }, 0)).toEqual(me)
+  expect(heedSignals('regicide', asked(strong, 'pass'), me, isComputer)).toMatchObject({
+    player: 1,
+  })
+  expect(heedSignals('regicide', asked([], 'pass'), me, isComputer)).toBe(me)
+  expect(
+    heedSignals('regicide', asked(strong, 'ready'), { type: 'chooseNext', player: 1 }, isComputer),
+  ).toEqual(me)
 })
