@@ -24,7 +24,7 @@ const spreadSchema = z.object({
   laidOff: z.array(cardSchema),
 })
 export type GinSpread = z.infer<typeof spreadSchema>
-const resultSchema = z.object({
+export const ginResultSchema = z.object({
   /** Void: two cards were left and nobody had knocked. */
   kind: z.enum(['knock', 'gin', 'undercut', 'void']),
   winner: z.int().nullable(),
@@ -32,7 +32,7 @@ const resultSchema = z.object({
   knocker: spreadSchema.nullable(),
   rival: spreadSchema.nullable(),
 })
-export type GinResult = z.infer<typeof resultSchema>
+export type GinResult = z.infer<typeof ginResultSchema>
 
 const base = {
   v: z.literal(1),
@@ -56,7 +56,7 @@ const base = {
   /** Hands won, for the bonus at the end. */
   boxes: z.array(z.int()),
   hands: z.int(),
-  result: resultSchema.nullable(),
+  result: ginResultSchema.nullable(),
   /** Who has seen the result. */
   ready: z.array(z.boolean()),
   phase: z.enum(['playing', 'over']),
@@ -204,7 +204,16 @@ function deal(state: GinState) {
 
 function create(seed: number, seats: number, options: GinOptions): GinState {
   const [order, rng] = shuffle(range(0, seats - 1), seed)
-  const nobody = range(1, seats).map(() => 0)
+  return begin(rng, order, options)
+}
+/** A single hand for two, as part of a larger match. */
+export const dealHand = (rng: number, dealer: number) =>
+  begin(rng, [dealer, 1 - dealer], { mode: 'classic' })
+
+/** The first one in this order deals. */
+function begin(rng: number, order: readonly number[], options: GinOptions): GinState {
+  const seats = order.length
+  const nobody = order.map(() => 0)
   const state: GinState = {
     v: 1,
     options,

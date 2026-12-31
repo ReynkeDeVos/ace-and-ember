@@ -9,7 +9,7 @@ Card games for one deck and one phone. Open the site and play, no account needed
 | Regicide              | Solo, or 2 to 4 players on their own phones | Paul Abrahams, Luke Badger, Andy Richdale |
 | Scoundrel             | Solo                                        | Zach Gage, Kurt Bieg                      |
 | Loot the Loop         | Solo                                        | Wilhelm Su                                |
-| Gin Rummy             | 2 or 3 players                              | Elwood T. Baker                           |
+| Gin Rummy             | 2 or 3 players, 4 in teams                  | Elwood T. Baker                           |
 | Cuttle                | 2 to 4 players                              | Traditional, rules of cuttle.cards        |
 | Duel 52               | Solo, or 2 to 4 players                     | Judd Madden, Nina Riddell                 |
 | Regicide: Crown Duels | 2 players                                   | Badgers from Mars                         |

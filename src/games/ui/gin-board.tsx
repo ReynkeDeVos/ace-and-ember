@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { CardButton } from '#/components/card-button'
 import { CardBack, CardFace } from '#/components/card-face'
@@ -29,7 +29,11 @@ export function GinBoard({
   notice,
   onAction,
   result,
-}: BoardProps<GinView, GinAction>) {
+  head,
+}: BoardProps<GinView, GinAction> & {
+  /** Stands above the hand instead of the players and their points. */
+  head?: ReactNode
+}) {
   const [chosenId, setChosenId] = useState<string | null>(null)
   const nameOf = namesOf(seats, view.me)
   const chosen = view.hand.find((card) => card.id === chosenId) ?? null
@@ -39,18 +43,21 @@ export function GinBoard({
 
   return (
     <>
-      <Players
-        seats={seats}
-        me={view.me}
-        turn={result || view.step === 'scored' ? null : view.turn}
-      >
-        {(seat) => (
-          <>
-            <strong className="lining-nums">{view.scores[seat]}</strong> of {targetOf(view.options)}
-            {!view.pair.includes(seat) && ', waits'}
-          </>
-        )}
-      </Players>
+      {head ?? (
+        <Players
+          seats={seats}
+          me={view.me}
+          turn={result || view.step === 'scored' ? null : view.turn}
+        >
+          {(seat) => (
+            <>
+              <strong className="lining-nums">{view.scores[seat]}</strong> of{' '}
+              {targetOf(view.options)}
+              {!view.pair.includes(seat) && ', waits'}
+            </>
+          )}
+        </Players>
+      )}
 
       {view.result ? (
         <Showdown view={view} nameOf={nameOf} />

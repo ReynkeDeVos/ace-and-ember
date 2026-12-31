@@ -23,6 +23,7 @@ const GAMES: [game: TableGame, players: number, options: object][] = [
   ['regicide', 4, {}],
   ['gin', 2, { mode: 'classic' }],
   ['gin', 3, { mode: 'oklahoma' }],
+  ['gin', 4, {}],
   ['cuttle', 2, {}],
   ['cuttle', 3, {}],
   ['cuttle', 4, {}],
@@ -31,6 +32,7 @@ const GAMES: [game: TableGame, players: number, options: object][] = [
   ['duel52', 2, ALL],
   ['duel52', 3, {}],
   ['duel52', 4, {}],
+  ['duel52', 4, { ...PLAIN, length: 'quick', cup: 'double' }],
   ['collapsi', 2, {}],
   ['collapsi', 2, { ...BIG, choice: false }],
   ['collapsi', 4, BIG],
@@ -77,50 +79,58 @@ describe('the computer knows no more than a player', () => {
     duel52: duel52Mind,
     collapsi: collapsiMind,
   }
-  test.each(GAMES.filter(([game]) => minds[game]))('%s with %i players %o', (...setup) => {
-    const [game] = setup
-    const rules = TABLES[game]
-    const random = dice(7)
-    const mind = minds[game]!
-    let hidden = 0
-    let changed = 0
-    for (const seed of [1, 2, 3])
-      run(
-        setup,
-        seed,
-        (state) => think(game, state, 'easy', { random, most: 20 }),
-        60,
-        (state, seat) => {
-          const imagined: object = mind.imagine(state, seat, random)
-          expect(rules.viewFor(imagined, seat), 'it still sees the same table').toEqual(
-            rules.viewFor(state, seat),
-          )
-          expect(cardsOn(imagined).length).toBe(cardsOn(state).length)
-          if (game === 'collapsi') return
-          // Cards that a Four has shown stay in the hand they are in.
-          const { step, shown, players } = cuttleSchema.safeParse(imagined).data ?? {}
-          if (step === 'four')
-            expect(cardsOn(players?.map(({ hand }) => hand))).toEqual(
-              expect.arrayContaining(cardsOn(shown)),
+  // The duels of a tournament are plain duels.
+  test.each(GAMES.filter(([game, , options]) => minds[game] && !('cup' in options)))(
+    '%s with %i players %o',
+    (...setup) => {
+      const [game] = setup
+      const rules = TABLES[game]
+      const random = dice(7)
+      const mind = minds[game]!
+      let hidden = 0
+      let changed = 0
+      for (const seed of [1, 2, 3])
+        run(
+          setup,
+          seed,
+          (state) => think(game, state, 'easy', { random, most: 20 }),
+          60,
+          (state, seat) => {
+            const imagined: object = mind.imagine(state, seat, random)
+            expect(rules.viewFor(imagined, seat), 'it still sees the same table').toEqual(
+              rules.viewFor(state, seat),
             )
-          hidden += 1
-          if (JSON.stringify(cardsOn(imagined)) !== JSON.stringify(cardsOn(state))) changed += 1
-        },
-      )
-    if (hidden > 0) expect(changed / hidden, 'the hidden cards are others').toBeGreaterThan(0.8)
-  })
+            expect(cardsOn(imagined).length).toBe(cardsOn(state).length)
+            if (game === 'collapsi') return
+            // Cards that a Four has shown stay in the hand they are in.
+            const { step, shown, players } = cuttleSchema.safeParse(imagined).data ?? {}
+            if (step === 'four')
+              expect(cardsOn(players?.map(({ hand }) => hand))).toEqual(
+                expect.arrayContaining(cardsOn(shown)),
+              )
+            hidden += 1
+            if (JSON.stringify(cardsOn(imagined)) !== JSON.stringify(cardsOn(state))) changed += 1
+          },
+        )
+      if (hidden > 0) expect(changed / hidden, 'the hidden cards are others').toBeGreaterThan(0.8)
+    },
+  )
 })
 
-test.each(GAMES)('%s with %i players %o: the computer plays to the end', (...setup) => {
-  const random = dice(11)
-  const state = run(
-    setup,
-    5,
-    (now) => think(setup[0], now, 'easy', { random, most: 20 }),
-    setup[0] === 'gin' ? 4000 : 1500,
-  )
-  expect(TABLES[setup[0]].turnOf(state)).toBeNull()
-})
+test.each(GAMES)(
+  '%s with %i players %o: the computer plays to the end',
+  { timeout: 20_000 },
+  (...setup) => {
+    const random = dice(11)
+    const state = run(
+      setup,
+      5,
+      (now) => think(setup[0], now, 'easy', { random, most: 20 }),
+      setup[0] === 'gin' || 'cup' in setup[2] ? 4000 : 1500,
+    )
+    expect(TABLES[setup[0]].turnOf(state)).toBeNull()
+  },
+)
 
 test.each(TABLE_GAMES.filter((game) => game !== 'regicide'))(
   '%s: the computer beats a player who taps anything',

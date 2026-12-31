@@ -4,7 +4,7 @@ import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { GAME_INFO, TABLE_GAMES, type TableGame } from '#/games/catalog'
 import { SIMPLE } from '#/games/collapsi'
-import { PLAIN } from '#/games/duel52'
+import { PLAIN_TABLE } from '#/games/duel52-cup'
 
 type Options = Record<string, unknown>
 interface Setting {
@@ -26,9 +26,21 @@ const CHOICES: Partial<Record<TableGame, Setting[]>> = {
         ['classic', 'Classic', 'Knock with 10 or less, play to 100.'],
         ['oklahoma', 'Oklahoma', 'The first card sets the limit, play to 150.'],
       ],
+      // Teams have their own rules.
+      only: (players) => players <= 3,
     },
   ],
   duel52: [
+    {
+      key: 'cup',
+      label: 'Four players',
+      values: [
+        ['none', 'Teams', 'Two against two.'],
+        ['single', 'Cup', 'One loss and you are out.'],
+        ['double', 'Long cup', 'Out after two losses.'],
+      ],
+      only: (players) => players === 4,
+    },
     {
       key: 'length',
       label: 'Length',
@@ -76,7 +88,7 @@ const CHOICES: Partial<Record<TableGame, Setting[]>> = {
 }
 const PLAINS: Partial<Record<TableGame, Options>> = {
   gin: { mode: 'classic' },
-  duel52: { ...PLAIN },
+  duel52: { ...PLAIN_TABLE },
   collapsi: { ...SIMPLE },
 }
 

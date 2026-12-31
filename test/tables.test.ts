@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import { TABLE_GAMES } from '#/games/catalog'
-import { PLAIN } from '#/games/duel52'
+import { PLAIN_TABLE } from '#/games/duel52-cup'
 import { tableStateSchema } from '#/games/table-protocol'
 import { TABLES } from '#/games/tables'
 
@@ -53,5 +53,5 @@ test('unknown options fall back to the plain game', () => {
 })
 
 test('a table with others never plays the open game for one', () => {
-  expect(TABLES.duel52.options({ ...PLAIN, solo: true })).toEqual(PLAIN)
+  expect(TABLES.duel52.options({ ...PLAIN_TABLE, solo: true })).toEqual(PLAIN_TABLE)
 })

@@ -14,6 +14,11 @@ interface Seat {
 interface Table {
   /** Counts the moves, so a move made from an old view is refused. */
   rev: number
+  /**
+   * By seat, the last count that changed something there. Where games run beside each other, a move
+   * in one of them does not make a view of the other one old.
+   */
+  since?: number[]
   seats: Seat[]
   /** Tables from before there was a choice play Regicide. */
   gameId?: TableGame
@@ -138,12 +143,14 @@ export class RegicideTable extends DurableObject<Env> {
         table.seats = game ? [...others, first] : [first, ...others]
         table.game = rules.create(newSeed(), count, table.options)
         table.rev += 1
+        delete table.since
         return null
       }
       case 'finish':
         if (message.after && running) return 'The next game has already started.'
         table.game = null
         table.rev += 1
+        delete table.since
         return null
       case 'signal': {
         const regicide = gameOf(table) === 'regicide' ? regicideSchema.safeParse(game).data : null
@@ -155,11 +162,16 @@ export class RegicideTable extends DurableObject<Env> {
       }
       case 'move': {
         if (!game) return 'No game is running.'
-        if (message.rev !== table.rev) return 'The table changed. Look again and choose.'
+        const since = table.seats.map((_, i) => table.since?.[i] ?? table.rev)
+        if (message.rev < since[seat]! || message.rev > table.rev)
+          return 'The table changed. Look again and choose.'
         const result = rules.play(game, seat, message.action)
         if (!result.ok) return result.reason
         table.game = result.state
         table.rev += 1
+        table.since = since.map((old, i) =>
+          rules.sharesTable(result.state, seat, i) ? table.rev : old,
+        )
         return null
       }
     }
@@ -188,7 +200,7 @@ export class RegicideTable extends DurableObject<Env> {
         gameId: gameOf(table),
         options: { ...rules.options(table.options) },
         game: game && rules.viewFor(game, me),
-        moves: game && rules.turnOf(game) === me ? rules.movesOf(game) : [],
+        moves: game ? rules.movesFor(game, me) : [],
       })
     }
   }
