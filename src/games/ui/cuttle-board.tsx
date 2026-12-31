@@ -179,7 +179,7 @@ export function CuttleBoard({
           className={cn(
             'grid min-h-0 flex-1 auto-rows-fr gap-2 pt-1.5 pb-3 [--fit:7rem]',
             // The scrap pile is too large for one row.
-            view.step !== 'three' && 'card-row',
+            !(mine && view.step === 'three') && 'card-row',
           )}
         >
           {(source && mine ? pool : sorted(pool)).map((c) => (
