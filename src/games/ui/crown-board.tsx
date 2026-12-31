@@ -52,11 +52,13 @@ function effectOf({ mine }: CrownView, card: Card, zone: Zone): string {
     }[suit ?? 'clubs']
   }
   const stack = zone === 'attack' ? mine.weapons : mine.armor
-  const twice = stack.some((other) => other.rank === rank) ? 2 : 1
+  const fits = zone === 'attack' ? 'clubs' : 'spades'
+  const twice = growStackSafe(stack, mine.placed[zone], fits).some((other) => other.rank === rank)
+    ? 2
+    : 1
   if (suit === 'hearts') return `+${rank * twice} this round`
   if (suit === 'diamonds')
     return zone === 'attack' ? `${twice} more damage if you hit` : `Draw ${twice} if you are hit`
-  const fits = zone === 'attack' ? 'clubs' : 'spades'
   if (suit !== fits) return 'No use here'
   const waiting = mine.placed[zone].filter((other) => other.suit === fits)
   return `Stack counts ${stackValue(growStack(stack, [...waiting, card]))}`

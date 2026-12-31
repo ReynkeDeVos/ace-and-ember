@@ -32,7 +32,10 @@ export function Duel52Rules() {
           <strong>Pair up</strong> two open cards of the same number in a lane. They attack as one,
           for a single action and two damage.
         </p>
-        <p>You have to use all your actions if you can.</p>
+        <p>
+          You have to use all your actions if you can. Only with heroes, bannermen or forts you may
+          end your turn early.
+        </p>
       </Part>
       <Part title="Health">
         <p>Every card dies at two damage. An open Jack takes three.</p>
@@ -52,6 +55,7 @@ export function Duel52Rules() {
       <Part title="Length">
         <p>
           Quick games leave 16 cards out, standard games 10. The long game plays the whole deck.
+          Heroes and bannermen bring their own number.
         </p>
       </Part>
       <Part title="Alone">
@@ -133,8 +137,8 @@ export function CuttleRules() {
           rules={[
             ['Ace', 'Scraps all points on the table.'],
             ['2', 'Scraps one lasting card. Or: stops a spell, at any time.'],
-            ['3', 'Take a card of your choice from the scrap pile.'],
-            ['4', 'An enemy throws two cards away.'],
+            ['3', 'Take a card of your choice from the scrap pile, but not another Three.'],
+            ['4', 'An enemy shows you three hand cards, and you scrap two of them.'],
             ['5', 'Throw one card away, then draw three.'],
             ['6', 'Scraps all lasting cards on the table.'],
             ['7', 'Turn over the top two cards and play one of them at once.'],
@@ -156,8 +160,8 @@ export function CuttleRules() {
       </Part>
       <Part title="Empty deck">
         <p>
-          Then a draw becomes a pass. Three passes in a row end the game in a draw. With two players
-          both hands are open from then on.
+          Then a draw becomes a pass. Three passes in a row, or four with four players, end the game
+          in a draw. With two players both hands are open from then on.
         </p>
       </Part>
       <Part title="Three or four players">

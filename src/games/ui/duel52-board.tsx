@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   Asterisk,
   Bomb,
+  Castle,
   Crown,
   Droplet,
   Eye,
@@ -232,6 +233,16 @@ export function Duel52Board({
         )}
       </Players>
       <Extras view={view} nameOf={nameOf} />
+      {/* The banner of the Fours shows the hand of the other side for the rest of the turn. */}
+      {!solo && view.glimpse && (
+        <ul aria-label="Their hand" className="flex h-16 shrink-0 justify-center gap-1 px-2 pb-2">
+          {sorted(view.glimpse).map((c) => (
+            <li key={c.id} aria-label={cardName(c)} className="aspect-[5/7] h-full">
+              <CardFace card={c} game="duel52" />
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div
         style={{ gridTemplateColumns: `repeat(${view.lanes.length}, minmax(0, 1fr))` }}
@@ -373,7 +384,9 @@ export function Duel52Board({
                   ? `${roleOf(view, card.rank).name}: ${roleOf(view, card.rank).power}`
                   : unit
                     ? aboutUnit(view, unit)
-                    : (view.events.length > 0 && view.actions === 3 && newsOf(view, nameOf)) ||
+                    : ((view.actions === 3 || view.events.some(({ type }) => type === 'peek')) &&
+                        view.events.length > 0 &&
+                        newsOf(view, nameOf)) ||
                       `${view.actions} ${view.actions === 1 ? 'action' : 'actions'} left.`)
             }
           >
@@ -424,7 +437,9 @@ function Idle({
   if (wait) return <Button onClick={() => play(wait)}>Nothing is possible, go on</Button>
   return (
     <>
-      <Button disabled>{actions} to go, choose a card</Button>
+      <Button disabled>
+        {actions === 0 ? 'Your hero can still act' : `${actions} to go, choose a card`}
+      </Button>
       {end && (
         <Button variant="quiet" onClick={() => play(end)}>
           End my turn
@@ -453,16 +468,28 @@ function HeroButton({
       </Button>
     )
   const { state } = view.heroes[sideOf(view, view.me)] ?? { state: 'gone' }
+  const fort = moves.find(
+    (move) => move.type === 'cast' && view.forts.some(({ uid }) => uid === move.unit),
+  )
   return (
-    <Button disabled>
-      {state === 'used'
-        ? 'Has cast in this turn'
-        : moves.length === 0
-          ? 'Not possible now'
-          : ready
-            ? 'Choose a lane'
-            : 'Tap a lit card'}
-    </Button>
+    <>
+      {fort && (
+        <Button variant="quiet" onClick={() => play(fort)}>
+          Look at a fort
+        </Button>
+      )}
+      <Button disabled>
+        {state === 'used'
+          ? 'Has cast in this turn'
+          : moves.length === 0
+            ? 'Not possible now'
+            : ready
+              ? 'Choose a lane'
+              : moves.some((move) => move.type === 'cast' && move.cardId)
+                ? 'Tap a card in your hand'
+                : 'Tap a lit card'}
+      </Button>
+    </>
   )
 }
 
@@ -549,19 +576,12 @@ function Question({
         </ActionPanel>
       )
     }
-    case 'peek':
+    case 'peek': {
+      const fort = moves.find((m) => 'unit' in m && view.forts.some((f) => f.uid === m.unit))
       return (
         <ActionPanel hint={notice ?? 'Your Seer looks at one closed card.'}>
-          {view.forts.length > 0 && !chosen && (
-            <Button
-              variant="quiet"
-              onClick={() => {
-                const fort = moves.find(
-                  (m) => 'unit' in m && view.forts.some((f) => f.uid === m.unit),
-                )
-                if (fort) play(fort)
-              }}
-            >
+          {fort && !chosen && (
+            <Button variant="quiet" onClick={() => play(fort)}>
               Look at a fort
             </Button>
           )}
@@ -570,6 +590,7 @@ function Question({
           </Button>
         </ActionPanel>
       )
+    }
     default:
       return (
         <ActionPanel hint={notice ?? 'Several powers at once. Which one comes next?'}>
@@ -779,7 +800,28 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
               })}
             </span>
           ))}
-          {forts.length > 0 && <span className="flex items-center">{forts.length} forts</span>}
+          {forts.length > 0 && (
+            <span aria-label={`${forts.length} forts`} className="flex items-center gap-0.5">
+              {forts.map(({ uid, card }) => {
+                // Only the ones you have looked at show their sign.
+                const Icon = card ? POWER_ICON[card.rank]! : Castle
+                return (
+                  <span
+                    key={uid}
+                    className={cn(
+                      'flex size-5 items-center justify-center rounded-xs',
+                      card ? 'bg-paper text-ink' : 'bg-black/30 text-paper-dim',
+                    )}
+                  >
+                    <Icon
+                      className="size-3.5"
+                      aria-label={card ? ROLES[card.rank]?.name : 'closed'}
+                    />
+                  </span>
+                )
+              })}
+            </span>
+          )}
         </span>
       </DrawerTrigger>
       <DrawerContent
@@ -808,6 +850,12 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
             </section>
           )
         })}
+        {forts.some(({ card }) => card) && (
+          <p className="mt-5 text-lg">
+            <strong>Forts you have seen:</strong>{' '}
+            {forts.flatMap(({ card }) => (card ? [ROLES[card.rank]?.name] : [])).join(', ')}
+          </p>
+        )}
       </DrawerContent>
     </Drawer>
   )
@@ -831,7 +879,9 @@ export function newsOf(view: Duel52View, nameOf: (seat: number) => string) {
 function sentence(view: Duel52View, event: Duel52Event, nameOf: (seat: number) => string) {
   const who = nameOf(event.seat)
   const lane = event.lane === null ? '' : ` in lane ${event.lane + 1}`
-  const unit = view.lanes.flat(2).find(({ uid }) => uid === event.uid)
+  const unit = [...view.lanes.flat(2), ...view.forts].find(
+    ({ uid }) => uid === (event.type === 'cast' ? event.targets[0] : event.uid),
+  )
   const card = event.card ?? (unit?.open ? unit.card : null)
   const name = card ? `the ${roleOf(view, card.rank).name}` : 'a closed card'
   switch (event.type) {
@@ -855,10 +905,15 @@ function sentence(view: Duel52View, event: Duel52Event, nameOf: (seat: number) =
       return `${does(who, 'heal')} ${cardsText(event.targets.length)}.`
     case 'move':
       return `${does(who, 'move')} a card to lane ${(event.lane ?? 0) + 1}.`
-    case 'peek':
-      return `${does(who, 'look')} at a closed card.`
-    case 'cast':
-      return `${does(who, 'use')} the hero.`
+    case 'peek': {
+      const seen = unit?.card && roleOf(view, unit.card.rank).name
+      return `${does(who, 'look')} at a closed card.${seen ? ` It is the ${seen}.` : ''}`
+    }
+    case 'cast': {
+      // Only a Seer lets you look, and only you see what lies there.
+      const seen = event.card?.rank === 4 && unit?.card && roleOf(view, unit.card.rank).name
+      return `${does(who, 'use')} the hero.${seen ? ` It is the ${seen}.` : ''}`
+    }
     case 'hero':
       return `The hero enters${lane}.`
     case 'fort':

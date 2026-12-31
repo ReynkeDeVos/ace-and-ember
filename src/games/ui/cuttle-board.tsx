@@ -14,6 +14,7 @@ import {
   goalFor,
   isGuarded,
   pointsOf,
+  returnable,
   topOf,
   type CuttleAction,
   type CuttleEvent,
@@ -30,7 +31,7 @@ export const SPELLS: Record<number, string> = {
   1: 'Spell: scraps all points on the table.',
   2: 'Spell: scraps one lasting card. Or stops a spell.',
   3: 'Spell: take any card from the scrap pile.',
-  4: 'Spell: an enemy throws two cards away.',
+  4: 'Spell: see three cards of an enemy’s hand and scrap two.',
   5: 'Spell: throw one card away, draw three.',
   6: 'Spell: scraps all lasting cards.',
   7: 'Spell: play one of the next two cards.',
@@ -67,7 +68,7 @@ export function CuttleBoard({
   /** Cards of a choice that one of the effects asks for. */
   const asks = mine && moves[0]?.type === 'choose' ? moves[0].cardIds.length : 0
   const source =
-    view.step === 'three' ? sorted(view.scrap) : view.shown.length > 0 ? view.shown : null
+    view.step === 'three' ? sorted(returnable(view)) : view.shown.length > 0 ? view.shown : null
   const pool = source && mine ? source : (me.hand ?? [])
   const chosen = pool.filter((card) => ids.includes(card.id))
   const [card] = chosen
@@ -533,7 +534,7 @@ function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => 
         </DrawerTrigger>
         <DrawerContent
           title="The scrap pile"
-          description="A Three brings one of these cards back."
+          description="A Three brings one of these cards back, but never another Three."
           footer={<DrawerClose render={<Button>Back to the table</Button>} />}
         >
           <ul className="mt-3 grid grid-cols-6 gap-2">

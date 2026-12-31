@@ -371,6 +371,10 @@ function resolve(state: CuttleState) {
   endTurn(state)
 }
 
+/** A Three brings back everything but another Three. */
+export const returnable = ({ scrap }: Pick<CuttleState, 'scrap'>) =>
+  scrap.filter(({ rank }) => rank !== 3)
+
 /** When both cards of a Seven are useless, one is scrapped by choice. */
 const sevenIsStuck = (state: CuttleState) =>
   state.step === 'seven' && playsWith(state, state.shown).length === 0
@@ -438,7 +442,7 @@ function playsWith(state: CuttleState, cards: readonly Card[]): CuttleAction[] {
         moves.push(...aims(lastingPlaces).map(aimed))
         break
       case 3:
-        if (state.scrap.length > 0) moves.push(oneOff)
+        if (returnable(state).length > 0) moves.push(oneOff)
         break
       case 4:
         for (const seat of foes) if (players[seat]!.hand.length > 0) moves.push({ ...oneOff, seat })
@@ -491,7 +495,7 @@ function movesOf(state: CuttleState): CuttleAction[] {
       ]
     }
     case 'three':
-      return choices(state.scrap, 1)
+      return choices(returnable(state), 1)
     case 'reveal':
       return choices(hand, 3)
     case 'four':

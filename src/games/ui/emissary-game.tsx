@@ -62,6 +62,7 @@ function Journey({ onRestart }: { onRestart: () => void }) {
   const { topic } = state
   const trump = trumpOf(state)
   const swaps = helper !== null && suitOf(state, helper) === 'spades'
+  const canSwap = state.rulers.some((_, i) => i !== state.at && !state.won.includes(i))
 
   function play(action: EmissaryAction) {
     if (!act(action)) return
@@ -85,7 +86,12 @@ function Journey({ onRestart }: { onRestart: () => void }) {
           const won = state.won.includes(i)
           const spent = state.spent.includes(i)
           const here = state.at === i
-          const open = !end && (swaps ? !won && !here : state.at === null ? !won : won && !spent)
+          const asked = helper !== null && 'place' in helper && helper.place === i
+          const helps = won && !spent && (ruler.suit !== 'spades' || canSwap)
+          const open =
+            !end &&
+            // A ruler who was asked can be tapped again to think better of it.
+            (asked || (swaps ? !won && !here : state.at === null ? !won : helps))
           return (
             <li key={ruler.id} className="flex min-w-0 flex-col">
               <span className="text-center text-base leading-5 font-extrabold lining-nums">
@@ -97,12 +103,12 @@ function Journey({ onRestart }: { onRestart: () => void }) {
                 aria-pressed={place === i}
                 aria-label={`${cardName(ruler)}, wants ${times(goalOf(i), 'win')}${won ? (spent ? ', has helped' : ', supports you') : ''}`}
                 onClick={() => {
-                  setPlace(place === i ? null : i)
-                  if (won) setHelper(place === i ? null : { place: i })
+                  setPlace(asked || place === i ? null : i)
+                  if (won) setHelper(asked ? null : { place: i })
                 }}
                 className={cn(
                   'relative min-h-0 flex-1 rounded-sm outline-light transition-[translate,opacity] duration-200',
-                  (place === i || here) && 'translate-y-1 outline-3',
+                  (place === i || asked || here) && 'translate-y-1 outline-3',
                   spent && 'opacity-40',
                 )}
               >

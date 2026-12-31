@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 
 import { TABLE_GAMES } from '#/games/catalog'
+import { PLAIN } from '#/games/duel52'
 import { tableStateSchema } from '#/games/table-protocol'
 import { TABLES } from '#/games/tables'
 
@@ -49,4 +50,8 @@ test.each(TABLE_GAMES)('a table for %s refuses nonsense and moves of the wrong s
 test('unknown options fall back to the plain game', () => {
   expect(TABLES.gin.options({ mode: 'poker' })).toEqual({ mode: 'classic' })
   expect(TABLES.gin.options({ mode: 'oklahoma' })).toEqual({ mode: 'oklahoma' })
+})
+
+test('a table with others never plays the open game for one', () => {
+  expect(TABLES.duel52.options({ ...PLAIN, solo: true })).toEqual(PLAIN)
 })

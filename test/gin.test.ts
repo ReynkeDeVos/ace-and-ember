@@ -113,3 +113,9 @@ test('the pad adds the game and the boxes, and twice the game when the other has
   expect(finalScore({ scores: [104, 30], boxes: [3, 1], winner: 0 }, 1).total).toBe(50)
   expect(finalScore({ scores: [104, 0], boxes: [3, 0], winner: 0 }, 0).game).toBe(200)
 })
+
+test('laying off fills a run before a set, so the next card can follow', () => {
+  const s = start('7c 7d 7s 4h 5h 6h 1c 1d 1s 2s 13s', '7h 8h 11c 11d 11h 12c 12d 12h 9s 9d')
+  const done = mustPlay(gin, s, { type: 'knock', cardId: 'spades-13' })
+  expect(ids(done.result?.rival?.laidOff ?? [])).toEqual(['hearts-7', 'hearts-8'])
+})

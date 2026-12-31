@@ -156,15 +156,19 @@ const extendsMeld = (meld: readonly Card[], card: Card) => {
     (card.rank === first.rank - 1 || card.rank === (meld.at(-1)?.rank ?? 0) + 1)
   )
 }
+const isSet = ([first, second]: readonly Card[]) => first?.rank === second?.rank
 /** Lays as much deadwood as possible on the melds of the other player. */
 function layOff({ melds, deadwood }: Arrangement, onto: readonly Card[][]) {
-  const targets = onto.map((meld) => [...meld])
+  // Runs come first: a card at the end of a run may let the next one follow, a set is just full.
+  const targets = onto
+    .map((meld) => [...meld])
+    .toSorted((a, b) => Number(isSet(a)) - Number(isSet(b)))
   const laidOff: Card[] = []
   let left = deadwood
   for (;;) {
-    const card = left.find((c) => targets.some((meld) => extendsMeld(meld, c)))
+    const meld = targets.find((target) => left.some((c) => extendsMeld(target, c)))
+    const card = meld && left.find((c) => extendsMeld(meld, c))
     if (!card) return { melds, deadwood: left, laidOff }
-    const meld = targets.find((target) => extendsMeld(target, card))!
     meld.push(card)
     meld.sort(byRank)
     laidOff.push(card)

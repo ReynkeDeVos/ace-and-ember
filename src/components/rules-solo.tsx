@@ -142,7 +142,8 @@ export function TreasureRules() {
         </p>
         <p>
           <strong>Probe</strong> for a spade: look at the next two cards in a straight line from
-          your tunnel. A trap you find this way is safe.
+          your tunnel. Rocks you find this way cost nothing yet, and a trap does not go off unless
+          two places beside it are already cleared.
         </p>
         <p>
           <strong>Fill</strong> for a spade: put soil, or rock if you have no soil, back into a

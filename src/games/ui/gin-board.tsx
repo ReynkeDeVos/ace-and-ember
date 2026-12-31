@@ -208,8 +208,8 @@ function Moves({
   if (view.step === 'scored')
     return (
       <ActionPanel hint={notice ?? resultText(view, nameOf)}>
-        <Button disabled={moves.length === 0} onClick={() => onAction({ type: 'next' })}>
-          {moves.length === 0 ? 'Waiting for the others' : 'Next hand'}
+        <Button disabled={view.ready[view.me]} onClick={() => onAction({ type: 'next' })}>
+          {view.ready[view.me] ? 'Waiting for the others' : 'Next hand'}
         </Button>
       </ActionPanel>
     )

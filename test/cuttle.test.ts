@@ -199,3 +199,11 @@ test('Teams: a Jack gives points to the partner, a Nine sends a royal back', () 
   expect(cuttle.outcomeFor(won, 0)).toBe('won')
   expect(cuttle.outcomeFor(won, 1)).toBe('lost')
 })
+
+test('a Three never brings back another Three', () => {
+  const s = table([player([card(3, 'clubs')]), player([])], { scrap: [card(3, 'hearts')] })
+  const three: CuttleAction = { type: 'oneOff', cardId: 'clubs-3' }
+  expect(cuttle.play(s, 0, three).ok).toBe(false)
+  const more = act({ ...s, scrap: [...s.scrap, card(4, 'hearts')] }, three)
+  expect(cuttle.movesOf(more)).toEqual([{ type: 'choose', cardIds: ['hearts-4'] }])
+})

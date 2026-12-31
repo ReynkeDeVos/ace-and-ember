@@ -1,12 +1,10 @@
 import { ChevronDown } from 'lucide-react'
-import type { z } from 'zod'
 
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { GAME_INFO, TABLE_GAMES, type TableGame } from '#/games/catalog'
-import { collapsiOptionsSchema, SIMPLE } from '#/games/collapsi'
-import { duel52OptionsSchema, PLAIN } from '#/games/duel52'
-import { ginOptionsSchema } from '#/games/gin'
+import { SIMPLE } from '#/games/collapsi'
+import { PLAIN } from '#/games/duel52'
 
 type Options = Record<string, unknown>
 interface Choice {
@@ -15,8 +13,8 @@ interface Choice {
   /** Value and name. A switch has none. */
   values?: [value: string, label: string, note: string][]
   note?: string
-  /** Not for this number of players. */
-  only?: (players: number) => boolean
+  /** Not for every number of players, or not together with another choice. */
+  only?: (players: number, options: Options) => boolean
 }
 
 const CHOICES: Partial<Record<TableGame, Choice[]>> = {
@@ -39,7 +37,8 @@ const CHOICES: Partial<Record<TableGame, Choice[]>> = {
         ['standard', 'Standard', '10 cards stay out.'],
         ['long', 'Long', 'The whole deck.'],
       ],
-      only: (players) => players <= 2,
+      // The expansion sets its own number of cards.
+      only: (players, { heroes, banners }) => players <= 2 && !heroes && !banners,
     },
     {
       key: 'heroes',
@@ -75,12 +74,11 @@ const CHOICES: Partial<Record<TableGame, Choice[]>> = {
     { key: 'match', label: 'Match', note: 'Several rounds with points.' },
   ],
 }
-const SCHEMAS: Partial<Record<TableGame, [schema: z.ZodType<object>, plain: object]>> = {
-  gin: [ginOptionsSchema, { mode: 'classic' }],
-  duel52: [duel52OptionsSchema, PLAIN],
-  collapsi: [collapsiOptionsSchema, SIMPLE],
+const PLAINS: Partial<Record<TableGame, Options>> = {
+  gin: { mode: 'classic' },
+  duel52: { ...PLAIN },
+  collapsi: { ...SIMPLE },
 }
-const plainOf = (game: TableGame): Options => ({ ...SCHEMAS[game]?.[1] })
 
 /** Which game the table plays, and how. Anyone at the table may change it. */
 export function TableSetup({
@@ -94,7 +92,7 @@ export function TableSetup({
   players: number
   onChange: (game: TableGame, options: Options) => void
 }) {
-  const choices = (CHOICES[game] ?? []).filter(({ only }) => only?.(players) ?? true)
+  const choices = (CHOICES[game] ?? []).filter(({ only }) => only?.(players, options) ?? true)
   const set = (key: string, value: unknown) => onChange(game, { ...options, [key]: value })
   return (
     <div className="grid gap-3">
@@ -115,7 +113,7 @@ export function TableSetup({
                     <Button
                       variant={id === game ? 'glow' : 'quiet'}
                       aria-pressed={id === game}
-                      onClick={() => id !== game && onChange(id, plainOf(id))}
+                      onClick={() => id !== game && onChange(id, PLAINS[id] ?? {})}
                     >
                       <span>
                         {GAME_INFO[id].name}
