@@ -135,7 +135,7 @@ function Part({
   }
   const glowing = [
     ...(step.look ?? []),
-    ...(step.do ? cardsIn(step.do).map((id) => `[data-card="${id}"]`) : []),
+    ...(step.do && !step.onlyLook ? cardsIn(step.do).map((id) => `[data-card="${id}"]`) : []),
   ]
 
   return (

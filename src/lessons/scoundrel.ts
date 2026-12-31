@@ -149,7 +149,7 @@ export const lesson = teach<ScoundrelState, ScoundrelAction>('scoundrel', [
       {
         say: 'The dungeon is empty and this is the last room. Here you face everything, and you cannot run.',
       },
-      { say: 'Your sword still hits below 10.', do: take('spades-8') },
+      { say: 'Your axe still hits below 10.', do: take('spades-8') },
       {
         say: 'Alive, your score is your health. End on a full 20 with a potion as your last card, and its number counts on top.',
       },

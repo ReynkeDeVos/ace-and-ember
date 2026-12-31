@@ -165,7 +165,7 @@ export const lesson = teach<CrownState, CrownAction>('crown', [
         say: 'Spades do the opposite of clubs. Hearts draw a card into your corruption, and one more for each enemy stack with their number.',
       },
       {
-        say: 'Two spells of one suit in a round cancel each other. So do a club and a spade.',
+        say: 'If two of your own spells in a round have the same suit, they cancel each other. So do your club and your spade.',
       },
     ],
   },
