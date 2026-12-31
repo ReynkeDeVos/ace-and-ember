@@ -249,6 +249,7 @@ function Castle({ view: { royals, enemy } }: { view: RegicideView }) {
         <span className="flex items-center gap-1.5">
           <span className="underline decoration-paper/50 underline-offset-3">
             {next[0] ? nextName(next[0]) : t('The last royal', 'Der letzte Adlige')}
+            {next.length > 1 && '?'}
           </span>
           {next.map(
             ({ id, suit }) =>
