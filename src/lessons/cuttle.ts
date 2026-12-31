@@ -99,13 +99,14 @@ export const lesson = teach<CuttleState, CuttleAction>('cuttle', [
         do: { type: 'choose', cardIds: ['hearts-10'] },
       },
       {
-        say: 'Now Mia casts a Four. It would make you throw two cards away.',
+        say: 'Now Mia casts a Four. It would cost you two cards.',
         auto: [{ type: 'oneOff', cardId: 'clubs-4', seat: 0 }],
       },
       {
         say: 'But you hold a Two. Use the button below to stop it.',
         do: { type: 'counter', cardId: 'diamonds-2' },
         look: ['[data-spot="counter"]'],
+        onlyLook: true,
       },
       {
         say: 'Another Two could have stopped yours. Mia has none, so the Four is lost without any effect.',

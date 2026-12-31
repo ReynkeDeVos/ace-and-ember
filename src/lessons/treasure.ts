@@ -179,7 +179,7 @@ export const lesson = teach<TreasureState, TreasureAction>('treasure', [
         say: 'You lose if you open a trap, set one off, turn over a rock without a spade, or have no move left.',
       },
       {
-        say: 'For a harder dig add the Captain’s Skull before you start. It hides below the second row, and you clear it like a rock.',
+        say: 'For a harder dig add the Captain’s Skull before you start. It hides below the second row, and you have to clear it like a rock before you leave.',
       },
     ],
   },
