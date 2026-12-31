@@ -128,7 +128,7 @@ function Setup({
               label="Strength"
               value={save.level}
               values={[
-                ['easy', 'Easy', 'Thinks a little and errs.'],
+                ['easy', 'Easy', 'Makes mistakes.'],
                 ['strong', 'Strong', 'Thinks ahead.'],
               ]}
               onChoose={(level) => onChange({ ...save, level })}
