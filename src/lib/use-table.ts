@@ -46,11 +46,10 @@ export function useTable(code: string, name: string): TableConnection {
     let queue = Promise.resolve()
 
     /** The next move of somebody else waits until everybody has their cards. */
-    async function show(message: Exclude<ServerMessage, { type: 'closed' }>) {
+    async function show(message: Exclude<ServerMessage, { type: 'closed' | 'said' }>) {
       if (!acted.current) await whenDealt()
       if (done) return
-      if (message.type === 'said') setSaid(message.said)
-      else if (message.type === 'refused') {
+      if (message.type === 'refused') {
         acted.current = false
         setRefusal(message.reason)
       } else {
@@ -99,7 +98,10 @@ export function useTable(code: string, name: string): TableConnection {
         if (message?.type === 'closed') {
           done = true
           setClosed(message.reason)
-        } else if (message)
+        } else if (message?.type === 'said')
+          // Words hold up no move.
+          void whenDealt().then(() => !done && latest?.game && setSaid(message.said))
+        else if (message)
           // One broken message must not stop the ones after it.
           queue = queue.then(() => show(message)).catch(reportError)
       })

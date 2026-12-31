@@ -119,7 +119,7 @@ function Playing({
   const latest = useRef(hush)
   const heard = useRef<typeof words>(null)
   useEffect(() => {
-    if (words && words !== heard.current) speak(words)
+    if (words && words !== heard.current) void speak(words)
     heard.current = words
     latest.current = hush
   })

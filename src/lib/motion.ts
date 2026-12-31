@@ -66,13 +66,22 @@ function setShuffling(next: ViewTransition | null) {
   shuffling = next
   for (const watcher of watchers) watcher()
 }
+/** Whose cards are being dealt right now. */
+let dealer: ViewTransition | null = null
+function endDeal() {
+  dealer = null
+  const { dataset } = document.documentElement
+  delete dataset['dealing']
+  if (dataset['beat'] === 'shuffle') delete dataset['beat']
+  if (shuffling) setShuffling(null)
+}
 export const isShuffling = () => shuffling !== null
 export function watchShuffling(watcher: () => void) {
   watchers.add(watcher)
   return () => {
     watchers.delete(watcher)
     // The table is left in the middle of a deal. The next one begins without this deck.
-    if (watchers.size === 0) shuffling = null
+    if (watchers.size === 0) endDeal()
   }
 }
 
@@ -121,7 +130,11 @@ export function withCardMotion(
   else delete dataset['beat']
 
   // All cards of a new table come from the deck, also those that lay on the old one.
-  const old = deals ? cardsOnTable().map((card) => [card, nameOf(card)] as const) : []
+  const old = deals
+    ? [...document.querySelectorAll<HTMLElement>('[style*="view-transition-name: card-"]')].map(
+        (card) => [card, nameOf(card)] as const,
+      )
+    : []
   for (const [card] of old) card.style.setProperty('view-transition-name', 'none')
   const before = new Set(deals ? [] : cardsOnTable().map((card) => card.dataset['card']))
   const newCards = () => cardsOnTable().filter((card) => !before.has(card.dataset['card']))
@@ -164,6 +177,10 @@ export function withCardMotion(
     step = Math.min(Math.max(pace * 0.4, DEAL_STEP), 2100 / Math.max(1, drawn.length))
     dealing = lead + step * drawn.length + (deals ? layTime(lyingThings()) : 0)
     style.setProperty('--dealing', `${Math.round(dealing)}ms`)
+    if (deals && !isCalm()) {
+      dealer = transition
+      dataset['dealing'] = ''
+    }
   })
   transition.ready
     .then(() => {
@@ -179,7 +196,7 @@ export function withCardMotion(
     .catch(() => undefined)
   const settle = () => {
     for (const { card, kinds } of drawn) card.style.setProperty('view-transition-class', kinds)
-    if (shuffling === transition) setShuffling(null)
+    if (dealer === transition) endDeal()
   }
   const still = transition.finished
     .catch(() => undefined)

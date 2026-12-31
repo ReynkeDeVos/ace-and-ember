@@ -6,44 +6,51 @@ import type { Said } from '#/games/table-protocol'
 import { beatLength } from '#/lib/beat'
 import { whenStill } from '#/lib/motion'
 
+/** A bubble that comes or goes while cards are moving would stop them. */
+async function pause(time: number) {
+  await new Promise((resolve) => setTimeout(resolve, time))
+  await whenStill()
+}
+
 /** What the others at the table are saying. They talk now and then, never on every move. */
 export function useSpeech(first: readonly Said[] = []) {
   const [said, setSaid] = useState<readonly Said[]>([])
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  /** Counts what is said, so older words never come back or cut off newer ones. */
+  const turn = useRef(0)
   const last = useRef<Talked>({ at: -Infinity, lines: [] })
 
-  function speak(next: readonly Said[], wait = beatLength() * 2) {
-    timers.current.forEach(clearTimeout)
+  async function speak(next: readonly Said[], wait = beatLength() * 2) {
+    turn.current += 1
+    const own = turn.current
     last.current = {
       at: performance.now() + wait,
       lines: [...last.current.lines, ...next.map(({ text }) => text)].slice(-6),
     }
-    const length = Math.max(0, ...next.map(({ text }) => text.length))
-    timers.current = [
-      setTimeout(() => setSaid(next), wait),
-      setTimeout(
-        () => void whenStill().then(() => setSaid((now) => (now === next ? [] : now))),
-        wait + 2200 + length * 55,
-      ),
-    ]
+    await pause(wait)
+    if (own !== turn.current) return
+    setSaid(next)
+    await pause(2200 + Math.max(0, ...next.map(({ text }) => text.length)) * 55)
+    if (own === turn.current) setSaid([])
   }
   function hear(remarks: readonly Remark[]) {
     const choice = chooseRemark(remarks, last.current, performance.now())
     if (!choice) return
     const { seat, lines } = remarks[choice.remark]!
-    speak([{ seat, text: lines[choice.line]! }])
+    void speak([{ seat, text: lines[choice.line]! }])
   }
   function hush() {
-    timers.current.forEach(clearTimeout)
+    turn.current += 1
     setSaid([])
   }
 
   const start = useRef({ first, speak })
   useEffect(() => {
     const { first: words, speak: begin } = start.current
-    if (words.length > 0) begin(words, 1400)
-    const own = timers
-    return () => own.current.forEach(clearTimeout)
+    if (words.length > 0) void begin(words, 1400)
+    const own = turn
+    return () => {
+      own.current += 1
+    }
   }, [])
   return { said, speak, hear, hush }
 }

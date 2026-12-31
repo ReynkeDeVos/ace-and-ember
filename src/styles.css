@@ -472,9 +472,12 @@
 [data-beat='shuffle']::view-transition-new(.deck) {
   animation: fade 260ms linear var(--dealing) both;
 }
+[data-beat='shuffle']::view-transition-old(.deck) {
+  opacity: 0;
+}
 /* Signs that lie on cards are not there before the cards are. */
 @utility after-deal {
-  [data-beat='shuffle'] & {
+  [data-dealing] & {
     animation: fade 260ms linear var(--dealing) both;
   }
 }

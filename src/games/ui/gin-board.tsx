@@ -210,7 +210,7 @@ function Hand({
               <span
                 aria-hidden="true"
                 className={cn(
-                  'absolute inset-x-0 -bottom-2 h-1.5 rounded-xs',
+                  'absolute inset-x-0 -bottom-2 after-deal h-1.5 rounded-xs',
                   MELD_INK[meld % MELD_INK.length],
                 )}
               />

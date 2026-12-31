@@ -119,7 +119,7 @@ export function ComputerTable({
         const answers = (signals?.signals ?? []).flatMap((signal, from) =>
           signal ? [{ seat: from, text: pick(SIGNALS()[signal], Math.random) }] : [],
         )
-        if (answers.length > 0) speak(answers)
+        if (answers.length > 0) void speak(answers)
         else
           hear(TABLES[game].talk(TABLES[game].viewFor(state, me), TABLES[game].viewFor(next, me)))
       },
