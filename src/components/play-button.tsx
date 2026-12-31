@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { cn } from 'cn'
 import {
   Bot,
@@ -9,7 +9,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
@@ -20,6 +20,7 @@ import {
   sideOf,
   waysToPlay,
   type GameId,
+  type SoloGame,
   type Way,
 } from '#/games/catalog'
 import { t } from '#/lib/language'
@@ -109,7 +110,11 @@ export function PlayButton({
       <DrawerContent
         game={game}
         title={GAME_INFO[game].name}
-        description={t('How do you want to play?', 'Wie möchtest du spielen?')}
+        description={
+          ways.length === 1
+            ? t('Go on or start over?', 'Weiterspielen oder neu beginnen?')
+            : t('How do you want to play?', 'Wie möchtest du spielen?')
+        }
         footer={<DrawerClose render={<Button variant="quiet">{t('Close', 'Schließen')}</Button>} />}
       >
         <ul className="mt-4 grid gap-3">
@@ -117,31 +122,36 @@ export function PlayButton({
             const Icon = ICONS[way]
             const [title, line] = wayText(way, game)
             return (
-              <li key={way} className="grid gap-3">
-                <WayLink
-                  way={way}
-                  game={game}
-                  className={cn(
-                    buttonVariants({ variant: way === open ? 'primary' : 'quiet', size: 'large' }),
-                    'w-full justify-start gap-4 text-left',
-                  )}
-                >
-                  <Icon className="size-7" aria-hidden="true" />
-                  <span className="grow">
-                    {running[way]
-                      ? t(
-                          `Continue: ${title}`,
-                          `Weiter: ${title[0]!.toLowerCase()}${title.slice(1)}`,
-                        )
-                      : title}
-                    <span className="block text-base leading-snug font-medium">
-                      {running[way] ?? line}
+              <Fragment key={way}>
+                <li>
+                  <WayLink
+                    way={way}
+                    game={game}
+                    className={cn(
+                      buttonVariants({
+                        variant: way === open ? 'primary' : 'quiet',
+                        size: 'large',
+                      }),
+                      'w-full justify-start gap-4 text-left',
+                    )}
+                  >
+                    <Icon className="size-7" aria-hidden="true" />
+                    <span className="grow">
+                      {running[way]
+                        ? t(
+                            `Continue: ${title}`,
+                            `Weiter: ${title[0]!.toLowerCase()}${title.slice(1)}`,
+                          )
+                        : title}
+                      <span className="block text-base leading-snug font-medium">
+                        {running[way] ?? line}
+                      </span>
                     </span>
-                  </span>
-                  <ChevronRight aria-hidden="true" />
-                </WayLink>
-                {way === 'solo' && way in running && <NewGame game={game} />}
-              </li>
+                    <ChevronRight aria-hidden="true" />
+                  </WayLink>
+                </li>
+                {way === 'solo' && way in running && isSolo(game) && <NewGame game={game} />}
+              </Fragment>
             )
           })}
         </ul>
@@ -151,29 +161,34 @@ export function PlayButton({
 }
 
 /** Starts the solo game over. The line below its name says that the running one is lost. */
-function NewGame({ game }: { game: GameId }) {
+function NewGame({ game }: { game: SoloGame }) {
+  const navigate = useNavigate()
   return (
-    <WayLink
-      way="solo"
-      game={game}
-      onClick={() => saveGame(game, null)}
-      className={cn(
-        buttonVariants({ variant: 'quiet', size: 'large' }),
-        'w-full justify-start gap-4 text-left',
-      )}
-    >
-      <RotateCcw className="size-7" aria-hidden="true" />
-      <span className="grow">
-        {t('New solo game', 'Neues Solospiel')}
-        <span className="block text-base leading-snug font-medium">
-          {t(
-            'The running one is lost and does not count for your record.',
-            'Das laufende ist verloren und zählt nicht für deine Rekorde.',
-          )}
+    <li>
+      <button
+        type="button"
+        className={cn(
+          buttonVariants({ variant: 'quiet', size: 'large' }),
+          'w-full justify-start gap-4 text-left',
+        )}
+        onClick={() => {
+          saveGame(game, null)
+          void navigate({ to: `/${game}` })
+        }}
+      >
+        <RotateCcw className="size-7" aria-hidden="true" />
+        <span className="grow">
+          {t('New solo game', 'Neues Solospiel')}
+          <span className="block text-base leading-snug font-medium">
+            {t(
+              'The running one is lost and does not count for your record.',
+              'Das laufende ist verloren und zählt nicht für deine Rekorde.',
+            )}
+          </span>
         </span>
-      </span>
-      <ChevronRight aria-hidden="true" />
-    </WayLink>
+        <ChevronRight aria-hidden="true" />
+      </button>
+    </li>
   )
 }
 
@@ -182,7 +197,6 @@ function WayLink({
   game,
   label,
   className,
-  onClick,
   children,
 }: {
   way: Way
@@ -190,12 +204,11 @@ function WayLink({
   /** For a reader who hears many such links in a row. */
   label?: string
   className: string
-  onClick?: () => void
   children: ReactNode
 }) {
   if (way === 'solo' && isSolo(game))
     return (
-      <Link to={`/${game}`} className={className} aria-label={label} onClick={onClick}>
+      <Link to={`/${game}`} className={className} aria-label={label}>
         {children}
       </Link>
     )
