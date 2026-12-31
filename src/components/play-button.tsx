@@ -20,9 +20,9 @@ import {
   sideOf,
   waysToPlay,
   type GameId,
-  type SoloGame,
   type Way,
 } from '#/games/catalog'
+import { endComputerRun } from '#/lib/computer-runs'
 import { t } from '#/lib/language'
 import { saveGame } from '#/lib/profile'
 
@@ -68,7 +68,7 @@ export function PlayButton({
   const ways = waysToPlay(game, null).filter((way) => fits.includes(way) || way in running)
   const open = ways.find((way) => way in running)
   const go = open ? t('Continue', 'Weiter') : t('Play', 'Spielen')
-  if (ways.length === 1 && open !== 'solo')
+  if (ways.length === 1 && !open)
     return (
       <WayLink
         way={ways[0]!}
@@ -137,12 +137,7 @@ export function PlayButton({
                   >
                     <Icon className="size-7" aria-hidden="true" />
                     <span className="grow">
-                      {running[way]
-                        ? t(
-                            `Continue: ${title}`,
-                            `Weiter: ${title[0]!.toLowerCase()}${title.slice(1)}`,
-                          )
-                        : title}
+                      {running[way] ? t(`Continue: ${title}`, `Weiter: ${inside(title)}`) : title}
                       <span className="block text-base leading-snug font-medium">
                         {running[way] ?? line}
                       </span>
@@ -150,7 +145,7 @@ export function PlayButton({
                     <ChevronRight aria-hidden="true" />
                   </WayLink>
                 </li>
-                {way === 'solo' && way in running && isSolo(game) && <NewGame game={game} />}
+                {way in running && <NewGame way={way} game={game} />}
               </Fragment>
             )
           })}
@@ -160,9 +155,16 @@ export function PlayButton({
   )
 }
 
-/** Starts the solo game over. The line below its name says that the running one is lost. */
-function NewGame({ game }: { game: SoloGame }) {
+/** The name of a way in the middle of a line. */
+const inside = (title: string) => `${title[0]!.toLowerCase()}${title.slice(1)}`
+
+/**
+ * Starts over: a solo game at once, one with the computer at the choice of its table. The line below
+ * its name says that the running one is lost.
+ */
+function NewGame({ way, game }: { way: Way; game: GameId }) {
   const navigate = useNavigate()
+  const [title] = wayText(way, game)
   return (
     <li>
       <button
@@ -172,13 +174,20 @@ function NewGame({ game }: { game: SoloGame }) {
           'w-full justify-start gap-4 text-left',
         )}
         onClick={() => {
-          saveGame(game, null)
-          void navigate({ to: `/${game}` })
+          if (way === 'solo' && isSolo(game)) {
+            saveGame(game, null)
+            void navigate({ to: `/${game}` })
+          } else if (isTableGame(game)) {
+            endComputerRun(game)
+            void navigate({ to: '/computer/$game', params: { game } })
+          }
         }}
       >
         <RotateCcw className="size-7" aria-hidden="true" />
         <span className="grow">
-          {t('New solo game', 'Neues Solospiel')}
+          {way === 'solo'
+            ? t('New solo game', 'Neues Solospiel')
+            : t(`New game ${inside(title)}`, `Neues Spiel ${inside(title)}`)}
           <span className="block text-base leading-snug font-medium">
             {t(
               'The running one is lost and does not count for your record.',

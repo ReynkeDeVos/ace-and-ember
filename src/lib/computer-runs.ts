@@ -20,6 +20,17 @@ export function computerRuns(game: GameId): boolean {
   }
 }
 
+/** Gives up the running game. How its table was set up stays for the next one. */
+export function endComputerRun(game: GameId) {
+  try {
+    const save: unknown = JSON.parse(localStorage.getItem(keyOf(game)) ?? 'null')
+    if (typeof save === 'object')
+      localStorage.setItem(keyOf(game), JSON.stringify({ ...save, state: null }))
+  } catch {
+    // Without storage no game waits.
+  }
+}
+
 /** Another tab can end the game, and the browser can bring back an old page. */
 function watch(listener: () => void) {
   window.addEventListener('storage', listener)
