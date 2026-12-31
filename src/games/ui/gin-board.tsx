@@ -348,13 +348,13 @@ function Spread({ spread, title, won }: { spread: GinSpread; title: string; won:
       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-2">
         {groups.map(({ cards, ink, what }) => (
           <div key={cards[0]!.id}>
-            <ul className="flex">
-              {cards.map((card, i) => (
+            <ul className="flex gap-0.5">
+              {cards.map((card) => (
                 <li
                   key={card.id}
                   aria-label={cardName(card)}
                   style={travels(card.id)}
-                  className={cn('h-20 w-14 short:h-16 short:w-11', i > 0 && '-ml-5 short:-ml-4')}
+                  className="h-20 w-10 short:h-16 short:w-9"
                 >
                   <CardFace card={card} game="gin" />
                 </li>

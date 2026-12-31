@@ -1,16 +1,17 @@
 import { cn } from 'cn'
-import { DoorOpen, Eye, NotebookPen } from 'lucide-react'
-import { useEffect, useState, type CSSProperties } from 'react'
+import { Eye, Footprints, NotebookPen } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 import { CardBack, CardFace } from '#/components/card-face'
 import { HitFlash, useChange } from '#/components/change'
 import { Deck } from '#/components/deck'
 import { Ending, Hero, ToAllGames } from '#/components/ending'
 import { ActionPanel, ConfirmButton, GameFrame } from '#/components/game-frame'
-import { SUIT_GLOW, SUIT_INK, SuitShape } from '#/components/suit-shape'
+import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
-import { cardName, newSeed, rankLabel, SUITS, type Card } from '#/games/cards'
+import { cardName, newSeed, SUITS, type Card } from '#/games/cards'
 import { loopCues } from '#/games/cues'
 import {
   canExplore,
@@ -29,21 +30,17 @@ import {
   type TempleRoom,
 } from '#/games/loop'
 import { beatLength, isCalm } from '#/lib/beat'
-import { useCoach } from '#/lib/coach'
-import { changeWaits, travels, withCardMotion } from '#/lib/motion'
+import { useCoach, useCoachMoves } from '#/lib/coach'
+import { changeWaits } from '#/lib/motion'
 import { recordResult, saveGame, useProfile, useSavedGame } from '#/lib/profile'
 import { playCues } from '#/lib/sound'
 import { useDeal } from '#/lib/use-deal'
 import { useRounds } from '#/lib/use-rounds'
 
-/** The farthest a number card reaches, so everything a walk can hit is on screen. */
-const SIGHT = 11
+import { moveTemple, openRooms } from './loop-motion'
 
-/** A longer walk takes a little longer, but never long. */
-const pace = (steps: number): CSSProperties => ({
-  '--steps': steps,
-  '--walk': `${140 + steps * 28}ms`,
-})
+/** Rooms of the row that are on screen at once. The farthest walk of 10 still ends in view. */
+const IN_VIEW = 9
 
 /** Each walk has one colour: on its card, on the room where it ends and on its button. */
 const WALKS = [
@@ -83,53 +80,93 @@ function Raid({ onRestart }: { onRestart: () => void }) {
   const fresh = !state.temple.some(({ open }) => open) && state.temple.length === 53
   const dealt = useDeal(fresh)
   const best = useProfile()?.records.loop.best ?? null
-  /** The last walk. The ring and the rooms ahead replay it, so the way stays visible. */
-  const [walk, setWalk] = useState({ steps: 0, times: 0 })
-  /** The rooms that were opened just now. They turn over instead of passing by. */
-  const [turned, setTurned] = useState<string[]>([])
   const over = state.phase !== 'playing'
+  const table = useRef<HTMLDivElement>(null)
+  /** Cards are on their way. A second tap only makes them faster. */
+  const [busy, setBusy] = useState(false)
   /** The player stands in a room with loot. A moment later it is taken and the temple moves up. */
-  const [looting, setLooting] = useState<LoopState | null>(null)
+  const [looting, setLooting] = useState<{ next: LoopState; played?: () => void } | null>(null)
   useEffect(() => {
     if (!looting) return
+    const done = () =>
+      flushSync(() => {
+        looting.played?.()
+        setState(looting.next)
+        setLooting(null)
+        setBusy(false)
+      })
     const timer = setTimeout(
-      () =>
-        withCardMotion(() => {
-          setState(looting)
-          setLooting(null)
-        }),
-      isCalm() ? 500 : 560 + beatLength(),
+      () => {
+        if (table.current) void moveTemple(table.current, { shift: 1, leaves: '[data-loot]' }, done)
+        else done()
+      },
+      isCalm() ? 500 : 420 + beatLength() * 2,
     )
     return () => clearTimeout(timer)
   }, [looting, setState])
 
   function play(action: LoopAction) {
-    if (changeWaits() || looting || (coach && !coach.allows(action))) return
+    const stage = table.current
+    if (!stage || changeWaits() || busy || (coach && !coach.allows(action))) return
     const result = playLoop(state, action)
     if (!result.ok) return
-    const next = result.state
-    playCues(loopCues(state, action, next))
+    const next = coach ? coach.stack(result.state) : result.state
     const ended = next.phase !== 'playing'
+    // Saved before anything moves, so a reload in between never loses the move.
     if (!coach) saveGame('loop', ended ? null : next)
     if (ended && !coach)
       recordResult('loop', next.phase === 'won', next.phase === 'won' ? next.loot.length : null)
-    const steps = action.type === 'explore' ? landingOf(state, action.from) : 0
     const loots = next.loot.length > state.loot.length
-    const closed = state.temple.slice(0, 2).filter((room) => !room.open)
-    withCardMotion(
-      () => {
-        coach?.played()
-        if (loots) {
-          const { temple } = state
-          setState({ ...state, temple: [...temple.slice(steps), ...temple.slice(0, steps)] })
-          setLooting(next)
-        } else setState(next)
-        setTurned(action.type === 'look' ? closed.map((room) => room.card.id) : [])
-        if (steps) setWalk({ steps, times: walk.times + 1 })
-      },
-      steps ? 'walk' : undefined,
-    )
+    setBusy(true)
+    const [start, ...arrival] = loopCues(state, action, next)
+    if (start) playCues([start])
+    const show = (shown: LoopState) => () => {
+      playCues(arrival)
+      flushSync(() => {
+        setState(shown)
+        // The coach goes on once the loot is taken.
+        if (loots) setLooting({ next, ...(coach && { played: coach.played }) })
+        else {
+          coach?.played()
+          setBusy(false)
+        }
+      })
+    }
+    switch (action.type) {
+      case 'look':
+        void openRooms(stage, show(next))
+        break
+      case 'mark':
+        void moveTemple(
+          stage,
+          { shift: 1, leaves: `[data-note="${state.notes.length}"]` },
+          show(next),
+        )
+        break
+      case 'return':
+        void moveTemple(
+          stage,
+          { shift: -1, enters: `[data-note-card="${action.cardId}"]` },
+          show(next),
+        )
+        break
+      case 'explore': {
+        const steps = landingOf(state, action.from)
+        const { temple } = state
+        const reached = {
+          ...state,
+          temple: [...temple.slice(steps), ...temple.slice(0, steps)],
+        }
+        void moveTemple(stage, { shift: steps, chosen: action.from }, show(loots ? reached : next))
+      }
+    }
   }
+
+  useCoachMoves((action) => {
+    // The coach only plays moves of this game.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    play(action as LoopAction)
+  })
 
   const walks = ([0, 1] as const)
     .filter((from) => !over && !looting && canExplore(state, from))
@@ -159,75 +196,39 @@ function Raid({ onRestart }: { onRestart: () => void }) {
       }
     >
       {state.phase === 'trapped' && <HitFlash />}
-      {dealt ? (
-        <TempleRing state={state} walks={walks} walk={walk} fresh={fresh} />
-      ) : (
-        <div className="relative min-h-0 flex-1">
-          <Deck game="loop" />
-        </div>
-      )}
+      <div ref={table} className="relative flex min-h-0 flex-1 flex-col">
+        {dealt ? (
+          <TempleRing state={state} walks={walks} fresh={fresh} />
+        ) : (
+          <div className="relative min-h-0 flex-1">
+            <Deck game="loop" />
+          </div>
+        )}
 
-      <div className="grid h-42 shrink-0 grid-cols-[1fr_1fr_auto] gap-3 px-4 short:h-40">
-        {[0, 1].map((place) => (
-          <Room
-            key={place}
-            room={dealt ? state.temple[place] : undefined}
-            fresh={fresh}
-            turned={turned}
-            label={place === 1 ? 'Next' : looting ? 'You loot this' : 'You are here'}
-            walk={walks.find(({ from }) => from === place)}
-          />
-        ))}
-        <Notes state={state} onReturn={(cardId) => play({ type: 'return', cardId })} />
-      </div>
-
-      <ol
-        aria-label="Rooms ahead"
-        className="mt-4 grid h-18 shrink-0 grid-cols-9 gap-1.5 px-4 short:mt-3 short:h-15"
-      >
-        {Array.from({ length: SIGHT - 2 }, (_, i) => i + 2).map((place) => {
-          const room = state.temple[place]
-          const target = walks.find(({ lands }) => lands === place)
-          return (
-            <li
+        <div className="grid h-42 shrink-0 grid-cols-[1fr_1fr_auto] gap-3 px-4 short:h-40">
+          {[0, 1].map((place) => (
+            <Room
               key={place}
-              style={{ '--place': place * 4 }}
-              className={cn(
-                'flex min-w-0 flex-col transition-[scale,opacity] duration-200 ease-paper',
-                target ? 'z-10 origin-bottom scale-118' : walks.length > 0 && 'opacity-60',
-                fresh && (dealt ? 'animate-kindle' : 'opacity-0'),
-              )}
-            >
-              <span
-                className={cn(
-                  'text-center leading-4 tabular-nums lining-nums',
-                  target
-                    ? `rounded-t-sm text-base font-extrabold text-ink outline-3 ${target.look.tag} ${target.look.line}`
-                    : 'text-sm text-paper-dim',
-                )}
-              >
-                {place}
-              </span>
-              <span
-                className={cn(
-                  'relative min-h-0 flex-1 rounded-b-sm',
-                  target && `outline-3 ${target.look.line} motion-safe:animate-beckon`,
-                )}
-              >
-                {room && dealt && (
-                  <span
-                    // The room that is reached rises above all others.
-                    style={travels(room.card.id, 'room', ...(target ? ['reached'] : []))}
-                    className="block size-full"
-                  >
-                    <SmallRoom room={room} />
-                  </span>
-                )}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
+              place={place}
+              room={dealt ? state.temple[place] : undefined}
+              fresh={fresh}
+              label={place === 1 ? 'Next' : looting ? 'You loot this' : 'You are here'}
+              walk={walks.find(({ from }) => from === place)}
+            />
+          ))}
+          <Notes state={state} onReturn={(cardId) => play({ type: 'return', cardId })} />
+        </div>
+
+        <RoomsAhead temple={dealt ? state.temple : []} walks={walks} fresh={fresh} />
+
+        <span
+          data-walker=""
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 z-40 flex size-9 items-center justify-center rounded-full bg-light text-ink opacity-0 shadow-lift"
+        >
+          <Footprints className="size-6" />
+        </span>
+      </div>
 
       {over ? (
         <Ending
@@ -266,7 +267,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
           <ActionPanel
             hint={
               looting ? (
-                `You take ${nameOf(looting.loot.at(-1) ?? { id: '', rank: 0, suit: null })}.`
+                `You take ${nameOf(looting.next.loot.at(-1) ?? { id: '', rank: 0, suit: null })}.`
               ) : (
                 <LoopHint state={state} walks={walks} />
               )
@@ -274,7 +275,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
           >
             {looting && <Button disabled>Taking the loot</Button>}
             {!looting && canLook(state) && (
-              <Button onClick={() => play({ type: 'look' })}>
+              <Button disabled={busy} onClick={() => play({ type: 'look' })}>
                 <Eye /> Look around
               </Button>
             )}
@@ -282,13 +283,14 @@ function Raid({ onRestart }: { onRestart: () => void }) {
               <Button
                 key={from}
                 variant={look.button}
+                disabled={busy}
                 onClick={() => play({ type: 'explore', from })}
               >
                 Walk {steps}
               </Button>
             ))}
             {!looting && canMark(state) && (
-              <Button variant="quiet" onClick={() => play({ type: 'mark' })}>
+              <Button variant="quiet" disabled={busy} onClick={() => play({ type: 'mark' })}>
                 <NotebookPen /> Mark
               </Button>
             )}
@@ -342,17 +344,91 @@ function LoopHint({ state, walks }: { state: LoopState; walks: Walk[] }) {
   return 'No number to walk with. Tap a note to put it back on top.'
 }
 
+/**
+ * Every room that comes after the two large ones. A finger moves the row to look ahead, and each
+ * move brings it back to its beginning.
+ */
+function RoomsAhead({
+  temple,
+  walks,
+  fresh,
+}: {
+  temple: TempleRoom[]
+  walks: Walk[]
+  fresh: boolean
+}) {
+  const row = useRef<HTMLDivElement>(null)
+  return (
+    <div
+      ref={row}
+      data-row=""
+      // A row that scrolls has to be reachable by keyboard.
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+      role="group"
+      aria-label="Rooms ahead"
+      onPointerMove={(event) => {
+        // A finger scrolls by itself, a mouse has to pull.
+        if (event.pointerType === 'mouse' && event.buttons === 1)
+          row.current?.scrollBy({ left: -event.movementX })
+      }}
+      className="mt-2 h-21 shrink-0 touch-pan-x row-fade overflow-x-auto overscroll-x-contain pt-2 short:mt-1 short:h-18"
+    >
+      <ol style={{ '--in-view': IN_VIEW }} className="flex h-full w-max gap-1.5 px-4">
+        {temple.slice(2).map((room, i) => {
+          const place = i + 2
+          const target = walks.find(({ lands }) => lands === place)
+          return (
+            <li
+              key={room.card.id}
+              style={{ '--place': Math.min(place, 12) * 4 }}
+              className={cn(
+                'room-width flex flex-col transition-[scale,opacity] duration-200 ease-paper',
+                target
+                  ? 'z-10 origin-bottom scale-114'
+                  : walks.length > 0 && !room.open && 'opacity-70',
+                fresh && 'animate-kindle',
+              )}
+            >
+              <span
+                className={cn(
+                  'text-center leading-4 tabular-nums lining-nums',
+                  target
+                    ? `rounded-t-sm text-base font-extrabold text-ink outline-3 ${target.look.tag} ${target.look.line}`
+                    : 'text-sm text-paper-dim',
+                )}
+              >
+                {place}
+              </span>
+              <span
+                data-place={place}
+                data-lies=""
+                className={cn(
+                  'relative block min-h-0 flex-1 rounded-b-sm',
+                  target && `outline-3 ${target.look.line} motion-safe:animate-beckon`,
+                )}
+              >
+                <SmallRoom room={room} />
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
+
 function Room({
+  place,
   room,
   fresh,
-  turned,
   label,
   walk,
 }: {
+  place: number
   room: TempleRoom | undefined
-  /** Dealt from the deck, not passed on a walk. */
+  /** Dealt from the deck. */
   fresh: boolean
-  turned: string[]
   label: string
   /** The walk that this card allows. */
   walk: Walk | undefined
@@ -360,55 +436,36 @@ function Room({
   return (
     <div className="flex min-h-0 flex-col">
       <p className="text-base leading-5">{label}</p>
-      <div
-        className={cn('min-h-0 flex-1 rounded-card', walk && `outline-4 ${walk.look.line}`)}
-        data-card={fresh ? room?.card.id : undefined}
-        data-closed={room?.open ? undefined : ''}
-        style={
-          room && travels(room.card.id, 'room', ...(turned.includes(room.card.id) ? ['turns'] : []))
-        }
-        aria-label={room?.open ? cardName(room.card) : 'Closed room'}
-        role="img"
-      >
-        {room && (room.open ? <CardFace card={room.card} game="loop" /> : <CardBack game="loop" />)}
+      <div className="min-h-0 flex-1">
+        <div
+          data-place={place}
+          data-card={fresh ? room?.card.id : undefined}
+          data-lies={fresh ? undefined : ''}
+          data-closed={room?.open ? undefined : ''}
+          aria-label={room?.open ? cardName(room.card) : 'Closed room'}
+          role="img"
+          className={cn('size-full rounded-card', walk && `outline-4 ${walk.look.line}`)}
+        >
+          {room &&
+            (room.open ? <CardFace card={room.card} game="loop" /> : <CardBack game="loop" />)}
+        </div>
       </div>
     </div>
   )
 }
 
-function SmallRoom({ room }: { room: TempleRoom }) {
-  if (!room.open)
+function SmallRoom({ room: { card, open } }: { room: TempleRoom }) {
+  if (!open)
     return (
-      <span
-        role="img"
-        aria-label="Closed room"
-        className="block size-full rounded-sm bg-[url(/art/loop/back.webp)] bg-cover bg-center shadow-paper"
-      />
+      <span role="img" aria-label="Closed room" className="block size-full">
+        <CardBack game="loop" />
+      </span>
     )
-  const { card } = room
   return (
-    <span
-      role="img"
-      aria-label={cardName(card)}
-      className={cn(
-        'flex size-full flex-col items-center justify-center rounded-sm',
-        isTrap(card) ? 'bg-danger text-white' : 'bg-paper text-ink',
-        card.rank === 1 && 'bg-ground text-paper',
-      )}
-    >
-      {card.suit ? (
-        <>
-          <span className="font-display text-xl leading-5">{rankLabel(card)}</span>
-          <SuitShape
-            suit={card.suit}
-            className={cn(
-              'w-4',
-              card.rank === 1 ? SUIT_GLOW[card.suit] : !isTrap(card) && SUIT_INK[card.suit],
-            )}
-          />
-        </>
-      ) : (
-        <DoorOpen className="size-6" />
+    <span role="img" aria-label={cardName(card)} className="relative block size-full">
+      <CardFace card={card} game="loop" />
+      {isTrap(card) && (
+        <span className="absolute inset-0 rounded-card bg-danger/35 inset-ring-3 inset-ring-danger" />
       )}
     </span>
   )
@@ -425,21 +482,24 @@ function Notes({ state, onReturn }: { state: LoopState; onReturn: (cardId: strin
             <button
               key={card.id}
               type="button"
+              data-note={place}
               disabled={state.phase !== 'playing'}
               aria-label={`Put the ${cardName(card)} back on top`}
               onClick={() => onReturn(card.id)}
               className="min-h-0"
             >
-              <span
-                style={travels(card.id)}
-                className="flex size-full items-center justify-center gap-2 rounded-sm bg-paper font-display text-2xl leading-none text-ink shadow-paper"
-              >
-                {rankLabel(card)}
-                {card.suit && <SuitShape suit={card.suit} className="w-5" />}
+              <span data-note-card={card.id} className="block size-full">
+                <CardFace card={card} game="loop" />
               </span>
             </button>
           ) : (
-            <span key={place} className="rounded-sm bg-panel" />
+            <span
+              // An empty line of the notes is known by its place.
+              // oxlint-disable-next-line react/no-array-index-key
+              key={`empty-${place}`}
+              data-note={place}
+              className="rounded-card bg-panel"
+            />
           )
         })}
       </div>
@@ -460,26 +520,12 @@ function roomColor({ open, card }: TempleRoom) {
 }
 
 /** The whole temple as the ring it is. The player always stands at the top. */
-function TempleRing({
-  state,
-  walks,
-  walk,
-  fresh,
-}: {
-  state: LoopState
-  walks: Walk[]
-  walk: { steps: number; times: number }
-  fresh: boolean
-}) {
+function TempleRing({ state, walks, fresh }: { state: LoopState; walks: Walk[]; fresh: boolean }) {
   const loot = useChange(state.loot.length)
-  const found = state.loot.at(-1)
   const count = state.temple.length
   const step = (2 * Math.PI) / count
   return (
-    <div
-      style={pace(walk.steps)}
-      className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-2"
-    >
+    <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-2">
       <Drawer>
         <DrawerTrigger
           aria-label="See every room of the temple"
@@ -517,11 +563,7 @@ function TempleRing({
               </pattern>
             </defs>
             <circle cx={CENTER} cy={CENTER} r="98" fill="url(#ring-light)" />
-            <g
-              key={walk.times}
-              style={{ '--turn': `${(360 * walk.steps) / count}deg` }}
-              className={cn('origin-[100px_100px]', walk.times > 0 && 'animate-walk')}
-            >
+            <g data-ring={count} className="origin-[100px_100px]">
               {state.temple.map((room, i) => {
                 const special = room.open && !isTrinket(room.card)
                 const target = walks.find(({ lands }) => lands === i)
@@ -576,15 +618,12 @@ function TempleRing({
               })}
             </span>
           </span>
-          {loot.by > 0 && found && (
-            <span
-              key={found.id}
-              aria-hidden="true"
-              // The loot flies to this place and is gone.
-              style={travels(found.id, 'looted')}
-              className="pointer-events-none absolute inset-0 m-auto h-[14cqmin] w-[10cqmin]"
-            />
-          )}
+          {/* Loot flies to this place and is gone. */}
+          <span
+            data-loot=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 m-auto h-[14cqmin] w-[10cqmin]"
+          />
         </DrawerTrigger>
         <DrawerContent
           title="The whole temple"

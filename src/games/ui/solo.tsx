@@ -6,7 +6,7 @@ import { Button } from '#/components/ui/button'
 import type { MoveResult } from '#/games/cards'
 import type { SoloGame } from '#/games/catalog'
 import type { Cue } from '#/games/cues'
-import { useCoach } from '#/lib/coach'
+import { useCoach, useCoachMoves } from '#/lib/coach'
 import { changeWaits, withCardMotion, type Beat } from '#/lib/motion'
 import { recordResult, saveGame, useSavedGame, type Saves } from '#/lib/profile'
 import { playCues } from '#/lib/sound'
@@ -44,7 +44,7 @@ export function useSolo<G extends SoloGame, A extends object>(
       setRefusal(result.reason)
       return false
     }
-    const next = result.state
+    const next = coach ? coach.stack(result.state) : result.state
     const ended = rules.endOf(next)
     playCues(rules.cues(state, action, next))
     if (!coach) {
@@ -59,6 +59,11 @@ export function useSolo<G extends SoloGame, A extends object>(
     }, beat)
     return true
   }
+  useCoachMoves((action) => {
+    // The coach only plays moves of this game.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    act(action as A)
+  })
   return { state, last, dealt, end, refusal, act }
 }
 

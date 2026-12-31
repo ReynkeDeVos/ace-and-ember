@@ -299,7 +299,7 @@ The layout is one portrait column, centred at a maximum of 32rem. On wide screen
 - **Start page:** the last played game comes first, with its picture edge to edge (4:5) and its title and actions on the dark layer below. The other games follow as 16:9 scenes with the title in the calm left 48%. Under each title one to three filled flames and a word say how hard the game is, and a clock how long it takes. The actions form one row over the full width.
 - **Insets:** 1rem at the table, 1.25rem on pages and in drawers. The Regicide hand uses 0.75rem to give eight cards more width.
 - **Gaps:** 0.5rem between cards in a hand, 0.75rem between larger cards and between actions. Actions share the width in equal columns.
-- **Breakpoints:** `sm` at 640px width softens the side edges of the stage pictures. `short` at a maximum height of 640px makes fixed rows lower. `tiny-card`, a container of at most 4.5rem in height, replaces the figure with a large suit.
+- **Breakpoints:** `sm` at 640px width softens the side edges of the stage pictures. `short` at a maximum height of 640px makes fixed rows lower.
 - **Safe areas:** the header clears the notch and the action panel clears the home bar with at least 0.75rem.
 
 Touch targets are at least 44px. Standard buttons are 3rem high and the actions that begin a game are 3.5rem.
@@ -342,13 +342,13 @@ Equal choices may both be primary, such as two walks in Loot the Loop. A button 
 
 ### Cards
 
-`CardFace` prints every card and fills whatever place it gets. Rank and suit always sit in the upper left corner. On a card much taller than a printed one (`tall-card`, up to 5:8) the suit stands beside the rank and the figure takes the whole space below. On every other card the suit stands below the rank, so the figure can use the height beside them.
+`CardFace` prints every card and fills whatever place it gets. The rank always sits in the upper left corner and the suit in the upper right one, on every card of every game and in every size. Both shrink with the card but never below a size that can be read on a phone. The picture stands below them and may reach up between them.
 
-- **Light card:** cream paper, ink rank, suit in its ink. Without a figure a large suit fills the lower right.
-- **Backlit card:** a full picture on dark paper, cream rank, suit in its glow. A dark radial shade (75% black, gone at 55%) keeps the corner quiet.
+- **Light card:** cream paper, ink rank, suit in its ink. In the middle stands a figure, a treasure in Loot the Loop, or on a plain number its suit once more, large (`card-pip`).
+- **Backlit card:** a full picture on dark paper, cream rank, suit in its glow. A dark shade from the top edge keeps both corners quiet.
 - **Back:** a picture that fills the card, with the same corners and shadow. Every game has its own. The stone back of Loot the Loop is shown at 170% brightness to stay readable on a phone.
 
-**The Number First Rule.** Number and suit come before art. Every picture leaves the upper left quarter calm, and on cards with a figure both are cut out with a cream rim, in case the figure reaches behind them. On a tiny card the figure goes and the suit stays.
+**The Number First Rule.** Number and suit come before art. Every picture leaves both upper corners calm, and on cards with a figure number and suit are cut out with a cream rim, in case the figure reaches behind them. Open cards never overlap sideways, so both corners stay visible.
 
 ### Card states
 
@@ -365,6 +365,8 @@ Equal choices may both be primary, such as two walks in Loot the Loop. A button 
 
 A place where a move would land is a different thing from a chosen card. Loot the Loop marks it with a cream outline and a cream number tab.
 
+**The Picture Means Something Rule.** A number card has a picture only when it is more than a number: a character, a power, a weapon, a monster, a treasure or a beast to hunt. A plain value shows its suit large instead, as in Gin Rummy, The Emissary and on your own numbers in Card Capture. Jack, Queen, King and Joker always have a picture.
+
 ### Regicide figures
 
 Every number card from 2 to 10 is a member of a guild. An ace is the animal of its guild: bear, fox, stag and raven with a scarf in the colour of the suit. The Jester dances in plum and cream. All of them stand on light paper: hearts are healers in red, diamonds bards in gold, clubs fighters in green, spades shield bearers in blue. Each is one full figure in flat cut paper with a strong outline and one large prop that is readable at 65 pixels. The figure stands on the lower right in a 3:5 frame: below number and suit on a tall card, beside them on others. Its size comes from the `card-figure` utility.
@@ -375,7 +377,7 @@ Royals are backlit: near-black silhouettes with cut-out eyes in front of one bri
 
 ### Figures of the other games
 
-The guilds and a bright court (`public/art/court`) are shared. Wherever a game has enemies, light paper means a card on the player's side and dark paper before the light means a foe. Crown Duels, Gin Rummy and The Emissary use the light court, Card Capture shows a caught beast as its guild member, and Dead Center keeps its royals dark. Duel 52 prints one role per rank and marks its powers with a small set of icons. Cuttle prints one spell picture per rank. Collapsi has no suits: its tiles are plain paper with a large number, and the pawns are four animals.
+The guilds and a bright court (`public/art/court`) are shared. Wherever a game has enemies, light paper means a card on the player's side and dark paper before the light means a foe. Crown Duels, Gin Rummy and The Emissary use the light court, Card Capture shows the aces and the court you have caught, and Dead Center keeps its royals dark. Its numbers are ten survivors, armed better the higher the number, from a walking stick to a combine harvester. Duel 52 prints one role per rank and marks its powers with a small set of icons. Cuttle prints one spell picture per rank. Collapsi shows one thing of the forest per rank on its tiles, and the pawns are four animals.
 
 ### Action panel
 
@@ -383,7 +385,11 @@ The front paper layer, in `panel`, begins with a paper edge. One hint line expla
 
 ### Coach
 
-A lesson is the normal game with a prepared deck. The Jester stands on a paper card on top of the action panel and says at most three short sentences. What the text is about, or the card to tap, glows with a paper ring and a slow pulse of `light`. A thin line below the title shows how far the part has come. While the coach only talks, one button takes the place of the moves; when a move is asked for, the real buttons are there and every other move just shakes the coach. Below 760px of height the coach leaves out the normal hint, and full hands lie in one row.
+A lesson begins on an empty table with the whole deck lying open in small cards, split into the piles of the game. The coach lights them one after the other, then the cards gather in the middle and are dealt.
+
+After that a lesson is the normal game with a prepared deck. It is one game from the first move to the end, and each move leads to the next rule by itself. Only when a rule needs another table, the coach says so while the cards are swept together, shuffled and dealt again. Moves that show nothing new play by themselves, faster.
+
+The Jester stands on a paper card on top of the action panel and says at most three short sentences. What the text is about, or the card to tap, gets a 5px yellow ring (`--color-pointer`) with a dark gap and a wide glow that pulses. No game uses this yellow, so it always means "here". A thin line below the title shows how far the part has come. While the coach only talks, one button takes the place of the moves; when a move is asked for, the real buttons are there and every other move just shakes the coach. Below 760px of height the coach leaves out the normal hint, and full hands lie in one row.
 
 ### Last scene
 
@@ -429,7 +435,7 @@ Cards travel as one object between hand, table and piles (`travels` and `withCar
 - **Events:** a beaten royal topples and its name and health change with it, a joining royal flies to the player, a potion rises, an avoided room returns to the pile, a closed room turns over.
 - **Effects:** recoil, lunge, pop, shake, flash and rise last a fixed 320 to 480ms. The beat decides when most of them begin.
 - **Changes:** the difference floats away from its number with a sign.
-- **Walking in Loot the Loop:** 140ms plus 28ms per step, so a long walk is felt but never waited for.
+- **Walking in Loot the Loop:** the footprints count every room they pass (130ms each), and the row slides along below. Then the new room flies up and turns over, and loot flies to the ring. A tap skips ahead. The row can be dragged to look further and starts at the far left again after each move.
 - **Reduced motion:** all of it lasts 1ms without a delay, and the new state is there at once.
 
 **The Cause and Effect Rule.** Motion shows what a move caused. Nothing moves to decorate or to idle, and only a finished game is celebrated or mourned.

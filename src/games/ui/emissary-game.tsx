@@ -9,7 +9,7 @@ import { Hero } from '#/components/ending'
 import { ActionPanel } from '#/components/game-frame'
 import { SUIT_GLOW, SUIT_INK, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
-import { cardName, newSeed, rankLabel, SUITS, suitName, type Card, type Suit } from '#/games/cards'
+import { cardName, newSeed, SUITS, suitName, type Card, type Suit } from '#/games/cards'
 import { emissaryCues } from '#/games/cues'
 import {
   createEmissary,
@@ -114,20 +114,8 @@ function Journey({ onRestart }: { onRestart: () => void }) {
                   spent && 'opacity-40',
                 )}
               >
-                <span
-                  style={travels(ruler.id)}
-                  className={cn(
-                    'flex size-full flex-col items-center justify-center rounded-sm shadow-paper',
-                    won ? 'bg-mid text-paper' : 'bg-paper text-ink',
-                  )}
-                >
-                  <span className="font-display text-xl leading-5">{rankLabel(ruler)}</span>
-                  {ruler.suit && (
-                    <SuitShape
-                      suit={ruler.suit}
-                      className={cn('w-4.5', (won ? SUIT_GLOW : SUIT_INK)[ruler.suit])}
-                    />
-                  )}
+                <span style={travels(ruler.id)} className="block size-full">
+                  <CardFace card={ruler} game="emissary" />
                 </span>
                 {won && (
                   <Check
@@ -181,7 +169,7 @@ function Journey({ onRestart }: { onRestart: () => void }) {
               onClick={() => toggle(card)}
             >
               {card.suit === trump && (
-                <span className="absolute -top-1.5 right-1.5 rounded-sm bg-light px-1 text-xs leading-4 font-extrabold text-ink">
+                <span className="absolute inset-x-0 -bottom-1.5 mx-auto w-fit rounded-sm bg-light px-1 text-xs leading-4 font-extrabold text-ink">
                   Trump
                 </span>
               )}

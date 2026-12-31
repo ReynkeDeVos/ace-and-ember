@@ -21,6 +21,7 @@ import {
   type CuttlePlace,
   type CuttleView,
 } from '#/games/cuttle'
+import { useCoach } from '#/lib/coach'
 import { travels } from '#/lib/motion'
 
 import { does, namesOf, Waiting, type BoardProps } from './table-parts'
@@ -229,7 +230,9 @@ export function CuttleBoard({
  */
 function useQuietPass(moves: CuttleAction[], over: boolean, play: (action: CuttleAction) => void) {
   const [only] = moves
-  const passes = !over && moves.length === 1 && only?.type === 'counter'
+  // In a lesson the coach explains it first.
+  const coach = useCoach()
+  const passes = !coach && !over && moves.length === 1 && only?.type === 'counter'
   // The question itself starts the clock, not each new drawing of the board.
   const latest = useRef(play)
   useEffect(() => {
@@ -461,7 +464,7 @@ function Place({
       aria-label={`${nameOfCard(place.card)}${thief ? `, stolen by a ${thief.card.rank === 0 ? 'Joker' : 'Jack'}` : ''}${guarded ? ', protected' : ''}`}
       onClick={onAim}
       className={cn(
-        'relative aspect-[5/7] h-full max-h-28 min-w-6 shrink rounded-card',
+        'relative aspect-[5/7] h-full max-h-28 min-w-8 shrink rounded-card',
         lit && 'animate-beckon text-danger outline-3 outline-danger',
         aimed && 'outline-4 outline-light',
       )}
@@ -470,7 +473,7 @@ function Place({
         data-card={place.card.id}
         data-from={from}
         style={travels(place.card.id, 'monster')}
-        className="block aspect-[5/7] h-full"
+        className="block size-full"
       >
         <CardFace
           card={place.card}
@@ -491,7 +494,7 @@ function Place({
       {guarded && (
         <Lock
           aria-hidden="true"
-          className="absolute top-0.5 right-0.5 size-4.5 rounded-full bg-ground/85 p-0.5 text-light"
+          className="absolute right-0.5 bottom-0.5 size-4.5 rounded-full bg-ground/85 p-0.5 text-light"
         />
       )}
     </button>

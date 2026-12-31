@@ -36,7 +36,8 @@ export function CardFace({
             draggable={false}
             className="absolute inset-0 size-full object-cover object-[50%_35%]"
           />
-          <span className="absolute inset-0 bg-radial-[at_0%_0%] from-black/75 to-transparent to-55%" />
+          {/* Both corners stay dark enough to read. */}
+          <span className="absolute inset-0 bg-linear-to-b from-black/80 via-black/25 via-28% to-transparent to-45%" />
         </>
       )}
       {figure && (
@@ -45,15 +46,21 @@ export function CardFace({
           alt=""
           draggable={false}
           className={cn(
-            'absolute right-0 bottom-0 card-figure',
-            // The Jester has no suit to show instead.
-            card.suit && 'tiny-card:hidden',
-            // The low guild members are drawn small. A tall card has room to bring them closer.
-            card.rank <= 5 && figure.includes('/crew/') && 'origin-bottom tall-card:scale-120',
+            'absolute bottom-0 left-1/2 max-w-none -translate-x-1/2',
+            // A treasure is as wide as high, so it may fill the width.
+            game === 'loop' ? 'card-object' : 'card-figure',
+            // The low guild members and the Jester are drawn small.
+            card.rank <= 5 && figure.includes('/crew/') && 'origin-bottom scale-125',
           )}
         />
       )}
-      <span className="absolute top-[4cqmin] left-[7cqmin] flex flex-col items-center tall-card:flex-row tall-card:gap-[5cqmin] flat-card:flex-row">
+      {!art && !figure && card.suit && (
+        <span className="card-pip">
+          <SuitShape suit={card.suit} className={cn('w-full', SUIT_INK[card.suit])} />
+        </span>
+      )}
+      {/* Every game prints the number on the upper left and the suit on the upper right. */}
+      <span className="absolute inset-x-[6cqmin] top-[4cqmin] flex items-center justify-between">
         <span
           className={cn('pb-[0.1em] font-display card-rank leading-none', figure && 'card-cut')}
         >
@@ -63,27 +70,15 @@ export function CardFace({
           <SuitShape
             suit={card.suit}
             className={cn(
-              'card-suit-small',
-              !art && game !== 'duel52' && 'flat-card:hidden',
+              'card-suit',
               art ? SUIT_GLOW[card.suit] : SUIT_INK[card.suit],
               // Number and suit stay readable where the figure reaches behind them.
               figure && 'card-cut overflow-visible',
+              art && 'drop-shadow-[0_1px_2px_rgb(0_0_0/0.8)]',
             )}
           />
         )}
       </span>
-      {!art && card.suit && (
-        <SuitShape
-          suit={card.suit}
-          className={cn(
-            'absolute right-[7cqw] bottom-[6cqh] w-[min(62cqmin,50cqh)]',
-            figure && 'not-tiny-card:hidden',
-            // The power of the troop lies there.
-            game === 'duel52' && 'hidden',
-            SUIT_INK[card.suit],
-          )}
-        />
-      )}
     </span>
   )
 }
@@ -93,6 +88,7 @@ export function CardBack({ game, className }: { game: GameId; className?: string
     <img
       src={`/art/${game}/back.webp`}
       alt=""
+      data-back=""
       draggable={false}
       className={cn(
         'block size-full rounded-card object-cover shadow-paper',

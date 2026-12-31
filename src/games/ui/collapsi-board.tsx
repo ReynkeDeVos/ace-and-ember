@@ -84,6 +84,7 @@ export function CollapsiBoard({
             return (
               <button
                 key={stone.card.id}
+                data-lies=""
                 type="button"
                 style={place(stone)}
                 disabled={!mine || !free.has(i)}
@@ -102,28 +103,29 @@ export function CollapsiBoard({
                     tile === i && 'outline-6',
                   )}
                 >
-                  <span
-                    className={cn(
-                      'font-display leading-none',
-                      // The number stays readable beside the pawn that stands on it.
-                      view.pawns.includes(i)
-                        ? 'absolute top-[8%] left-[10%] text-[min(2.4rem,9cqmin)]'
-                        : 'text-[min(3.4rem,13cqmin)]',
-                    )}
-                  >
+                  {/* The pawn takes the place of the picture. */}
+                  {!view.pawns.includes(i) && (
+                    <img
+                      src={`/art/collapsi/stone-${stone.card.rank}.webp`}
+                      alt=""
+                      draggable={false}
+                      className="absolute bottom-[4%] left-[17%] w-[66%]"
+                    />
+                  )}
+                  <span className="absolute top-[4%] left-[9%] font-display text-[min(2.6rem,10cqmin)] leading-none">
                     {stone.card.rank === 11 ? 'J' : stone.card.rank}
                   </span>
-                  {stone.card.suit && !view.pawns.includes(i) && (
+                  {stone.card.suit && (
                     <SuitShape
                       suit={stone.card.suit}
                       className={cn(
-                        'absolute top-[7%] left-[7%] w-[22%]',
+                        'absolute top-[7%] right-[7%] w-[27%]',
                         SUIT_INK[stone.card.suit],
                       )}
                     />
                   )}
                   {step > 0 && (
-                    <span className="absolute right-[7%] bottom-[5%] text-base leading-none font-extrabold">
+                    <span className="absolute right-[4%] bottom-[4%] flex size-[30%] items-center justify-center rounded-full bg-ink text-base leading-none font-extrabold text-light">
                       {step}
                     </span>
                   )}
@@ -254,13 +256,13 @@ function Pawn({
     <span
       ref={pawn}
       style={style}
-      className="pointer-events-none absolute z-10 flex items-end justify-end pr-[2%] transition-[left,top] duration-500 ease-paper"
+      className="pointer-events-none absolute z-10 flex items-end justify-center transition-[left,top] duration-500 ease-paper"
     >
       <img
         src={pawnArt(seat)}
         alt={PAWNS[seat]}
         className={cn(
-          'h-[80%] object-contain drop-shadow-lg',
+          'h-[72%] object-contain drop-shadow-lg',
           view.turn === seat && view.step === 'move' && 'animate-bob',
         )}
       />

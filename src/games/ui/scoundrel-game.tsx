@@ -198,12 +198,21 @@ function WeaponRack({ state: { weapon } }: { state: ScoundrelState }) {
     <div className="flex h-24 shrink-0 items-center gap-4 px-4 py-2">
       {weapon ? (
         <>
-          <div className="flex h-full">
-            <span className="h-full w-15" style={travels(weapon.card.id)}>
+          <div className="flex h-full gap-1">
+            <span
+              data-card={weapon.card.id}
+              className="h-full w-15"
+              style={travels(weapon.card.id)}
+            >
               <CardFace card={weapon.card} game="scoundrel" />
             </span>
             {weapon.slain.slice(-3).map((card) => (
-              <span key={card.id} className="-ml-6 h-full w-15" style={travels(card.id)}>
+              <span
+                key={card.id}
+                data-card={card.id}
+                className="h-full w-10"
+                style={travels(card.id)}
+              >
                 <CardFace card={card} game="scoundrel" />
               </span>
             ))}

@@ -14,7 +14,7 @@ export const travels = (cardId: string, ...kinds: string[]): CSSProperties => ({
 })
 
 /** Moves that look different although the same cards leave the table. */
-export type Beat = 'avoid' | 'exact' | 'walk'
+export type Beat = 'avoid' | 'exact'
 
 let waiting = 0
 /** The browser applies a change one frame late. A second tap before that would play on the old table. */
@@ -71,6 +71,68 @@ export function withCardMotion(change: () => void, beat?: Beat) {
     for (const { card, kinds } of drawn) card.style.setProperty('view-transition-class', kinds)
   }
   void transition.finished.then(settle, settle)
+}
+
+/** Every card, and other things that lie on a table, such as the stones of Collapsi. */
+const THINGS = '[data-card], [data-lies], .card-face, [data-back]'
+const thingsOnTable = () =>
+  // A card moves with whatever lies on it.
+  [...document.querySelectorAll<HTMLElement>(THINGS)].filter(
+    (thing) => !thing.parentElement?.closest(THINGS),
+  )
+
+/**
+ * Clears the table: everything slides off to the side, one after the other. Or it all comes together
+ * in the middle, where the deck will lie, except what stays in the box.
+ */
+export async function sweepTable(to: 'side' | 'middle' = 'side') {
+  const things = thingsOnTable()
+  if (isCalm() || things.length === 0 || document.querySelector('dialog[open]')) return
+  playCues([
+    ['slide', 0],
+    ['slide', 1],
+    ['slide', 2],
+  ])
+  waiting += 1
+  const step = Math.min(45, 700 / things.length)
+  const middle = document.querySelector('[data-kit]')?.parentElement?.getBoundingClientRect()
+  const away = (thing: HTMLElement, i: number) => {
+    const rotate = `${20 + (i % 4) * 14}deg`
+    if (to === 'side' || !middle || thing.closest('[data-out]'))
+      return { translate: `${window.innerWidth * 1.1}px ${((i % 5) - 2) * 24}px`, rotate }
+    const { x, y, width, height } = thing.getBoundingClientRect()
+    return {
+      translate: `${middle.x + (middle.width - width) / 2 - x}px ${middle.y + (middle.height - height) / 2 - y}px`,
+      rotate,
+    }
+  }
+  await Promise.allSettled(
+    things.map(
+      (thing, i) =>
+        thing.animate([{}, away(thing, i)], {
+          duration: 520,
+          delay: i * step,
+          easing: 'cubic-bezier(0.5, 0, 0.8, 0.4)',
+          fill: 'both',
+        }).finished,
+    ),
+  )
+  waiting -= 1
+}
+
+/** Things that no pile deals, such as stones and rooms, drop into place one after the other. */
+export function layTable() {
+  if (isCalm()) return
+  const things = [...document.querySelectorAll<HTMLElement>('[data-lies]')]
+  const step = Math.min(50, 900 / Math.max(1, things.length))
+  things.forEach((thing, i) =>
+    thing.animate([{ opacity: 0, translate: '0 -3rem', scale: '1.25' }, {}], {
+      duration: 340,
+      delay: i * step,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      fill: 'backwards',
+    }),
+  )
 }
 
 /**

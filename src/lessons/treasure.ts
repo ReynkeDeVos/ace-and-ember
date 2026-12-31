@@ -1,138 +1,179 @@
-import { SPADES, SURFACE, type TreasureAction, type TreasureState } from '#/games/treasure'
+import { cardsOf, joker, range } from '#/games/cards'
+import { COLS, SPADES, SURFACE, type TreasureAction, type TreasureState } from '#/games/treasure'
 
-import { deal, one } from './cards'
+import { one } from './cards'
 import { teach } from './lesson'
 
-/** Rows of the ground. A small letter lies face down, a dot is a cleared place. */
-function ground(rows: string[], more: Partial<TreasureState> = {}) {
-  return (): TreasureState => ({
-    v: 1,
-    grid: rows
-      .join(' ')
-      .split(' ')
-      .map((name) =>
-        name === '.' ? null : { card: one(name.toUpperCase()), open: name === name.toUpperCase() },
-      ),
-    at: SURFACE,
-    spades: SPADES,
-    clubs: [],
-    hearts: [],
-    diamonds: [],
-    skull: 'none',
-    traded: [],
-    phase: 'playing',
-    end: null,
-    trap: null,
-    ...more,
-  })
-}
-const place = (cell: number) =>
-  `[aria-label$="row ${Math.floor(cell / 5) + 1}, column ${(cell % 5) + 1}"]`
-const dig = (cell: number) => ({ do: { type: 'dig', cell } as const, look: [place(cell)] })
-const clear = (cell: number) => ({ do: { type: 'clear', cell } as const, look: [place(cell)] })
+/** The ground from the top. A small letter lies face down. */
+const GROUND = [
+  'C4 H6 C9 H2 C12',
+  'c7 h3 c5 h9 h11',
+  'd10 d3 j c2 h7',
+  'd4 d7 d11 c8 h10',
+  'h8 c6 d5 c3 h4',
+  'h5 k d8 d9 c13',
+  'c10 d2 d13 d6 h12',
+  'h1 c1 d12 d1 h13',
+]
+const at = (row: number, column: number) => (row - 1) * COLS + column - 1
+const place = (row: number, column: number) => `[aria-label$="row ${row}, column ${column}"]`
+const dig = (row: number, column: number): TreasureAction => ({
+  type: 'dig',
+  cell: at(row, column),
+})
+const clear = (row: number, column: number): TreasureAction => ({
+  type: 'clear',
+  cell: at(row, column),
+})
+const both = (row: number, column: number) => [dig(row, column), clear(row, column)]
 
+/** One dig, from the first shovel to the way back up. */
 export const lesson = teach<TreasureState, TreasureAction>('treasure', [
   {
     title: 'Digging',
-    start: ground([
-      'C4 H6 C9 H2 C12',
-      'c7 d10 h3 c5 h9',
-      'h11 c2 d4 c8 h7',
-      'd12 j c3 h10 d2',
-      'c11 d6 h5 d9 c13',
-      'h4 c10 d3 h12 d13',
-      'd5 h8 k d7 c6',
-      'h1 d11 d8 h13 d1',
-    ]),
+    kit: {
+      groups: [
+        { name: 'Your spades', cards: cardsOf(range(1, 13), ['spades']) },
+        { name: 'Soil', cards: cardsOf([...range(1, 10), 12, 13], ['clubs']) },
+        { name: 'Rock', cards: cardsOf(range(1, 13), ['hearts']) },
+        { name: 'Treasure', cards: cardsOf(range(1, 13), ['diamonds']) },
+        { name: 'Traps', cards: [joker(1), joker(2)] },
+        { name: 'In the box', cards: cardsOf([11], ['clubs']), out: true },
+      ],
+      steps: [
+        {
+          say: 'We play with one ordinary deck of 52 cards and two Jokers. The suit decides what a card is.',
+        },
+        { say: 'All thirteen spades are yours. You pay with them while you dig.', lit: [0] },
+        {
+          say: 'Everything else is buried. Clubs are soil, hearts are rock, and diamonds are the treasure.',
+          lit: [1, 2, 3],
+        },
+        {
+          say: 'The two Jokers are traps. One club, any of them, stays in the box, so 40 cards fill the ground.',
+          lit: [4, 5],
+        },
+      ],
+    },
+    start: () => ({
+      v: 1,
+      grid: GROUND.join(' ')
+        .split(' ')
+        .map((name) => ({ card: one(name.toUpperCase()), open: name === name.toUpperCase() })),
+      at: SURFACE,
+      spades: SPADES,
+      clubs: [],
+      hearts: [],
+      diamonds: [],
+      skull: 'none',
+      traded: [],
+      phase: 'playing',
+      end: null,
+      trap: null,
+    }),
     steps: [
       {
-        say: 'Thirteen diamonds lie in this ground. Dig them all out and come back up. Thirteen spades have to be enough.',
+        say: 'This is the ground, and only its first row is open. Dig out all thirteen diamonds and come back up. Your spades have to be enough.',
       },
       {
-        say: 'The first row is open. Clubs are soil, and clearing soil is free. Clear the 4.',
-        ...clear(0),
+        say: 'Clearing soil is free. Clear the 4.',
+        do: clear(1, 1),
+        look: [place(1, 1)],
       },
-      { say: 'Now you reach the closed card below. Turn it over.', ...dig(5) },
-      { say: 'Soil again. Clear it.', ...clear(5) },
+      {
+        say: 'Now you reach the closed card below. Turn it over.',
+        do: dig(2, 1),
+        look: [place(2, 1)],
+      },
+      { say: 'Soil again. Clear it.', do: clear(2, 1), look: [place(2, 1)] },
       {
         say: 'You reach every card beside your tunnel, also to the side. Turn over this one.',
-        ...dig(6),
-      },
-      { say: 'A jewel! Treasure costs nothing to take.', ...clear(6) },
-      { say: 'Dig on to the right.', ...dig(7) },
-      {
-        say: 'Hearts are rock. Turning one over costs a spade at once, and clearing it costs another.',
-        ...clear(7),
+        do: dig(2, 2),
+        look: [place(2, 2)],
       },
       {
-        say: 'Eleven spades left. The open rocks in the first row cost only one. So what you can see is always cheaper.',
+        say: 'Hearts are rock. Turning one over cost you a spade, and clearing it would cost another. A rock that is already open only costs one.',
       },
+      { say: 'Leave it, and dig down instead.', do: dig(3, 1), look: [place(3, 1)] },
+      { say: 'A diamond! Treasure costs nothing. Take it.', do: clear(3, 1), look: [place(3, 1)] },
     ],
   },
   {
     title: 'Traps',
-    start: ground(
-      [
-        '. C9 H2 C12 H6',
-        '. h8 c3 d4 c6',
-        '. j d11 c5 h7',
-        'c8 h10 d2 h3 d9',
-        'c11 d6 h5 d5 c13',
-        'h4 c1 d3 h12 d13',
-        'd12 h9 k d7 c2',
-        'h1 h11 d8 h13 d1',
-      ],
-      { at: 10, spades: 9, clubs: deal('C4 C7 C10'), diamonds: deal('D10') },
-    ),
     steps: [
       {
-        say: 'Two traps hide from the third row down, never in the lowest corners. Turn one over with your hands, and the dig is over.',
+        say: 'From the third row down it gets dangerous. Two traps hide there, but never in the two lowest corners. Turn one over with your hands, and the dig is over.',
       },
       {
-        say: 'A probe finds them from afar. For a spade it shows the next two cards in a straight line, and rock costs nothing extra. Probe to the right.',
-        do: { type: 'probe', from: 10, direction: 'right' },
-        look: [place(11)],
+        say: 'A probe is safe. For one spade it opens the next two cards in a straight line, and rock costs nothing extra. Probe to the right.',
+        do: { type: 'probe', from: at(3, 1), direction: 'right' },
+        look: [place(3, 2)],
       },
       {
-        say: 'There it is! An open trap waits. It goes off when two places beside it are cleared: above, below, left or right.',
-        look: [place(11)],
+        say: 'There it is! An open trap waits. It goes off as soon as two places beside it are cleared: above, below, left or right.',
+        look: [place(3, 3)],
       },
       {
-        say: 'One is cleared already, and that is where you stand. Put soil back there. Filling costs a spade.',
-        do: { type: 'fill', cell: 10, stay: 5 },
-        look: [place(10)],
+        say: 'One place is allowed, so take the diamond beside it.',
+        do: clear(3, 2),
+        look: [place(3, 2)],
       },
       {
-        say: 'Now the trap has solid ground on every side, and you can pass it on another one. A trap can never be cleared.',
+        say: 'You dig on below, and find even more.',
+        auto: [...both(4, 1), ...both(4, 2), dig(4, 3)],
+        fast: true,
+      },
+      {
+        say: 'Stop! This diamond lies right under the trap. Taking it would clear a second place, and the trap would go off.',
+        look: [place(4, 3), place(3, 3)],
       },
     ],
   },
   {
-    title: 'Filling and trading',
-    start: ground(
-      [
-        '. C9 H2 C12 H6',
-        '. c8 c3 d4 c6',
-        '. c5 d11 j h7',
-        '. h10 d2 h3 d9',
-        'c11 d6 h5 d5 c13',
-        'h4 c1 c10 h12 d13',
-        'd12 h9 k d7 c2',
-        'h1 h11 d8 h13 d1',
-      ],
-      { at: 15, spades: 2, hearts: deal('H8'), clubs: deal('C4'), diamonds: deal('D10 D3') },
-    ),
+    title: 'Filling',
     steps: [
       {
-        say: 'You move freely through your tunnel. If you fill a place in its middle, it is cut in two, and you choose your side. Stay up here.',
-        do: { type: 'fill', cell: 5, stay: 0 },
-        look: [place(5)],
+        say: 'So put something back on its left. Filling a place costs a spade. Soil goes in first, and rock only when you have no soil.',
+        do: { type: 'fill', cell: at(3, 2), stay: at(4, 2) },
+        look: [place(3, 2)],
+      },
+      { say: 'Now it is safe. Take the diamond.', do: clear(4, 3), look: [place(4, 3)] },
+      {
+        say: 'A trap itself can never be cleared. You probe down and find a good way.',
+        auto: [
+          { type: 'probe', from: at(4, 3), direction: 'down' },
+          clear(5, 3),
+          clear(6, 3),
+          ...both(7, 3),
+        ],
+        fast: true,
       },
       {
-        say: 'Soil goes in first, rock only when no soil is left. The lower part is out of reach until you dig through again.',
+        say: 'The other trap still hides somewhere. Probe to the left.',
+        do: { type: 'probe', from: at(6, 3), direction: 'left' },
+        look: [place(6, 2)],
       },
       {
-        say: 'One spade left! Diamonds buy more. Ten and above are worth 10 points, the others 5. Fifteen points buy one spade.',
+        say: 'There it is, and you have cleared the place on its right. Turn over the card below it.',
+        do: dig(7, 2),
+        look: [place(7, 2)],
+      },
+      {
+        say: 'You want this one too. So fill the tunnel beside the trap. That cuts it in two, and you choose your side: touch it twice to stay below.',
+        do: { type: 'fill', cell: at(6, 3), stay: at(7, 3) },
+        look: [place(6, 3)],
+      },
+      { say: 'And take it.', do: clear(7, 2), look: [place(7, 2)] },
+      {
+        say: 'You move freely through your tunnel, but the upper part is out of reach now. You have to dig a new way up.',
+      },
+    ],
+  },
+  {
+    title: 'Coming home',
+    steps: [
+      {
+        say: 'If you run low, diamonds buy spades: 10 and above are worth 10 points, the others 5. Try it once: 15 points buy one spade.',
         do: { type: 'trade', cardIds: ['diamonds-10', 'diamonds-3'] },
         look: [
           '[data-spot="trade"]',
@@ -140,43 +181,27 @@ export const lesson = teach<TreasureState, TreasureAction>('treasure', [
           '[aria-label="3 of Diamonds, 5 points"]',
         ],
       },
+      { say: 'Traded diamonds still count as found. You only lose their points.' },
       {
-        say: 'Traded diamonds still count as found. You only lose their points.',
-      },
-    ],
-  },
-  {
-    title: 'Coming home',
-    start: ground(
-      [
-        '. H9 H2 C12 H6',
-        'C4 h8 c3 c10 c6',
-        '. D7 c5 j h7',
-        '. h10 . h3 .',
-        'c11 . h5 . c13',
-        'h4 c1 . h12 .',
-        '. h1 k . c2',
-        'c9 h11 . h13 .',
-      ],
-      {
-        at: 10,
-        spades: 3,
-        clubs: deal('C7 C8'),
-        diamonds: deal('D1 D2 D4 D5 D6 D8 D9 D11 D12 D13'),
-        traded: deal('D10 D3'),
-      },
-    ),
-    steps: [
-      { say: 'The last diamond is right beside you.', ...clear(11) },
-      {
-        say: 'All thirteen! But you are not home yet. Your tunnel has to reach the surface, and the soil above still blocks it.',
-        look: [place(5)],
+        say: 'You dig on and find the last ones.',
+        auto: [...both(8, 3), ...both(7, 4), ...both(8, 4), ...both(6, 4)],
+        fast: true,
       },
       {
-        say: 'Clear it, and you have won: 100 points, plus the diamonds in your hands, plus 2 for every spade left.',
+        say: 'All thirteen! But you are not home yet. Your tunnel has to reach the surface. Turn over the card above you.',
+        do: dig(5, 4),
+        look: [place(5, 4)],
       },
       {
-        say: 'You lose if you open a trap, set one off, turn over a rock without a spade, or have no move left.',
+        say: 'Only soil. Clear it, and you are back in your old tunnel.',
+        do: clear(5, 4),
+        look: [place(5, 4)],
+      },
+      {
+        say: 'You are up, and you have won: 100 points, plus the diamonds in your hands, plus 2 for every spade left.',
+      },
+      {
+        say: 'You lose if you turn over a trap, set one off, turn over a rock without a spade, or have no move left.',
       },
       {
         say: 'For a harder dig add the Captain’s Skull before you start. It hides below the second row, and you have to clear it like a rock before you leave.',

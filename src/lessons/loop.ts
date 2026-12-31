@@ -1,124 +1,159 @@
 import { cardsOf, joker, range } from '#/games/cards'
 import type { LoopAction, LoopState } from '#/games/loop'
 
-import { deal, without } from './cards'
+import { deal } from './cards'
 import { teach } from './lesson'
 
-/** Rooms from the top of the temple on. A star marks an open one. */
-function temple(line: string, more: Partial<LoopState> = {}, size = 53) {
-  return (): LoopState => {
-    const cards = deal(line.replaceAll('*', ''))
-    const open = line.split(' ').map((name) => name.endsWith('*'))
-    const others = without(
-      [...cardsOf(range(1, 13)), joker()],
-      cards,
-      more.loot ?? [],
-      more.notes ?? [],
-    )
-    return {
-      v: 1,
-      temple: [...cards, ...others]
-        .slice(0, size)
-        .map((card, i) => ({ card, open: open[i] ?? false })),
-      notes: [],
-      loot: [],
-      phase: 'playing',
-      ...more,
-    }
-  }
-}
+const LOOK: LoopAction = { type: 'look' }
 const WALK_HERE: LoopAction = { type: 'explore', from: 0 }
 const WALK_NEXT: LoopAction = { type: 'explore', from: 1 }
 
+/** A small temple with 18 rooms, raided from the first look to the way out. */
 export const lesson = teach<LoopState, LoopAction>('loop', [
   {
     title: 'Look and walk',
-    start: temple('H5 C3 S8 D4 C9 S2 D7 H10 C6 S9 D3 H4 C10'),
+    kit: {
+      groups: [
+        { name: 'Jewels', cards: cardsOf([1]) },
+        { name: 'Exit', cards: [joker()] },
+        { name: 'Loot', cards: cardsOf(range(2, 10)) },
+        { name: 'Traps', cards: cardsOf([11, 12, 13]) },
+      ],
+      steps: [
+        {
+          say: 'We play with one ordinary deck of 52 cards and one Joker. Together they build a temple with 53 rooms.',
+        },
+        { say: 'The four aces are the jewels you came for.', lit: [0] },
+        {
+          say: 'The cards from 2 to 10 are rooms with loot. Every Jack, Queen and King is a trap.',
+          lit: [2, 3],
+        },
+        {
+          say: 'The Joker is the only way out. All cards are shuffled and laid in a ring, face down.',
+          lit: [1],
+        },
+      ],
+    },
+    start: () => ({
+      v: 1,
+      temple: deal('D2 D1 S1 S5 S2 D12 C13 J H10 H9 C1 D5 C5 H13 C10 D8 H3 H1').map((card) => ({
+        card,
+        open: false,
+      })),
+      notes: [],
+      loot: [],
+      phase: 'playing',
+    }),
     steps: [
       {
-        say: 'This deck is a temple in the shape of a ring, and you stand on its top card. Loot the four aces, then leave through the exit.',
+        say: 'Here is the ring, and you stand on its top card. Take the four aces, then leave through the exit.',
       },
       {
-        say: 'It is dark. Look around: that opens your room and the next one.',
-        do: { type: 'look' },
+        say: 'A real temple has 53 rooms. We raid a small one with 18. It is dark, so look around: that opens your room and the next one.',
+        do: LOOK,
       },
       {
-        say: 'An open number is a way forward. The 5 takes you exactly five rooms on. Walk 5.',
+        say: 'An ace, right beside you! But the number you walk by decides where you end. Your 2 takes you exactly two rooms on. Walk 2.',
         do: WALK_HERE,
       },
       {
-        say: 'You landed in a closed room, so nothing happens. The rooms you passed now wait at the far end of the ring.',
+        say: 'You ended in a closed room, so nothing happens. The two rooms you left now wait at the far end of the ring.',
       },
-      { say: 'Your new room is dark. Look around again.', do: { type: 'look' } },
+      { say: 'It is dark again. Look around.', do: LOOK },
       {
-        say: 'You may also walk by the number of the next room. Take the 7 this time.',
+        say: 'You stand on an ace now, but looking at it does not make it yours. You only take what you land on, and only if it is already open.',
+      },
+      {
+        say: 'You may also walk by the number of the next room. Count along the row below: walk 5.',
         do: WALK_NEXT,
-      },
-      {
-        say: 'You always walk forward, and the big ring shows where each number ends. High numbers go round and round when the ring gets short.',
       },
     ],
   },
   {
-    title: 'Loot and traps',
-    start: temple('C4* H7* S9 D3 D1* C2 H5 S13* C6 D9 D8* H3 S4 C10 D12 H9 S6 C8 D5 H2', {}, 20),
+    title: 'Loot',
     steps: [
+      { say: 'Dark again. Look around.', do: LOOK },
       {
-        say: 'Later in the same raid. Some rooms are open already, so you see what waits for you.',
+        say: 'You found the exit. Remember where it is. You still need the aces, so walk 10.',
+        do: WALK_NEXT,
       },
+      { say: 'Look around once more.', do: LOOK },
       {
-        say: 'Walk 7 would end on the King. Jacks, Queens and Kings are traps. Landing on an open one ends the raid. Walking past it is safe.',
-      },
-      { say: 'Walk 4 ends on an ace. That is what you came for.', do: WALK_HERE },
-      {
-        say: 'You loot what you land on, if it is open. The card leaves the temple, and the ring gets shorter.',
-      },
-      { say: 'Look around in the new room.', do: { type: 'look' } },
-      {
-        say: 'Now the 2 leads straight to the King. The 5 ends on an open 8. Numbers are loot too.',
+        say: 'You are almost all the way round, and the rooms from the start lie ahead, open. The 2 ends on the first ace. Take it!',
         do: WALK_NEXT,
       },
       {
-        say: 'All your loot counts for the score. But a number you carry away is also one way less.',
+        say: 'An ace is yours. Its card has left the temple, so the ring is now one room shorter.',
       },
+      { say: 'The 5 ends on the exit. Try it.', do: WALK_NEXT },
+      {
+        say: 'It stays shut until you carry all four aces. Landing here too early costs you nothing.',
+      },
+      { say: 'Walk 10 again. One room is gone, so now it ends on an ace.', do: WALK_NEXT },
     ],
   },
   {
     title: 'Your notes',
-    start: temple('H2* S6* C3 H1 D9 C10 S4 D11 H8 C5 S10 D6', { loot: deal('D1 D8') }, 40),
     steps: [
       {
-        say: 'You need not walk. Mark the number you stand on: it goes into your notes, and the next room becomes yours.',
+        say: 'Two aces. You need not walk: you can mark the number you stand on. It goes into your notes, and you step into the next room.',
         do: { type: 'mark' },
       },
-      { say: 'Your notes hold three numbers. Mark the 6 as well.', do: { type: 'mark' } },
-      { say: 'Now you stand in the dark again, so you can look.', do: { type: 'look' } },
       {
-        say: 'An ace right beside you, but no number is a 1. Put the 2 back on top. Then every room lies one step further away.',
-        do: { type: 'return', cardId: 'hearts-2' },
-        look: ['[aria-label="Put the 2 of Hearts back on top"]'],
+        say: 'Your notes hold up to three numbers. And the ring is one room shorter again, which changes where every walk ends.',
+      },
+      { say: 'Walk 5 to the exit once more.', do: WALK_NEXT },
+      { say: 'And 10 rooms on lies the third ace.', do: WALK_NEXT },
+      {
+        say: 'Only one is left. Mark this 5 as well, you will need it soon.',
+        do: { type: 'mark' },
+      },
+      { say: 'Look around.', do: LOOK },
+    ],
+  },
+  {
+    title: 'Traps',
+    steps: [
+      {
+        say: 'A Queen! Jacks, Queens and Kings are traps. Landing on an open one ends the raid. You cannot walk by her number either.',
+        look: ['[data-place="1"]'],
+      },
+      {
+        say: 'Walking past a trap is safe. So put the 5 from your notes back on top of the temple. You stand on it at once.',
+        do: { type: 'return', cardId: 'spades-5' },
+        look: ['[aria-label="Put the 5 of Spades back on top"]'],
+      },
+      {
+        say: 'Now the 2 would end right on the Queen. The 5 takes you past her, to the open 10.',
+        do: WALK_HERE,
+      },
+      {
+        say: 'Numbers are loot too, and all your loot counts for the score. But a number you carry away is also one way less.',
+      },
+      { say: 'Look around.', do: LOOK },
+      {
+        say: 'The last ace is right beside you, but no number is a 1. Put your 2 back on top. Then every room lies one step further away.',
+        do: { type: 'return', cardId: 'diamonds-2' },
+        look: ['[aria-label="Put the 2 of Diamonds back on top"]'],
       },
       { say: 'And now the 2 ends exactly on the ace.', do: WALK_HERE },
       {
-        say: 'That is the whole art. Notes shift the ring until a walk ends where you want it to.',
+        say: 'All four! That is the whole art: notes shift the ring until a walk ends where you want it to.',
       },
     ],
   },
   {
     title: 'The exit',
-    start: temple(
-      'C5* D3* S7 J* H4* C8 D10 S1* C7 D6 H9 S5 C2 D13 H11 S3',
-      { loot: deal('D1 H1 C1 D8 H6') },
-      16,
-    ),
     steps: [
-      { say: 'Three aces are yours. The door ahead is the exit. Try it: walk 3.', do: WALK_NEXT },
+      { say: 'Now get out. Look around.', do: LOOK },
+      { say: 'The exit is far away. Walk 5 to get closer.', do: WALK_HERE },
+      { say: 'And look around.', do: LOOK },
       {
-        say: 'It stays shut until you carry all four aces. Landing here too early costs you nothing.',
+        say: 'There is a 5 beside you, and the exit is five rooms ahead. You have to land on it exactly. Go!',
+        do: WALK_NEXT,
       },
-      { say: 'The last ace is four rooms ahead. Get it.', do: WALK_NEXT },
       {
-        say: 'All four! Now you only have to land on the exit once more. Then you are out, with everything you carry.',
+        say: 'You are out, with everything you carry. Your score is the number of cards you took.',
       },
       {
         say: 'You are lost if no move is left: no dark room to open, no number to walk by, and no note to put back.',

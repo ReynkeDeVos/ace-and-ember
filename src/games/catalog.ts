@@ -175,21 +175,33 @@ const allyOf = (card: Card) => {
   return `/art/regicide/crew/${card.suit ? `${card.suit}-${card.rank}` : 'jester'}.webp`
 }
 
+/** The court and the Jester. A number that means nothing but its value shows its suit instead. */
+const courtOf = (card: Card) => (card.rank === 0 || card.rank >= 11 ? allyOf(card) : null)
+
 /** A figure that stands on light paper. In Regicide and Card Capture light paper means a friend. */
 export function figureFor(game: GameId, card: Card, foe = false): string | null {
   switch (game) {
     case 'regicide':
       return card.rank <= 10 ? allyOf(card) : null
-    case 'capture':
-      return foe ? null : allyOf(card)
-    case 'dead':
-      return card.rank <= 10 ? allyOf(card) : null
-    case 'emissary':
     case 'crown':
-    case 'gin':
       return allyOf(card)
+    case 'capture':
+      // Aces are hunted like the court.
+      return foe ? null : card.rank === 1 ? allyOf(card) : courtOf(card)
     case 'cuttle':
       return card.rank === 0 ? allyOf(card) : null
+    case 'dead':
+      // The higher the number, the better the survivor is armed.
+      return card.rank === 0
+        ? allyOf(card)
+        : card.rank <= 10
+          ? `/art/dead/survivor-${card.rank}.webp`
+          : null
+    case 'emissary':
+    case 'gin':
+      return courtOf(card)
+    case 'loop':
+      return card.rank >= 2 && card.rank <= 10 ? `/art/loop/trinket-${card.rank}.webp` : null
     case 'duel52':
       return `/art/duel52/role-${card.rank}.webp`
     default:
