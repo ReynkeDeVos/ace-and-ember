@@ -2,13 +2,10 @@ import { DurableObject } from 'cloudflare:workers'
 import { z } from 'zod'
 
 import { newSeed } from '#/games/cards'
-import { createRegicide, playRegicide, viewFor, type RegicideState } from '#/games/regicide'
-import {
-  clientMessageSchema,
-  MAX_SEATS,
-  type ClientMessage,
-  type ServerMessage,
-} from '#/games/table-protocol'
+import type { TableGame } from '#/games/catalog'
+import { regicideSchema } from '#/games/regicide'
+import { clientMessageSchema, type ClientMessage, type ServerMessage } from '#/games/table-protocol'
+import { TABLES } from '#/games/tables'
 
 interface Seat {
   token: string
@@ -18,13 +15,22 @@ interface Table {
   /** Counts the moves, so a move made from an old view is refused. */
   rev: number
   seats: Seat[]
-  game: RegicideState | null
+  /** Tables from before there was a choice play Regicide. */
+  gameId?: TableGame
+  options?: object
+  /** The state of the running game, in the form that its rules use. */
+  game: object | null
 }
+const gameOf = (table: Table) => table.gameId ?? 'regicide'
+const rulesOf = (table: Table) => TABLES[gameOf(table)]
 
 const KEEP_FOR = 14 * 24 * 60 * 60 * 1000
 const attachmentSchema = z.object({ token: z.string() })
 
-/** One Regicide table. It sleeps between moves and wakes with its state from SQLite. */
+/**
+ * One table for any game of the house. The class kept its first name, because the tables are stored
+ * under it. It sleeps between moves and wakes with its state from SQLite.
+ */
 export class RegicideTable extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
@@ -39,9 +45,15 @@ export class RegicideTable extends DurableObject<Env> {
   }
 
   /** Reserves this table. Returns false when the code is already in use. */
-  async open(): Promise<boolean> {
+  async open(gameId: TableGame): Promise<boolean> {
     if (this.#load()) return false
-    await this.#save({ rev: 0, seats: [], game: null })
+    await this.#save({
+      rev: 0,
+      seats: [],
+      gameId,
+      options: TABLES[gameId].options(null),
+      game: null,
+    })
     return true
   }
 
@@ -84,8 +96,8 @@ export class RegicideTable extends DurableObject<Env> {
     const seat = table.seats.find((s) => s.token === token)
     if (!seat && table.game)
       return this.#turnAway(ws, 'This table is in the middle of a game. Join when it is over.')
-    if (!seat && table.seats.length >= MAX_SEATS)
-      return this.#turnAway(ws, 'All four seats are taken.')
+    if (!seat && table.seats.length >= Math.max(...rulesOf(table).seats))
+      return this.#turnAway(ws, 'All seats at this table are taken.')
     if (seat) seat.name = name
     else table.seats.push({ token, name })
     ws.serializeAttachment({ token })
@@ -101,40 +113,50 @@ export class RegicideTable extends DurableObject<Env> {
     ws: WebSocket,
   ): string | null {
     const { game } = table
+    const rules = rulesOf(table)
+    const running = game !== null && rules.turnOf(game) !== null
     switch (message.type) {
+      case 'setup':
+        if (game) return 'End the game before you change it.'
+        table.gameId = message.game
+        table.options = TABLES[message.game].options(message.options)
+        return null
       case 'leave':
         if (game) return 'End the game before you leave the table.'
         table.seats.splice(seat, 1)
         ws.serializeAttachment(null)
         return null
       case 'start': {
-        if (game && game.phase !== 'won' && game.phase !== 'lost') return 'A game is running.'
+        if (running) return 'A game is running.'
         // Someone who left without a word would block every turn.
         const online = this.#online()
         const [first, ...others] = table.seats.filter((s) => online.has(s.token))
-        if (!first || others.length === 0) return 'You need at least two players.'
+        const count = others.length + 1
+        if (!first || !rules.seats.includes(count))
+          return `This game is for ${numbers(rules.seats)} players.`
         // After a game the next player in line begins.
         table.seats = game ? [...others, first] : [first, ...others]
-        table.game = createRegicide(newSeed(), table.seats.length)
+        table.game = rules.create(newSeed(), count, table.options)
         table.rev += 1
         return null
       }
       case 'finish':
-        if (message.after && game && game.phase !== 'won' && game.phase !== 'lost')
-          return 'The next game has already started.'
+        if (message.after && running) return 'The next game has already started.'
         table.game = null
         table.rev += 1
         return null
-      case 'signal':
-        if (game?.phase !== 'chooseNext' || game.turn === seat)
+      case 'signal': {
+        const regicide = gameOf(table) === 'regicide' ? regicideSchema.safeParse(game).data : null
+        if (regicide?.phase !== 'chooseNext' || regicide.turn === seat)
           return 'You can only do that after a Jester.'
-        game.signals[seat] = message.signal
+        regicide.signals[seat] = message.signal
+        table.game = regicide
         return null
+      }
       case 'move': {
         if (!game) return 'No game is running.'
         if (message.rev !== table.rev) return 'The table changed. Look again and choose.'
-        if (game.turn !== seat) return 'It is not your turn.'
-        const result = playRegicide(game, message.action)
+        const result = rules.play(game, seat, message.action)
         if (!result.ok) return result.reason
         table.game = result.state
         table.rev += 1
@@ -151,13 +173,23 @@ export class RegicideTable extends DurableObject<Env> {
   #broadcast(except?: WebSocket) {
     const table = this.#load()
     if (!table) return
+    const rules = rulesOf(table)
     const online = this.#online(except)
     const seats = table.seats.map((s) => ({ name: s.name, online: online.has(s.token) }))
     for (const ws of this.ctx.getWebSockets()) {
       const me = table.seats.findIndex((s) => s.token === tokenOf(ws))
       if (ws === except || me === -1) continue
-      const game = table.game && viewFor(table.game, me)
-      send(ws, { type: 'state', rev: table.rev, me, seats, game })
+      const { game } = table
+      send(ws, {
+        type: 'state',
+        rev: table.rev,
+        me,
+        seats,
+        gameId: gameOf(table),
+        options: { ...rules.options(table.options) },
+        game: game && rules.viewFor(game, me),
+        moves: game && rules.turnOf(game) === me ? rules.movesOf(game) : [],
+      })
     }
   }
 
@@ -175,6 +207,9 @@ function parseMessage(data: string | ArrayBuffer): ClientMessage | null {
     return null
   }
 }
+
+const numbers = (seats: readonly number[]) =>
+  seats.length === 1 ? String(seats[0]) : `${seats.slice(0, -1).join(', ')} or ${seats.at(-1)}`
 
 const tokenOf = (ws: WebSocket) =>
   attachmentSchema.safeParse(ws.deserializeAttachment()).data?.token ?? null

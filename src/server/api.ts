@@ -1,6 +1,7 @@
 import { exports } from 'cloudflare:workers'
 import { z } from 'zod'
 
+import { TABLE_GAMES } from '#/games/catalog'
 import { codeSchema, createCode } from '#/games/table-protocol'
 
 const VAULT_COOKIE = 'vault'
@@ -17,11 +18,14 @@ export async function handleApi(request: Request, url: URL): Promise<Response> {
   if (url.pathname === '/api/vault') return handleVault(request, url)
 
   if (url.pathname === '/api/tables' && request.method === 'POST') {
+    const body: unknown = await request.json().catch(() => null)
+    const wanted = z.object({ game: z.enum(TABLE_GAMES) }).safeParse(body).data
+    const game = wanted?.game ?? 'regicide'
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = createCode()
       // The next code is only tried when this one is taken.
       // oxlint-disable-next-line no-await-in-loop
-      if (await exports.RegicideTable.getByName(code).open()) return Response.json({ code })
+      if (await exports.RegicideTable.getByName(code).open(game)) return Response.json({ code })
     }
     return problem(503, 'No free table was found. Try again.')
   }

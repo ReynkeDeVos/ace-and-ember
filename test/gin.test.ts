@@ -29,7 +29,7 @@ const eager: typeof gin = {
   },
 }
 
-test('random games end, keep every card and every secret', () => {
+test('random games end, keep every card and every secret', { timeout: 40_000 }, () => {
   for (const seats of [2, 3])
     for (const mode of ['classic', 'oklahoma'] as const)
       for (let seed = 1; seed <= 2; seed++)

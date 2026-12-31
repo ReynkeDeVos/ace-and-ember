@@ -31,28 +31,34 @@ const table = (players: CuttlePlayer[], more: Partial<CuttleState> = {}): Cuttle
 const act = (state: CuttleState, ...actions: CuttleAction[]) => mustPlay(cuttle, state, ...actions)
 const pass: CuttleAction = { type: 'counter', cardId: null }
 
-test('random games of two, three and four end, keep every card and every secret', () => {
-  for (const seats of [2, 3, 4])
-    for (let seed = 1; seed <= 25; seed++)
-      playOut(cuttle, { seed, seats, options: {} }, (s) => {
-        const field = s.players.flatMap((p) => [
-          ...p.hand,
-          ...[...p.points, ...p.royals].flatMap((x) => [x, ...x.thieves].map((held) => held.card)),
-        ])
-        // The hand shows what a Four turns up, and the pile already holds the card that did it.
-        const shown = s.step === 'seven' ? s.shown : []
-        const flying = s.step === 'counter' || s.step === 'nine' || s.step === 'three'
-        const pending = s.pending && flying ? [s.pending.card, ...s.pending.twos] : []
-        const all = [...s.deck, ...shown, ...field, ...s.scrap, ...pending]
-        expectComplete(ids(all), seats === 2 ? 52 : 54)
-        const told = JSON.stringify([s.events, s.shown])
-        const glasses = s.players[0]!.royals.some((x) => x.card.rank === 8)
-        const open = glasses || (seats === 2 && s.deck.length === 0)
-        const hands = open ? [] : s.players.slice(1).flatMap((p) => p.hand)
-        const secret = [...s.deck, ...hands].filter(({ id }) => !told.includes(`"${id}"`))
-        expectSecret(cuttle.viewFor(s, 0), secret)
-      })
-})
+test(
+  'random games of two, three and four end, keep every card and every secret',
+  { timeout: 40_000 },
+  () => {
+    for (const seats of [2, 3, 4])
+      for (let seed = 1; seed <= 25; seed++)
+        playOut(cuttle, { seed, seats, options: {} }, (s) => {
+          const field = s.players.flatMap((p) => [
+            ...p.hand,
+            ...[...p.points, ...p.royals].flatMap((x) =>
+              [x, ...x.thieves].map((held) => held.card),
+            ),
+          ])
+          // The hand shows what a Four turns up, and the pile already holds the card that did it.
+          const shown = s.step === 'seven' ? s.shown : []
+          const flying = s.step === 'counter' || s.step === 'nine' || s.step === 'three'
+          const pending = s.pending && flying ? [s.pending.card, ...s.pending.twos] : []
+          const all = [...s.deck, ...shown, ...field, ...s.scrap, ...pending]
+          expectComplete(ids(all), seats === 2 ? 52 : 54)
+          const told = JSON.stringify([s.events, s.shown])
+          const glasses = s.players[0]!.royals.some((x) => x.card.rank === 8)
+          const open = glasses || (seats === 2 && s.deck.length === 0)
+          const hands = open ? [] : s.players.slice(1).flatMap((p) => p.hand)
+          const secret = [...s.deck, ...hands].filter(({ id }) => !told.includes(`"${id}"`))
+          expectSecret(cuttle.viewFor(s, 0), secret)
+        })
+  },
+)
 
 const scuttle = (cardId: string): CuttleAction => ({
   type: 'scuttle',

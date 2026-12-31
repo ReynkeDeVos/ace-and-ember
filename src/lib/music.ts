@@ -18,27 +18,40 @@ const track = (file: string, title: string, artist: string, page: string): Track
   artist,
   source: `https://opengameart.org/content/${page}`,
 })
+const INN = track('home-inn', 'The Old Tower Inn', 'RandomMind', 'medieval-the-old-tower-inn')
+const EXPLORATION = track(
+  'regicide-exploration',
+  'Exploration',
+  'RandomMind',
+  'medieval-exploration',
+)
+const BARD = track('regicide-bard', 'The Bard’s Tale', 'RandomMind', 'medieval-the-bards-tale')
+const FEAST = track('regicide-feast', 'King’s Feast', 'RandomMind', 'medieval-kings-feast')
+const PURSUIT = track('scoundrel-pursuit', 'Vicegrip of Pursuit', 'Sudocolon', 'pursuit')
+const AUTUMN = track('scoundrel-autumn', 'Medieval Autumn', 'Eldritch Grim', 'medieval-autumn')
+const BATTLE = track('scoundrel-battle', 'Battle', 'RandomMind', 'medieval-battle')
+const BAMBOO = track('loop-bamboo', 'Bamboo Blitz', 'Tsorthan Grove', 'bamboo-blitz')
+const KRAKATOA = track('loop-krakatoa', 'Krakatoa', 'Kistol', 'krakatoa')
+const JUNGLE = track('loop-battle', 'Jungle Battle Loop', 'omfgdude', 'jungle-battle-loop')
+
 /**
  * The music keeps the pace of the game: room to think in Regicide, a brisk threat in Scoundrel, drums
  * that push on in Loot the Loop. All tracks are CC0. They are credited on the credits page anyway.
  */
 export const TRACKS: Record<Scene, Track[]> = {
-  home: [track('home-inn', 'The Old Tower Inn', 'RandomMind', 'medieval-the-old-tower-inn')],
-  regicide: [
-    track('regicide-exploration', 'Exploration', 'RandomMind', 'medieval-exploration'),
-    track('regicide-bard', 'The Bard’s Tale', 'RandomMind', 'medieval-the-bards-tale'),
-    track('regicide-feast', 'King’s Feast', 'RandomMind', 'medieval-kings-feast'),
-  ],
-  scoundrel: [
-    track('scoundrel-pursuit', 'Vicegrip of Pursuit', 'Sudocolon', 'pursuit'),
-    track('scoundrel-autumn', 'Medieval Autumn', 'Eldritch Grim', 'medieval-autumn'),
-    track('scoundrel-battle', 'Battle', 'RandomMind', 'medieval-battle'),
-  ],
-  loop: [
-    track('loop-bamboo', 'Bamboo Blitz', 'Tsorthan Grove', 'bamboo-blitz'),
-    track('loop-krakatoa', 'Krakatoa', 'Kistol', 'krakatoa'),
-    track('loop-battle', 'Jungle Battle Loop', 'omfgdude', 'jungle-battle-loop'),
-  ],
+  home: [INN],
+  regicide: [EXPLORATION, BARD, FEAST],
+  scoundrel: [PURSUIT, AUTUMN, BATTLE],
+  loop: [BAMBOO, KRAKATOA, JUNGLE],
+  gin: [BARD, INN],
+  cuttle: [AUTUMN, EXPLORATION],
+  duel52: [BATTLE, JUNGLE],
+  crown: [FEAST, PURSUIT],
+  treasure: [KRAKATOA, BAMBOO],
+  capture: [JUNGLE, AUTUMN],
+  emissary: [EXPLORATION, FEAST],
+  dead: [PURSUIT, AUTUMN],
+  collapsi: [BAMBOO, INN],
 }
 
 let audio: HTMLAudioElement | null = null

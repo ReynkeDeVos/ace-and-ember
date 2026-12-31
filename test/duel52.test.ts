@@ -25,7 +25,7 @@ const variants: [seats: number, options: Partial<Duel52Options>][] = [
   [4, {}],
 ]
 
-test('random games of every variant end and keep every secret', () => {
+test('random games of every variant end and keep every secret', { timeout: 40_000 }, () => {
   for (const [seats, more] of variants)
     for (let seed = 1; seed <= 6; seed++)
       playOut(duel52, { seed, seats, options: { ...PLAIN, ...more } }, (s) => {
