@@ -1,50 +1,111 @@
 import { TARGET } from '#/games/collapsi'
 import { BANNER_POWERS, HERO_POWERS, ROLES } from '#/games/duel52'
+import { t } from '#/lib/language'
 
 import { CardRules, Part, SuitRule } from './rules-parts'
 
-const RANKS = ['Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King']
+const RANKS = [
+  t('Ace', 'Ass'),
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+  '10',
+  t('Jack', 'Bube'),
+  t('Queen', 'Dame'),
+  t('King', 'König'),
+]
 const listed = (rules: Record<number, string>) =>
   RANKS.map((name, i) => [name, rules[i + 1] ?? ''] as const)
 
 export function Duel52Rules() {
   return (
     <>
-      <Part title="Goal">
+      <Part title={t('Goal', 'Ziel')}>
         <p>
-          Three lanes, two sides. Once the draw pile is empty, you win a lane when no enemy is left
-          in it and the other side has no hand card. Win two lanes.
+          {t(
+            'Three lanes, two sides. Once the draw pile is empty, you win a lane when no enemy is left in it and the other side has no hand card. Win two lanes.',
+            'Drei Bahnen, zwei Seiten. Ist der Nachziehstapel leer, gewinnst du eine Bahn, wenn dort kein Gegner mehr liegt und die andere Seite keine Handkarte mehr hat. Gewinne zwei Bahnen.',
+          )}
         </p>
       </Part>
-      <Part title="Your turn">
-        <p>Draw a card, then use three actions. The first turn has only two.</p>
+      <Part title={t('Your turn', 'Dein Zug')}>
         <p>
-          <strong>Play</strong> a card face down into a lane.
+          {t(
+            'Draw a card, then use three actions. The first turn has only two.',
+            'Zieh eine Karte, dann nutze drei Aktionen. Der allererste Zug hat nur zwei.',
+          )}
         </p>
         <p>
-          <strong>Turn over</strong> one of your cards. Its power happens.
+          {t(
+            <>
+              <strong>Play</strong> a card face down into a lane.
+            </>,
+            <>
+              <strong>Ausspielen:</strong> eine Karte verdeckt in eine Bahn.
+            </>,
+          )}
         </p>
         <p>
-          <strong>Attack</strong> with an open card. It hits a card in the same lane for one damage.
-          Each card attacks once per turn.
+          {t(
+            <>
+              <strong>Turn over</strong> one of your cards. Its power happens.
+            </>,
+            <>
+              <strong>Aufdecken:</strong> eine deiner Karten. Ihre Kraft tritt ein.
+            </>,
+          )}
         </p>
         <p>
-          <strong>Pair up</strong> two open cards of the same number in a lane. They attack as one,
-          for a single action and two damage.
+          {t(
+            <>
+              <strong>Attack</strong> with an open card. It hits a card in the same lane for one
+              damage. Each card attacks once per turn.
+            </>,
+            <>
+              <strong>Angreifen</strong> mit einer offenen Karte. Sie trifft eine Karte in derselben
+              Bahn für einen Schaden. Jede Karte greift einmal pro Zug an.
+            </>,
+          )}
         </p>
         <p>
-          You have to use all your actions if you can. Only with heroes, bannermen or forts you may
-          end your turn early.
+          {t(
+            <>
+              <strong>Pair up</strong> two open cards of the same number in a lane. They attack as
+              one, for a single action and two damage.
+            </>,
+            <>
+              <strong>Paar bilden:</strong> zwei offene Karten derselben Zahl in einer Bahn. Sie
+              greifen gemeinsam an, für eine einzige Aktion und zwei Schaden.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            'You have to use all your actions if you can. Only with heroes, bannermen or forts you may end your turn early.',
+            'Du musst alle deine Aktionen nutzen, wenn du kannst. Nur mit Helden, Bannerträgern oder Festungen darfst du deinen Zug früher beenden.',
+          )}
         </p>
       </Part>
-      <Part title="Health">
-        <p>Every card dies at two damage. An open Jack takes three.</p>
+      <Part title={t('Health', 'Leben')}>
         <p>
-          The cards that lie in the lanes from the start sleep. They can only act and be attacked
-          when the draw pile is empty. Nobody knows what they are.
+          {t(
+            'Every card dies at two damage. An open Jack takes three.',
+            'Jede Karte fällt bei zwei Schaden. Ein offener Bube hält drei aus.',
+          )}
+        </p>
+        <p>
+          {t(
+            'The cards that lie in the lanes from the start sleep. They can only act and be attacked when the draw pile is empty. Nobody knows what they are.',
+            'Die Karten, die von Anfang an in den Bahnen liegen, schlafen. Sie können erst handeln und angegriffen werden, wenn der Nachziehstapel leer ist. Niemand weiß, welche es sind.',
+          )}
         </p>
       </Part>
-      <Part title="Powers">
+      <Part title={t('Powers', 'Kräfte')}>
         <CardRules
           rules={RANKS.map((name, i) => {
             const role = ROLES[i + 1]!
@@ -52,65 +113,92 @@ export function Duel52Rules() {
           })}
         />
       </Part>
-      <Part title="Length">
+      <Part title={t('Length', 'Länge')}>
         <p>
-          Quick games leave 16 cards out, standard games 10. The long game plays the whole deck.
-          Heroes and bannermen bring their own number.
+          {t(
+            'Quick games leave 16 cards out, standard games 10. The long game plays the whole deck. Heroes and bannermen bring their own number.',
+            'Im kurzen Spiel bleiben 16 Karten draußen, im normalen 10. Das lange Spiel nutzt das ganze Deck. Helden und Bannerträger bringen ihre eigene Zahl mit.',
+          )}
         </p>
       </Part>
-      <Part title="Alone">
+      <Part title={t('Alone', 'Allein')}>
         <p>
-          You bet on one side and then play both as well as you can. Threes and Fours are vampires:
-          they heal one damage when their attack kills.
+          {t(
+            'You bet on one side and then play both as well as you can. Threes and Fours are vampires: they heal one damage when their attack kills.',
+            'Du wettest auf eine Seite und spielst dann beide, so gut du kannst. Dreien und Vieren sind Vampire: Sie heilen einen Schaden, wenn ihr Angriff besiegt.',
+          )}
         </p>
       </Part>
-      <Part title="Three players">
+      <Part title={t('Three players', 'Zu dritt')}>
         <p>
-          Everyone for themselves in four lanes, without sleeping cards. You hold a lane while you
-          are alone in it. Once the draw pile is empty, whoever holds two lanes wins at once.
+          {t(
+            'Everyone for themselves in four lanes, without sleeping cards. You hold a lane while you are alone in it. Once the draw pile is empty, whoever holds two lanes wins at once.',
+            'Jeder für sich in vier Bahnen, ohne schlafende Karten. Du hältst eine Bahn, solange du dort allein bist. Ist der Nachziehstapel leer, gewinnt sofort, wer zwei Bahnen hält.',
+          )}
         </p>
       </Part>
-      <Part title="Four players">
+      <Part title={t('Four players', 'Zu viert')}>
         <p>
-          Two against two, partners sit across from each other. Partners share the lanes, but nobody
-          may look at cards that lie face down, not even at their own.
+          {t(
+            'Two against two, partners sit across from each other. Partners share the lanes, but nobody may look at cards that lie face down, not even at their own.',
+            'Zwei gegen zwei, Partner sitzen sich gegenüber. Partner teilen sich die Bahnen, aber niemand darf verdeckte Karten ansehen, auch nicht die eigenen.',
+          )}
         </p>
       </Part>
-      <Part title="Tournament">
+      <Part title={t('Tournament', 'Turnier')}>
         <p>
-          Four players can also play a cup of normal duels for two. Two duels run at the same time,
-          and then the winners meet in the final. A draw is played again.
+          {t(
+            'Four players can also play a cup of normal duels for two. Two duels run at the same time, and then the winners meet in the final. A draw is played again.',
+            'Zu viert könnt ihr auch einen Pokal aus normalen Duellen zu zweit spielen. Zwei Duelle laufen gleichzeitig, danach treffen sich die Sieger im Finale. Ein Unentschieden wird wiederholt.',
+          )}
         </p>
         <p>
-          <strong>Long cup:</strong> only a second loss puts you out. The losers play on among
-          themselves, and the best of them comes back into the final. If the other one loses there
-          for the first time, one last duel decides.
+          {t(
+            <>
+              <strong>Long cup:</strong> only a second loss puts you out. The losers play on among
+              themselves, and the best of them comes back into the final. If the other one loses
+              there for the first time, one last duel decides.
+            </>,
+            <>
+              <strong>Langer Pokal:</strong> Erst eine zweite Niederlage wirft dich raus. Die
+              Verlierer spielen unter sich weiter, und der Beste von ihnen kommt zurück ins Finale.
+              Verliert dort der andere zum ersten Mal, entscheidet ein letztes Duell.
+            </>,
+          )}
         </p>
       </Part>
-      <Part title="Heroes">
+      <Part title={t('Heroes', 'Helden')}>
         <p>
-          Each side has an open hero beside the lanes. Mages cast once per turn, without an action,
-          while there are cards to draw. Warriors enter a lane once, also without an action, and
-          have to when the draw pile is empty.
+          {t(
+            'Each side has an open hero beside the lanes. Mages cast once per turn, without an action, while there are cards to draw. Warriors enter a lane once, also without an action, and have to when the draw pile is empty.',
+            'Jede Seite hat einen offenen Helden neben den Bahnen. Magier wirken einmal pro Zug ohne Aktion, solange es Karten zu ziehen gibt. Krieger kommen einmal in eine Bahn, ebenfalls ohne Aktion, und müssen es, wenn der Nachziehstapel leer ist.',
+          )}
         </p>
         <CardRules rules={listed(HERO_POWERS)} />
       </Part>
-      <Part title="Bannermen">
+      <Part title={t('Bannermen', 'Bannerträger')}>
         <p>
-          Before the game each side shows two hand cards and takes a card of the same number out of
-          the deck. That banner makes all its cards of this number stronger.
+          {t(
+            'Before the game each side shows two hand cards and takes a card of the same number out of the deck. That banner makes all its cards of this number stronger.',
+            'Vor dem Spiel zeigt jede Seite zwei Handkarten und nimmt jeweils eine Karte derselben Zahl aus dem Deck. Dieses Banner macht alle ihre Karten dieser Zahl stärker.',
+          )}
         </p>
         <CardRules rules={listed(BANNER_POWERS)} />
       </Part>
-      <Part title="Forts">
+      <Part title={t('Forts', 'Festungen')}>
         <p>
-          When a side ends its turn with three open cards in a lane, the other side gets a fort
-          there: one more sleeping card, once per lane.
+          {t(
+            'When a side ends its turn with three open cards in a lane, the other side gets a fort there: one more sleeping card, once per lane.',
+            'Beendet eine Seite ihren Zug mit drei offenen Karten in einer Bahn, bekommt die andere dort eine Festung: eine weitere schlafende Karte, einmal pro Bahn.',
+          )}
         </p>
       </Part>
-      <Part title="Origin">
+      <Part title={t('Origin', 'Herkunft')}>
         <p>
-          Duel 52 and its expansion Heroes & Bannermen are games by Judd Madden and Nina Riddell.
+          {t(
+            'Duel 52 and its expansion Heroes & Bannermen are games by Judd Madden and Nina Riddell.',
+            'Duel 52 und seine Erweiterung Heroes & Bannermen sind Spiele von Judd Madden und Nina Riddell.',
+          )}
         </p>
       </Part>
     </>
@@ -120,79 +208,222 @@ export function Duel52Rules() {
 export function CuttleRules() {
   return (
     <>
-      <Part title="Goal">
-        <p>Have cards worth 21 points in front of you. The first to do it wins at once.</p>
-        <p>Each King lowers your goal: to 14, then 10, 5 and 0.</p>
-      </Part>
-      <Part title="Your turn">
-        <p>Do exactly one thing:</p>
+      <Part title={t('Goal', 'Ziel')}>
         <p>
-          <strong>Draw</strong> a card. You can hold eight.
+          {t(
+            'Have cards worth 21 points in front of you. The first to do it wins at once.',
+            'Habe Karten im Wert von 21 Punkten vor dir liegen. Wer das zuerst schafft, gewinnt sofort.',
+          )}
         </p>
         <p>
-          <strong>Points:</strong> play an Ace to 10 for its number.
-        </p>
-        <p>
-          <strong>Scuttle:</strong> throw a number card at an enemy’s points of a lower number. Both
-          go to the scrap pile. Equal numbers compare suits: spades, hearts, diamonds, clubs.
-        </p>
-        <p>
-          <strong>Spell:</strong> play a card for its one time effect.
-        </p>
-        <p>
-          <strong>Lasting card:</strong> play a royal or an Eight that stays.
+          {t(
+            'Each King lowers your goal: to 14, then 10, 5 and 0.',
+            'Jeder König senkt dein Ziel: auf 14, dann 10, 5 und 0.',
+          )}
         </p>
       </Part>
-      <Part title="Spells">
+      <Part title={t('Your turn', 'Dein Zug')}>
+        <p>{t('Do exactly one thing:', 'Tu genau eines davon:')}</p>
+        <p>
+          {t(
+            <>
+              <strong>Draw</strong> a card. You can hold eight.
+            </>,
+            <>
+              <strong>Ziehen:</strong> eine Karte. Du kannst acht halten.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Points:</strong> play an Ace to 10 for its number.
+            </>,
+            <>
+              <strong>Punkte:</strong> Spiele ein Ass bis eine 10 für ihre Zahl.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Scuttle:</strong> throw a number card at an enemy’s points of a lower number.
+              Both go to the scrap pile. Equal numbers compare suits: spades, hearts, diamonds,
+              clubs.
+            </>,
+            <>
+              <strong>Versenken:</strong> Wirf eine Zahlenkarte auf gegnerische Punkte mit kleinerer
+              Zahl. Beide kommen auf den Ablagestapel. Bei gleicher Zahl entscheidet die Farbe: Pik,
+              Herz, Karo, Kreuz.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Spell:</strong> play a card for its one time effect.
+            </>,
+            <>
+              <strong>Zauber:</strong> Spiele eine Karte für ihre einmalige Wirkung.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Lasting card:</strong> play a royal or an Eight that stays.
+            </>,
+            <>
+              <strong>Bleibende Karte:</strong> Spiele eine Bildkarte oder eine Acht, die liegen
+              bleibt.
+            </>,
+          )}
+        </p>
+      </Part>
+      <Part title={t('Spells', 'Zauber')}>
         <CardRules
           rules={[
-            ['Ace', 'Scraps all points on the table.'],
-            ['2', 'Scraps one lasting card. Or: stops a spell, at any time.'],
-            ['3', 'Take a card of your choice from the scrap pile, but not another Three.'],
-            ['4', 'An enemy shows you three hand cards, and you scrap two of them.'],
-            ['5', 'Throw one card away, then draw three.'],
-            ['6', 'Scraps all lasting cards on the table.'],
-            ['7', 'Turn over the top two cards and play one of them at once.'],
-            ['9', 'Puts one enemy card back on top of the deck.'],
+            [
+              t('Ace', 'Ass'),
+              t('Scraps all points on the table.', 'Vernichtet alle Punkte auf dem Tisch.'),
+            ],
+            [
+              '2',
+              t(
+                'Scraps one lasting card. Or: stops a spell, at any time.',
+                'Vernichtet eine bleibende Karte. Oder: stoppt einen Zauber, jederzeit.',
+              ),
+            ],
+            [
+              '3',
+              t(
+                'Take a card of your choice from the scrap pile, but not another Three.',
+                'Nimm eine beliebige Karte vom Ablagestapel, aber keine andere Drei.',
+              ),
+            ],
+            [
+              '4',
+              t(
+                'An enemy shows you three hand cards, and you scrap two of them.',
+                'Ein Gegner zeigt dir drei Handkarten, und du vernichtest zwei davon.',
+              ),
+            ],
+            [
+              '5',
+              t('Throw one card away, then draw three.', 'Wirf eine Karte ab, dann zieh drei.'),
+            ],
+            [
+              '6',
+              t(
+                'Scraps all lasting cards on the table.',
+                'Vernichtet alle bleibenden Karten auf dem Tisch.',
+              ),
+            ],
+            [
+              '7',
+              t(
+                'Turn over the top two cards and play one of them at once.',
+                'Decke die obersten zwei Karten auf und spiele eine davon sofort.',
+              ),
+            ],
+            [
+              '9',
+              t(
+                'Puts one enemy card back on top of the deck.',
+                'Legt eine gegnerische Karte zurück oben aufs Deck.',
+              ),
+            ],
           ]}
         />
-        <p>A Two can be stopped by another Two.</p>
+        <p>
+          {t(
+            'A Two can be stopped by another Two.',
+            'Eine Zwei kann von einer anderen Zwei gestoppt werden.',
+          )}
+        </p>
       </Part>
-      <Part title="Lasting cards">
+      <Part title={t('Lasting cards', 'Bleibende Karten')}>
         <CardRules
           rules={[
-            ['8', 'Glasses: you see the enemy’s hand. An Eight can be points instead.'],
-            ['Jack', 'Steals a point card as long as the Jack lies on it.'],
-            ['Queen', 'Protects your other cards from everything that aims at one card.'],
-            ['King', 'Lowers your goal.'],
+            [
+              '8',
+              t(
+                'Glasses: you see the enemy’s hand. An Eight can be points instead.',
+                'Brille: Du siehst die gegnerische Hand. Eine Acht kann stattdessen auch Punkte bringen.',
+              ),
+            ],
+            [
+              t('Jack', 'Bube'),
+              t(
+                'Steals a point card as long as the Jack lies on it.',
+                'Stiehlt eine Punktekarte, solange der Bube darauf liegt.',
+              ),
+            ],
+            [
+              t('Queen', 'Dame'),
+              t(
+                'Protects your other cards from everything that aims at one card.',
+                'Schützt deine anderen Karten vor allem, was auf eine einzelne Karte zielt.',
+              ),
+            ],
+            [t('King', 'König'), t('Lowers your goal.', 'Senkt dein Ziel.')],
           ]}
         />
-        <p>Scuttling, the Ace and the Six get past a Queen.</p>
-      </Part>
-      <Part title="Empty deck">
         <p>
-          Then a draw becomes a pass. Three passes in a row, or four with four players, end the game
-          in a draw. With two players both hands are open from then on.
+          {t(
+            'Scuttling, the Ace and the Six get past a Queen.',
+            'Versenken, das Ass und die Sechs kommen an einer Dame vorbei.',
+          )}
         </p>
       </Part>
-      <Part title="Three or four players">
+      <Part title={t('Empty deck', 'Leeres Deck')}>
         <p>
-          Two Jokers join the deck. A Joker steals a lasting card. You can hold seven cards. The
-          first to throw a Two decides, in the order of seats.
-        </p>
-        <p>
-          <strong>Three:</strong> everyone for themselves. The goal is 14, with Kings 9, 5 and 0.
-        </p>
-        <p>
-          <strong>Four:</strong> partners sit across from each other. You win together, but one of
-          you has to reach 21 alone. A stolen card may go to any player. When an enemy plays a
-          lasting card, a Nine sends it back to their hand.
+          {t(
+            'Then a draw becomes a pass. Three passes in a row, or four with four players, end the game in a draw. With two players both hands are open from then on.',
+            'Dann wird aus dem Ziehen ein Passen. Dreimal Passen hintereinander, zu viert viermal, beendet das Spiel unentschieden. Zu zweit liegen ab dann beide Hände offen.',
+          )}
         </p>
       </Part>
-      <Part title="Origin">
+      <Part title={t('Three or four players', 'Zu dritt oder viert')}>
         <p>
-          Cuttle is a traditional game from the 1970s and older than most card battle games. These
-          are the rules of cuttle.cards.
+          {t(
+            'Two Jokers join the deck. A Joker steals a lasting card. You can hold seven cards. The first to throw a Two decides, in the order of seats.',
+            'Zwei Joker kommen ins Deck. Ein Joker stiehlt eine bleibende Karte. Du kannst sieben Karten halten. Wer zuerst eine Zwei wirft, entscheidet sich in der Sitzreihenfolge.',
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Three:</strong> everyone for themselves. The goal is 14, with Kings 9, 5 and
+              0.
+            </>,
+            <>
+              <strong>Zu dritt:</strong> jeder für sich. Das Ziel ist 14, mit Königen 9, 5 und 0.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Four:</strong> partners sit across from each other. You win together, but one
+              of you has to reach 21 alone. A stolen card may go to any player. When an enemy plays
+              a lasting card, a Nine sends it back to their hand.
+            </>,
+            <>
+              <strong>Zu viert:</strong> Partner sitzen sich gegenüber. Ihr gewinnt gemeinsam, aber
+              einer von euch muss die 21 allein erreichen. Eine gestohlene Karte darf an jeden
+              gehen. Spielt ein Gegner eine bleibende Karte, schickt eine Neun sie auf seine Hand
+              zurück.
+            </>,
+          )}
+        </p>
+      </Part>
+      <Part title={t('Origin', 'Herkunft')}>
+        <p>
+          {t(
+            'Cuttle is a traditional game from the 1970s and older than most card battle games. These are the rules of cuttle.cards.',
+            'Cuttle ist ein überliefertes Spiel aus den 1970ern und älter als die meisten Sammelkartenspiele. Das hier sind die Regeln von cuttle.cards.',
+          )}
         </p>
       </Part>
     </>
@@ -202,64 +433,106 @@ export function CuttleRules() {
 export function CrownRules() {
   return (
     <>
-      <Part title="Goal">
+      <Part title={t('Goal', 'Ziel')}>
         <p>
-          You lead one royal house: first its Jack, then its Queen, then its King. Whoever loses the
-          King loses the duel. If both fall together, it is a draw.
+          {t(
+            'You lead one royal house: first its Jack, then its Queen, then its King. Whoever loses the King loses the duel. If both fall together, it is a draw.',
+            'Du führst ein Königshaus: zuerst seinen Buben, dann seine Dame, dann seinen König. Wer den König verliert, verliert das Duell. Fallen beide gleichzeitig, ist es unentschieden.',
+          )}
         </p>
       </Part>
-      <Part title="A round">
+      <Part title={t('A round', 'Eine Runde')}>
         <p>
-          Whoever holds more cards places one, face down. With equal hands you take turns, and the
-          Jester shows who begins. You keep one card, and it is thrown away.
+          {t(
+            'Whoever holds more cards places one, face down. With equal hands you take turns, and the Jester shows who begins. You keep one card, and it is thrown away.',
+            'Wer mehr Karten hält, legt eine verdeckt aus. Bei gleich vielen wechselt ihr euch ab, und der Narr zeigt, wer beginnt. Eine Karte behältst du, und sie wird abgeworfen.',
+          )}
         </p>
-        <p>Then everything is turned over at once.</p>
+        <p>
+          {t('Then everything is turned over at once.', 'Dann wird alles gleichzeitig aufgedeckt.')}
+        </p>
       </Part>
-      <Part title="Attack and defence">
+      <Part title={t('Attack and defence', 'Angriff und Abwehr')}>
         <SuitRule suit="clubs">
-          in attack: weapons. They stay. A stack counts its highest card plus one for each card
-          below. A lower card breaks the higher ones.
+          {t(
+            'in attack: weapons. They stay. A stack counts its highest card plus one for each card below. A lower card breaks the higher ones.',
+            'im Angriff: Waffen. Sie bleiben. Ein Stapel zählt seine höchste Karte plus eins für jede Karte darunter. Eine kleinere Karte zerbricht die höheren.',
+          )}
         </SuitRule>
-        <SuitRule suit="spades">in defence: armour. It works like weapons.</SuitRule>
+        <SuitRule suit="spades">
+          {t(
+            'in defence: armour. It works like weapons.',
+            'in der Abwehr: Rüstung. Sie funktioniert wie Waffen.',
+          )}
+        </SuitRule>
         <SuitRule suit="hearts">
-          add their number for this round, and count twice if that number lies in the stack.
+          {t(
+            'add their number for this round, and count twice if that number lies in the stack.',
+            'zählt mit seiner Zahl für diese Runde, und doppelt, wenn diese Zahl im Stapel liegt.',
+          )}
         </SuitRule>
         <SuitRule suit="diamonds">
-          in attack: one more damage if you hit. In defence: draw a card if you are hit. Twice if
-          the number lies in the stack.
+          {t(
+            'in attack: one more damage if you hit. In defence: draw a card if you are hit. Twice if the number lies in the stack.',
+            'im Angriff: ein Schaden mehr, wenn du triffst. In der Abwehr: Zieh eine Karte, wenn du getroffen wirst. Beides doppelt, wenn die Zahl im Stapel liegt.',
+          )}
         </SuitRule>
         <p>
-          If an attack is stronger than the defence against it, the royal loses one health. Jack has
-          3, Queen 4 and King 5.
+          {t(
+            'If an attack is stronger than the defence against it, the royal loses one health. Jack has 3, Queen 4 and King 5.',
+            'Ist ein Angriff stärker als die Abwehr dagegen, verliert die Figur ein Leben. Der Bube hat 3, die Dame 4 und der König 5.',
+          )}
         </p>
       </Part>
-      <Part title="Spells">
-        <p>A spell works only if you cast one of its suit in a round.</p>
-        <SuitRule suit="clubs">your defence joins your attack.</SuitRule>
-        <SuitRule suit="spades">your attack joins your defence.</SuitRule>
+      <Part title={t('Spells', 'Zauber')}>
+        <p>
+          {t(
+            'A spell works only if you cast one of its suit in a round.',
+            'Ein Zauber wirkt nur, wenn du in einer Runde nur einen seiner Farbe wirkst.',
+          )}
+        </p>
+        <SuitRule suit="clubs">
+          {t('your defence joins your attack.', 'Deine Abwehr zählt zu deinem Angriff dazu.')}
+        </SuitRule>
+        <SuitRule suit="spades">
+          {t('your attack joins your defence.', 'Dein Angriff zählt zu deiner Abwehr dazu.')}
+        </SuitRule>
         <SuitRule suit="hearts">
-          a card from the deck goes into your corruption, plus one for each enemy stack that has
-          this number.
+          {t(
+            'a card from the deck goes into your corruption, plus one for each enemy stack that has this number.',
+            'Eine Karte vom Deck kommt in deine Verderbnis, plus eine für jeden gegnerischen Stapel mit dieser Zahl.',
+          )}
         </SuitRule>
         <SuitRule suit="diamonds">
-          breaks the lowest enemy equipment, and all of this number.
+          {t(
+            'breaks the lowest enemy equipment, and all of this number.',
+            'Zerbricht die niedrigste gegnerische Ausrüstung und alle Karten dieser Zahl.',
+          )}
         </SuitRule>
       </Part>
-      <Part title="Corruption">
+      <Part title={t('Corruption', 'Verderbnis')}>
         <p>
-          Cards you put aside here wait. Once you have as many as your royal has health, all of them
-          come to your hand. In that round you throw two cards away instead of one, and nothing can
-          go into corruption.
+          {t(
+            'Cards you put aside here wait. Once you have as many as your royal has health, all of them come to your hand. In that round you throw two cards away instead of one, and nothing can go into corruption.',
+            'Karten, die du hier beiseitelegst, warten. Sind es so viele, wie deine Figur Leben hat, kommen alle auf deine Hand. In dieser Runde wirfst du zwei Karten ab statt einer, und nichts kann in die Verderbnis.',
+          )}
         </p>
       </Part>
-      <Part title="A royal falls">
+      <Part title={t('A royal falls', 'Eine Figur fällt')}>
         <p>
-          Its weapons and armour are gone and the next one steps in with full health. At the start
-          of a round you draw 3, 4 or 5 cards, as many as your royal has health.
+          {t(
+            'Its weapons and armour are gone and the next one steps in with full health. At the start of a round you draw 3, 4 or 5 cards, as many as your royal has health.',
+            'Ihre Waffen und ihre Rüstung sind weg, und die nächste kommt mit vollem Leben. Zu Beginn einer Runde ziehst du 3, 4 oder 5 Karten, so viele, wie deine Figur Leben hat.',
+          )}
         </p>
       </Part>
-      <Part title="Origin">
-        <p>Regicide: Crown Duels is a game by Badgers From Mars.</p>
+      <Part title={t('Origin', 'Herkunft')}>
+        <p>
+          {t(
+            'Regicide: Crown Duels is a game by Badgers From Mars.',
+            'Regicide: Crown Duels ist ein Spiel von Badgers From Mars.',
+          )}
+        </p>
       </Part>
     </>
   )
@@ -268,72 +541,133 @@ export function CrownRules() {
 export function GinRules() {
   return (
     <>
-      <Part title="Goal">
+      <Part title={t('Goal', 'Ziel')}>
         <p>
-          Turn your ten cards into melds. What is left over is deadwood, and you want as little as
-          possible.
+          {t(
+            'Turn your ten cards into melds. What is left over is deadwood, and you want as little as possible.',
+            'Mach aus deinen zehn Karten Meldungen. Was übrig bleibt, sind Restpunkte, und davon willst du so wenige wie möglich.',
+          )}
         </p>
         <p>
-          <strong>Set:</strong> three or four cards of the same number. <strong>Run:</strong> three
-          or more in a row of one suit. The Ace is always low.
-        </p>
-      </Part>
-      <Part title="Your turn">
-        <p>
-          Take the open card or draw a hidden one. Then throw one away, but not the open card you
-          took.
-        </p>
-        <p>
-          At the very start each player may take the first open card or leave it. If both leave it,
-          the first one draws.
-        </p>
-      </Part>
-      <Part title="Knocking">
-        <p>
-          With 10 or less deadwood you may knock when you throw a card away. Ace counts 1, court
-          cards 10. The other player may add cards to your melds.
-        </p>
-        <p>
-          <strong>Knock:</strong> you get the difference in deadwood.
-        </p>
-        <p>
-          <strong>Gin:</strong> no deadwood at all. You get all of theirs plus 20, and nothing can
-          be added.
-        </p>
-        <p>
-          <strong>Undercut:</strong> they have as little as you or less. They get the difference
-          plus 10.
-        </p>
-        <p>With two hidden cards left and no knock, the hand does not count.</p>
-      </Part>
-      <Part title="Winning">
-        <p>
-          The game ends at 100 points. The winner gets 100 more, or 200 if the others have nothing.
-          Each hand you won adds 20.
+          {t(
+            <>
+              <strong>Set:</strong> three or four cards of the same number. <strong>Run:</strong>{' '}
+              three or more in a row of one suit. The Ace is always low.
+            </>,
+            <>
+              <strong>Satz:</strong> drei oder vier Karten derselben Zahl. <strong>Folge:</strong>{' '}
+              drei oder mehr hintereinander in einer Farbe. Das Ass ist immer niedrig.
+            </>,
+          )}
         </p>
       </Part>
-      <Part title="Oklahoma">
+      <Part title={t('Your turn', 'Dein Zug')}>
         <p>
-          The first open card sets the limit for knocking. If it is a spade, the hand counts double.
-          You play to 150.
-        </p>
-      </Part>
-      <Part title="Three players">
-        <p>Two play, one waits and deals. Whoever loses the hand has to wait next.</p>
-      </Part>
-      <Part title="Four players">
-        <p>
-          Two teams, and partners sit across from each other. Everyone plays a hand of their own
-          against one of the other team, both hands at the same time. The opponents change with
-          every deal.
+          {t(
+            'Take the open card or draw a hidden one. Then throw one away, but not the open card you took.',
+            'Nimm die offene Karte oder zieh eine verdeckte. Dann wirf eine ab, aber nicht die offene, die du gerade genommen hast.',
+          )}
         </p>
         <p>
-          If both partners win, their team gets the points of both. If each team wins a hand, the
-          better one gets the difference. The first team with 125 points wins.
+          {t(
+            'At the very start each player may take the first open card or leave it. If both leave it, the first one draws.',
+            'Ganz am Anfang darf jeder die erste offene Karte nehmen oder liegen lassen. Lassen beide sie liegen, zieht der Erste.',
+          )}
         </p>
       </Part>
-      <Part title="Origin">
-        <p>Gin Rummy goes back to Elwood T. Baker, New York, 1909. Rules after pagat.com.</p>
+      <Part title={t('Knocking', 'Klopfen')}>
+        <p>
+          {t(
+            'With 10 or less deadwood you may knock when you throw a card away. Ace counts 1, court cards 10. The other player may add cards to your melds.',
+            'Mit höchstens 10 Restpunkten darfst du klopfen, wenn du eine Karte abwirfst. Das Ass zählt 1, Bildkarten 10. Der andere darf Karten an deine Meldungen anlegen.',
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Knock:</strong> you get the difference in deadwood.
+            </>,
+            <>
+              <strong>Klopfen:</strong> Du bekommst die Differenz der Restpunkte.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Gin:</strong> no deadwood at all. You get all of theirs plus 20, and nothing
+              can be added.
+            </>,
+            <>
+              <strong>Gin:</strong> gar keine Restpunkte. Du bekommst alle vom anderen plus 20, und
+              nichts darf angelegt werden.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Undercut:</strong> they have as little as you or less. They get the difference
+              plus 10.
+            </>,
+            <>
+              <strong>Unterboten:</strong> Der andere hat höchstens so viele wie du. Er bekommt die
+              Differenz plus 10.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            'With two hidden cards left and no knock, the hand does not count.',
+            'Sind nur noch zwei verdeckte Karten da und niemand hat geklopft, zählt die Hand nicht.',
+          )}
+        </p>
+      </Part>
+      <Part title={t('Winning', 'Gewinnen')}>
+        <p>
+          {t(
+            'The game ends at 100 points. The winner gets 100 more, or 200 if the others have nothing. Each hand you won adds 20.',
+            'Das Spiel endet bei 100 Punkten. Der Sieger bekommt 100 dazu, oder 200, wenn die anderen gar nichts haben. Jede gewonnene Hand bringt 20 dazu.',
+          )}
+        </p>
+      </Part>
+      <Part title={t('Oklahoma', 'Oklahoma')}>
+        <p>
+          {t(
+            'The first open card sets the limit for knocking. If it is a spade, the hand counts double. You play to 150.',
+            'Die erste offene Karte setzt die Grenze zum Klopfen. Ist sie Pik, zählt die Hand doppelt. Gespielt wird bis 150.',
+          )}
+        </p>
+      </Part>
+      <Part title={t('Three players', 'Zu dritt')}>
+        <p>
+          {t(
+            'Two play, one waits and deals. Whoever loses the hand has to wait next.',
+            'Zwei spielen, einer wartet und gibt. Wer die Hand verliert, wartet als Nächstes.',
+          )}
+        </p>
+      </Part>
+      <Part title={t('Four players', 'Zu viert')}>
+        <p>
+          {t(
+            'Two teams, and partners sit across from each other. Everyone plays a hand of their own against one of the other team, both hands at the same time. The opponents change with every deal.',
+            'Zwei Teams, Partner sitzen sich gegenüber. Jeder spielt eine eigene Hand gegen jemanden aus dem anderen Team, beide Hände gleichzeitig. Die Gegner wechseln mit jedem Geben.',
+          )}
+        </p>
+        <p>
+          {t(
+            'If both partners win, their team gets the points of both. If each team wins a hand, the better one gets the difference. The first team with 125 points wins.',
+            'Gewinnen beide Partner, bekommt ihr Team die Punkte von beiden. Gewinnt jedes Team eine Hand, bekommt das bessere die Differenz. Das erste Team mit 125 Punkten gewinnt.',
+          )}
+        </p>
+      </Part>
+      <Part title={t('Origin', 'Herkunft')}>
+        <p>
+          {t(
+            'Gin Rummy goes back to Elwood T. Baker, New York, 1909. Rules after pagat.com.',
+            'Gin Rummy geht auf Elwood T. Baker zurück, New York, 1909. Regeln nach pagat.com.',
+          )}
+        </p>
       </Part>
     </>
   )
@@ -342,45 +676,107 @@ export function GinRules() {
 export function CollapsiRules() {
   return (
     <>
-      <Part title="Goal">
-        <p>Be the last one who can still move.</p>
-      </Part>
-      <Part title="Your turn">
+      <Part title={t('Goal', 'Ziel')}>
         <p>
-          Walk exactly as many steps as the number you stand on, up, down, left or right. You may
-          turn corners.
-        </p>
-        <p>
-          Over the edge you come back on the other side. You may not step on the same stone twice in
-          a move, and not end on another player.
-        </p>
-        <p>The stone you left collapses. From then on it blocks the way.</p>
-        <p>You begin on a Jack, which counts as 1.</p>
-      </Part>
-      <Part title="Boards">
-        <p>
-          <strong>Small:</strong> four by four, for two players.
-        </p>
-        <p>
-          <strong>Big:</strong> six by six, for two to four.
+          {t('Be the last one who can still move.', 'Sei der Letzte, der sich noch bewegen kann.')}
         </p>
       </Part>
-      <Part title="Variants">
+      <Part title={t('Your turn', 'Dein Zug')}>
         <p>
-          <strong>Sliding stones:</strong> after your move, slide the row or column you stand in by
-          one.
+          {t(
+            'Walk exactly as many steps as the number you stand on, up, down, left or right. You may turn corners.',
+            'Geh genau so viele Schritte, wie auf deinem Stein steht, nach oben, unten, links oder rechts. Du darfst abbiegen.',
+          )}
         </p>
         <p>
-          <strong>Free start:</strong> all Jacks collapse, and everyone chooses a stone to begin on.
+          {t(
+            'Over the edge you come back on the other side. You may not step on the same stone twice in a move, and not end on another player.',
+            'Über den Rand kommst du auf der anderen Seite wieder heraus. In einem Zug darfst du keinen Stein zweimal betreten und nicht auf einem anderen Spieler enden.',
+          )}
         </p>
         <p>
-          <strong>Match:</strong> two players count the stones still standing after each round, and
-          the first with {TARGET} points wins. Three or four play one round for each player. The
-          first one out gets nothing, the next one point, and so on.
+          {t(
+            'The stone you left collapses. From then on it blocks the way.',
+            'Der Stein, den du verlassen hast, stürzt ein. Von da an versperrt er den Weg.',
+          )}
+        </p>
+        <p>
+          {t(
+            'You begin on a Jack, which counts as 1.',
+            'Du beginnst auf einem Buben, der als 1 zählt.',
+          )}
         </p>
       </Part>
-      <Part title="Origin">
-        <p>Collapsi is a game by Mark S. Ball, from Riffle Shuffle & Roll.</p>
+      <Part title={t('Boards', 'Bretter')}>
+        <p>
+          {t(
+            <>
+              <strong>Small:</strong> four by four, for two players.
+            </>,
+            <>
+              <strong>Klein:</strong> vier mal vier, für zwei Spieler.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Big:</strong> six by six, for two to four.
+            </>,
+            <>
+              <strong>Groß:</strong> sechs mal sechs, für zwei bis vier.
+            </>,
+          )}
+        </p>
+      </Part>
+      <Part title={t('Variants', 'Varianten')}>
+        <p>
+          {t(
+            <>
+              <strong>Sliding stones:</strong> after your move, slide the row or column you stand in
+              by one.
+            </>,
+            <>
+              <strong>Rutschende Steine:</strong> Nach deinem Zug schiebst du die Reihe oder Spalte,
+              in der du stehst, um eins.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Free start:</strong> all Jacks collapse, and everyone chooses a stone to begin
+              on.
+            </>,
+            <>
+              <strong>Freier Start:</strong> Alle Buben stürzen ein, und jeder wählt einen Stein zum
+              Starten.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Match:</strong> two players count the stones still standing after each round,
+              and the first with {TARGET} points wins. Three or four play one round for each player.
+              The first one out gets nothing, the next one point, and so on.
+            </>,
+            <>
+              <strong>Partie:</strong> Zu zweit zählt ihr nach jeder Runde die Steine, die noch
+              stehen, und wer zuerst {TARGET} Punkte hat, gewinnt. Zu dritt oder viert spielt ihr
+              eine Runde pro Spieler. Wer zuerst ausscheidet, bekommt nichts, der Nächste einen
+              Punkt, und so weiter.
+            </>,
+          )}
+        </p>
+      </Part>
+      <Part title={t('Origin', 'Herkunft')}>
+        <p>
+          {t(
+            'Collapsi is a game by Mark S. Ball, from Riffle Shuffle & Roll.',
+            'Collapsi ist ein Spiel von Mark S. Ball von Riffle Shuffle & Roll.',
+          )}
+        </p>
       </Part>
     </>
   )
@@ -389,87 +785,164 @@ export function CollapsiRules() {
 export function DuelsRules() {
   return (
     <>
-      <Part title="Goal">
+      <Part title={t('Goal', 'Ziel')}>
         <p>
-          Everyone has a hero and a deck of 52 cards. The deck is your life. Every hit moves its top
-          cards to your wounds. Once you need a card and have none left, you lose.
+          {t(
+            'Everyone has a hero and a deck of 52 cards. The deck is your life. Every hit moves its top cards to your wounds. Once you need a card and have none left, you lose.',
+            'Jeder hat einen Helden und ein Deck aus 52 Karten. Das Deck ist dein Leben. Jeder Treffer legt seine obersten Karten zu deinen Wunden. Brauchst du eine Karte und hast keine mehr, verlierst du.',
+          )}
         </p>
       </Part>
-      <Part title="Your turn">
+      <Part title={t('Your turn', 'Dein Zug')}>
         <p>
-          Two actions, and whoever begins has only one in the first turn. Then you draw back up to
-          five cards.
+          {t(
+            'Two actions, and whoever begins has only one in the first turn. Then you draw back up to five cards.',
+            'Zwei Aktionen, und wer beginnt, hat im ersten Zug nur eine. Danach ziehst du wieder auf fünf Karten auf.',
+          )}
         </p>
         <p>
-          <strong>Lay cards</strong> at one of your four abilities. They must fit together there:
-          one suit, one number, in a row or a full house. An ace is next to a King or a 2.
+          {t(
+            <>
+              <strong>Lay cards</strong> at one of your four abilities. They must fit together
+              there: one suit, one number, in a row or a full house. An ace is next to a King or a
+              2.
+            </>,
+            <>
+              <strong>Karten anlegen</strong> an eine deiner vier Fähigkeiten. Sie müssen dort
+              zusammenpassen: eine Farbe, eine Zahl, eine Folge oder ein Full House. Ein Ass liegt
+              neben einem König oder einer 2.
+            </>,
+          )}
         </p>
         <p>
-          <strong>Use</strong> the ability at once if the number of its cards is right, or wait and
-          add more in another action. A full ability has to be used. Its cards are thrown away.
+          {t(
+            <>
+              <strong>Use</strong> the ability at once if the number of its cards is right, or wait
+              and add more in another action. A full ability has to be used. Its cards are thrown
+              away.
+            </>,
+            <>
+              <strong>Einsetzen:</strong> Nutze die Fähigkeit sofort, wenn die Zahl ihrer Karten
+              stimmt, oder warte und lege mit einer weiteren Aktion mehr dazu. Eine volle Fähigkeit
+              musst du einsetzen. Ihre Karten werden abgeworfen.
+            </>,
+          )}
         </p>
         <p>
-          <strong>Save for a level:</strong> lay any cards beside it, in one action or in several.
-          Once they add up to the number on your sheet, you reach it. The cards leave the game, and
-          what you get lasts for the whole duel.
+          {t(
+            <>
+              <strong>Save for a level:</strong> lay any cards beside it, in one action or in
+              several. Once they add up to the number on your sheet, you reach it. The cards leave
+              the game, and what you get lasts for the whole duel.
+            </>,
+            <>
+              <strong>Für eine Stufe sparen:</strong> Leg beliebige Karten daneben, in einer Aktion
+              oder in mehreren. Ergeben sie zusammen die Zahl auf deinem Bogen, erreichst du sie.
+              Die Karten verlassen das Spiel, und was du bekommst, gilt für das ganze Duell.
+            </>,
+          )}
         </p>
         <p>
-          <strong>Throw an item:</strong> any card, for what its suit does.
+          {t(
+            <>
+              <strong>Throw an item:</strong> any card, for what its suit does.
+            </>,
+            <>
+              <strong>Gegenstand werfen:</strong> eine beliebige Karte, für die Wirkung ihrer Farbe.
+            </>,
+          )}
         </p>
       </Part>
-      <Part title="Items">
+      <Part title={t('Items', 'Gegenstände')}>
         <SuitRule suit="clubs">
-          a bomb. Destroys a card at an ability of the other side, or a random one in their hand. It
-          cannot break a row.
+          {t(
+            'a bomb. Destroys a card at an ability of the other side, or a random one in their hand. It cannot break a row.',
+            'eine Bombe. Zerstört eine Karte an einer gegnerischen Fähigkeit oder eine zufällige auf der gegnerischen Hand. Eine Folge kann sie nicht unterbrechen.',
+          )}
         </SuitRule>
         <SuitRule suit="spades">
-          a cloak. Another card goes to an ability face down and counts as whatever you need.
+          {t(
+            'a cloak. Another card goes to an ability face down and counts as whatever you need.',
+            'ein Umhang. Eine andere Karte kommt verdeckt an eine Fähigkeit und zählt als das, was du brauchst.',
+          )}
         </SuitRule>
         <SuitRule suit="hearts">
-          a potion. Your top wound comes back into your hand or straight to an ability.
+          {t(
+            'a potion. Your top wound comes back into your hand or straight to an ability.',
+            'ein Trank. Deine oberste Wunde kommt zurück auf die Hand oder direkt an eine Fähigkeit.',
+          )}
         </SuitRule>
         <SuitRule suit="diamonds">
-          a crystal. Throw away as many cards as you like and fill your hand again.
+          {t(
+            'a crystal. Throw away as many cards as you like and fill your hand again.',
+            'ein Kristall. Wirf so viele Karten ab, wie du willst, und füll deine Hand wieder auf.',
+          )}
         </SuitRule>
       </Part>
-      <Part title="Being hit">
+      <Part title={t('Being hit', 'Getroffen werden')}>
         <p>
-          You can defend once against each hit, with the cards that your hero needs for it. What
-          they do not stop goes from your deck to your wounds. An empty deck is made again from the
-          cards you have used.
+          {t(
+            'You can defend once against each hit, with the cards that your hero needs for it. What they do not stop goes from your deck to your wounds. An empty deck is made again from the cards you have used.',
+            'Gegen jeden Treffer kannst du dich einmal wehren, mit den Karten, die dein Held dafür braucht. Was sie nicht stoppen, geht von deinem Deck zu deinen Wunden. Ein leeres Deck entsteht neu aus den Karten, die du benutzt hast.',
+          )}
         </p>
         <p>
-          Healing puts your top wounds back among the cards you have used, so they can be drawn
-          again.
-        </p>
-      </Part>
-      <Part title="Against the Nemesis">
-        <p>
-          The Nemesis has an ability for every suit. It shows its hand and lays every card down at
-          once. Then its abilities work from left to right, if the number of cards is right.
-        </p>
-        <p>
-          Its court cards wait for a new level: two for the first one, then three each. It defends
-          with its lowest cards and never uses more than it needs.
-        </p>
-        <p>
-          You always begin, with two actions. A stronger Nemesis starts with two or five court
-          cards.
+          {t(
+            'Healing puts your top wounds back among the cards you have used, so they can be drawn again.',
+            'Heilen legt deine obersten Wunden zu den benutzten Karten zurück. So kannst du sie wieder ziehen.',
+          )}
         </p>
       </Part>
-      <Part title="About the heroes">
+      <Part title={t('Against the Nemesis', 'Gegen die Nemesis')}>
         <p>
-          The rules are by Matthew Dunstan and Rory Muldoon. The six heroes here are our own. The
-          original ones are printed sheets that you can buy from{' '}
-          <a
-            href="https://www.postmarkgames.com/52-duels"
-            target="_blank"
-            rel="noreferrer"
-            className="underline"
-          >
-            Postmark Games
-          </a>
-          .
+          {t(
+            'The Nemesis has an ability for every suit. It shows its hand and lays every card down at once. Then its abilities work from left to right, if the number of cards is right.',
+            'Die Nemesis hat für jede Farbe eine Fähigkeit. Sie zeigt ihre Hand und legt alle Karten auf einmal an. Dann wirken ihre Fähigkeiten von links nach rechts, wenn die Anzahl der Karten stimmt.',
+          )}
+        </p>
+        <p>
+          {t(
+            'Its court cards wait for a new level: two for the first one, then three each. It defends with its lowest cards and never uses more than it needs.',
+            'Ihre Bildkarten warten auf eine neue Stufe: zwei für die erste, danach je drei. Sie wehrt sich mit ihren niedrigsten Karten und nutzt nie mehr, als sie braucht.',
+          )}
+        </p>
+        <p>
+          {t(
+            'You always begin, with two actions. A stronger Nemesis starts with two or five court cards.',
+            'Du beginnst immer, mit zwei Aktionen. Eine stärkere Nemesis startet mit zwei oder fünf Bildkarten.',
+          )}
+        </p>
+      </Part>
+      <Part title={t('About the heroes', 'Über die Helden')}>
+        <p>
+          {t(
+            <>
+              The rules are by Matthew Dunstan and Rory Muldoon. The six heroes here are our own.
+              The original ones are printed sheets that you can buy from{' '}
+              <a
+                href="https://www.postmarkgames.com/52-duels"
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                Postmark Games
+              </a>
+              .
+            </>,
+            <>
+              Die Regeln sind von Matthew Dunstan und Rory Muldoon. Die sechs Helden hier sind
+              unsere eigenen. Die ursprünglichen sind Druckbögen, die du kaufen kannst bei{' '}
+              <a
+                href="https://www.postmarkgames.com/52-duels"
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                Postmark Games
+              </a>
+              .
+            </>,
+          )}
         </p>
       </Part>
     </>

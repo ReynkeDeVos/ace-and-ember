@@ -42,9 +42,10 @@ import {
   type Duel52View,
   type UnitView,
 } from '#/games/duel52'
+import { t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 
-import { cardsText, does, namesOf, Players, Waiting, type BoardProps } from './table-parts'
+import { cardsText, does, tut, namesOf, Players, Waiting, type BoardProps } from './table-parts'
 
 /** One sign for each power, so an open card can be read at a glance. */
 const POWER_ICON: Record<number, LucideIcon> = {
@@ -64,19 +65,19 @@ const POWER_ICON: Record<number, LucideIcon> = {
 }
 const RANK = [
   '',
-  'Aces',
-  'Twos',
-  'Threes',
-  'Fours',
-  'Fives',
-  'Sixes',
-  'Sevens',
-  'Eights',
-  'Nines',
-  'Tens',
-  'Jacks',
-  'Queens',
-  'Kings',
+  t('Aces', 'Asse'),
+  t('Twos', 'Zweien'),
+  t('Threes', 'Dreien'),
+  t('Fours', 'Vieren'),
+  t('Fives', 'Fünfen'),
+  t('Sixes', 'Sechsen'),
+  t('Sevens', 'Siebenen'),
+  t('Eights', 'Achten'),
+  t('Nines', 'Neunen'),
+  t('Tens', 'Zehnen'),
+  t('Jacks', 'Buben'),
+  t('Queens', 'Damen'),
+  t('Kings', 'Könige'),
 ]
 const SIDE_INK = ['bg-glow-hearts', 'bg-glow-spades', 'bg-glow-clubs']
 
@@ -101,7 +102,9 @@ export function Duel52Board({
   /** Alone you play both sides, one after the other. */
   const actor = solo ? view.turn : view.me
   const side = sideOf(view, actor)
-  const nameOf = solo ? (seat: number) => `Side ${seat + 1}` : namesOf(seats, view.me)
+  const nameOf = solo
+    ? (seat: number) => t(`Side ${seat + 1}`, `Seite ${seat + 1}`)
+    : namesOf(seats, view.me)
   const hand = sorted(actor === view.me ? view.hand : (view.glimpse ?? []))
   const active = moves.length > 0 && !result
   const prompt = moves[0]?.type
@@ -234,14 +237,17 @@ export function Duel52Board({
           <span className="flex items-center gap-1.5">
             <span className={cn('size-3 shrink-0 rounded-full', SIDE_INK[sideOf(view, seat)])} />
             {cardsText(view.handCounts[seat])}
-            {solo && view.bet === seat && ', your bet'}
+            {solo && view.bet === seat && t(', your bet', ', deine Wette')}
           </span>
         )}
       </Players>
       <Extras view={view} nameOf={nameOf} />
       {/* The banner of the Fours shows the hand of the other side for the rest of the turn. */}
       {!solo && view.glimpse && view.glimpse.length > 0 && (
-        <ul aria-label="Their hand" className="flex h-16 shrink-0 justify-center gap-1 px-2 pb-2">
+        <ul
+          aria-label={t('Their hand', 'Gegnerische Hand')}
+          className="flex h-16 shrink-0 justify-center gap-1 px-2 pb-2"
+        >
           {sorted(view.glimpse).map((c) => (
             <li key={c.id} aria-label={cardName(c)} className="aspect-[5/7] h-full">
               <CardFace card={c} game="duel52" />
@@ -261,7 +267,7 @@ export function Duel52Board({
               // The lanes never change their places.
               // oxlint-disable-next-line react/no-array-index-key
               key={lane}
-              aria-label={`Lane ${lane + 1}`}
+              aria-label={t(`Lane ${lane + 1}`, `Bahn ${lane + 1}`)}
               className="relative flex min-h-0 min-w-0 flex-col gap-1 rounded-card bg-black/30 p-1"
             >
               {order.map((s) => (
@@ -286,12 +292,21 @@ export function Duel52Board({
               >
                 {view.won[lane] !== null && view.won[lane] !== undefined ? (
                   <>
-                    <span className={cn('size-2.5 rounded-full', SIDE_INK[view.won[lane]])} /> Held
+                    {t(
+                      <>
+                        <span className={cn('size-2.5 rounded-full', SIDE_INK[view.won[lane]])} />{' '}
+                        Held
+                      </>,
+                      <>
+                        <span className={cn('size-2.5 rounded-full', SIDE_INK[view.won[lane]])} />{' '}
+                        Gehalten
+                      </>,
+                    )}
                   </>
                 ) : view.shut[lane]?.[side] ? (
-                  'Shut'
+                  t('Shut', 'Zu')
                 ) : (
-                  `Lane ${lane + 1}`
+                  t(`Lane ${lane + 1}`, `Bahn ${lane + 1}`)
                 )}
               </p>
               <Troop
@@ -313,7 +328,7 @@ export function Duel52Board({
                     side === sideOf(view, view.me) ? 'bottom-0' : 'top-0',
                   )}
                 >
-                  <span className="rounded-sm bg-light px-2 text-ink">Here</span>
+                  <span className="rounded-sm bg-light px-2 text-ink">{t('Here', 'Hierher')}</span>
                 </button>
               )}
             </section>
@@ -327,7 +342,10 @@ export function Duel52Board({
             type="button"
             disabled={!active || asking}
             aria-pressed={pick?.kind === 'hero'}
-            aria-label={`Your hero, ${ROLES[hero.card.rank]?.name}`}
+            aria-label={t(
+              `Your hero, ${ROLES[hero.card.rank]?.name}`,
+              `Dein Held, ${ROLES[hero.card.rank]?.name}`,
+            )}
             onClick={() => {
               reset()
               setPick(pick?.kind === 'hero' ? null : { kind: 'hero' })
@@ -363,8 +381,16 @@ export function Duel52Board({
           ))}
         </div>
         <span className="flex shrink-0 flex-col items-center justify-center text-sm leading-tight">
-          <Pile game="duel52" empty={view.deckCount === 0} className="mb-1 h-12 w-8.5" />
-          {view.deckCount} left
+          {t(
+            <>
+              <Pile game="duel52" empty={view.deckCount === 0} className="mb-1 h-12 w-8.5" />
+              {view.deckCount} left
+            </>,
+            <>
+              <Pile game="duel52" empty={view.deckCount === 0} className="mb-1 h-12 w-8.5" /> noch{' '}
+              {view.deckCount}
+            </>,
+          )}
         </span>
       </div>
 
@@ -394,32 +420,46 @@ export function Duel52Board({
                     : ((view.actions === 3 || hasLooked(view)) &&
                         view.events.length > 0 &&
                         newsOf(view, nameOf)) ||
-                      `${view.actions} ${view.actions === 1 ? 'action' : 'actions'} left.`)
+                      t(
+                        `${view.actions} ${view.actions === 1 ? 'action' : 'actions'} left.`,
+                        `Noch ${view.actions} ${view.actions === 1 ? 'Aktion' : 'Aktionen'}.`,
+                      ))
             }
           >
             {attack ? (
               <Button variant="danger" onClick={() => play(attack)}>
-                Attack{attack.targets.length > 1 ? ` ${attack.targets.length} cards` : ''}
+                {t(
+                  <>Attack{attack.targets.length > 1 ? ` ${attack.targets.length} cards` : ''}</>,
+                  <>
+                    {attack.targets.length > 1
+                      ? `${attack.targets.length} Karten angreifen`
+                      : 'Angreifen'}
+                  </>,
+                )}
               </Button>
             ) : pair ? (
               <Button variant="glow" onClick={() => play(pair)}>
-                Pair them up
+                {t('Pair them up', 'Paar bilden')}
               </Button>
             ) : castUnit && lanes.size === 0 ? (
               <Button variant="accent" onClick={() => play(castUnit)}>
-                Cast it
+                {t('Cast it', 'Wirken')}
               </Button>
             ) : pick?.kind === 'hero' ? (
               <HeroButton view={view} moves={own} play={play} ready={lanes.size > 0} />
             ) : card ? (
-              <Button disabled>{own.length > 0 ? 'Choose a lane' : 'No action left'}</Button>
+              <Button disabled>
+                {own.length > 0
+                  ? t('Choose a lane', 'Wähle eine Bahn')
+                  : t('No action left', 'Keine Aktion übrig')}
+              </Button>
             ) : flip ? (
-              <Button onClick={() => play(flip)}>Turn it over</Button>
+              <Button onClick={() => play(flip)}>{t('Turn it over', 'Aufdecken')}</Button>
             ) : unit ? (
               <Button disabled>
                 {attacks.length > 0 || pairs.length > 0
-                  ? 'Tap a lit card'
-                  : 'Nothing to do with it'}
+                  ? t('Tap a lit card', 'Tippe eine leuchtende Karte an')
+                  : t('Nothing to do with it', 'Damit geht gerade nichts')}
               </Button>
             ) : (
               <Idle moves={moves} actions={view.actions} play={play} />
@@ -441,15 +481,22 @@ function Idle({
 }) {
   const wait = moves.find((move) => move.type === 'wait')
   const end = moves.find((move) => move.type === 'end')
-  if (wait) return <Button onClick={() => play(wait)}>Nothing is possible, go on</Button>
+  if (wait)
+    return (
+      <Button onClick={() => play(wait)}>
+        {t('Nothing is possible, go on', 'Nichts ist möglich, weiter')}
+      </Button>
+    )
   return (
     <>
       <Button disabled>
-        {actions === 0 ? 'Your hero can still act' : `${actions} to go, choose a card`}
+        {actions === 0
+          ? t('Your hero can still act', 'Dein Held kann noch handeln')
+          : t(`${actions} to go, choose a card`, `Noch ${actions}, wähle eine Karte`)}
       </Button>
       {end && (
         <Button variant="quiet" onClick={() => play(end)}>
-          End my turn
+          {t('End my turn', 'Zug beenden')}
         </Button>
       )}
     </>
@@ -471,7 +518,7 @@ function HeroButton({
   if (plain)
     return (
       <Button variant="accent" onClick={() => play(plain)}>
-        Cast it
+        {t('Cast it', 'Wirken')}
       </Button>
     )
   const { state } = view.heroes[sideOf(view, view.me)] ?? { state: 'gone' }
@@ -482,19 +529,19 @@ function HeroButton({
     <>
       {fort && (
         <Button variant="quiet" onClick={() => play(fort)}>
-          Look at a fort
+          {t('Look at a fort', 'Festung ansehen')}
         </Button>
       )}
       <Button disabled>
         {state === 'used'
-          ? 'Has cast in this turn'
+          ? t('Has cast in this turn', 'Hat in diesem Zug schon gewirkt')
           : moves.length === 0
-            ? 'Not possible now'
+            ? t('Not possible now', 'Geht gerade nicht')
             : ready
-              ? 'Choose a lane'
+              ? t('Choose a lane', 'Wähle eine Bahn')
               : moves.some((move) => move.type === 'cast' && move.cardId)
-                ? 'Tap a card in your hand'
-                : 'Tap a lit card'}
+                ? t('Tap a card in your hand', 'Tippe eine Handkarte an')
+                : t('Tap a lit card', 'Tippe eine leuchtende Karte an')}
       </Button>
     </>
   )
@@ -523,12 +570,23 @@ function Question({
   switch (first?.type) {
     case 'bet':
       return (
-        <ActionPanel hint={notice ?? 'You play both sides fairly. Which one will win?'}>
+        <ActionPanel
+          hint={
+            notice ??
+            t(
+              'You play both sides fairly. Which one will win?',
+              'Du spielst beide Seiten fair. Welche wird gewinnen?',
+            )
+          }
+        >
           {moves.map(
             (move) =>
               move.type === 'bet' && (
                 <Button key={move.side} variant="quiet" onClick={() => play(move)}>
-                  Bet on {nameOf(move.side).toLowerCase()}
+                  {t(
+                    <>Bet on {nameOf(move.side).toLowerCase()}</>,
+                    <>Auf {nameOf(move.side)} wetten</>,
+                  )}
                 </Button>
               ),
           )}
@@ -546,39 +604,68 @@ function Question({
               ? card
                 ? move
                   ? BANNER_POWERS[card.rank]
-                  : 'No card of this number is left in the deck.'
-                : 'Choose a hand card. Its number gets a banner and becomes stronger.'
-              : 'Throw one card away.')
+                  : t(
+                      'No card of this number is left in the deck.',
+                      'Von dieser Zahl ist keine Karte mehr im Deck.',
+                    )
+                : t(
+                    'Choose a hand card. Its number gets a banner and becomes stronger.',
+                    'Wähle eine Handkarte. Ihre Zahl bekommt ein Banner und wird stärker.',
+                  )
+              : t('Throw one card away.', 'Wirf eine Karte ab.'))
           }
         >
           <Button disabled={!move} onClick={() => move && play(move)}>
-            {banner ? 'Raise this banner' : 'Throw it away'}
+            {banner
+              ? t('Raise this banner', 'Dieses Banner hissen')
+              : t('Throw it away', 'Abwerfen')}
           </Button>
         </ActionPanel>
       )
     }
     case 'fort':
       return (
-        <ActionPanel hint={notice ?? 'A fort rises for you. Which card do you want there?'}>
-          {view.forts.map((unit) => (
-            <Button
-              key={unit.uid}
-              variant="quiet"
-              onClick={() => play({ type: 'fort', unit: unit.uid })}
-            >
-              {unit.card ? ROLES[unit.card.rank]?.name : 'Unknown'}
-            </Button>
-          ))}
+        <ActionPanel
+          hint={
+            notice ??
+            t(
+              'A fort rises for you. Which card do you want there?',
+              'Eine Festung entsteht für dich. Welche Karte willst du dort?',
+            )
+          }
+        >
+          <div className="grid grid-cols-2 gap-2">
+            {view.forts.map((unit) => (
+              <Button
+                key={unit.uid}
+                size="small"
+                variant="quiet"
+                onClick={() => play({ type: 'fort', unit: unit.uid })}
+              >
+                {unit.card ? ROLES[unit.card.rank]?.name : t('Unknown', 'Unbekannt')}
+              </Button>
+            ))}
+          </div>
         </ActionPanel>
       )
     case 'move': {
       return (
-        <ActionPanel hint={notice ?? 'Your Queen calls. Who comes to her lane?'}>
+        <ActionPanel
+          hint={
+            notice ??
+            t(
+              'Your Queen calls. Who comes to her lane?',
+              'Deine Dame ruft. Wer kommt in ihre Bahn?',
+            )
+          }
+        >
           <Button variant="quiet" onClick={() => play({ type: 'move', unit: null })}>
-            Nobody
+            {t('Nobody', 'Niemand')}
           </Button>
           <Button disabled={!chosen} onClick={() => chosen && play(chosen)}>
-            {chosen ? 'Bring this one' : 'Tap a lit card'}
+            {chosen
+              ? t('Bring this one', 'Diese holen')
+              : t('Tap a lit card', 'Tippe eine leuchtende Karte an')}
           </Button>
         </ActionPanel>
       )
@@ -589,25 +676,41 @@ function Question({
         <ActionPanel
           hint={
             notice ??
-            ((hasLooked(view) && newsOf(view, nameOf)) || 'Your Seer looks at one closed card.')
+            ((hasLooked(view) && newsOf(view, nameOf)) ||
+              t(
+                'Your Seer looks at one closed card.',
+                'Deine Seherin sieht sich eine verdeckte Karte an.',
+              ))
           }
         >
           {fort && !chosen && (
             <Button variant="quiet" onClick={() => play(fort)}>
-              Look at a fort
+              {t('Look at a fort', 'Festung ansehen')}
             </Button>
           )}
           <Button disabled={!chosen} onClick={() => chosen && play(chosen)}>
-            {chosen ? 'Look at it' : 'Tap a lit card'}
+            {chosen
+              ? t('Look at it', 'Ansehen')
+              : t('Tap a lit card', 'Tippe eine leuchtende Karte an')}
           </Button>
         </ActionPanel>
       )
     }
     default:
       return (
-        <ActionPanel hint={notice ?? 'Several powers at once. Which one comes next?'}>
+        <ActionPanel
+          hint={
+            notice ??
+            t(
+              'Several powers at once. Which one comes next?',
+              'Mehrere Kräfte auf einmal. Welche kommt als Nächste?',
+            )
+          }
+        >
           <Button disabled={!chosen} onClick={() => chosen && play(chosen)}>
-            {chosen ? 'This one next' : 'Tap a lit card'}
+            {chosen
+              ? t('This one next', 'Diese als Nächste')
+              : t('Tap a lit card', 'Tippe eine leuchtende Karte an')}
           </Button>
         </ActionPanel>
       )
@@ -693,7 +796,10 @@ function UnitCard({
       type="button"
       disabled={disabled}
       aria-pressed={pressed}
-      aria-label={`${open && role ? role.name : card ? `Closed ${role?.name}` : 'Closed card'}, ${health - damage} of ${health} health${unit.frozen ? ', frozen' : ''}${asleep ? ', asleep' : ''}`}
+      aria-label={t(
+        `${open && role ? role.name : card ? `Closed ${role?.name}` : 'Closed card'}, ${health - damage} of ${health} health${unit.frozen ? ', frozen' : ''}${asleep ? ', asleep' : ''}`,
+        `${open && role ? role.name : card ? `Verdeckt: ${role?.name}` : 'Verdeckte Karte'}, ${health - damage} von ${health} Leben${unit.frozen ? ', eingefroren' : ''}${asleep ? ', schläft' : ''}`,
+      )}
       onClick={onTouch}
       className={cn(
         'relative card-place min-h-0 min-w-0 rounded-card transition-[translate] duration-200',
@@ -739,10 +845,12 @@ function UnitCard({
         </span>
       )}
       <span className="absolute right-0.5 bottom-4 flex flex-col gap-0.5">
-        {asleep && <State Icon={Moon} label="asleep" />}
-        {unit.frozen && <State Icon={Snowflake} label="frozen" cold />}
-        {unit.rushed && <State Icon={Hourglass} label="cannot turn over yet" />}
-        {unit.pair !== null && <State Icon={Link2} label="paired" />}
+        {asleep && <State Icon={Moon} label={t('asleep', 'schläft')} />}
+        {unit.frozen && <State Icon={Snowflake} label={t('frozen', 'eingefroren')} cold />}
+        {unit.rushed && (
+          <State Icon={Hourglass} label={t('cannot turn over yet', 'noch nicht aufdeckbar')} />
+        )}
+        {unit.pair !== null && <State Icon={Link2} label={t('paired', 'im Paar')} />}
       </span>
       {unit.frozen && (
         <span className="pointer-events-none absolute inset-0 rounded-card bg-glow-spades/35 outline-2 outline-glow-spades" />
@@ -813,7 +921,10 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
             </span>
           ))}
           {forts.length > 0 && (
-            <span aria-label={`${forts.length} forts`} className="flex items-center gap-0.5">
+            <span
+              aria-label={t(`${forts.length} forts`, `${forts.length} Festungen`)}
+              className="flex items-center gap-0.5"
+            >
               {forts.map(({ uid, card }) => {
                 // Only the ones you have looked at show their sign.
                 const Icon = card ? POWER_ICON[card.rank]! : Castle
@@ -827,7 +938,7 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
                   >
                     <Icon
                       className="size-3.5"
-                      aria-label={card ? ROLES[card.rank]?.name : 'closed'}
+                      aria-label={card ? ROLES[card.rank]?.name : t('closed', 'verdeckt')}
                     />
                   </span>
                 )
@@ -837,8 +948,10 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
         </span>
       </DrawerTrigger>
       <DrawerContent
-        title="Heroes and banners"
-        footer={<DrawerClose render={<Button>Back to the table</Button>} />}
+        title={t('Heroes and banners', 'Helden und Banner')}
+        footer={
+          <DrawerClose render={<Button>{t('Back to the table', 'Zurück an den Tisch')}</Button>} />
+        }
       >
         {sides.map((side) => {
           const hero = heroes[side]
@@ -848,15 +961,26 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
               {hero && (
                 <p className="mt-1">
                   <strong>
-                    Hero, {ROLES[hero.card.rank]?.name} (
-                    {isWarrior(hero.card.rank) ? 'warrior' : 'mage'}):
+                    {t(
+                      <>
+                        Hero, {ROLES[hero.card.rank]?.name} (
+                        {isWarrior(hero.card.rank) ? 'warrior' : 'mage'}):
+                      </>,
+                      <>
+                        {ROLES[hero.card.rank]?.name} als Held (
+                        {isWarrior(hero.card.rank) ? 'Krieger' : 'Magier'}):
+                      </>,
+                    )}
                   </strong>{' '}
                   {HERO_POWERS[hero.card.rank]}
                 </p>
               )}
               {banners[side]?.map((card) => (
                 <p key={card.id} className="mt-1">
-                  <strong>Banner of the {RANK[card.rank]}:</strong> {BANNER_POWERS[card.rank]}
+                  <strong>
+                    {t(<>Banner of the {RANK[card.rank]}:</>, <>Banner der {RANK[card.rank]}:</>)}
+                  </strong>{' '}
+                  {BANNER_POWERS[card.rank]}
                 </p>
               ))}
             </section>
@@ -864,7 +988,7 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
         })}
         {forts.some(({ card }) => card) && (
           <p className="mt-5 text-lg">
-            <strong>Forts you have seen:</strong>{' '}
+            <strong>{t('Forts you have seen:', 'Festungen, die du gesehen hast:')}</strong>{' '}
             {forts.flatMap(({ card }) => (card ? [ROLES[card.rank]?.name] : [])).join(', ')}
           </p>
         )}
@@ -875,11 +999,15 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
 
 function aboutUnit(view: Duel52View, unit: UnitView) {
   if (unit.base && view.deckCount > 0)
-    return `Asleep until the draw pile is empty.${unit.card ? ` It is a ${ROLES[unit.card.rank]?.name}.` : ''}`
-  if (!unit.card) return 'Nobody knows yet who this is.'
+    return t(
+      `Asleep until the draw pile is empty.${unit.card ? ` It is a ${ROLES[unit.card.rank]?.name}.` : ''}`,
+      `Schläft, bis der Nachziehstapel leer ist.${unit.card ? ` Es ist: ${ROLES[unit.card.rank]?.name}.` : ''}`,
+    )
+  if (!unit.card) return t('Nobody knows yet who this is.', 'Noch weiß niemand, wer das ist.')
   const { name, power } = roleOf(view, unit.card.rank)
-  if (unit.frozen) return `${name}, frozen for one turn.`
-  if (unit.open && unit.attacks === 0) return `${name}. Has already attacked. ${power}`
+  if (unit.frozen) return t(`${name}, frozen for one turn.`, `${name}, für einen Zug eingefroren.`)
+  if (unit.open && unit.attacks === 0)
+    return t(`${name}. Has already attacked. ${power}`, `${name}. Hat schon angegriffen. ${power}`)
   return `${name}: ${power}`
 }
 
@@ -893,52 +1021,88 @@ function hasLooked(view: Duel52View) {
 /** What happened last, in one or two short sentences. */
 export function newsOf(view: Duel52View, nameOf: (seat: number) => string) {
   const lines = view.events.map((event) => sentence(view, event, nameOf)).filter(Boolean)
-  return lines.slice(-3).join(' ') || `${does(nameOf(view.turn), 'begin')}.`
+  return (
+    lines.slice(-3).join(' ') ||
+    t(`${does(nameOf(view.turn), 'begin')}.`, `${tut(nameOf(view.turn), 'beginnst', 'beginnt')}.`)
+  )
 }
 function sentence(view: Duel52View, event: Duel52Event, nameOf: (seat: number) => string) {
   const who = nameOf(event.seat)
-  const lane = event.lane === null ? '' : ` in lane ${event.lane + 1}`
+  const lane =
+    event.lane === null ? '' : t(` in lane ${event.lane + 1}`, ` in Bahn ${event.lane + 1}`)
   const unit = [...view.lanes.flat(2), ...view.forts].find(
     ({ uid }) => uid === (event.type === 'cast' ? event.targets[0] : event.uid),
   )
   const card = event.card ?? (unit?.open ? unit.card : null)
-  const name = card ? `the ${roleOf(view, card.rank).name}` : 'a closed card'
+  const name = card
+    ? t(`the ${roleOf(view, card.rank).name}`, roleOf(view, card.rank).name)
+    : t('a closed card', 'verdeckte Karte')
   switch (event.type) {
     case 'play':
-      return `${does(who, 'play')} a card${lane}.`
+      return t(
+        `${does(who, 'play')} a card${lane}.`,
+        `${tut(who, 'spielst', 'spielt')} eine Karte${lane}.`,
+      )
     case 'flip':
-      return `${does(who, 'turn')} over ${name}.`
+      return t(`${does(who, 'turn')} over ${name}.`, `${tut(who, 'deckst', 'deckt')} auf: ${name}.`)
     case 'attack':
-      return `${name.charAt(0).toUpperCase()}${name.slice(1)} attacks${lane}.`
+      return t(
+        `${name.charAt(0).toUpperCase()}${name.slice(1)} attacks${lane}.`,
+        `${name.charAt(0).toUpperCase()}${name.slice(1)} greift an${lane}.`,
+      )
     case 'killed':
-      return `${name.charAt(0).toUpperCase()}${name.slice(1)} falls.`
+      return t(
+        `${name.charAt(0).toUpperCase()}${name.slice(1)} falls.`,
+        `${name.charAt(0).toUpperCase()}${name.slice(1)} fällt.`,
+      )
     case 'trap':
-      return 'It was a trap!'
+      return t('It was a trap!', 'Es war eine Falle!')
     case 'bomb':
-      return 'The trap explodes.'
+      return t('The trap explodes.', 'Die Falle explodiert.')
     case 'pair':
-      return `${does(who, 'form')} a pair${lane}.`
+      return t(
+        `${does(who, 'form')} a pair${lane}.`,
+        `${tut(who, 'bildest', 'bildet')} ein Paar${lane}.`,
+      )
     case 'freeze':
-      return `${cardsText(event.targets.length)} ${event.targets.length === 1 ? 'freezes' : 'freeze'}${lane}.`
+      return t(
+        `${cardsText(event.targets.length)} ${event.targets.length === 1 ? 'freezes' : 'freeze'}${lane}.`,
+        `${cardsText(event.targets.length)} ${event.targets.length === 1 ? 'friert' : 'frieren'} ein${lane}.`,
+      )
     case 'heal':
-      return `${does(who, 'heal')} ${cardsText(event.targets.length)}.`
+      return t(
+        `${does(who, 'heal')} ${cardsText(event.targets.length)}.`,
+        `${tut(who, 'heilst', 'heilt')} ${cardsText(event.targets.length)}.`,
+      )
     case 'move':
-      return `${does(who, 'move')} a card to lane ${(event.lane ?? 0) + 1}.`
+      return t(
+        `${does(who, 'move')} a card to lane ${(event.lane ?? 0) + 1}.`,
+        `${tut(who, 'bewegst', 'bewegt')} eine Karte in Bahn ${(event.lane ?? 0) + 1}.`,
+      )
     case 'peek': {
       const seen = unit?.card && roleOf(view, unit.card.rank).name
-      return `${does(who, 'look')} at a closed card.${seen ? ` It is the ${seen}.` : ''}`
+      return t(
+        `${does(who, 'look')} at a closed card.${seen ? ` It is the ${seen}.` : ''}`,
+        `${tut(who, 'siehst dir', 'sieht sich')} eine verdeckte Karte an.${seen ? ` Es ist: ${seen}.` : ''}`,
+      )
     }
     case 'cast': {
       // Only a Seer lets you look, and only you see what lies there.
       const seen = event.card?.rank === 4 && unit?.card && roleOf(view, unit.card.rank).name
-      return `${does(who, 'use')} the hero.${seen ? ` It is the ${seen}.` : ''}`
+      return t(
+        `${does(who, 'use')} the hero.${seen ? ` It is the ${seen}.` : ''}`,
+        `${tut(who, 'nutzt', 'nutzt')} die Heldenkraft.${seen ? ` Es ist: ${seen}.` : ''}`,
+      )
     }
     case 'hero':
-      return `The hero enters${lane}.`
+      return t(`The hero enters${lane}.`, `Der Held kommt ins Spiel${lane}.`)
     case 'fort':
-      return `A fort rises${lane}.`
+      return t(`A fort rises${lane}.`, `Eine Festung entsteht${lane}.`)
     case 'lane':
-      return `Lane ${(event.lane ?? 0) + 1} is decided.`
+      return t(
+        `Lane ${(event.lane ?? 0) + 1} is decided.`,
+        `Bahn ${(event.lane ?? 0) + 1} ist entschieden.`,
+      )
     default:
       return ''
   }

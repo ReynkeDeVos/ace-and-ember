@@ -24,19 +24,25 @@ import {
   type Need,
   type Ward,
 } from '#/games/duels-heroes'
+import { t } from '#/lib/language'
+
+import { cardsText } from './table-parts'
 
 export const NEED: Record<Need, { short: string; long: string }> = {
-  suit: { short: 'Suit', long: 'cards of one suit' },
-  rank: { short: 'Number', long: 'cards of one number' },
-  run: { short: 'In a row', long: 'cards in a row' },
-  house: { short: 'Full house', long: 'three of one number and two of another' },
+  suit: { short: t('Suit', 'Farbe'), long: t('cards of one suit', 'Karten einer Farbe') },
+  rank: { short: t('Number', 'Zahl'), long: t('cards of one number', 'Karten einer Zahl') },
+  run: { short: t('In a row', 'Folge'), long: t('cards in a row', 'Karten in Folge') },
+  house: {
+    short: t('Full house', 'Full House'),
+    long: t('three of one number and two of another', 'drei einer Zahl und zwei einer anderen'),
+  },
 }
 const EFFECTS: { key: keyof Effect; Icon: LucideIcon; label: string }[] = [
-  { key: 'spoil', Icon: Hand, label: 'the other one loses cards' },
-  { key: 'heal', Icon: HeartPulse, label: 'heals' },
-  { key: 'draw', Icon: Layers, label: 'draws' },
-  { key: 'again', Icon: RotateCw, label: 'more actions' },
-  { key: 'damage', Icon: Swords, label: 'damage' },
+  { key: 'spoil', Icon: Hand, label: t('the other one loses cards', 'der Gegner verliert Karten') },
+  { key: 'heal', Icon: HeartPulse, label: t('heals', 'heilt') },
+  { key: 'draw', Icon: Layers, label: t('draws', 'zieht') },
+  { key: 'again', Icon: RotateCw, label: t('more actions', 'mehr Aktionen') },
+  { key: 'damage', Icon: Swords, label: t('damage', 'Schaden') },
 ]
 
 /** What an ability does, as signs and numbers. */
@@ -57,44 +63,54 @@ export function Effects({ effect, className }: { effect: Effect; className?: str
 /** The same in words. */
 export const effectText = ({ spoil, heal, draw, again, damage }: Effect) =>
   [
-    spoil && `they lose ${spoil} ${spoil === 1 ? 'card' : 'cards'}`,
-    heal && `heal ${heal}`,
-    draw && `draw ${draw}`,
-    again && 'one more action',
-    damage && `${damage} damage`,
+    spoil &&
+      t(
+        `they lose ${spoil} ${spoil === 1 ? 'card' : 'cards'}`,
+        `Gegner verliert ${cardsText(spoil)}`,
+      ),
+    heal && t(`heal ${heal}`, `${heal} heilen`),
+    draw && t(`draw ${draw}`, `${draw} ziehen`),
+    again && t('one more action', 'eine Aktion mehr'),
+    damage && t(`${damage} damage`, `${damage} Schaden`),
   ]
     .filter(Boolean)
     .join(', ')
 
-export const wardText = ({ by, each }: Ward) =>
-  `${
-    {
-      alike: 'Cards of one suit',
-      pair: 'Two or more cards of one number',
-      run: 'Two or more cards in a row',
-      high: 'Cards from 10 to King',
-      any: 'Any cards',
-      clubs: 'Clubs',
-      diamonds: 'Diamonds',
-      hearts: 'Hearts',
-      spades: 'Spades',
-    }[by]
-  } stop ${each} damage each.`
+export function wardText({ by, each }: Ward) {
+  const cards = {
+    alike: t('Cards of one suit', 'Karten einer Farbe'),
+    pair: t('Two or more cards of one number', 'Zwei oder mehr Karten einer Zahl'),
+    run: t('Two or more cards in a row', 'Zwei oder mehr Karten in Folge'),
+    high: t('Cards from 10 to King', 'Karten von 10 bis König'),
+    any: t('Any cards', 'Beliebige Karten'),
+    clubs: suitName('clubs'),
+    diamonds: suitName('diamonds'),
+    hearts: suitName('hearts'),
+    spades: suitName('spades'),
+  }[by]
+  return t(`${cards} stop ${each} damage each.`, `${cards}: Jede Karte stoppt ${each} Schaden.`)
+}
 
 function giftText(gift: Gift, abilityName: (slot: number) => string) {
   switch (gift.type) {
     case 'guard':
-      return `Defending stops ${gift.n} more.`
+      return t(`Defending stops ${gift.n} more.`, `Abwehren stoppt ${gift.n} mehr.`)
     case 'power':
-      return `${abilityName(gift.slot)} hits ${gift.n} harder.`
+      return t(
+        `${abilityName(gift.slot)} hits ${gift.n} harder.`,
+        `${abilityName(gift.slot)} trifft um ${gift.n} härter.`,
+      )
     case 'hand':
-      return `${gift.n} more ${gift.n === 1 ? 'card' : 'cards'} in hand.`
+      return t(
+        `${gift.n} more ${gift.n === 1 ? 'card' : 'cards'} in hand.`,
+        `${gift.n} ${gift.n === 1 ? 'Karte' : 'Karten'} mehr auf der Hand.`,
+      )
     case 'mend':
-      return `Heals ${gift.n} before every turn.`
+      return t(`Heals ${gift.n} before every turn.`, `Heilt ${gift.n} vor jedem Zug.`)
     case 'rush':
-      return 'Three actions in every turn.'
+      return t('Three actions in every turn.', 'Drei Aktionen in jedem Zug.')
     case 'trick':
-      return 'The first item of every turn is free.'
+      return t('The first item of every turn is free.', 'Der erste Gegenstand jedes Zugs ist frei.')
   }
 }
 
@@ -121,13 +137,26 @@ export function HeroSheet({ fighter }: { fighter: SheetFighter }) {
   const sheet = HEROES[hero]
   const ward = wardOf(fighter)
   const levels = nemesis
-    ? sheet.nemesis.gifts.map((gift, i) => ({ gift, cost: `${NEMESIS_LEVELS[i]} court cards` }))
-    : sheet.levels.map(({ gift, sum }) => ({ gift, cost: `Cards for ${sum}` }))
+    ? sheet.nemesis.gifts.map((gift, i) => ({
+        gift,
+        cost: t(`${NEMESIS_LEVELS[i]} court cards`, `${NEMESIS_LEVELS[i]} Bildkarten`),
+      }))
+    : sheet.levels.map(({ gift, sum }) => ({
+        gift,
+        cost: t(`Cards for ${sum}`, `Karten für ${sum}`),
+      }))
   const savings = savingsOf(fighter)
   const nameAt = (slot: number) => abilityOf(fighter, slot).name
   return (
     <div className="mt-3 grid gap-4 text-lg leading-snug">
-      <p>{nemesis ? 'Plays by itself, with an ability for every suit.' : sheet.line}</p>
+      <p>
+        {nemesis
+          ? t(
+              'Plays by itself, with an ability for every suit.',
+              'Spielt von selbst, mit einer Fähigkeit für jede Farbe.',
+            )
+          : sheet.line}
+      </p>
       <ul className="grid gap-2">
         {[0, 1, 2, 3].map((slot) => {
           const { name, need, steps, while: lasting } = abilityOf(fighter, slot)
@@ -139,7 +168,9 @@ export function HeroSheet({ fighter }: { fighter: SheetFighter }) {
                 {nemesis && <SuitShape suit={suit} className={cn('w-5', SUIT_GLOW[suit])} />}
               </h3>
               <p className="text-base">
-                {nemesis ? `Number of ${suitName(suit)}` : `Needs ${NEED[need].long}`}
+                {nemesis
+                  ? t(`Number of ${suitName(suit)}`, `Anzahl ${suitName(suit)}`)
+                  : t(`Needs ${NEED[need].long}`, `Braucht ${NEED[need].long}`)}
               </p>
               <ul>
                 {steps.map(({ at }) => (
@@ -151,8 +182,14 @@ export function HeroSheet({ fighter }: { fighter: SheetFighter }) {
               {lasting && (
                 <p className="text-base text-light">
                   {lasting.shield
-                    ? `While cards lie here, every hit is ${lasting.shield} weaker.`
-                    : `While cards lie here, your other abilities hit ${lasting.fury} harder.`}
+                    ? t(
+                        `While cards lie here, every hit is ${lasting.shield} weaker.`,
+                        `Solange hier Karten liegen, ist jeder Treffer um ${lasting.shield} schwächer.`,
+                      )
+                    : t(
+                        `While cards lie here, your other abilities hit ${lasting.fury} harder.`,
+                        `Solange hier Karten liegen, treffen deine anderen Fähigkeiten um ${lasting.fury} härter.`,
+                      )}
                 </p>
               )}
             </li>
@@ -161,20 +198,33 @@ export function HeroSheet({ fighter }: { fighter: SheetFighter }) {
       </ul>
       {ward && (
         <p className="flex gap-2">
-          <Shield className="mt-0.5 size-5 shrink-0 text-light" aria-label="Defence" />
+          <Shield
+            className="mt-0.5 size-5 shrink-0 text-light"
+            aria-label={t('Defence', 'Abwehr')}
+          />
           {wardText(ward)}
         </p>
       )}
       <div>
         <h3 className="flex items-center gap-2 text-xl">
-          <TrendingUp className="size-5 text-light" aria-hidden="true" /> Levels
+          {t(
+            <>
+              <TrendingUp className="size-5 text-light" aria-hidden="true" /> Levels
+            </>,
+            <>
+              <TrendingUp className="size-5 text-light" aria-hidden="true" /> Stufen
+            </>,
+          )}
         </h3>
         <ul>
           {levels.map(({ gift, cost }, i) => (
             <Line key={cost + String(i)} mark={i + 1} lit={i < level}>
               {cost}: {giftText(gift, nameAt)}
               {i === level && savings && savings.has > 0 && (
-                <span className="text-light"> So far: {savings.has}.</span>
+                <span className="text-light">
+                  {' '}
+                  {t(<>So far: {savings.has}.</>, <>Bisher: {savings.has}.</>)}
+                </span>
               )}
             </Line>
           ))}
@@ -208,8 +258,8 @@ function Line({
 }
 
 export const ITEM: Record<'bomb' | 'cloak' | 'potion' | 'crystal', string> = {
-  bomb: 'Bomb',
-  cloak: 'Cloak',
-  potion: 'Potion',
-  crystal: 'Crystal',
+  bomb: t('Bomb', 'Bombe'),
+  cloak: t('Cloak', 'Umhang'),
+  potion: t('Potion', 'Trank'),
+  crystal: t('Crystal', 'Kristall'),
 }

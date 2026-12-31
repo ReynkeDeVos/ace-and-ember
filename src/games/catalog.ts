@@ -1,3 +1,5 @@
+import { t } from '#/lib/language'
+
 import type { Card } from './cards'
 
 export const GAMES = [
@@ -46,109 +48,204 @@ export const isTableGame = (game: unknown): game is TableGame =>
   TABLE_GAMES.some((table) => table === game)
 
 /** How hard a game is to learn and to win, from 1 to 3. */
-export const LEVELS = ['Easy', 'Medium', 'Hard'] as const
+export const LEVELS = [1, 2, 3] as const
+export const levelName = (level: (typeof LEVELS)[number]) =>
+  ({ 1: t('Easy', 'Leicht'), 2: t('Medium', 'Mittel'), 3: t('Hard', 'Schwer') })[level]
 
 interface GameInfo {
   name: string
   line: string
   players: string
-  level: 1 | 2 | 3
+  level: (typeof LEVELS)[number]
   /** About how long a whole game takes on a phone, estimated. */
   minutes: number
 }
+/** Texts are looked up when they are read, because the server speaks both languages. */
 export const GAME_INFO: Record<GameId, GameInfo> = {
   regicide: {
     name: 'Regicide',
-    line: 'Twelve corrupted royals. Bring them all down.',
-    players: 'Solo or 2 to 4 players',
+    get line() {
+      return t(
+        'Twelve corrupted royals. Bring them all down.',
+        'Zwölf verdorbene Adlige. Bring sie alle zu Fall.',
+      )
+    },
+    get players() {
+      return t('Solo or 2 to 4 players', 'Allein oder 2 bis 4 Spieler')
+    },
     level: 3,
     minutes: 20,
   },
   scoundrel: {
     name: 'Scoundrel',
-    line: 'Four cards to a room. Face three, or run.',
-    players: 'Solo',
+    get line() {
+      return t(
+        'Four cards to a room. Face three, or run.',
+        'Vier Karten pro Raum. Stell dich dreien, oder flieh.',
+      )
+    },
+    get players() {
+      return t('Solo', 'Allein')
+    },
     level: 1,
     minutes: 10,
   },
   loop: {
     name: 'Loot the Loop',
-    line: 'Four jewels, one exit, a temple without an end.',
-    players: 'Solo',
+    get line() {
+      return t(
+        'Four jewels, one exit, a temple without an end.',
+        'Vier Juwelen, ein Ausgang, ein Tempel ohne Ende.',
+      )
+    },
+    get players() {
+      return t('Solo', 'Allein')
+    },
     level: 2,
     minutes: 10,
   },
   gin: {
     name: 'Gin Rummy',
-    line: 'Ten cards, a warm evening. Draw, throw, knock.',
-    players: '2 to 4 players',
+    get line() {
+      return t(
+        'Ten cards, a warm evening. Draw, throw, knock.',
+        'Zehn Karten, ein warmer Abend. Ziehen, abwerfen, klopfen.',
+      )
+    },
+    get players() {
+      return t('2 to 4 players', '2 bis 4 Spieler')
+    },
     level: 1,
     minutes: 25,
   },
   cuttle: {
     name: 'Cuttle',
-    line: 'Two mages, one deck. Every card is a spell.',
-    players: '2 to 4 players',
+    get line() {
+      return t(
+        'Two mages, one deck. Every card is a spell.',
+        'Zwei Magier, ein Deck. Jede Karte ist ein Zauber.',
+      )
+    },
+    get players() {
+      return t('2 to 4 players', '2 bis 4 Spieler')
+    },
     level: 2,
     minutes: 10,
   },
   duel52: {
     name: 'Duel 52',
-    line: 'Three lanes of hidden troops. Hold two of them.',
-    players: 'Solo or 2 to 4 players',
+    get line() {
+      return t(
+        'Three lanes of hidden troops. Hold two of them.',
+        'Drei Bahnen voll verdeckter Truppen. Halte zwei davon.',
+      )
+    },
+    get players() {
+      return t('Solo or 2 to 4 players', 'Allein oder 2 bis 4 Spieler')
+    },
     level: 3,
     minutes: 25,
   },
   crown: {
     name: 'Regicide: Crown Duels',
-    line: 'Royal against royal, with secrets on both sides.',
-    players: '2 players',
+    get line() {
+      return t(
+        'Royal against royal, with secrets on both sides.',
+        'Adel gegen Adel, mit Geheimnissen auf beiden Seiten.',
+      )
+    },
+    get players() {
+      return t('2 players', '2 Spieler')
+    },
     level: 3,
     minutes: 15,
   },
   duels: {
     name: '52 Duels',
-    line: 'Six heroes, one arena. Your deck is your life.',
-    players: 'Solo or 2 players',
+    get line() {
+      return t(
+        'Six heroes, one arena. Your deck is your life.',
+        'Sechs Helden, eine Arena. Dein Deck ist dein Leben.',
+      )
+    },
+    get players() {
+      return t('Solo or 2 players', 'Allein oder 2 Spieler')
+    },
     level: 3,
     minutes: 20,
   },
   treasure: {
     name: 'Treasure, in Spades',
-    line: 'Thirteen spades to dig out thirteen jewels.',
-    players: 'Solo',
+    get line() {
+      return t(
+        'Thirteen spades to dig out thirteen jewels.',
+        'Dreizehn Spaten für dreizehn Juwelen.',
+      )
+    },
+    get players() {
+      return t('Solo', 'Allein')
+    },
     level: 2,
     minutes: 15,
   },
   capture: {
     name: 'Card Capture',
-    line: 'Every beast you catch fights on your side.',
-    players: 'Solo',
+    get line() {
+      return t(
+        'Every beast you catch fights on your side.',
+        'Jedes Wesen, das du fängst, kämpft für dich.',
+      )
+    },
+    get players() {
+      return t('Solo', 'Allein')
+    },
     level: 2,
     minutes: 20,
   },
   emissary: {
     name: 'The Emissary',
-    line: 'Eight courts to win over, one debate at a time.',
-    players: 'Solo',
+    get line() {
+      return t(
+        'Eight courts to win over, one debate at a time.',
+        'Acht Höfe, die du überzeugst, Debatte für Debatte.',
+      )
+    },
+    get players() {
+      return t('Solo', 'Allein')
+    },
     level: 2,
     minutes: 15,
   },
   dead: {
     name: 'Dead Center',
-    line: 'Twelve zombies around one small cabin.',
-    players: 'Solo',
+    get line() {
+      return t('Twelve zombies around one small cabin.', 'Zwölf Zombies rund um eine kleine Hütte.')
+    },
+    get players() {
+      return t('Solo', 'Allein')
+    },
     level: 2,
     minutes: 10,
   },
   collapsi: {
     name: 'Collapsi',
-    line: 'The tile you leave falls. Be the last to step.',
-    players: '2 to 4 players',
+    get line() {
+      return t(
+        'The tile you leave falls. Be the last to step.',
+        'Der Stein, den du verlässt, fällt. Geh als Letzter.',
+      )
+    },
+    get players() {
+      return t('2 to 4 players', '2 bis 4 Spieler')
+    },
     level: 1,
     minutes: 3,
   },
 }
+
+/** How many people fit at a table of this game. */
+export const friendsFor = (game: TableGame) =>
+  GAME_INFO[game].players.replace(/^(?:Solo or|Allein oder) /, '')
 
 const COURT = ['jack', 'queen', 'king']
 /** Monsters from weakest to strongest, by the lowest strength that shows them. */
@@ -169,13 +266,32 @@ const WEAPONS: [from: number, name: string][] = [
 const named = (list: [number, string][], value: number) =>
   list.find(([from]) => value >= from)?.[1] ?? ''
 
-/** What a Scoundrel card shows, in words. */
+/** What a Scoundrel card shows. */
 export const scoundrelName = (card: Card) =>
   card.suit === 'hearts'
     ? 'potion'
     : card.suit === 'diamonds'
       ? named(WEAPONS, card.rank)
       : named(MONSTERS, card.rank === 1 ? 14 : card.rank)
+
+const SCOUNDREL_DE: Record<string, string> = {
+  potion: 'Trank',
+  greatsword: 'Großschwert',
+  axe: 'Axt',
+  dagger: 'Dolch',
+  dragon: 'Drache',
+  lich: 'Lich',
+  witch: 'Hexe',
+  wraith: 'Gespenst',
+  ogre: 'Oger',
+  skeleton: 'Skelett',
+  rats: 'Ratten',
+}
+/** The same for the player. The plain name also finds the picture. */
+export const scoundrelWord = (card: Card) => {
+  const name = scoundrelName(card)
+  return t(name, SCOUNDREL_DE[name] ?? name)
+}
 
 /** The guild of each suit, its animal companion, its bright court and the Jester. */
 const allyOf = (card: Card) => {

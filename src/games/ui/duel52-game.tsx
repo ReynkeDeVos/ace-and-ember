@@ -3,6 +3,7 @@ import { Button } from '#/components/ui/button'
 import { newSeed } from '#/games/cards'
 import { duel52Cues } from '#/games/cues'
 import { duel52, PLAIN, type Duel52Action, type Duel52State } from '#/games/duel52'
+import { t } from '#/lib/language'
 import { useRounds } from '#/lib/use-rounds'
 
 import { DUEL_TABLES } from './duel-tables'
@@ -40,7 +41,7 @@ function Battle({ onRestart }: { onRestart: () => void }) {
           <>
             <ToAllGames />
             <Button size="large" onClick={onRestart}>
-              New battle
+              {t('New battle', 'Neues Spiel')}
             </Button>
           </>
         }

@@ -12,6 +12,7 @@ import { cardsIn, sameMove, type Lesson } from '#/lessons/lesson'
 import { tableAt } from '#/lessons/play'
 import { isCalm } from '#/lib/beat'
 import { CoachContext, useCoach, useCoachMoves } from '#/lib/coach'
+import { t } from '#/lib/language'
 import { changeWaits, layTable, sweepTable, withCardMotion } from '#/lib/motion'
 import { getProfile, savesOf, updateProfile, useProfile } from '#/lib/profile'
 import { playCues } from '#/lib/sound'
@@ -155,9 +156,10 @@ export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number })
         say:
           told?.say ??
           (clear && chapter.kit
-            ? 'Now we shuffle and deal.'
+            ? t('Now we shuffle and deal.', 'Jetzt mischen und geben wir.')
             : clear && table.number > 0
-              ? (chapter.start && chapter.scene) || `We go on with “${chapter.title}”.`
+              ? (chapter.start && chapter.scene) ||
+                t(`We go on with “${chapter.title}”.`, `Weiter geht es mit „${chapter.title}“.`)
               : step.say),
         nudged,
         auto: clear ? undefined : auto,
@@ -183,15 +185,15 @@ export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number })
             ? {
                 label:
                   part === chapters.length - 1 && lastStep
-                    ? 'Finish'
+                    ? t('Finish', 'Fertig')
                     : lastStep && !continues
-                      ? 'Next table'
-                      : 'Go on',
+                      ? t('Next table', 'Nächster Tisch')
+                      : t('Go on', 'Weiter'),
                 ready: !!told || (!clear && !auto),
                 go: told ? () => void tellOn() : forward,
               }
             : null,
-        title: told ? 'The cards' : `${part + 1}. ${chapter.title}`,
+        title: told ? t('The cards', 'Die Karten') : `${part + 1}. ${chapter.title}`,
         progress: told
           ? ((about ?? 0) + 1) / kit.steps.length
           : clear && table.number === 0
@@ -240,7 +242,7 @@ function Parts({
   const done = useProfile()?.lessons[game] ?? 0
   return (
     <>
-      <h3 className="mt-2 text-2xl">Parts of this lesson</h3>
+      <h3 className="mt-2 text-2xl">{t('Parts of this lesson', 'Teile dieser Lektion')}</h3>
       <ol className="grid gap-2">
         {chapters.map(({ title }, i) => (
           <li key={title} className="grid">
@@ -254,7 +256,7 @@ function Parts({
                   <span className="flex w-full items-center gap-3 text-left">
                     <span className="w-5 text-center">{i + 1}</span>
                     {title}
-                    {i < done && <Check className="ml-auto" aria-label="done" />}
+                    {i < done && <Check className="ml-auto" aria-label={t('done', 'geschafft')} />}
                   </span>
                 </Button>
               }
@@ -293,14 +295,14 @@ function Graduation({ game, onRepeat }: { game: GameId; onRepeat: () => void }) 
     <GameFrame game={game}>
       <Ending
         won
-        title="Now you know it"
-        last="That was the whole game."
+        title={t('Now you know it', 'Jetzt kannst du es')}
+        last={t('That was the whole game.', 'Das war das ganze Spiel.')}
         hero={<img src="/art/regicide/crew/jester.webp" alt="" className="h-full object-contain" />}
         actions={
           <>
             {isSolo(game) && (
               <Link to={`/${game}`} className={buttonVariants({ size: 'large' })}>
-                Play
+                {t('Play', 'Spielen')}
               </Link>
             )}
             {isTableGame(game) && (
@@ -312,16 +314,21 @@ function Graduation({ game, onRepeat }: { game: GameId; onRepeat: () => void }) 
                   size: 'large',
                 })}
               >
-                Play together
+                {t('Play together', 'Zusammen spielen')}
               </Link>
             )}
           </>
         }
       >
-        <p>You have seen every rule of {GAME_INFO[game].name}.</p>
+        <p>
+          {t(
+            <>You have seen every rule of {GAME_INFO[game].name}.</>,
+            <>Du kennst jetzt alle Regeln von {GAME_INFO[game].name}.</>,
+          )}
+        </p>
         <p className="mt-3">
           <Button variant="bare" onClick={onRepeat}>
-            Start the lesson again
+            {t('Start the lesson again', 'Lektion noch einmal beginnen')}
           </Button>
         </p>
       </Ending>

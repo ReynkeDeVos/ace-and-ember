@@ -5,6 +5,7 @@ import { Ending, Hero } from '#/components/ending'
 import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import type { Outcome } from '#/games/duel'
+import { t } from '#/lib/language'
 
 export interface SeatInfo {
   name: string
@@ -24,13 +25,18 @@ export interface BoardProps<View, Action> {
   result?: ReactNode
 }
 
+/** How a board calls whoever holds the phone. */
+export const you = () => t('You', 'Du')
 export const namesOf = (seats: readonly SeatInfo[], me: number) => (seat: number) =>
-  seat === me ? 'You' : (seats[seat]?.name ?? 'Someone')
+  seat === me ? you() : (seats[seat]?.name ?? t('Someone', 'Jemand'))
 /** "You take" and "Anna takes". */
 export const does = (name: string, verb: string) =>
-  `${name} ${name === 'You' ? verb : /(?:s|sh|ch|x)$/.test(verb) ? `${verb}es` : `${verb}s`}`
+  `${name} ${name === you() ? verb : /(?:s|sh|ch|x)$/.test(verb) ? `${verb}es` : `${verb}s`}`
+/** The same in German, where both forms are given: "Du nimmst" and "Anna nimmt". */
+export const tut = (name: string, du: string, er: string) => `${name} ${name === you() ? du : er}`
 
-export const cardsText = (count = 0) => `${count} ${count === 1 ? 'card' : 'cards'}`
+export const cardsText = (count = 0) =>
+  `${count} ${count === 1 ? t('card', 'Karte') : t('cards', 'Karten')}`
 
 /** Everyone at the table. Whoever decides now stands on light paper. */
 export function Players({
@@ -59,7 +65,7 @@ export function Players({
             turn === i ? 'bg-paper text-ink' : 'bg-panel text-paper',
           )}
         >
-          <span className="block truncate font-extrabold">{i === me ? 'You' : seat.name}</span>
+          <span className="block truncate font-extrabold">{i === me ? you() : seat.name}</span>
           <span className="block truncate">{seat.online ? children(i) : 'Offline'}</span>
         </li>
       ))}
@@ -70,7 +76,7 @@ export function Players({
 export function Waiting({ hint, who }: { hint: ReactNode; who: string }) {
   return (
     <ActionPanel hint={hint}>
-      <Button disabled>{who} is thinking</Button>
+      <Button disabled>{t(<>{who} is thinking</>, <>Warten auf {who}</>)}</Button>
     </ActionPanel>
   )
 }
@@ -96,7 +102,14 @@ export function DuelEnding({
   return (
     <Ending
       won={won}
-      title={title ?? { won: 'You win', lost: 'You lose', draw: 'A draw' }[outcome]}
+      title={
+        title ??
+        {
+          won: t('You win', 'Du gewinnst'),
+          lost: t('You lose', 'Du verlierst'),
+          draw: t('A draw', 'Unentschieden'),
+        }[outcome]
+      }
       last={last}
       hero={<Hero won={won}>{hero}</Hero>}
       actions={actions}

@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { ActionPanel } from '#/components/game-frame'
 import { SUIT_INK, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
+import { rankLabel } from '#/games/cards'
 import {
   DIRECTIONS,
   reach,
@@ -15,11 +16,23 @@ import {
   type Tile,
 } from '#/games/collapsi'
 import { beatLength, isCalm } from '#/lib/beat'
+import { t } from '#/lib/language'
 
-import { does, namesOf, Players, Waiting, type BoardProps } from './table-parts'
+import { does, tut, namesOf, Players, Waiting, type BoardProps } from './table-parts'
 
 const ARROW = { up: ArrowUp, down: ArrowDown, left: ArrowLeft, right: ArrowRight }
-export const PAWNS = ['Fox', 'Owl', 'Frog', 'Hedgehog']
+const DIRECTIONS_DE = {
+  up: 'nach oben',
+  down: 'nach unten',
+  left: 'nach links',
+  right: 'nach rechts',
+}
+export const PAWNS = [
+  t('Fox', 'Fuchs'),
+  t('Owl', 'Eule'),
+  t('Frog', 'Frosch'),
+  t('Hedgehog', 'Igel'),
+]
 const pawnArt = (seat: number) => `/art/collapsi/pawn-${seat + 1}.webp`
 
 export function CollapsiBoard({
@@ -66,9 +79,9 @@ export function CollapsiBoard({
           <span className="flex items-center gap-1.5">
             <img src={pawnArt(seat)} alt="" className="-my-1 h-7 w-5 object-contain" />
             {view.out.includes(seat)
-              ? 'Out'
+              ? t('Out', 'Raus')
               : view.options.match
-                ? `${view.scores[seat]} points`
+                ? t(`${view.scores[seat]} points`, `${view.scores[seat]} Punkte`)
                 : PAWNS[seat]}
           </span>
         )}
@@ -76,7 +89,7 @@ export function CollapsiBoard({
       <div className="@container-size grid min-h-0 flex-1 place-items-center px-3 pb-2">
         <div
           role="group"
-          aria-label="The board"
+          aria-label={t('The board', 'Das Brett')}
           className="relative aspect-square w-[min(100cqw,100cqh)]"
         >
           {view.tiles.map((stone, i) => {
@@ -89,7 +102,10 @@ export function CollapsiBoard({
                 style={place(stone)}
                 disabled={!mine || !free.has(i)}
                 aria-pressed={tile === i}
-                aria-label={`${stone.down ? 'Gap' : `Stone with ${stepsOf(stone)}`}, row ${stone.row - top + 1}, column ${stone.col - left + 1}`}
+                aria-label={t(
+                  `${stone.down ? 'Gap' : `Stone with ${stepsOf(stone)}`}, row ${stone.row - top + 1}, column ${stone.col - left + 1}`,
+                  `${stone.down ? 'Lücke' : `Stein mit ${stepsOf(stone)}`}, Reihe ${stone.row - top + 1}, Spalte ${stone.col - left + 1}`,
+                )}
                 onClick={() => setPicked({ round: view.round, from: at, tile: i })}
                 className="absolute p-[1.5%] transition-[left,top] duration-500 ease-paper"
               >
@@ -114,7 +130,7 @@ export function CollapsiBoard({
                     />
                   )}
                   <span className="absolute top-[4%] left-[9%] font-display text-[min(2.6rem,10cqmin)] leading-none">
-                    {stone.card.rank === 11 ? 'J' : stone.card.rank}
+                    {stone.card.rank === 11 ? rankLabel(stone.card) : stone.card.rank}
                   </span>
                   {stone.card.suit && (
                     <SuitShape
@@ -157,15 +173,23 @@ export function CollapsiBoard({
         ) : !mine ? (
           <Waiting
             hint={notice ?? newsOf(view, nameOf)}
-            who={view.turn === view.me ? 'Everyone' : nameOf(view.turn)}
+            who={view.turn === view.me ? t('Everyone', 'alle') : nameOf(view.turn)}
           />
         ) : view.step === 'start' ? (
-          <ActionPanel hint={notice ?? 'Choose the stone your pawn begins on.'}>
+          <ActionPanel
+            hint={
+              notice ??
+              t(
+                'Choose the stone your pawn begins on.',
+                'Wähle den Stein, auf dem deine Figur beginnt.',
+              )
+            }
+          >
             <Button
               disabled={tile === null}
               onClick={() => tile !== null && onAction({ type: 'start', tile })}
             >
-              Begin here
+              {t('Begin here', 'Hier beginnen')}
             </Button>
           </ActionPanel>
         ) : (
@@ -173,10 +197,13 @@ export function CollapsiBoard({
             hint={
               notice ??
               (tile === null
-                ? `Walk exactly ${at === null ? '' : stepsOf(view.tiles[at]!)} ${at !== null && stepsOf(view.tiles[at]!) === 1 ? 'step' : 'steps'}. Tap a lit stone.`
+                ? t(
+                    `Walk exactly ${at === null ? '' : stepsOf(view.tiles[at]!)} ${at !== null && stepsOf(view.tiles[at]!) === 1 ? 'step' : 'steps'}. Tap a lit stone.`,
+                    `Geh genau ${at === null ? '' : stepsOf(view.tiles[at]!)} ${at !== null && stepsOf(view.tiles[at]!) === 1 ? 'Schritt' : 'Schritte'}. Tippe einen leuchtenden Stein an.`,
+                  )
                 : view.options.shift
-                  ? 'Where does this line slide afterwards?'
-                  : 'The stone you leave falls.')
+                  ? t('Where does this line slide afterwards?', 'Wohin rutscht diese Linie danach?')
+                  : t('The stone you leave falls.', 'Der Stein, den du verlässt, fällt.'))
             }
           >
             {view.options.shift && tile !== null ? (
@@ -185,7 +212,10 @@ export function CollapsiBoard({
                 return (
                   <Button
                     key={direction}
-                    aria-label={`Walk, then slide ${direction}`}
+                    aria-label={t(
+                      `Walk, then slide ${direction}`,
+                      `Gehen, dann ${DIRECTIONS_DE[direction]} schieben`,
+                    )}
                     onClick={() => onAction({ type: 'move', tile, shift: direction })}
                   >
                     <Arrow />
@@ -197,7 +227,9 @@ export function CollapsiBoard({
                 disabled={tile === null}
                 onClick={() => tile !== null && onAction({ type: 'move', tile, shift: null })}
               >
-                {tile === null ? 'Choose a stone' : 'Walk there'}
+                {tile === null
+                  ? t('Choose a stone', 'Wähle einen Stein')
+                  : t('Walk there', 'Dorthin gehen')}
               </Button>
             )}
           </ActionPanel>
@@ -273,10 +305,17 @@ function Pawn({
 
 function newsOf(view: CollapsiView, nameOf: (seat: number) => string) {
   const last = view.out.at(-1)
-  if (last !== undefined) return `${does(nameOf(last), 'fall')} out of the round.`
-  if (!view.path) return 'The stones are laid.'
+  if (last !== undefined)
+    return t(
+      `${does(nameOf(last), 'fall')} out of the round.`,
+      `${tut(nameOf(last), 'scheidest', 'scheidet')} aus der Runde aus.`,
+    )
+  if (!view.path) return t('The stones are laid.', 'Die Steine liegen.')
   const steps = view.path.tiles.length - 1
-  return `${does(nameOf(view.path.seat), 'walk')} ${steps} ${steps === 1 ? 'step' : 'steps'}.`
+  return t(
+    `${does(nameOf(view.path.seat), 'walk')} ${steps} ${steps === 1 ? 'step' : 'steps'}.`,
+    `${tut(nameOf(view.path.seat), 'gehst', 'geht')} ${steps} ${steps === 1 ? 'Schritt' : 'Schritte'}.`,
+  )
 }
 
 function RoundOver({
@@ -289,14 +328,23 @@ function RoundOver({
 }) {
   const winner = view.scores.findIndex((_, seat) => !view.out.includes(seat))
   const points = view.gained[winner] ?? 0
-  const goal = view.seats === 2 ? ` First to ${TARGET} wins.` : ''
+  const goal =
+    view.seats === 2 ? t(` First to ${TARGET} wins.`, ` Wer zuerst ${TARGET} hat, gewinnt.`) : ''
   const waiting = view.ready[view.me]
   return (
     <ActionPanel
-      hint={notice ?? `${does(nameOf(winner), 'win')} the round and ${points} points.${goal}`}
+      hint={
+        notice ??
+        t(
+          `${does(nameOf(winner), 'win')} the round and ${points} points.${goal}`,
+          `${tut(nameOf(winner), 'gewinnst', 'gewinnt')} die Runde und ${points} ${points === 1 ? 'Punkt' : 'Punkte'}.${goal}`,
+        )
+      }
     >
       <Button disabled={waiting} onClick={() => onAction({ type: 'next' })}>
-        {waiting ? 'Waiting for the others' : 'Next round'}
+        {waiting
+          ? t('Waiting for the others', 'Warten auf die anderen')
+          : t('Next round', 'Nächste Runde')}
       </Button>
     </ActionPanel>
   )

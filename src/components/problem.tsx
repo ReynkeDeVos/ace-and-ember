@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useEffect, type ReactNode } from 'react'
 
 import { Button, buttonVariants } from '#/components/ui/button'
+import { t } from '#/lib/language'
 
 function Scene({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
@@ -15,12 +16,15 @@ function Scene({ title, text, children }: { title: string; text: string; childre
 
 const Home = () => (
   <Link to="/" className={buttonVariants({ variant: 'quiet' })}>
-    All games
+    {t('All games', 'Alle Spiele')}
   </Link>
 )
 
 export const NotFound = () => (
-  <Scene title="An empty stage" text="There is no page at this address.">
+  <Scene
+    title={t('An empty stage', 'Eine leere Bühne')}
+    text={t('There is no page at this address.', 'Unter dieser Adresse gibt es keine Seite.')}
+  >
     <Home />
   </Scene>
 )
@@ -31,10 +35,13 @@ export function Problem({ error, reset }: { error: Error; reset: () => void }) {
   }, [error])
   return (
     <Scene
-      title="The curtain got stuck"
-      text="Something went wrong on this page. Your saved games are not affected."
+      title={t('The curtain got stuck', 'Der Vorhang klemmt')}
+      text={t(
+        'Something went wrong on this page. Your saved games are not affected.',
+        'Auf dieser Seite ist etwas schiefgegangen. Deine gespeicherten Spiele sind sicher.',
+      )}
     >
-      <Button onClick={reset}>Try again</Button>
+      <Button onClick={reset}>{t('Try again', 'Noch einmal versuchen')}</Button>
       <Home />
     </Scene>
   )

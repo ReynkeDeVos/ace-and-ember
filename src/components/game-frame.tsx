@@ -10,6 +10,7 @@ import { Button, buttonVariants } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { GAME_INFO, type GameId } from '#/games/catalog'
 import { useCoach, type Coach } from '#/lib/coach'
+import { t } from '#/lib/language'
 import { setScene } from '#/lib/music'
 
 /** The stage around a table: fills the phone once and never scrolls. */
@@ -27,6 +28,8 @@ export function GameFrame({
   children: ReactNode
 }) {
   const coach = useCoach()
+  // Beside three buttons there is no room for the name of the series.
+  const title = coach?.title ?? GAME_INFO[game].name.replace('Regicide: ', '')
   useEffect(() => {
     setScene(game)
     document.documentElement.dataset['game'] = game
@@ -52,27 +55,40 @@ export function GameFrame({
         <header className="flex shrink-0 items-center gap-1 px-1">
           <Link
             to="/"
-            aria-label="Back to all games"
+            aria-label={t('Back to all games', 'Zurück zu allen Spielen')}
             className={buttonVariants({ variant: 'bare', size: 'icon' })}
           >
             <ArrowLeft className="size-6" />
           </Link>
-          <h1 className="min-w-0 flex-1 truncate pt-1 text-2xl">
-            {/* Beside three buttons there is no room for the name of the series. */}
-            {coach?.title ?? GAME_INFO[game].name.replace('Regicide: ', '')}
+          <h1
+            className={cn(
+              'min-w-0 flex-1 truncate pt-1',
+              // Beside the buttons there is little room.
+              title.length > 16 ? 'text-xl' : 'text-2xl',
+            )}
+          >
+            {title}
           </h1>
           <MusicButton />
           <Drawer>
             <DrawerTrigger
               render={
-                <Button variant="bare" size="icon" aria-label="Rules and menu">
+                <Button
+                  variant="bare"
+                  size="icon"
+                  aria-label={t('Rules and menu', 'Regeln und Menü')}
+                >
                   <BookOpen className="size-6" />
                 </Button>
               }
             />
             <DrawerContent
               title={GAME_INFO[game].name}
-              footer={<DrawerClose render={<Button>Back to the table</Button>} />}
+              footer={
+                <DrawerClose
+                  render={<Button>{t('Back to the table', 'Zurück an den Tisch')}</Button>}
+                />
+              }
             >
               <div className="mt-4 grid gap-3">
                 <MusicSettings scene={game} />
@@ -87,8 +103,15 @@ export function GameFrame({
                       params={{ game }}
                       className={buttonVariants({ variant: 'quiet' })}
                     >
-                      <GraduationCap />
-                      Learn it move by move
+                      {t(
+                        <>
+                          <GraduationCap />
+                          Learn it move by move
+                        </>,
+                        <>
+                          <GraduationCap /> Zug für Zug lernen
+                        </>,
+                      )}
                     </Link>
                   </>
                 )}
@@ -186,7 +209,9 @@ function CoachSays({ coach: { say, nudged } }: { coach: Coach }) {
       >
         {say}
         {nudged > 0 && (
-          <span className="block text-base font-medium">Not that yet. Follow the glow.</span>
+          <span className="block text-base font-medium">
+            {t('Not that yet. Follow the glow.', 'Noch nicht. Folge dem Leuchten.')}
+          </span>
         )}
       </p>
     </div>
@@ -227,7 +252,7 @@ export function ConfirmButton({
         description={description}
         footer={
           <>
-            <DrawerClose render={<Button variant="quiet">Cancel</Button>} />
+            <DrawerClose render={<Button variant="quiet">{t('Cancel', 'Abbrechen')}</Button>} />
             <Button
               variant="danger"
               onClick={() => {

@@ -31,6 +31,7 @@ import {
   type TreasureState,
 } from '#/games/treasure'
 import { useCoach } from '#/lib/coach'
+import { t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { getProfile, updateProfile, useProfile } from '#/lib/profile'
 import { useRounds } from '#/lib/use-rounds'
@@ -131,13 +132,16 @@ function Dig({ onRestart }: { onRestart: () => void }) {
       />
       <div
         role="group"
-        aria-label="The ground"
+        aria-label={t('The ground', 'Der Boden')}
         className="mx-3 mb-2 grid min-h-0 flex-1 grid-cols-5 grid-rows-8 gap-1 bg-black/40 p-1"
       >
         {state.grid.map((place, cell) => {
           const lit = way?.cells.includes(cell) ?? false
           const card = place?.card
-          const where = `row ${Math.floor(cell / 5) + 1}, column ${(cell % 5) + 1}`
+          const where = t(
+            `row ${Math.floor(cell / 5) + 1}, column ${(cell % 5) + 1}`,
+            `Reihe ${Math.floor(cell / 5) + 1}, Spalte ${(cell % 5) + 1}`,
+          )
           return (
             <button
               // A place in the ground never moves.
@@ -147,7 +151,7 @@ function Dig({ onRestart }: { onRestart: () => void }) {
               disabled={!!end}
               data-lies=""
               aria-pressed={cell === chosen}
-              aria-label={`${!place ? (tunnel.has(cell) ? 'Tunnel' : 'Cut off tunnel') : place.open ? groundName(state, place.card) : 'Closed'}, ${where}`}
+              aria-label={`${!place ? (tunnel.has(cell) ? 'Tunnel' : t('Cut off tunnel', 'Abgeschnittener Tunnel')) : place.open ? groundName(state, place.card) : t('Closed', 'Verdeckt')}, ${where}`}
               onClick={() => choose(cell)}
               className={cn(
                 'relative min-h-0 min-w-0 rounded-sm transition-[filter] duration-200',
@@ -200,12 +204,12 @@ function Dig({ onRestart }: { onRestart: () => void }) {
 
 const groundName = (state: TreasureState, card: Card) =>
   isSkull(state, card)
-    ? 'The Captain’s Skull'
+    ? t('The Captain’s Skull', 'Der Schädel des Kapitäns')
     : !card.suit
-      ? 'Trap'
+      ? t('Trap', 'Falle')
       : card.suit === 'diamonds'
-        ? `${card.rank >= 10 ? 'Jewel' : 'Coins'}, ${cardName(card)}`
-        : `${card.suit === 'hearts' ? 'Rock' : 'Soil'}, ${cardName(card)}`
+        ? `${card.rank >= 10 ? t('Jewel', 'Juwel') : t('Coins', 'Münzen')}, ${cardName(card)}`
+        : `${card.suit === 'hearts' ? t('Rock', 'Fels') : t('Soil', 'Erde')}, ${cardName(card)}`
 
 /** What you carry: spades to work with, treasure to bring home, and filling for holes. */
 function Purse({
@@ -224,17 +228,27 @@ function Purse({
       <p className="relative flex items-center gap-2">
         <SuitShape suit="spades" className="w-8 text-glow-spades" />
         <span>
-          <strong className="block font-display text-3xl leading-none font-normal lining-nums">
-            {state.spades}
-          </strong>
-          spades
+          {t(
+            <>
+              <strong className="block font-display text-3xl leading-none font-normal lining-nums">
+                {state.spades}
+              </strong>
+              spades
+            </>,
+            <>
+              <strong className="block font-display text-3xl leading-none font-normal lining-nums">
+                {state.spades}
+              </strong>{' '}
+              Spaten
+            </>,
+          )}
         </span>
         <Change value={state.spades} good="up" className="-top-1 left-14" />
       </p>
       <Drawer>
         <DrawerTrigger
           render={
-            <Button variant="quiet" disabled={over} data-spot="trade">
+            <Button size="small" variant="quiet" disabled={over} data-spot="trade">
               <span className="flex items-center gap-2 text-left text-base leading-tight">
                 <span className="h-9 w-6.5 shrink-0 rounded-sm bg-black/30">
                   {jewel && (
@@ -244,8 +258,15 @@ function Purse({
                   )}
                 </span>
                 <span>
-                  {found(state)} of {DIAMONDS}
-                  <span className="block text-sm">Trade</span>
+                  {t(
+                    <>
+                      {found(state)} of {DIAMONDS}
+                      <span className="block text-sm">Trade</span>
+                    </>,
+                    <>
+                      {found(state)} von {DIAMONDS} <span className="block text-sm">Tausch</span>
+                    </>,
+                  )}
                 </span>
               </span>
             </Button>
@@ -255,10 +276,20 @@ function Purse({
       </Drawer>
       <p className="flex items-center justify-end gap-2 text-right">
         <span>
-          <strong className="block text-xl leading-none lining-nums">
-            {state.clubs.length + state.hearts.length}
-          </strong>
-          to fill
+          {t(
+            <>
+              <strong className="block text-xl leading-none lining-nums">
+                {state.clubs.length + state.hearts.length}
+              </strong>
+              to fill
+            </>,
+            <>
+              <strong className="block text-xl leading-none lining-nums">
+                {state.clubs.length + state.hearts.length}
+              </strong>{' '}
+              zum Füllen
+            </>,
+          )}
         </span>
         <span className="h-9 w-6.5 rounded-sm bg-black/30">
           {filling && (
@@ -285,11 +316,14 @@ function TradeContent({
   const full = state.spades === SPADES
   return (
     <DrawerContent
-      title="Trade treasure"
-      description="Diamonds worth 15 points or more buy one spade. They still count as found, but not for your score."
+      title={t('Trade treasure', 'Schätze tauschen')}
+      description={t(
+        'Diamonds worth 15 points or more buy one spade. They still count as found, but not for your score.',
+        'Karokarten im Wert von mindestens 15 Punkten kaufen einen Spaten. Sie zählen weiter als gefunden, aber nicht mehr für deine Punkte.',
+      )}
       footer={
         <>
-          <DrawerClose render={<Button variant="quiet">Keep it</Button>} />
+          <DrawerClose render={<Button variant="quiet">{t('Keep it', 'Behalten')}</Button>} />
           <DrawerClose
             render={
               <Button
@@ -299,7 +333,9 @@ function TradeContent({
                   setIds([])
                 }}
               >
-                {sum < 15 ? `${sum} of 15 points` : `Buy a spade for ${sum}`}
+                {sum < 15
+                  ? t(`${sum} of 15 points`, `${sum} von 15 Punkten`)
+                  : t(`Buy a spade for ${sum}`, `Einen Spaten für ${sum} kaufen`)}
               </Button>
             }
           />
@@ -308,10 +344,10 @@ function TradeContent({
     >
       <p className="mt-3 text-lg font-bold">
         {full
-          ? 'You still have all thirteen spades.'
+          ? t('You still have all thirteen spades.', 'Du hast noch alle dreizehn Spaten.')
           : state.diamonds.length === 0
-            ? 'You have no diamonds yet.'
-            : 'Jewels count 10, coins count 5.'}
+            ? t('You have no diamonds yet.', 'Du hast noch keine Karokarten.')
+            : t('Jewels count 10, coins count 5.', 'Juwelen zählen 10, Münzen zählen 5.')}
       </p>
       <ul className="mt-3 grid grid-cols-5 gap-2.5">
         {state.diamonds.map((card) => (
@@ -319,7 +355,10 @@ function TradeContent({
             <button
               type="button"
               aria-pressed={ids.includes(card.id)}
-              aria-label={`${cardName(card)}, ${pointsOf(card)} points`}
+              aria-label={t(
+                `${cardName(card)}, ${pointsOf(card)} points`,
+                `${cardName(card)}, ${pointsOf(card)} Punkte`,
+              )}
               onClick={() =>
                 setIds(
                   ids.includes(card.id) ? ids.filter((id) => id !== card.id) : [...ids, card.id],
@@ -362,8 +401,14 @@ function Moves({
       <ActionPanel
         hint={
           untouched
-            ? 'Touch the ground. Soil is free, rock costs a spade, closed cards are a risk.'
-            : 'Touch a card beside your tunnel, or the tunnel itself.'
+            ? t(
+                'Touch the ground. Soil is free, rock costs a spade, closed cards are a risk.',
+                'Tippe auf den Boden. Erde ist frei, Fels kostet einen Spaten, verdeckte Karten sind ein Wagnis.',
+              )
+            : t(
+                'Touch a card beside your tunnel, or the tunnel itself.',
+                'Tippe eine Karte neben deinem Gang an, oder den Gang selbst.',
+              )
         }
       >
         {untouched ? (
@@ -375,17 +420,23 @@ function Moves({
               onRestart()
             }}
           >
-            <Skull /> {skull ? 'With the Captain’s Skull' : 'Add the Captain’s Skull'}
+            <Skull />{' '}
+            {skull
+              ? t('With the Captain’s Skull', 'Mit dem Schädel des Kapitäns')
+              : t('Add the Captain’s Skull', 'Schädel des Kapitäns dazu')}
           </Button>
         ) : (
-          <Button disabled>Nothing chosen</Button>
+          <Button disabled>{t('Nothing chosen', 'Nichts gewählt')}</Button>
         )}
       </ActionPanel>
     )
 
   const place = state.grid[chosen]
   const { main, ways } = options
-  const more = ways.length > 1 ? ' Touch it again for another way.' : ''
+  const more =
+    ways.length > 1
+      ? t(' Touch it again for another way.', ' Tippe noch einmal für einen anderen Weg.')
+      : ''
   /** An open card shows what will happen. A closed one keeps its secret. */
   const trial = main && place?.open ? playTreasure(state, main.action) : null
   const boom = trial?.ok && trial.state.end === 'blast'
@@ -397,19 +448,28 @@ function Moves({
       <ActionPanel
         hint={
           !way
-            ? 'This tunnel is cut off from yours.'
+            ? t('This tunnel is cut off from yours.', 'Dieser Gang ist von deinem abgeschnitten.')
             : !filling
-              ? 'You have no soil or rock to fill it with.'
+              ? t(
+                  'You have no soil or rock to fill it with.',
+                  'Du hast weder Erde noch Fels zum Füllen.',
+                )
               : cut
-                ? `Filling cuts the tunnel. You stay on the lit side.${more}`
-                : 'Filling a hole keeps a trap quiet.'
+                ? t(
+                    `Filling cuts the tunnel. You stay on the lit side.${more}`,
+                    `Zuschütten trennt den Gang. Du bleibst auf der hellen Seite.${more}`,
+                  )
+                : t(
+                    'Filling a hole keeps a trap quiet.',
+                    'Ein gefülltes Loch hält eine Falle ruhig.',
+                  )
         }
       >
         <Button
           disabled={!way || !filling || state.spades === 0}
           onClick={() => way && play(way.action)}
         >
-          Fill it for a spade
+          {t('Fill it for a spade', 'Für einen Spaten zuschütten')}
         </Button>
       </ActionPanel>
     )
@@ -419,15 +479,27 @@ function Moves({
   const costs = suit === 'hearts'
   const hint = !main
     ? place.open && !suit
-      ? 'The trap goes off when two places beside it are cleared.'
+      ? t(
+          'The trap goes off when two places beside it are cleared.',
+          'Die Falle löst aus, wenn zwei Stellen neben ihr frei sind.',
+        )
       : way
-        ? `You cannot reach it yet, but a probe can.${more}`
-        : 'You cannot reach it yet.'
+        ? t(
+            `You cannot reach it yet, but a probe can.${more}`,
+            `Du kommst noch nicht heran, aber eine Sondierung schon.${more}`,
+          )
+        : t('You cannot reach it yet.', 'Du kommst noch nicht heran.')
     : !place.open
-      ? `A rock costs a spade, a trap ends the dig.${way ? ` A probe looks first.${more}` : ''}`
+      ? t(
+          `A rock costs a spade, a trap ends the dig.${way ? ` A probe looks first.${more}` : ''}`,
+          `Ein Fels kostet einen Spaten, eine Falle beendet die Grabung.${way ? ` Sondieren schaut erst nach.${more}` : ''}`,
+        )
       : boom
-        ? 'Careful: this sets off the trap beside it.'
-        : `${groundName(state, place.card)}.${costs ? ' Clearing it costs a spade.' : suit === 'diamonds' ? ` Worth ${pointsOf(place.card)} points.` : ' Clearing it is free.'}`
+        ? t(
+            'Careful: this sets off the trap beside it.',
+            'Vorsicht: Das löst die Falle daneben aus.',
+          )
+        : `${groundName(state, place.card)}.${costs ? t(' Clearing it costs a spade.', ' Wegräumen kostet einen Spaten.') : suit === 'diamonds' ? t(` Worth ${pointsOf(place.card)} points.`, ` ${pointsOf(place.card)} Punkte wert.`) : t(' Clearing it is free.', ' Wegräumen ist frei.')}`
   const Arrow = way?.kind === 'probe' ? ARROW[way.direction] : null
   return (
     <ActionPanel hint={hint}>
@@ -437,7 +509,14 @@ function Moves({
           disabled={state.spades === 0}
           onClick={() => play(way.action)}
         >
-          <Arrow /> Probe {COUNT[way.cells.length]}, 1 spade
+          {t(
+            <>
+              <Arrow /> Probe {COUNT[way.cells.length]}, 1 spade
+            </>,
+            <>
+              <Arrow /> {way.cells.length} sondieren, 1 Spaten
+            </>,
+          )}
         </Button>
       )}
       {(main || !way) && (
@@ -447,12 +526,12 @@ function Moves({
           onClick={() => main && play(main.action)}
         >
           {!place.open
-            ? 'Turn it over'
+            ? t('Turn it over', 'Aufdecken')
             : suit === 'diamonds'
-              ? 'Take the treasure'
+              ? t('Take the treasure', 'Schatz nehmen')
               : costs
-                ? 'Break it, 1 spade'
-                : 'Clear it'}
+                ? t('Break it, 1 spade', 'Zerschlagen, 1 Spaten')
+                : t('Clear it', 'Wegräumen')}
         </Button>
       )}
     </ActionPanel>
@@ -460,10 +539,10 @@ function Moves({
 }
 
 const LAST = {
-  dug: 'You dug right into a trap.',
-  blast: 'Two holes beside the trap. It goes off.',
-  rock: 'Rock, and no spade left.',
-  stuck: 'Nothing is left to dig with.',
+  dug: t('You dug right into a trap.', 'Du hast direkt in eine Falle gegraben.'),
+  blast: t('Two holes beside the trap. It goes off.', 'Zwei Löcher neben der Falle. Sie löst aus.'),
+  rock: t('Rock, and no spade left.', 'Fels, und kein Spaten mehr.'),
+  stuck: t('Nothing is left to dig with.', 'Zum Graben ist nichts mehr übrig.'),
 }
 
 function TreasureEnding({
@@ -484,8 +563,16 @@ function TreasureEnding({
       what="dig"
       onRestart={onRestart}
       won={won}
-      title={won ? 'Home with the treasure' : 'The dig is over'}
-      last={won ? 'You climb out into the sun.' : LAST[state.end ?? 'stuck']}
+      title={
+        won
+          ? t('Home with the treasure', 'Mit dem Schatz nach Hause')
+          : t('The dig is over', 'Die Grabung ist vorbei')
+      }
+      last={
+        won
+          ? t('You climb out into the sun.', 'Du kletterst hinaus in die Sonne.')
+          : LAST[state.end ?? 'stuck']
+      }
       hero={
         hero && (
           <Hero won={won}>
@@ -495,8 +582,16 @@ function TreasureEnding({
       }
     >
       <p>
-        Score <strong className="text-2xl">{scoreOf(state)}</strong>, with {found(state)} of{' '}
-        {DIAMONDS} diamonds
+        {t(
+          <>
+            Score <strong className="text-2xl">{scoreOf(state)}</strong>, with {found(state)} of{' '}
+            {DIAMONDS} diamonds
+          </>,
+          <>
+            <strong className="text-2xl">{scoreOf(state)}</strong> Punkte, mit {found(state)} von{' '}
+            {DIAMONDS} Karokarten
+          </>,
+        )}
       </p>
     </SoloEnding>
   )

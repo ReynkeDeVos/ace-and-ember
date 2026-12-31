@@ -7,6 +7,8 @@ import { rankLabel, SUITS, type Card } from '#/games/cards'
 import type { Kit } from '#/lessons/lesson'
 import { layTable } from '#/lib/motion'
 
+import { cardsText } from './table-parts'
+
 /** One row for each suit. Cards of a single number share one row, and so do the Jokers. */
 function rowsOf(cards: readonly Card[]) {
   if (cards.every(({ rank }) => rank === cards[0]?.rank)) return [cards]
@@ -28,7 +30,7 @@ export function LessonKit({ kit: { groups }, lit }: { kit: Kit; lit: readonly nu
           key={name}
           data-kit={i}
           data-out={out ? '' : undefined}
-          aria-label={`${name}, ${cards.length} ${cards.length === 1 ? 'card' : 'cards'}`}
+          aria-label={`${name}, ${cardsText(cards.length)}`}
           className={cn(
             'transition-opacity duration-300',
             lit.length > 0 ? !lit.includes(i) && 'opacity-35' : out && 'opacity-35',

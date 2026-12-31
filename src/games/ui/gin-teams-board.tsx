@@ -5,20 +5,27 @@ import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import type { GinAction, GinResult } from '#/games/gin'
 import { TEAM_TARGET, teamOf, type GinTeamsView } from '#/games/gin-teams'
+import { t } from '#/lib/language'
 
 import { GinBoard } from './gin-board'
-import { does, namesOf, type BoardProps } from './table-parts'
+import { does, tut, namesOf, type BoardProps } from './table-parts'
 
 /** The two of a team, you first. */
 export const teamName = (team: number, me: number, nameOf: (seat: number) => string) => {
   const pair = [team, team + 2]
-  return (pair[1] === me ? pair.toReversed() : pair).map(nameOf).join(' and ')
+  return (pair[1] === me ? pair.toReversed() : pair).map(nameOf).join(t(' and ', ' und '))
 }
 const handText = (
   { winner, points }: GinResult,
   at: readonly number[],
   nameOf: (seat: number) => string,
-) => (winner === null ? 'nobody won' : `${does(nameOf(at[winner]!), 'get')} ${points}`)
+) =>
+  winner === null
+    ? t('nobody won', 'niemand gewinnt')
+    : t(
+        `${does(nameOf(at[winner]!), 'get')} ${points}`,
+        `${tut(nameOf(at[winner]!), 'bekommst', 'bekommt')} ${points}`,
+      )
 
 /** Your own hand, with the points of the teams above it and news from the other hand. */
 export function GinTeamsBoard({
@@ -63,11 +70,22 @@ export function GinTeamsBoard({
                   </span>
                   <span className="block truncate">
                     {offline.length > 0 ? (
-                      `${offline.map(nameOf).join(' and ')} offline`
+                      t(
+                        `${offline.map(nameOf).join(' and ')} offline`,
+                        `${offline.map(nameOf).join(' und ')} offline`,
+                      )
                     ) : (
                       <>
-                        <strong className="lining-nums">{view.scores[team]}</strong> of{' '}
-                        {TEAM_TARGET}
+                        {t(
+                          <>
+                            <strong className="lining-nums">{view.scores[team]}</strong> of{' '}
+                            {TEAM_TARGET}
+                          </>,
+                          <>
+                            <strong className="lining-nums">{view.scores[team]}</strong> von{' '}
+                            {TEAM_TARGET}
+                          </>,
+                        )}
                       </>
                     )}
                   </span>
@@ -85,10 +103,20 @@ export function GinTeamsBoard({
               </span>
             )}
             <span className="min-w-0 truncate">
-              {nameOf(partner)} against {nameOf(across.at.find((seat) => seat !== partner)!)}:{' '}
-              {across.result
-                ? handText(across.result, across.at, nameOf)
-                : `${across.stockCount} cards left`}
+              {t(
+                <>
+                  {nameOf(partner)} against {nameOf(across.at.find((seat) => seat !== partner)!)}:{' '}
+                  {across.result
+                    ? handText(across.result, across.at, nameOf)
+                    : `${across.stockCount} cards left`}
+                </>,
+                <>
+                  {nameOf(partner)} gegen {nameOf(across.at.find((seat) => seat !== partner)!)}:{' '}
+                  {across.result
+                    ? handText(across.result, across.at, nameOf)
+                    : `noch ${across.stockCount} Karten`}
+                </>,
+              )}
             </span>
           </p>
         </>
@@ -100,19 +128,33 @@ export function GinTeamsBoard({
             hint={
               notice ??
               (!gain
-                ? `${sentence(handText(done, at, nameOf))}. ${nameOf(partner)} still plays.`
+                ? t(
+                    `${sentence(handText(done, at, nameOf))}. ${nameOf(partner)} still plays.`,
+                    `${sentence(handText(done, at, nameOf))}. ${nameOf(partner)} spielt noch.`,
+                  )
                 : gain.team === null
-                  ? 'Both teams have won the same, so nobody gets points.'
-                  : `${sentence(handText(done, at, nameOf))}, ${handText(across.result!, across.at, nameOf)}. That makes ${gain.points} for ${teamName(gain.team, me, nameOf)}.`)
+                  ? t(
+                      'Both teams have won the same, so nobody gets points.',
+                      'Beide Teams haben gleich viel gewonnen, also bekommt niemand Punkte.',
+                    )
+                  : t(
+                      `${sentence(handText(done, at, nameOf))}, ${handText(across.result!, across.at, nameOf)}. That makes ${gain.points} for ${teamName(gain.team, me, nameOf)}.`,
+                      `${sentence(handText(done, at, nameOf))}, ${handText(across.result!, across.at, nameOf)}. Das macht ${gain.points} für ${gain.team === teamOf(me) ? `dich und ${nameOf(partner)}` : teamName(gain.team, me, nameOf)}.`,
+                    ))
             }
           >
             {gain && !view.ready[me] ? (
               <Button onClick={() => onAction({ type: 'next' })}>
-                Next hand against {nameOf((rival + 2) % 4)}
+                {t(
+                  <>Next hand against {nameOf((rival + 2) % 4)}</>,
+                  <>Nächste Hand gegen {nameOf((rival + 2) % 4)}</>,
+                )}
               </Button>
             ) : (
               <Button disabled>
-                {gain ? 'Waiting for the others' : `Waiting for ${nameOf(partner)}`}
+                {gain
+                  ? t('Waiting for the others', 'Warten auf die anderen')
+                  : t(`Waiting for ${nameOf(partner)}`, `Warten auf ${nameOf(partner)}`)}
               </Button>
             )}
           </ActionPanel>

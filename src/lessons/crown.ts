@@ -1,5 +1,6 @@
 import { cardsOf, joker, range } from '#/games/cards'
 import { crown, type CrownAction, type CrownPlayer, type CrownState } from '#/games/crown'
+import { t } from '#/lib/language'
 
 import { deal, without } from './cards'
 import { teach } from './lesson'
@@ -76,25 +77,38 @@ const put = (cardId: string, zone: CrownAction['zone']) => ({
 
 export const lesson = teach<CrownState, CrownAction>('crown', [
   {
-    title: 'A round',
+    title: t('A round', 'Eine Runde'),
     kit: {
       groups: [
-        { name: 'Your house', cards: cardsOf([11, 12, 13], ['hearts']) },
-        { name: 'Mia’s house', cards: cardsOf([11, 12, 13], ['spades']) },
-        { name: 'In the box', cards: cardsOf([11, 12, 13], ['clubs', 'diamonds']), out: true },
-        { name: 'The deck', cards: cardsOf(range(1, 10)) },
-        { name: 'Jester', cards: [joker()] },
+        { name: t('Your house', 'Dein Haus'), cards: cardsOf([11, 12, 13], ['hearts']) },
+        { name: t('Mia’s house', 'Mias Haus'), cards: cardsOf([11, 12, 13], ['spades']) },
+        {
+          name: t('In the box', 'In der Schachtel'),
+          cards: cardsOf([11, 12, 13], ['clubs', 'diamonds']),
+          out: true,
+        },
+        { name: t('The deck', 'Das Deck'), cards: cardsOf(range(1, 10)) },
+        { name: t('Jester', 'Narr'), cards: [joker()] },
       ],
       steps: [
         {
-          say: 'We play with one ordinary deck of 52 cards. A Joker is the Jester, who only shows which of you begins.',
+          say: t(
+            'We play with one ordinary deck of 52 cards. A Joker is the Jester, who only shows which of you begins.',
+            'Wir spielen mit einem normalen Deck aus 52 Karten. Ein Joker ist der Narr, der nur zeigt, wer von euch beginnt.',
+          ),
         },
         {
-          say: 'Each of you leads the Jack, Queen and King of one suit. You get hearts and Mia gets spades. The other six stay in the box.',
+          say: t(
+            'Each of you leads the Jack, Queen and King of one suit. You get hearts and Mia gets spades. The other six stay in the box.',
+            'Jeder führt Bube, Dame und König einer Farbe. Du bekommst Herz und Mia Pik. Die anderen sechs bleiben in der Schachtel.',
+          ),
           lit: [0, 1, 2],
         },
         {
-          say: 'The cards from ace to 10 are shuffled into one deck for both of you. Each draws three to begin with.',
+          say: t(
+            'The cards from ace to 10 are shuffled into one deck for both of you. Each draws three to begin with.',
+            'Die Karten von Ass bis 10 werden zu einem Deck für euch beide gemischt. Am Anfang zieht jeder drei.',
+          ),
           lit: [3],
         },
       ],
@@ -103,184 +117,316 @@ export const lesson = teach<CrownState, CrownAction>('crown', [
     start: duel({ hand: 'C7 S5 H3' }, { hand: 'C4 S6 D6' }),
     steps: [
       {
-        say: 'Your Jack stands in front. When he falls, the Queen steps in, and then the King. Whoever loses the King loses the duel.',
+        say: t(
+          'Your Jack stands in front. When he falls, the Queen steps in, and then the King. Whoever loses the King loses the duel.',
+          'Vorne steht dein Bube. Fällt er, kommt die Dame, und dann der König. Wer den König verliert, verliert das Duell.',
+        ),
       },
       {
-        say: 'Both of you place cards in secret, one after the other. Clubs in attack are weapons. Tap the 7, then Attack.',
+        say: t(
+          'Both of you place cards in secret, one after the other. Clubs in attack are weapons. Tap the 7, then Attack.',
+          'Ihr legt abwechselnd verdeckt Karten. Kreuz im Angriff sind Waffen. Tippe die 7 an, dann Angriff.',
+        ),
         ...put('clubs-7', 'attack'),
       },
       {
-        say: 'Mia places one too. You only see where it lies.',
+        say: t(
+          'Mia places one too. You only see where it lies.',
+          'Auch Mia legt eine. Du siehst nur, wo sie liegt.',
+        ),
         auto: [place('clubs-4', 'attack')],
       },
       {
-        say: 'Spades in defence are armour. Put your 5 there.',
+        say: t(
+          'Spades in defence are armour. Put your 5 there.',
+          'Pik in der Abwehr ist Rüstung. Leg deine 5 dorthin.',
+        ),
         ...put('spades-5', 'defense'),
       },
       {
-        say: 'Everyone keeps one card, and it is thrown away. Then all cards are turned over at once.',
+        say: t(
+          'Everyone keeps one card, and it is thrown away. Then all cards are turned over at once.',
+          'Jeder behält eine Karte übrig, und die wird abgeworfen. Dann werden alle Karten auf einmal aufgedeckt.',
+        ),
         auto: [place('spades-6', 'defense')],
         stack: hands('H7 D3 D4', 'C8 D10 H10'),
       },
       {
-        say: 'Your 7 beats Mia’s armour of 6: one health lost. Mia’s 4 does not get through your 5. An attack has to be stronger, not equal.',
+        say: t(
+          'Your 7 beats Mia’s armour of 6: one health lost. Mia’s 4 does not get through your 5. An attack has to be stronger, not equal.',
+          'Deine 7 schlägt Mias Rüstung von 6: ein Leben weg. Mias 4 kommt nicht durch deine 5. Ein Angriff muss stärker sein, gleich reicht nicht.',
+        ),
       },
       {
-        say: 'Weapons and armour stay for the next rounds. Each of you draws new cards: 3 for a Jack, 4 for a Queen, 5 for a King.',
+        say: t(
+          'Weapons and armour stay for the next rounds. Each of you draws new cards: 3 for a Jack, 4 for a Queen, 5 for a King.',
+          'Waffen und Rüstung bleiben für die nächsten Runden. Jeder zieht neue Karten: 3 beim Buben, 4 bei der Dame, 5 beim König.',
+        ),
       },
     ],
   },
   {
-    title: 'Red cards',
+    title: t('Red cards', 'Rote Karten'),
     names,
     steps: [
       {
-        say: 'With equal hands the Jester decides who places first, and it changes sides each time. So now Mia begins.',
+        say: t(
+          'With equal hands the Jester decides who places first, and it changes sides each time. So now Mia begins.',
+          'Bei gleich vielen Karten entscheidet der Narr, wer zuerst legt, und er wechselt jedes Mal die Seite. Jetzt beginnt also Mia.',
+        ),
         auto: [place('clubs-8', 'attack')],
       },
       {
-        say: 'Hearts add their number for this round only. If a card in your stack has the same number, they count twice.',
+        say: t(
+          'Hearts add their number for this round only. If a card in your stack has the same number, they count twice.',
+          'Herz gibt seine Zahl nur für diese Runde dazu. Hat eine Karte in deinem Stapel dieselbe Zahl, zählt es doppelt.',
+        ),
         ...put('hearts-7', 'attack'),
       },
-      { say: 'So your 7 brings 14 more.', auto: [place('diamonds-10', 'defense')] },
       {
-        say: 'Diamonds in attack hurt more: one more damage if you hit, two if the number lies in your stack.',
+        say: t('So your 7 brings 14 more.', 'Deine 7 bringt also 14 mehr.'),
+        auto: [place('diamonds-10', 'defense')],
+      },
+      {
+        say: t(
+          'Diamonds in attack hurt more: one more damage if you hit, two if the number lies in your stack.',
+          'Karo im Angriff tut mehr weh: ein Schaden mehr, wenn du triffst, und zwei, wenn die Zahl in deinem Stapel liegt.',
+        ),
         ...put('diamonds-3', 'attack'),
         stack: hands('C9 S3 S2', 'C5 S8 S9 H1 S1'),
       },
       {
-        say: '21 against 6, and two health lost. With the one from before that makes three, and a Jack has no more. Mia’s Jack falls!',
+        say: t(
+          '21 against 6, and two health lost. With the one from before that makes three, and a Jack has no more. Mia’s Jack falls!',
+          '21 gegen 6, und zwei Leben weg. Mit dem von vorhin sind das drei, und mehr hat ein Bube nicht. Mias Bube fällt!',
+        ),
       },
       {
-        say: 'He takes all weapons and armour along. The Queen steps in with 4 health, and she draws 4 cards.',
+        say: t(
+          'He takes all weapons and armour along. The Queen steps in with 4 health, and she draws 4 cards.',
+          'Er nimmt alle Waffen und Rüstungen mit. Die Dame kommt mit 4 Leben, und sie zieht 4 Karten.',
+        ),
       },
       {
-        say: 'Mia also had a diamond in defence. Whoever is hit draws a card for it, or two if the number lies in the stack.',
+        say: t(
+          'Mia also had a diamond in defence. Whoever is hit draws a card for it, or two if the number lies in the stack.',
+          'Mia hatte auch ein Karo in der Abwehr. Wer getroffen wird, zieht dafür eine Karte, oder zwei, wenn die Zahl im Stapel liegt.',
+        ),
       },
       {
-        say: 'And Mia hit you as well: weapons of 4 and 8 count 9, the highest card plus one for each card below it. You lost one health.',
+        say: t(
+          'And Mia hit you as well: weapons of 4 and 8 count 9, the highest card plus one for each card below it. You lost one health.',
+          'Und Mia hat dich auch getroffen: Waffen mit 4 und 8 zählen 9, die höchste Karte plus eins für jede darunter. Du hast ein Leben verloren.',
+        ),
       },
     ],
   },
   {
-    title: 'Stacks',
+    title: t('Stacks', 'Stapel'),
     names,
     steps: [
       {
-        say: 'Mia holds five cards now. Whoever holds more places first, until both have the same number.',
+        say: t(
+          'Mia holds five cards now. Whoever holds more places first, until both have the same number.',
+          'Mia hat jetzt fünf Karten. Wer mehr hat, legt zuerst, bis ihr gleich viele habt.',
+        ),
         auto: [place('clubs-5', 'attack'), place('hearts-1', 'corruption')],
       },
       {
-        say: 'A stack has to grow upwards. Put the 9 of Clubs on your 7, and together they count 10.',
+        say: t(
+          'A stack has to grow upwards. Put the 9 of Clubs on your 7, and together they count 10.',
+          'Ein Stapel muss nach oben wachsen. Leg die Kreuz 9 auf deine 7, und zusammen zählen sie 10.',
+        ),
         ...put('clubs-9', 'attack'),
       },
-      { say: 'Mia places a card.', auto: [place('spades-8', 'defense')] },
       {
-        say: 'A lower card breaks all higher ones in the stack. The 3 would ruin your armour of 5. But it lies face down, so use it as a bluff in attack.',
+        say: t('Mia places a card.', 'Mia legt eine Karte.'),
+        auto: [place('spades-8', 'defense')],
+      },
+      {
+        say: t(
+          'A lower card breaks all higher ones in the stack. The 3 would ruin your armour of 5. But it lies face down, so use it as a bluff in attack.',
+          'Eine kleinere Karte zerbricht alle größeren im Stapel. Die 3 würde deine Rüstung von 5 ruinieren. Aber sie liegt verdeckt, also bluffe mit ihr im Angriff.',
+        ),
         ...put('spades-3', 'attack'),
       },
       {
-        say: 'And open.',
+        say: t('And open.', 'Und aufdecken.'),
         auto: [place('spades-9', 'defense')],
         stack: hands('D8 C2 C6', 'H4 D1 D2 S4'),
       },
       {
-        say: 'A spade does nothing in attack, but Mia could not know that. Your 10 met armour of 8 and 9, also 10: blocked.',
+        say: t(
+          'A spade does nothing in attack, but Mia could not know that. Your 10 met armour of 8 and 9, also 10: blocked.',
+          'Pik tut im Angriff nichts, aber das konnte Mia nicht wissen. Deine 10 traf auf Rüstung mit 8 und 9, auch 10: abgewehrt.',
+        ),
       },
-      { say: 'And Mia’s 5 was not stronger than your 5. Nobody was hurt.' },
+      {
+        say: t(
+          'And Mia’s 5 was not stronger than your 5. Nobody was hurt.',
+          'Und Mias 5 war nicht stärker als deine 5. Niemand wurde verletzt.',
+        ),
+      },
     ],
   },
   {
-    title: 'Spells',
+    title: t('Spells', 'Zauber'),
     names,
     steps: [
-      { say: 'Mia has one card more and begins.', auto: [place('hearts-4', 'attack')] },
       {
-        say: 'Any card can also be a spell. Diamonds break the lowest enemy equipment, and everything with their own number.',
+        say: t('Mia has one card more and begins.', 'Mia hat eine Karte mehr und beginnt.'),
+        auto: [place('hearts-4', 'attack')],
+      },
+      {
+        say: t(
+          'Any card can also be a spell. Diamonds break the lowest enemy equipment, and everything with their own number.',
+          'Jede Karte kann auch ein Zauber sein. Karo zerbricht die kleinste gegnerische Ausrüstung und alles mit der eigenen Zahl.',
+        ),
         ...put('diamonds-8', 'spell'),
       },
-      { say: 'Mia places a card.', auto: [place('diamonds-1', 'corruption')] },
       {
-        say: 'Clubs as a spell: your defence joins your attack for this round. Then nothing protects you.',
+        say: t('Mia places a card.', 'Mia legt eine Karte.'),
+        auto: [place('diamonds-1', 'corruption')],
+      },
+      {
+        say: t(
+          'Clubs as a spell: your defence joins your attack for this round. Then nothing protects you.',
+          'Kreuz als Zauber: In dieser Runde hilft deine Abwehr beim Angriff. Dafür schützt dich nichts.',
+        ),
         ...put('clubs-2', 'spell'),
       },
       {
-        say: 'Let us see.',
+        say: t('Let us see.', 'Mal sehen.'),
         auto: [place('diamonds-2', 'corruption')],
         stack: hands('H9 D7 H8', 'C3 S10 H2 S7', 'S6 C1'),
       },
       {
-        say: 'Your attack grew from 10 to 15 and got through. But Mia’s 9 met no defence at all, so both of you lost one health.',
+        say: t(
+          'Your attack grew from 10 to 15 and got through. But Mia’s 9 met no defence at all, so both of you lost one health.',
+          'Dein Angriff wuchs von 10 auf 15 und kam durch. Aber Mias 9 traf auf gar keine Abwehr, also habt ihr beide ein Leben verloren.',
+        ),
       },
       {
-        say: 'Your diamond broke the 8 for its number, and the 5 because it was the lowest that was left. Red spells work after the fight.',
+        say: t(
+          'Your diamond broke the 8 for its number, and the 5 because it was the lowest that was left. Red spells work after the fight.',
+          'Dein Karo zerbrach die 8 wegen ihrer Zahl und die 5, weil sie die kleinste war, die noch lag. Rote Zauber wirken nach dem Kampf.',
+        ),
       },
       {
-        say: 'Spades do the opposite of clubs: your attack joins your defence. If you cast a club and a spade in one round, they cancel each other.',
+        say: t(
+          'Spades do the opposite of clubs: your attack joins your defence. If you cast a club and a spade in one round, they cancel each other.',
+          'Pik ist das Gegenteil von Kreuz: Dein Angriff hilft bei der Abwehr. Wirkst du Kreuz und Pik in einer Runde, heben sie sich auf.',
+        ),
       },
-      { say: 'Two of your own spells with the same suit cancel each other as well.' },
+      {
+        say: t(
+          'Two of your own spells with the same suit cancel each other as well.',
+          'Auch zwei eigene Zauber derselben Farbe heben sich auf.',
+        ),
+      },
     ],
   },
   {
-    title: 'Corruption',
+    title: t('Corruption', 'Verderbnis'),
     names,
     steps: [
-      { say: 'Mia begins again.', auto: [place('clubs-3', 'attack')] },
+      { say: t('Mia begins again.', 'Mia beginnt wieder.'), auto: [place('clubs-3', 'attack')] },
       {
-        say: 'The fourth place is corruption. Cards wait there, and Mia has three already. Put your 7 of Diamonds there.',
+        say: t(
+          'The fourth place is corruption. Cards wait there, and Mia has three already. Put your 7 of Diamonds there.',
+          'Der vierte Platz ist die Verderbnis. Dort warten Karten, und Mia hat schon drei. Leg deine Karo 7 dorthin.',
+        ),
         ...put('diamonds-7', 'corruption'),
       },
       {
-        say: 'With as many cards there as your royal has health, corruption breaks out at the end of the round. A Jack needs three.',
+        say: t(
+          'With as many cards there as your royal has health, corruption breaks out at the end of the round. A Jack needs three.',
+          'Liegen dort so viele Karten, wie deine Figur Leben hat, bricht die Verderbnis am Ende der Runde aus. Ein Bube braucht drei.',
+        ),
         auto: [place('spades-10', 'defense')],
       },
       {
-        say: 'Hearts as a spell draw a card into your corruption, and one more for each enemy stack with their number. Mia has a 9, so cast yours.',
+        say: t(
+          'Hearts as a spell draw a card into your corruption, and one more for each enemy stack with their number. Mia has a 9, so cast yours.',
+          'Herz als Zauber zieht eine Karte in deine Verderbnis, und eine mehr für jeden gegnerischen Stapel mit seiner Zahl. Mia hat eine 9, also wirke deine.',
+        ),
         ...put('hearts-9', 'spell'),
       },
       {
-        say: 'The round ends.',
+        say: t('The round ends.', 'Die Runde endet.'),
         auto: [place('hearts-2', 'attack')],
         stack: hands('C10 H5 H3 D7 S6 C1', 'H6 D9 D5 S4'),
       },
       {
-        say: 'Two cards from the deck and your 7 make three. They all came to your hand, together with the new ones. Six cards against four!',
+        say: t(
+          'Two cards from the deck and your 7 make three. They all came to your hand, together with the new ones. Six cards against four!',
+          'Zwei Karten vom Deck und deine 7 sind drei. Sie kamen alle auf deine Hand, zusammen mit den neuen. Sechs Karten gegen vier!',
+        ),
       },
       {
-        say: 'While you are corrupt, nothing can go into corruption, and at the end you throw two cards away instead of one.',
+        say: t(
+          'While you are corrupt, nothing can go into corruption, and at the end you throw two cards away instead of one.',
+          'Solange du verdorben bist, kann nichts in die Verderbnis, und am Ende wirfst du zwei Karten ab statt einer.',
+        ),
       },
     ],
   },
   {
-    title: 'A strong round',
+    title: t('A strong round', 'Eine starke Runde'),
     names,
     steps: [
       {
-        say: 'You hold more cards, so you place first. Make your weapons stronger: 7, 9 and 10 count 12.',
+        say: t(
+          'You hold more cards, so you place first. Make your weapons stronger: 7, 9 and 10 count 12.',
+          'Du hast mehr Karten, also legst du zuerst. Mach deine Waffen stärker: 7, 9 und 10 zählen 12.',
+        ),
         ...put('clubs-10', 'attack'),
       },
       {
-        say: 'The 7 of Diamonds is worth a lot now, because a 7 lies in your stack: two more damage.',
+        say: t(
+          'The 7 of Diamonds is worth a lot now, because a 7 lies in your stack: two more damage.',
+          'Die Karo 7 ist jetzt viel wert, weil in deinem Stapel eine 7 liegt: zwei Schaden mehr.',
+        ),
         ...put('diamonds-7', 'attack'),
       },
-      { say: 'Mia places a card.', auto: [place('hearts-6', 'attack')] },
-      { say: 'Do not forget your Jack. Put the 6 on his armour.', ...put('spades-6', 'defense') },
-      { say: 'Mia attacks.', auto: [place('diamonds-9', 'attack')] },
+      { say: t('Mia places a card.', 'Mia legt eine Karte.'), auto: [place('hearts-6', 'attack')] },
       {
-        say: 'A 5 lies in your armour, so the 5 of Hearts counts twice.',
+        say: t(
+          'Do not forget your Jack. Put the 6 on his armour.',
+          'Vergiss deinen Buben nicht. Leg die 6 auf seine Rüstung.',
+        ),
+        ...put('spades-6', 'defense'),
+      },
+      { say: t('Mia attacks.', 'Mia greift an.'), auto: [place('diamonds-9', 'attack')] },
+      {
+        say: t(
+          'A 5 lies in your armour, so the 5 of Hearts counts twice.',
+          'In deiner Rüstung liegt eine 5, also zählt die Herz 5 doppelt.',
+        ),
         ...put('hearts-5', 'defense'),
       },
-      { say: 'And open.', auto: [place('diamonds-5', 'corruption')] },
+      { say: t('And open.', 'Und aufdecken.'), auto: [place('diamonds-5', 'corruption')] },
       {
-        say: '12 against 11: you got through for three health, and the Queen falls. Mia’s attack broke on your defence of 17.',
+        say: t(
+          '12 against 11: you got through for three health, and the Queen falls. Mia’s attack broke on your defence of 17.',
+          '12 gegen 11: Du kamst durch und nimmst drei Leben, und die Dame fällt. Mias Angriff zerbrach an deiner Abwehr von 17.',
+        ),
       },
-      { say: 'Now only the King is left on Mia’s side, with 5 health and 5 cards.' },
+      {
+        say: t(
+          'Now only the King is left on Mia’s side, with 5 health and 5 cards.',
+          'Jetzt ist bei Mia nur noch der König übrig, mit 5 Leben und 5 Karten.',
+        ),
+      },
     ],
   },
   {
-    title: 'The last King',
+    title: t('The last King', 'Der letzte König'),
     names,
-    scene: 'Many rounds later. We clear the table and join the last round of a close duel.',
+    scene: t(
+      'Many rounds later. We clear the table and join the last round of a close duel.',
+      'Viele Runden später. Wir räumen den Tisch ab und sind bei der letzten Runde eines knappen Duells dabei.',
+    ),
     start: duel(
       {
         royal: 2,
@@ -301,17 +447,29 @@ export const lesson = teach<CrownState, CrownAction>('crown', [
     ),
     steps: [
       {
-        say: 'King against King, and both of you have placed two cards already. Mia’s King has one health left.',
+        say: t(
+          'King against King, and both of you have placed two cards already. Mia’s King has one health left.',
+          'König gegen König, und ihr habt beide schon zwei Karten gelegt. Mias König hat noch ein Leben.',
+        ),
       },
       {
-        say: 'Your 8 of Hearts counts twice, because an 8 lies in your stack. Attack!',
+        say: t(
+          'Your 8 of Hearts counts twice, because an 8 lies in your stack. Attack!',
+          'Deine Herz 8 zählt doppelt, weil in deinem Stapel eine 8 liegt. Angriff!',
+        ),
         ...put('hearts-8', 'attack'),
       },
-      { say: 'Mia arms the King.', auto: [place('clubs-9', 'attack')] },
-      { say: 'Put the 9 of Spades on your armour.', ...put('spades-9', 'defense') },
-      { say: 'And open.', auto: [place('hearts-2', 'defense')] },
+      { say: t('Mia arms the King.', 'Mia rüstet den König.'), auto: [place('clubs-9', 'attack')] },
       {
-        say: 'Mia’s King falls, and you win the duel. You were hit too, but yours still stands. If both Kings fall together, nobody wins.',
+        say: t('Put the 9 of Spades on your armour.', 'Leg die Pik 9 auf deine Rüstung.'),
+        ...put('spades-9', 'defense'),
+      },
+      { say: t('And open.', 'Und aufdecken.'), auto: [place('hearts-2', 'defense')] },
+      {
+        say: t(
+          'Mia’s King falls, and you win the duel. You were hit too, but yours still stands. If both Kings fall together, nobody wins.',
+          'Mias König fällt, und du gewinnst das Duell. Auch du wurdest getroffen, aber deiner steht noch. Fallen beide Könige zusammen, gewinnt keiner.',
+        ),
       },
     ],
   },

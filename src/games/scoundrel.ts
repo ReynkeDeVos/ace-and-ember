@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import { cardSchema, cardsOf, range, refuse, shuffle, type Card, type MoveResult } from './cards'
 
 export const MAX_HEALTH = 20
@@ -60,18 +62,30 @@ export function createScoundrel(seed: number): ScoundrelState {
 
 /** Why the current room cannot be avoided, or null when it can. */
 export function avoidBlocked(state: ScoundrelState): string | null {
-  if (state.taken > 0) return 'You already faced a card in this room.'
-  if (state.avoidedLast) return 'You cannot avoid two rooms in a row.'
-  if (state.room.some((card) => card === null)) return 'The last room cannot be avoided.'
+  if (state.taken > 0)
+    return t(
+      'You already faced a card in this room.',
+      'In diesem Raum hast du dich schon einer Karte gestellt.',
+    )
+  if (state.avoidedLast)
+    return t(
+      'You cannot avoid two rooms in a row.',
+      'Zwei Räume hintereinander kannst du nicht meiden.',
+    )
+  if (state.room.some((card) => card === null))
+    return t('The last room cannot be avoided.', 'Den letzten Raum kannst du nicht meiden.')
   return null
 }
 
 /** Why the weapon cannot be used on this monster, or null when it can. */
 export function weaponBlocked(state: ScoundrelState, monster: Card): string | null {
-  if (!state.weapon) return 'You carry no weapon.'
+  if (!state.weapon) return t('You carry no weapon.', 'Du trägst keine Waffe.')
   const last = state.weapon.slain.at(-1)
   if (last && strengthOf(monster) >= strengthOf(last))
-    return `This weapon only hits monsters below ${strengthOf(last)} now.`
+    return t(
+      `This weapon only hits monsters below ${strengthOf(last)} now.`,
+      `Diese Waffe trifft jetzt nur noch Monster unter ${strengthOf(last)}.`,
+    )
   return null
 }
 
@@ -82,7 +96,8 @@ export function playScoundrel(
   state: ScoundrelState,
   action: ScoundrelAction,
 ): MoveResult<ScoundrelState> {
-  if (state.phase !== 'playing') return refuse('This run is over.')
+  if (state.phase !== 'playing')
+    return refuse(t('This run is over.', 'Dieses Abenteuer ist vorbei.'))
 
   if (action.type === 'avoid') {
     const blocked = avoidBlocked(state)
@@ -100,7 +115,7 @@ export function playScoundrel(
   }
 
   const card = state.room.find((c) => c?.id === action.cardId)
-  if (!card) return refuse('That card is not in the room.')
+  if (!card) return refuse(t('That card is not in the room.', 'Diese Karte liegt nicht im Raum.'))
   const next: ScoundrelState = {
     ...state,
     room: state.room.map((c) => (c === card ? null : c)),
@@ -123,7 +138,8 @@ export function playScoundrel(
         next.discarded += 1
       } else {
         const blocked = weaponBlocked(state, card)
-        if (blocked || !state.weapon) return refuse(blocked ?? 'You carry no weapon.')
+        if (blocked || !state.weapon)
+          return refuse(blocked ?? t('You carry no weapon.', 'Du trägst keine Waffe.'))
         next.health = Math.max(0, state.health - damageWithWeapon(state, card))
         next.weapon = { ...state.weapon, slain: [...state.weapon.slain, card] }
       }

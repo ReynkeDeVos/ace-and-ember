@@ -2,10 +2,11 @@ import { ChevronDown } from 'lucide-react'
 
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
-import { GAME_INFO, TABLE_GAMES, type TableGame } from '#/games/catalog'
+import { friendsFor, GAME_INFO, TABLE_GAMES, type TableGame } from '#/games/catalog'
 import { SIMPLE } from '#/games/collapsi'
 import { PLAIN_TABLE } from '#/games/duel52-cup'
 import { PLAIN_DUEL } from '#/games/duels'
+import { t } from '#/lib/language'
 
 type Options = Record<string, unknown>
 interface Setting {
@@ -24,10 +25,24 @@ const CHOICES: Partial<Record<TableGame, Setting[]>> = {
   gin: [
     {
       key: 'mode',
-      label: 'Rules',
+      label: t('Rules', 'Regeln'),
       values: [
-        ['classic', 'Classic', 'Knock with 10 or less, play to 100.'],
-        ['oklahoma', 'Oklahoma', 'The first card sets the limit, play to 150.'],
+        [
+          'classic',
+          t('Classic', 'Klassisch'),
+          t(
+            'Knock with 10 or less, play to 100.',
+            'Klopfen mit höchstens 10, gespielt wird bis 100.',
+          ),
+        ],
+        [
+          'oklahoma',
+          'Oklahoma',
+          t(
+            'The first card sets the limit, play to 150.',
+            'Die erste Karte setzt die Grenze, gespielt wird bis 150.',
+          ),
+        ],
       ],
       // Teams have their own rules.
       only: (players) => players <= 3,
@@ -36,61 +51,81 @@ const CHOICES: Partial<Record<TableGame, Setting[]>> = {
   duel52: [
     {
       key: 'cup',
-      label: 'Four players',
+      label: t('Four players', 'Zu viert'),
       values: [
-        ['none', 'Teams', 'Two against two.'],
-        ['single', 'Cup', 'One loss and you are out.'],
-        ['double', 'Long cup', 'Out after two losses.'],
+        ['none', 'Teams', t('Two against two.', 'Zwei gegen zwei.')],
+        [
+          'single',
+          t('Cup', 'Pokal'),
+          t('One loss and you are out.', 'Eine Niederlage, und du bist raus.'),
+        ],
+        [
+          'double',
+          t('Long cup', 'Langer Pokal'),
+          t('Out after two losses.', 'Raus nach zwei Niederlagen.'),
+        ],
       ],
       only: (players) => players === 4,
     },
     {
       key: 'length',
-      label: 'Length',
+      label: t('Length', 'Länge'),
       values: [
-        ['quick', 'Quick', '16 cards stay out.'],
-        ['standard', 'Standard', '10 cards stay out.'],
-        ['long', 'Long', 'The whole deck.'],
+        ['quick', t('Quick', 'Kurz'), t('16 cards stay out.', '16 Karten bleiben draußen.')],
+        [
+          'standard',
+          t('Standard', 'Normal'),
+          t('10 cards stay out.', '10 Karten bleiben draußen.'),
+        ],
+        ['long', t('Long', 'Lang'), t('The whole deck.', 'Das ganze Deck.')],
       ],
       // The expansion sets its own number of cards.
       only: (players, { heroes, banners }) => players <= 2 && !heroes && !banners,
     },
     {
       key: 'heroes',
-      label: 'Heroes',
-      note: 'One open hero for each side.',
+      label: t('Heroes', 'Helden'),
+      note: t('One open hero for each side.', 'Ein offener Held für jede Seite.'),
       only: (players) => players <= 2,
     },
     {
       key: 'banners',
-      label: 'Bannermen',
-      note: 'Two of your numbers become stronger.',
+      label: t('Bannermen', 'Bannerträger'),
+      note: t('Two of your numbers become stronger.', 'Zwei deiner Zahlen werden stärker.'),
       only: (players) => players <= 2,
     },
     {
       key: 'forts',
-      label: 'Forts',
-      note: 'Help for lanes that are overrun.',
+      label: t('Forts', 'Festungen'),
+      note: t('Help for lanes that are overrun.', 'Hilfe für überrannte Bahnen.'),
       only: (players) => players <= 2,
     },
   ],
   duels: [
     {
       key: 'rival',
-      label: 'You fight',
+      label: t('You fight', 'Du kämpfst gegen'),
       values: [
-        ['hero', 'A hero', 'The computer plays like you.'],
-        ['nemesis', 'The Nemesis', 'A dark hero, with its own rules.'],
+        [
+          'hero',
+          t('A hero', 'Einen Helden'),
+          t('The computer plays like you.', 'Der Computer spielt wie du.'),
+        ],
+        [
+          'nemesis',
+          t('The Nemesis', 'Die Nemesis'),
+          t('A dark hero, with its own rules.', 'Ein dunkler Held, mit eigenen Regeln.'),
+        ],
       ],
       alone: true,
     },
     {
       key: 'start',
-      label: 'The Nemesis begins',
+      label: t('The Nemesis begins', 'Die Nemesis beginnt'),
       values: [
-        [0, 'Weak', 'Without a level.'],
-        [2, 'Strong', 'On level 1.'],
-        [5, 'Cruel', 'On level 2.'],
+        [0, t('Weak', 'Schwach'), t('Without a level.', 'Ohne Stufe.')],
+        [2, t('Strong', 'Stark'), t('On level 1.', 'Auf Stufe 1.')],
+        [5, t('Cruel', 'Grausam'), t('On level 2.', 'Auf Stufe 2.')],
       ],
       only: (_, { rival }) => rival === 'nemesis',
       alone: true,
@@ -99,16 +134,31 @@ const CHOICES: Partial<Record<TableGame, Setting[]>> = {
   collapsi: [
     {
       key: 'board',
-      label: 'Board',
+      label: t('Board', 'Brett'),
       values: [
-        ['small', 'Small', 'Four by four.'],
-        ['big', 'Big', 'Six by six.'],
+        ['small', t('Small', 'Klein'), t('Four by four.', 'Vier mal vier.')],
+        ['big', t('Big', 'Groß'), t('Six by six.', 'Sechs mal sechs.')],
       ],
       only: (players) => players <= 2,
     },
-    { key: 'shift', label: 'Sliding stones', note: 'Rows and columns slide after each move.' },
-    { key: 'choice', label: 'Free start', note: 'Everyone chooses a first stone.' },
-    { key: 'match', label: 'Match', note: 'Several rounds with points.' },
+    {
+      key: 'shift',
+      label: t('Sliding stones', 'Rutschende Steine'),
+      note: t(
+        'Rows and columns slide after each move.',
+        'Reihen und Spalten rutschen nach jedem Zug.',
+      ),
+    },
+    {
+      key: 'choice',
+      label: t('Free start', 'Freier Start'),
+      note: t('Everyone chooses a first stone.', 'Alle wählen ihren ersten Stein.'),
+    },
+    {
+      key: 'match',
+      label: t('Match', 'Partie'),
+      note: t('Several rounds with points.', 'Mehrere Runden mit Punkten.'),
+    },
   ],
 }
 const PLAINS: Partial<Record<TableGame, Options>> = {
@@ -137,6 +187,7 @@ export function Choice<Value extends string | number>({
         {values.map(([value, name, note]) => (
           <Button
             key={value}
+            size="small"
             variant={chosen === value ? 'glow' : 'quiet'}
             aria-pressed={chosen === value}
             onClick={() => onChoose(value)}
@@ -181,7 +232,7 @@ export function TableSetup({
             </Button>
           }
         />
-        <DrawerContent title="What do you play?">
+        <DrawerContent title={t('What do you play?', 'Was spielt ihr?')}>
           <ul className="mt-4 grid gap-2">
             {TABLE_GAMES.map((id) => (
               <li key={id} className="grid">
@@ -194,9 +245,7 @@ export function TableSetup({
                     >
                       <span>
                         {GAME_INFO[id].name}
-                        <span className="block text-base font-medium">
-                          {GAME_INFO[id].players.replace('Solo or ', '')}
-                        </span>
+                        <span className="block text-base font-medium">{friendsFor(id)}</span>
                       </span>
                     </Button>
                   }

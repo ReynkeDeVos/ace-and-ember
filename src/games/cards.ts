@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 export const SUITS = ['clubs', 'diamonds', 'hearts', 'spades'] as const
 export type Suit = (typeof SUITS)[number]
 
@@ -11,28 +13,38 @@ export const cardSchema = z.object({
 })
 export type Card = z.infer<typeof cardSchema>
 
-const RANK_LABELS: Record<number, string> = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }
-const RANK_NAMES: Record<number, string> = {
-  0: 'Joker',
-  1: 'Ace',
-  11: 'Jack',
-  12: 'Queen',
-  13: 'King',
+const RANK_LABELS: Record<number, [en: string, de: string]> = {
+  1: ['A', 'A'],
+  11: ['J', 'B'],
+  12: ['Q', 'D'],
+  13: ['K', 'K'],
 }
-const SUIT_NAMES: Record<Suit, string> = {
-  clubs: 'Clubs',
-  diamonds: 'Diamonds',
-  hearts: 'Hearts',
-  spades: 'Spades',
+const RANK_NAMES: Record<number, [en: string, de: string]> = {
+  0: ['Joker', 'Joker'],
+  1: ['Ace', 'Ass'],
+  11: ['Jack', 'Bube'],
+  12: ['Queen', 'Dame'],
+  13: ['King', 'König'],
+}
+const SUIT_NAMES: Record<Suit, [en: string, de: string]> = {
+  clubs: ['Clubs', 'Kreuz'],
+  diamonds: ['Diamonds', 'Karo'],
+  hearts: ['Hearts', 'Herz'],
+  spades: ['Spades', 'Pik'],
 }
 
-export const rankLabel = (card: Card) =>
-  card.rank === 0 ? '' : (RANK_LABELS[card.rank] ?? String(card.rank))
-export const suitName = (suit: Suit) => SUIT_NAMES[suit]
-export const cardName = (card: Card) =>
-  card.suit
-    ? `${RANK_NAMES[card.rank] ?? card.rank} of ${SUIT_NAMES[card.suit]}`
-    : (RANK_NAMES[card.rank] ?? 'Joker')
+export const rankLabel = ({ rank }: Card) =>
+  rank === 0 ? '' : t(...(RANK_LABELS[rank] ?? [String(rank), String(rank)]))
+export const suitName = (suit: Suit) => t(...SUIT_NAMES[suit])
+export const rankName = (rank: number) => t(...(RANK_NAMES[rank] ?? [String(rank), String(rank)]))
+/** "Queen of Hearts" and "Herz-Dame", "7 of Spades" and "Pik 7". */
+export const cardName = ({ rank, suit }: Card) =>
+  suit
+    ? t(
+        `${rankName(rank)} of ${suitName(suit)}`,
+        `${suitName(suit)}${RANK_NAMES[rank] ? '-' : ' '}${rankName(rank)}`,
+      )
+    : rankName(0)
 
 export const card = (rank: number, suit: Suit): Card => ({ id: `${suit}-${rank}`, rank, suit })
 export const joker = (n = 1): Card => ({ id: `joker-${n}`, rank: 0, suit: null })
@@ -45,9 +57,9 @@ export const range = (from: number, to: number) =>
 /** One step of mulberry32. Returns a number in [0, 1) and the next generator state. */
 function nextRandom(state: number): [value: number, state: number] {
   const next = (state + 0x6d2b79f5) | 0
-  let t = Math.imul(next ^ (next >>> 15), 1 | next)
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-  return [((t ^ (t >>> 14)) >>> 0) / 4294967296, next]
+  let mixed = Math.imul(next ^ (next >>> 15), 1 | next)
+  mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+  return [((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296, next]
 }
 
 export function shuffle<T>(items: readonly T[], rng: number): [items: T[], rng: number] {

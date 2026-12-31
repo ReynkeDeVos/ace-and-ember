@@ -2,6 +2,7 @@ import { CardFace } from '#/components/card-face'
 import { Ending, Hero } from '#/components/ending'
 import type { TableGame } from '#/games/catalog'
 import { defeatedCount, ENEMIES, regicideViewSchema, type Signal } from '#/games/regicide'
+import { t } from '#/lib/language'
 
 import { DUEL_TABLES, type DuelTableProps } from './duel-tables'
 import { lastWords, RegicideBoard } from './regicide-board'
@@ -34,7 +35,11 @@ function RegicideTable({
         (won || view.phase === 'lost') && (
           <Ending
             won={won}
-            title={won ? 'The realm is free' : 'All have fallen'}
+            title={
+              won
+                ? t('The realm is free', 'Das Reich ist frei')
+                : t('All have fallen', 'Alle sind gefallen')
+            }
             last={lastWords(view)}
             hero={
               <Hero won={won}>
@@ -45,8 +50,14 @@ function RegicideTable({
           >
             <p>
               {won
-                ? 'You defeated the last King together.'
-                : `${defeatedCount(view)} of ${ENEMIES} royals defeated.`}
+                ? t(
+                    'You defeated the last King together.',
+                    'Ihr habt den letzten König gemeinsam besiegt.',
+                  )
+                : t(
+                    `${defeatedCount(view)} of ${ENEMIES} royals defeated.`,
+                    `${defeatedCount(view)} von ${ENEMIES} Adligen besiegt.`,
+                  )}
             </p>
             {props.notice && <p className="font-bold text-light">{props.notice}</p>}
           </Ending>

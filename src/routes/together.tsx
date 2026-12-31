@@ -8,8 +8,9 @@ import { NameField } from '#/components/name-field'
 import { PaperEdge } from '#/components/paper-edge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
-import { GAME_INFO, isTableGame, type TableGame } from '#/games/catalog'
+import { friendsFor, isTableGame, type TableGame } from '#/games/catalog'
 import { CODE_LENGTH, codeSchema } from '#/games/table-protocol'
+import { t } from '#/lib/language'
 import { getProfile, profileReady, updateProfile } from '#/lib/profile'
 
 export const Route = createFileRoute('/together')({
@@ -17,11 +18,11 @@ export const Route = createFileRoute('/together')({
   validateSearch: (search): { game?: TableGame } =>
     isTableGame(search['game']) ? { game: search['game'] } : {},
   beforeLoad: profileReady,
-  head: () => ({ meta: [{ title: 'Play together | Ace & Ember' }] }),
+  head: () => ({
+    meta: [{ title: t('Play together | Ace & Ember', 'Zusammen spielen | Ace & Ember') }],
+  }),
   component: Together,
 })
-
-const playersOf = (game: TableGame) => GAME_INFO[game].players.replace('Solo or ', '')
 
 function Together() {
   const navigate = useNavigate()
@@ -36,7 +37,7 @@ function Together() {
       updateProfile({ name: name.trim() })
       return true
     }
-    setError('Tell the others your name first.')
+    setError(t('Tell the others your name first.', 'Sag den anderen zuerst deinen Namen.'))
     return false
   }
 
@@ -53,7 +54,12 @@ function Together() {
       const table = z.object({ code: z.string() }).parse(await response.json())
       await navigate({ to: '/table/$code', params: { code: table.code } })
     } catch {
-      setError('The table could not be opened. Check your connection and try again.')
+      setError(
+        t(
+          'The table could not be opened. Check your connection and try again.',
+          'Der Tisch ließ sich nicht öffnen. Prüfe deine Verbindung und versuch es noch einmal.',
+        ),
+      )
       setBusy(false)
     }
   }
@@ -62,7 +68,13 @@ function Together() {
     event.preventDefault()
     if (!ready()) return
     const parsed = codeSchema.safeParse(code)
-    if (!parsed.success) return setError(`A table code has ${CODE_LENGTH} letters.`)
+    if (!parsed.success)
+      return setError(
+        t(
+          `A table code has ${CODE_LENGTH} letters.`,
+          `Ein Tischcode hat ${CODE_LENGTH} Buchstaben.`,
+        ),
+      )
     void navigate({ to: '/table/$code', params: { code: parsed.data } })
   }
 
@@ -70,18 +82,23 @@ function Together() {
     <GameFrame game={game} scrolls>
       <main className="mt-auto">
         <div className="px-5 pb-5">
-          <h2 className="text-5xl">Play together</h2>
-          <p className="mt-2 text-lg">{playersOf(game)}, each on their own phone.</p>
+          <h2 className="text-5xl">{t('Play together', 'Zusammen spielen')}</h2>
+          <p className="mt-2 text-lg">
+            {friendsFor(game)}
+            {t(', each on their own phone.', ', jeder auf dem eigenen Handy.')}
+          </p>
         </div>
         <PaperEdge className="text-panel" />
         <div className="grid gap-5 bg-panel px-5 pt-3 pb-safe">
           <NameField value={name} onChange={setName} />
           <Button size="large" disabled={busy} onClick={open}>
-            {busy ? 'Opening a table' : 'Open a new table'}
+            {busy
+              ? t('Opening a table', 'Tisch wird geöffnet')
+              : t('Open a new table', 'Neuen Tisch öffnen')}
           </Button>
           <form onSubmit={join} className="grid gap-2">
             <label htmlFor="code" className="text-lg font-bold">
-              Or join with a table code
+              {t('Or join with a table code', 'Oder mit einem Tischcode dazukommen')}
             </label>
             <div className="flex gap-3">
               <Input
@@ -96,7 +113,7 @@ function Together() {
                 className="flex-1 font-display text-3xl font-normal tracking-widest"
               />
               <Button type="submit" variant="accent" size="large">
-                Join
+                {t('Join', 'Beitreten')}
               </Button>
             </div>
           </form>
@@ -106,7 +123,9 @@ function Together() {
             className={buttonVariants({ variant: 'quiet' })}
           >
             <Bot />
-            {game === 'regicide' ? 'Play with the computer' : 'Play against the computer'}
+            {game === 'regicide'
+              ? t('Play with the computer', 'Mit dem Computer spielen')
+              : t('Play against the computer', 'Gegen den Computer spielen')}
           </Link>
           <p role="alert" className="min-h-6 text-lg font-bold text-light">
             {error}

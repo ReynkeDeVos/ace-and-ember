@@ -1,3 +1,5 @@
+import { t } from '#/lib/language'
+
 import type { Suit } from './cards'
 
 export const HERO_IDS = ['warden', 'blade', 'healer', 'smith', 'witch', 'gambler'] as const
@@ -74,11 +76,11 @@ export const NEMESIS_LEVELS = [2, 3, 3]
  */
 export const HEROES: Record<HeroId, Hero> = {
   warden: {
-    name: 'Warden',
-    line: 'Stands like a wall and strikes back.',
+    name: t('Warden', 'Wächter'),
+    line: t('Stands like a wall and strikes back.', 'Steht wie eine Mauer und schlägt zurück.'),
     abilities: [
       {
-        name: 'Rampart',
+        name: t('Rampart', 'Wall'),
         need: 'suit',
         steps: [
           { at: 2, effect: { damage: 4 } },
@@ -87,7 +89,7 @@ export const HEROES: Record<HeroId, Hero> = {
         while: { shield: 1 },
       },
       {
-        name: 'Bash',
+        name: t('Bash', 'Hieb'),
         need: 'rank',
         steps: [
           { at: 2, effect: { damage: 6 } },
@@ -95,7 +97,7 @@ export const HEROES: Record<HeroId, Hero> = {
         ],
       },
       {
-        name: 'March',
+        name: t('March', 'Marsch'),
         need: 'run',
         steps: [
           { at: 3, effect: { damage: 7 } },
@@ -103,7 +105,7 @@ export const HEROES: Record<HeroId, Hero> = {
         ],
       },
       {
-        name: 'Bulwark',
+        name: t('Bulwark', 'Bollwerk'),
         need: 'house',
         steps: [{ at: 5, effect: { heal: 3, damage: 14 } }],
       },
@@ -116,16 +118,16 @@ export const HEROES: Record<HeroId, Hero> = {
     ward: { by: 'alike', each: 1 },
     nemesis: {
       abilities: {
-        clubs: { name: 'Fist', steps: [{ at: 2, effect: { damage: 4 } }] },
+        clubs: { name: t('Fist', 'Faust'), steps: [{ at: 2, effect: { damage: 4 } }] },
         diamonds: {
-          name: 'Rubble',
+          name: t('Rubble', 'Geröll'),
           steps: [
             { at: 1, effect: { damage: 1 } },
             { at: 3, effect: { damage: 7 } },
           ],
         },
-        hearts: { name: 'Moss', steps: [{ at: 2, effect: { heal: 3, damage: 2 } }] },
-        spades: { name: 'Quake', steps: [{ at: 3, effect: { damage: 8 } }] },
+        hearts: { name: t('Moss', 'Moos'), steps: [{ at: 2, effect: { heal: 3, damage: 2 } }] },
+        spades: { name: t('Quake', 'Beben'), steps: [{ at: 3, effect: { damage: 8 } }] },
       },
       gifts: [
         { type: 'guard', n: 1 },
@@ -136,11 +138,14 @@ export const HEROES: Record<HeroId, Hero> = {
     },
   },
   blade: {
-    name: 'Blade',
-    line: 'Many quick cuts, one after the other.',
+    name: t('Blade', 'Klinge'),
+    line: t(
+      'Many quick cuts, one after the other.',
+      'Viele schnelle Schnitte, einer nach dem anderen.',
+    ),
     abilities: [
       {
-        name: 'Cuts',
+        name: t('Cuts', 'Schnitte'),
         need: 'run',
         steps: [
           { at: 2, effect: { damage: 2 } },
@@ -150,17 +155,17 @@ export const HEROES: Record<HeroId, Hero> = {
         bonus: { draw: 1 },
       },
       {
-        name: 'Knives',
+        name: t('Knives', 'Messer'),
         need: 'rank',
         steps: [{ at: 2, effect: { damage: 5 } }],
       },
       {
-        name: 'Smoke',
+        name: t('Smoke', 'Rauch'),
         need: 'suit',
         steps: [{ at: 3, effect: { again: 1, damage: 4 } }],
       },
       {
-        name: 'Dance',
+        name: t('Dance', 'Tanz'),
         need: 'run',
         steps: [
           { at: 4, effect: { damage: 9 } },
@@ -177,15 +182,15 @@ export const HEROES: Record<HeroId, Hero> = {
     nemesis: {
       abilities: {
         clubs: {
-          name: 'Needles',
+          name: t('Needles', 'Nadeln'),
           steps: [
             { at: 1, effect: { damage: 2 } },
             { at: 2, effect: { damage: 4 } },
           ],
         },
-        diamonds: { name: 'Glint', steps: [{ at: 1, effect: { damage: 2 } }] },
-        hearts: { name: 'Feint', steps: [{ at: 2, effect: { spoil: 1, damage: 3 } }] },
-        spades: { name: 'Dusk', steps: [{ at: 2, effect: { damage: 6 } }] },
+        diamonds: { name: t('Glint', 'Funkeln'), steps: [{ at: 1, effect: { damage: 2 } }] },
+        hearts: { name: t('Feint', 'Finte'), steps: [{ at: 2, effect: { spoil: 1, damage: 3 } }] },
+        spades: { name: t('Dusk', 'Nacht'), steps: [{ at: 2, effect: { damage: 6 } }] },
       },
       gifts: [
         { type: 'power', slot: 1, n: 1 },
@@ -196,11 +201,14 @@ export const HEROES: Record<HeroId, Hero> = {
     },
   },
   healer: {
-    name: 'Healer',
-    line: 'Closes every wound and waits for the right moon.',
+    name: t('Healer', 'Heilerin'),
+    line: t(
+      'Closes every wound and waits for the right moon.',
+      'Schließt jede Wunde und wartet auf den richtigen Mond.',
+    ),
     abilities: [
       {
-        name: 'Glow',
+        name: t('Glow', 'Schein'),
         need: 'suit',
         steps: [
           { at: 2, effect: { heal: 1, damage: 2 } },
@@ -209,7 +217,7 @@ export const HEROES: Record<HeroId, Hero> = {
         ],
       },
       {
-        name: 'Beam',
+        name: t('Beam', 'Strahl'),
         need: 'rank',
         steps: [
           { at: 2, effect: { damage: 6 } },
@@ -218,7 +226,7 @@ export const HEROES: Record<HeroId, Hero> = {
         ],
       },
       {
-        name: 'Tide',
+        name: t('Tide', 'Flut'),
         need: 'run',
         steps: [
           { at: 3, effect: { heal: 1, damage: 7 } },
@@ -226,7 +234,7 @@ export const HEROES: Record<HeroId, Hero> = {
         ],
       },
       {
-        name: 'Eclipse',
+        name: t('Eclipse', 'Finsternis'),
         need: 'house',
         steps: [{ at: 5, effect: { damage: 17 } }],
       },
@@ -239,11 +247,11 @@ export const HEROES: Record<HeroId, Hero> = {
     ward: { by: 'hearts', each: 2 },
     nemesis: {
       abilities: {
-        clubs: { name: 'Frost', steps: [{ at: 2, effect: { damage: 4 } }] },
-        diamonds: { name: 'Pallor', steps: [{ at: 2, effect: { damage: 5 } }] },
-        hearts: { name: 'Dew', steps: [{ at: 1, effect: { heal: 2 } }] },
+        clubs: { name: t('Frost', 'Frost'), steps: [{ at: 2, effect: { damage: 4 } }] },
+        diamonds: { name: t('Pallor', 'Blässe'), steps: [{ at: 2, effect: { damage: 5 } }] },
+        hearts: { name: t('Dew', 'Tau'), steps: [{ at: 1, effect: { heal: 2 } }] },
         spades: {
-          name: 'Flood',
+          name: t('Flood', 'Sturmflut'),
           steps: [
             { at: 1, effect: { damage: 1 } },
             { at: 3, effect: { heal: 2, damage: 7 } },
@@ -259,11 +267,11 @@ export const HEROES: Record<HeroId, Hero> = {
     },
   },
   smith: {
-    name: 'Smith',
-    line: 'Takes his time, then the hammer falls.',
+    name: t('Smith', 'Schmied'),
+    line: t('Takes his time, then the hammer falls.', 'Lässt sich Zeit, dann fällt der Hammer.'),
     abilities: [
       {
-        name: 'Hammer',
+        name: t('Hammer', 'Hammer'),
         need: 'rank',
         steps: [
           { at: 2, effect: { damage: 5 } },
@@ -272,12 +280,12 @@ export const HEROES: Record<HeroId, Hero> = {
         ],
       },
       {
-        name: 'Anvil',
+        name: t('Anvil', 'Amboss'),
         need: 'house',
         steps: [{ at: 5, effect: { damage: 17 } }],
       },
       {
-        name: 'Bellows',
+        name: t('Bellows', 'Blasebalg'),
         need: 'suit',
         steps: [
           { at: 3, effect: { damage: 5 } },
@@ -286,7 +294,7 @@ export const HEROES: Record<HeroId, Hero> = {
         while: { fury: 1 },
       },
       {
-        name: 'Sparks',
+        name: t('Sparks', 'Funken'),
         need: 'run',
         steps: [{ at: 3, effect: { damage: 6 } }],
         bonus: { draw: 1 },
@@ -300,10 +308,10 @@ export const HEROES: Record<HeroId, Hero> = {
     ward: { by: 'high', each: 2 },
     nemesis: {
       abilities: {
-        clubs: { name: 'Crush', steps: [{ at: 3, effect: { damage: 10 } }] },
-        diamonds: { name: 'Gold', steps: [{ at: 2, effect: { damage: 5 } }] },
-        hearts: { name: 'Embers', steps: [{ at: 1, effect: { damage: 1 } }] },
-        spades: { name: 'Iron', steps: [{ at: 2, effect: { damage: 7 } }] },
+        clubs: { name: t('Crush', 'Wucht'), steps: [{ at: 3, effect: { damage: 10 } }] },
+        diamonds: { name: t('Gold', 'Gold'), steps: [{ at: 2, effect: { damage: 5 } }] },
+        hearts: { name: t('Embers', 'Glut'), steps: [{ at: 1, effect: { damage: 1 } }] },
+        spades: { name: t('Iron', 'Eisen'), steps: [{ at: 2, effect: { damage: 7 } }] },
       },
       gifts: [
         { type: 'power', slot: 3, n: 1 },
@@ -314,11 +322,11 @@ export const HEROES: Record<HeroId, Hero> = {
     },
   },
   witch: {
-    name: 'Witch',
-    line: 'Tears the cards right out of your hand.',
+    name: t('Witch', 'Hexe'),
+    line: t('Tears the cards right out of your hand.', 'Reißt dir die Karten aus der Hand.'),
     abilities: [
       {
-        name: 'Thorns',
+        name: t('Thorns', 'Dornen'),
         need: 'suit',
         steps: [
           { at: 2, effect: { spoil: 1, damage: 1 } },
@@ -327,7 +335,7 @@ export const HEROES: Record<HeroId, Hero> = {
         ],
       },
       {
-        name: 'Curse',
+        name: t('Curse', 'Fluch'),
         need: 'rank',
         steps: [
           { at: 2, effect: { damage: 5 } },
@@ -336,7 +344,7 @@ export const HEROES: Record<HeroId, Hero> = {
         bonus: { spoil: 1 },
       },
       {
-        name: 'Brew',
+        name: t('Brew', 'Gebräu'),
         need: 'run',
         steps: [
           { at: 3, effect: { heal: 1, damage: 5 } },
@@ -344,7 +352,7 @@ export const HEROES: Record<HeroId, Hero> = {
         ],
       },
       {
-        name: 'Nightmare',
+        name: t('Nightmare', 'Albtraum'),
         need: 'house',
         steps: [{ at: 5, effect: { spoil: 2, damage: 13 } }],
       },
@@ -357,10 +365,10 @@ export const HEROES: Record<HeroId, Hero> = {
     ward: { by: 'pair', each: 3 },
     nemesis: {
       abilities: {
-        clubs: { name: 'Bramble', steps: [{ at: 1, effect: { spoil: 1 } }] },
-        diamonds: { name: 'Hex', steps: [{ at: 2, effect: { damage: 4 } }] },
-        hearts: { name: 'Leech', steps: [{ at: 2, effect: { heal: 2, damage: 3 } }] },
-        spades: { name: 'Dream', steps: [{ at: 2, effect: { spoil: 1, damage: 3 } }] },
+        clubs: { name: t('Bramble', 'Ranken'), steps: [{ at: 1, effect: { spoil: 1 } }] },
+        diamonds: { name: t('Hex', 'Bann'), steps: [{ at: 2, effect: { damage: 4 } }] },
+        hearts: { name: t('Leech', 'Egel'), steps: [{ at: 2, effect: { heal: 2, damage: 3 } }] },
+        spades: { name: t('Dream', 'Traum'), steps: [{ at: 2, effect: { spoil: 1, damage: 3 } }] },
       },
       gifts: [
         { type: 'power', slot: 1, n: 1 },
@@ -371,11 +379,11 @@ export const HEROES: Record<HeroId, Hero> = {
     },
   },
   gambler: {
-    name: 'Gambler',
-    line: 'Always one card more than you think.',
+    name: t('Gambler', 'Zocker'),
+    line: t('Always one card more than you think.', 'Immer eine Karte mehr, als du denkst.'),
     abilities: [
       {
-        name: 'Pair',
+        name: t('Pair', 'Paar'),
         need: 'rank',
         steps: [
           { at: 2, effect: { damage: 4 } },
@@ -384,7 +392,7 @@ export const HEROES: Record<HeroId, Hero> = {
         bonus: { draw: 1 },
       },
       {
-        name: 'Straight',
+        name: t('Straight', 'Straße'),
         need: 'run',
         steps: [
           { at: 3, effect: { draw: 1, damage: 7 } },
@@ -392,7 +400,7 @@ export const HEROES: Record<HeroId, Hero> = {
         ],
       },
       {
-        name: 'Flush',
+        name: t('Flush', 'Flush'),
         need: 'suit',
         steps: [
           { at: 3, effect: { damage: 8 } },
@@ -400,7 +408,7 @@ export const HEROES: Record<HeroId, Hero> = {
         ],
       },
       {
-        name: 'Jackpot',
+        name: t('Jackpot', 'Jackpot'),
         need: 'house',
         steps: [{ at: 5, effect: { draw: 3, damage: 17 } }],
       },
@@ -413,10 +421,10 @@ export const HEROES: Record<HeroId, Hero> = {
     ward: { by: 'any', each: 1 },
     nemesis: {
       abilities: {
-        clubs: { name: 'Dice', steps: [{ at: 2, effect: { damage: 5 } }] },
-        diamonds: { name: 'Deal', steps: [{ at: 1, effect: { draw: 1, damage: 1 } }] },
-        hearts: { name: 'Bluff', steps: [{ at: 2, effect: { spoil: 1, damage: 3 } }] },
-        spades: { name: 'All in', steps: [{ at: 3, effect: { damage: 10 } }] },
+        clubs: { name: t('Dice', 'Würfel'), steps: [{ at: 2, effect: { damage: 5 } }] },
+        diamonds: { name: t('Deal', 'Blatt'), steps: [{ at: 1, effect: { draw: 1, damage: 1 } }] },
+        hearts: { name: t('Bluff', 'Bluff'), steps: [{ at: 2, effect: { spoil: 1, damage: 3 } }] },
+        spades: { name: t('All in', 'All in'), steps: [{ at: 3, effect: { damage: 10 } }] },
       },
       gifts: [
         { type: 'hand', n: 1 },

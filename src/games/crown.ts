@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import {
   copyOf,
   card,
@@ -351,14 +353,20 @@ function resolveRound(state: CrownState) {
 }
 
 function play(current: CrownState, side: number, action: CrownAction): MoveResult<CrownState> {
-  if (current.phase === 'over') return refuse('This duel is over.')
-  if (current.turn !== side) return refuse('It is not your turn.')
+  if (current.phase === 'over') return refuse(t('This duel is over.', 'Dieses Duell ist vorbei.'))
+  if (current.turn !== side) return refuse(t('It is not your turn.', 'Du bist nicht am Zug.'))
   const state = copyOf(current)
   const player = state.players[state.turn]
   const chosen = player.hand.find(({ id }) => id === action.cardId)
-  if (!chosen) return refuse('You do not hold that card.')
+  if (!chosen)
+    return refuse(t('You do not hold that card.', 'Diese Karte hast du nicht auf der Hand.'))
   if (action.zone === 'corruption' && player.corrupt)
-    return refuse('A corrupt royal cannot corrupt further in this round.')
+    return refuse(
+      t(
+        'A corrupt royal cannot corrupt further in this round.',
+        'Eine verdorbene Figur kann in dieser Runde nicht weiter verderben.',
+      ),
+    )
   player.hand = player.hand.filter((c) => c !== chosen)
   if (action.zone === 'corruption') player.corruption.push({ card: chosen, secret: false })
   else player.placed[action.zone].push(chosen)

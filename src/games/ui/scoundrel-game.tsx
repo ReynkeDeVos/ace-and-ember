@@ -8,7 +8,7 @@ import { Ending, Hero, ToAllGames } from '#/components/ending'
 import { ActionPanel, Meter } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { cardName, newSeed, type Card } from '#/games/cards'
-import { scoundrelName } from '#/games/catalog'
+import { scoundrelWord } from '#/games/catalog'
 import { scoundrelCues } from '#/games/cues'
 import {
   avoidBlocked,
@@ -22,6 +22,7 @@ import {
   type ScoundrelAction,
   type ScoundrelState,
 } from '#/games/scoundrel'
+import { t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { useProfile } from '#/lib/profile'
 import { useRounds } from '#/lib/use-rounds'
@@ -71,7 +72,7 @@ function Run({ onRestart }: { onRestart: () => void }) {
               key={card.id}
               type="button"
               aria-pressed={card.id === chosenId}
-              aria-label={`${cardName(card)}, ${scoundrelName(card)}`}
+              aria-label={`${cardName(card)}, ${scoundrelWord(card)}`}
               disabled={over}
               onClick={() => setChosenId(card.id === chosenId ? null : card.id)}
               className={cn(
@@ -104,11 +105,18 @@ function Run({ onRestart }: { onRestart: () => void }) {
       {over ? (
         <Ending
           won={state.phase === 'won'}
-          title={state.phase === 'won' ? 'You made it out' : 'The dungeon wins'}
+          title={
+            state.phase === 'won'
+              ? t('You made it out', 'Du hast es geschafft')
+              : t('The dungeon wins', 'Der Dungeon gewinnt')
+          }
           last={
             state.phase === 'won'
-              ? 'The dungeon is empty.'
-              : `The ${foe ? scoundrelName(foe) : 'dungeon'} strikes you down.`
+              ? t('The dungeon is empty.', 'Der Dungeon ist leer.')
+              : t(
+                  `The ${foe ? scoundrelWord(foe) : 'dungeon'} strikes you down.`,
+                  `Das war zu viel: ${foe ? scoundrelWord(foe) : 'der Dungeon'}.`,
+                )
           }
           hero={
             hero && (
@@ -121,15 +129,24 @@ function Run({ onRestart }: { onRestart: () => void }) {
             <>
               <ToAllGames />
               <Button size="large" onClick={onRestart}>
-                New run
+                {t('New run', 'Neues Spiel')}
               </Button>
             </>
           }
         >
           <p>
-            Score <strong className="text-2xl">{state.score}</strong>
-            {best !== null && best !== state.score && `, your best is ${best}`}
-            {best !== null && best === state.score && ', your best so far'}
+            {t(
+              <>
+                Score <strong className="text-2xl">{state.score}</strong>
+                {best !== null && best !== state.score && `, your best is ${best}`}
+                {best !== null && best === state.score && ', your best so far'}
+              </>,
+              <>
+                Punkte: <strong className="text-2xl">{state.score}</strong>
+                {best !== null && best !== state.score && `, dein Rekord ist ${best}`}
+                {best !== null && best === state.score && ', dein bisheriger Rekord'}
+              </>,
+            )}
           </p>
         </Ending>
       ) : (
@@ -169,20 +186,47 @@ function Health({
       <div className="flex-1 pb-1">
         <div className="mb-1 flex justify-between text-base">
           <span className="relative">
-            Health
-            <Change value={state.health} good="up" className="-top-2.5 left-full ml-2" />
+            {t(
+              <>
+                Health
+                <Change value={state.health} good="up" className="-top-2.5 left-full ml-2" />
+              </>,
+              <>
+                Leben <Change value={state.health} good="up" className="-top-2.5 left-full ml-2" />
+              </>,
+            )}
           </span>
           <span className="flex items-center gap-2">
-            {dealt ? (
-              <Pile game="scoundrel" empty={state.dungeon.length === 0} className="-my-1 h-7 w-5" />
-            ) : (
-              <span className="-my-1 h-7 w-5" />
+            {t(
+              <>
+                {dealt ? (
+                  <Pile
+                    game="scoundrel"
+                    empty={state.dungeon.length === 0}
+                    className="-my-1 h-7 w-5"
+                  />
+                ) : (
+                  <span className="-my-1 h-7 w-5" />
+                )}
+                {state.dungeon.length} cards left in the dungeon
+              </>,
+              <>
+                {dealt ? (
+                  <Pile
+                    game="scoundrel"
+                    empty={state.dungeon.length === 0}
+                    className="-my-1 h-7 w-5"
+                  />
+                ) : (
+                  <span className="-my-1 h-7 w-5" />
+                )}{' '}
+                noch {state.dungeon.length} Karten im Dungeon
+              </>,
             )}
-            {state.dungeon.length} cards left in the dungeon
           </span>
         </div>
         <Meter
-          label="Health"
+          label={t('Health', 'Leben')}
           value={state.health}
           max={MAX_HEALTH}
           preview={chosen && kindOf(chosen) === 'monster' ? expectedLoss(state, chosen) : 0}
@@ -219,15 +263,19 @@ function WeaponRack({ state: { weapon } }: { state: ScoundrelState }) {
           </div>
           <p className="text-lg leading-tight">
             <strong className="block">
-              {capital(scoundrelName(weapon.card))} {weapon.card.rank}
+              {capital(scoundrelWord(weapon.card))} {weapon.card.rank}
             </strong>
             <span key={last?.id} className={cn('inline-block', last && 'animate-pop')}>
-              {last ? `Hits only below ${strengthOf(last)}` : 'Fresh, hits everything'}
+              {last
+                ? t(`Hits only below ${strengthOf(last)}`, `Trifft nur unter ${strengthOf(last)}`)
+                : t('Fresh, hits everything', 'Frisch, trifft alles')}
             </span>
           </p>
         </>
       ) : (
-        <p className="text-lg text-paper-dim">No weapon yet. Diamonds are weapons.</p>
+        <p className="text-lg text-paper-dim">
+          {t('No weapon yet. Diamonds are weapons.', 'Noch keine Waffe. Karo sind Waffen.')}
+        </p>
       )}
     </div>
   )
@@ -250,11 +298,14 @@ function Moves({
         hint={
           blocked && state.taken === 0
             ? blocked
-            : `Choose a card to face. ${left} to go in this room.`
+            : t(
+                `Choose a card to face. ${left} to go in this room.`,
+                `Wähle eine Karte. Noch ${left} in diesem Raum.`,
+              )
         }
       >
         <Button variant="quiet" disabled={!!blocked} onClick={() => play({ type: 'avoid' })}>
-          Avoid this room
+          {t('Avoid this room', 'Diesen Raum meiden')}
         </Button>
       </ActionPanel>
     )
@@ -268,12 +319,22 @@ function Moves({
         <ActionPanel
           hint={
             weapon
-              ? `Replaces your ${scoundrelName(weapon.card)} ${weapon.card.rank}.`
-              : `Takes ${chosen.rank} off every hit.`
+              ? t(
+                  `Replaces your ${scoundrelWord(weapon.card)} ${weapon.card.rank}.`,
+                  `Ersetzt deine Waffe: ${scoundrelWord(weapon.card)} ${weapon.card.rank}.`,
+                )
+              : t(`Takes ${chosen.rank} off every hit.`, `Nimmt jedem Treffer ${chosen.rank}.`)
           }
         >
           <Button onClick={() => take()}>
-            Take the {scoundrelName(chosen)} {chosen.rank}
+            {t(
+              <>
+                Take the {scoundrelWord(chosen)} {chosen.rank}
+              </>,
+              <>
+                {scoundrelWord(chosen)} {chosen.rank} nehmen
+              </>,
+            )}
           </Button>
         </ActionPanel>
       )
@@ -284,14 +345,22 @@ function Moves({
         <ActionPanel
           hint={
             state.potionUsed
-              ? 'Only one potion heals per room. This one is wasted.'
+              ? t(
+                  'Only one potion heals per room. This one is wasted.',
+                  'Nur ein Trank pro Raum heilt. Dieser ist verschwendet.',
+                )
               : gain < chosen.rank
-                ? `Your health stops at ${MAX_HEALTH}.`
-                : 'One potion per room.'
+                ? t(
+                    `Your health stops at ${MAX_HEALTH}.`,
+                    `Mehr als ${MAX_HEALTH} Leben geht nicht.`,
+                  )
+                : t('One potion per room.', 'Ein Trank pro Raum.')
           }
         >
           <Button onClick={() => take()}>
-            {state.potionUsed ? 'Throw it away' : `Drink, gain ${gain} health`}
+            {state.potionUsed
+              ? t('Throw it away', 'Wegwerfen')
+              : t(`Drink, gain ${gain} health`, `Trinken, ${gain} Leben dazu`)}
           </Button>
         </ActionPanel>
       )
@@ -301,16 +370,24 @@ function Moves({
       const armed = damageWithWeapon(state, chosen)
       const bare = strengthOf(chosen)
       return (
-        <ActionPanel hint={blocked ?? `${capital(scoundrelName(chosen))} with strength ${bare}.`}>
+        <ActionPanel
+          hint={
+            blocked ??
+            t(
+              `${capital(scoundrelWord(chosen))} with strength ${bare}.`,
+              `${capital(scoundrelWord(chosen))} mit Stärke ${bare}.`,
+            )
+          }
+        >
           <Button
             variant={bare >= state.health ? 'danger' : blocked ? 'primary' : 'quiet'}
             onClick={() => take(true)}
           >
-            <Outcome how="Bare hands" loss={bare} health={state.health} />
+            <Outcome how={t('Bare hands', 'Bloße Hände')} loss={bare} health={state.health} />
           </Button>
           {!blocked && (
             <Button variant={armed >= state.health ? 'danger' : 'primary'} onClick={() => take()}>
-              <Outcome how="Use weapon" loss={armed} health={state.health} />
+              <Outcome how={t('Use weapon', 'Mit Waffe')} loss={armed} health={state.health} />
             </Button>
           )}
         </ActionPanel>
@@ -324,7 +401,11 @@ function Outcome({ how, loss, health }: { how: string; loss: number; health: num
     <span>
       {how}
       <span className="block text-base font-bold">
-        {loss >= health ? 'You die' : loss === 0 ? 'No damage' : `Lose ${loss} health`}
+        {loss >= health
+          ? t('You die', 'Du stirbst')
+          : loss === 0
+            ? t('No damage', 'Kein Schaden')
+            : t(`Lose ${loss} health`, `${loss} Leben weniger`)}
       </span>
     </span>
   )

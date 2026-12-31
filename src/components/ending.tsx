@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { beatLength, isCalm } from '#/lib/beat'
 import { useCoach } from '#/lib/coach'
+import { t } from '#/lib/language'
 import { hushMusic, wakeMusic } from '#/lib/music'
 import { playCues } from '#/lib/sound'
 
@@ -111,7 +112,9 @@ export function Ending({
                 ref={heading}
                 tabIndex={-1}
                 className={cn(
-                  'text-6xl outline-none short:text-5xl',
+                  'outline-none short:text-5xl',
+                  // One long word, like Unentschieden, would leave the screen.
+                  /\S{12}/.test(title) ? 'text-5xl' : 'text-6xl',
                   won ? 'animate-lift-up' : 'animate-drop',
                 )}
               >
@@ -148,7 +151,7 @@ export function Ending({
 export function ToAllGames() {
   return (
     <Link to="/" className={buttonVariants({ variant: 'quiet', size: 'large' })}>
-      All games
+      {t('All games', 'Alle Spiele')}
     </Link>
   )
 }

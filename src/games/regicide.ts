@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import {
   cardSchema,
   cardsOf,
@@ -130,13 +132,24 @@ export const incomingDamage = (board: Board) => Math.max(0, attackOf(board.enemy
 
 /** Why these cards cannot be played together, or null when they can. */
 export function playBlocked(cards: readonly Card[]): string | null {
-  if (cards.length === 0) return 'Choose a card to play.'
+  if (cards.length === 0) return t('Choose a card to play.', 'Wähle eine Karte zum Spielen.')
   if (cards.length === 1) return null
-  if (cards.some((c) => c.rank === 0)) return 'The Jester is always played alone.'
+  if (cards.some((c) => c.rank === 0))
+    return t('The Jester is always played alone.', 'Der Narr wird immer allein gespielt.')
   if (cards.some((c) => c.rank === 1))
-    return cards.length === 2 ? null : 'An animal companion joins exactly one other card.'
-  if (cards.some((c) => c.rank !== cards[0]?.rank)) return 'A combo needs cards of the same number.'
-  if (sumOf(cards) > 10) return 'A combo may add up to 10 at most.'
+    return cards.length === 2
+      ? null
+      : t(
+          'An animal companion joins exactly one other card.',
+          'Ein Tiergefährte begleitet genau eine andere Karte.',
+        )
+  if (cards.some((c) => c.rank !== cards[0]?.rank))
+    return t(
+      'A combo needs cards of the same number.',
+      'Eine Kombo braucht Karten mit derselben Zahl.',
+    )
+  if (sumOf(cards) > 10)
+    return t('A combo may add up to 10 at most.', 'Eine Kombo darf zusammen höchstens 10 ergeben.')
   return null
 }
 
@@ -297,14 +310,17 @@ export function playRegicide(
   current: RegicideState,
   action: RegicideAction,
 ): MoveResult<RegicideState> {
-  if (current.phase === 'won' || current.phase === 'lost') return refuse('This game is over.')
+  if (current.phase === 'won' || current.phase === 'lost')
+    return refuse(t('This game is over.', 'Dieses Spiel ist vorbei.'))
   const state: RegicideState = { ...current, events: [] }
 
   switch (action.type) {
     case 'attack': {
-      if (state.phase !== 'play') return refuse('You cannot attack right now.')
+      if (state.phase !== 'play')
+        return refuse(t('You cannot attack right now.', 'Du kannst gerade nicht angreifen.'))
       const cards = takeFromHand(state, action.cardIds)
-      if (!cards) return refuse('You do not hold those cards.')
+      if (!cards)
+        return refuse(t('You do not hold those cards.', 'Diese Karten hast du nicht auf der Hand.'))
       const blocked = playBlocked(cards)
       if (blocked) return refuse(blocked)
       state.yielded = state.yielded.map((y, i) => (i === state.turn ? false : y))
@@ -337,12 +353,16 @@ export function playRegicide(
       return { ok: true, state }
     }
     case 'yield': {
-      if (state.phase !== 'play') return refuse('You cannot yield right now.')
+      if (state.phase !== 'play')
+        return refuse(t('You cannot yield right now.', 'Du kannst gerade nicht passen.'))
       if (!canYield(state))
         return refuse(
           isSolo(state)
-            ? 'You cannot yield when you play alone.'
-            : 'Everyone else yielded on their last turn, so you have to play.',
+            ? t('You cannot yield when you play alone.', 'Allein kannst du nicht passen.')
+            : t(
+                'Everyone else yielded on their last turn, so you have to play.',
+                'Alle anderen haben zuletzt gepasst, also musst du spielen.',
+              ),
         )
       state.yielded = state.yielded.map((y, i) => (i === state.turn ? true : y))
       state.events.push({ type: 'yield', player: state.turn })
@@ -350,20 +370,30 @@ export function playRegicide(
       return { ok: true, state }
     }
     case 'suffer': {
-      if (state.phase !== 'suffer') return refuse('There is no damage to take.')
+      if (state.phase !== 'suffer')
+        return refuse(t('There is no damage to take.', 'Es gibt keinen Schaden zu nehmen.'))
       const cards = takeFromHand(state, action.cardIds)
-      if (!cards) return refuse('You do not hold those cards.')
+      if (!cards)
+        return refuse(t('You do not hold those cards.', 'Diese Karten hast du nicht auf der Hand.'))
       if (sumOf(cards) < incomingDamage(state))
-        return refuse(`You need cards worth ${incomingDamage(state)} or more.`)
+        return refuse(
+          t(
+            `You need cards worth ${incomingDamage(state)} or more.`,
+            `Du brauchst Karten im Wert von mindestens ${incomingDamage(state)}.`,
+          ),
+        )
       state.discard = [...state.discard, ...cards]
       state.events.push({ type: 'suffered', player: state.turn, cards })
       nextPlayer(state)
       return { ok: true, state }
     }
     case 'refill': {
-      if (!jesterLeft(state)) return refuse('You have no Jester left.')
+      if (!jesterLeft(state))
+        return refuse(t('You have no Jester left.', 'Du hast keinen Narren mehr.'))
       if (state.phase !== 'play' && state.phase !== 'suffer')
-        return refuse('You cannot use a Jester right now.')
+        return refuse(
+          t('You cannot use a Jester right now.', 'Du kannst gerade keinen Narren einsetzen.'),
+        )
       state.discard = [...state.discard, ...handOf(state)]
       setHand(state, state.turn, [])
       state.jestersUsed += 1
@@ -374,8 +404,10 @@ export function playRegicide(
       return { ok: true, state }
     }
     case 'chooseNext': {
-      if (state.phase !== 'chooseNext') return refuse('There is no player to choose.')
-      if (action.player >= state.hands.length) return refuse('That seat is empty.')
+      if (state.phase !== 'chooseNext')
+        return refuse(t('There is no player to choose.', 'Es gibt niemanden auszuwählen.'))
+      if (action.player >= state.hands.length)
+        return refuse(t('That seat is empty.', 'Dieser Platz ist leer.'))
       state.signals = state.hands.map(() => null)
       startTurn(state, action.player)
       return { ok: true, state }

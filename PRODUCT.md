@@ -45,7 +45,7 @@ Portrait phone screens, touch input, intermittent mobile connections, screens th
 - Unfinished games are saved. Best scores are kept. No login.
 - Every game has its own background music that can be switched on and off.
 - Music and motion keep the pace of the game: Regicide is slow and leaves room to think, Scoundrel is brisk, Loot the Loop is very fast, and every other game has its own beat. Motion shows what a move caused and never blocks the next touch.
-- All interface text is English.
+- The whole site speaks English and German: pages, rules, lessons and what a table says. A switch on the start page changes it, and before that the browser decides. Both texts stand next to each other in the code, as `t(english, german)`. Names of games stay as they are. Cards show A, B, D, K in German.
 
 ## Brand Commitments
 

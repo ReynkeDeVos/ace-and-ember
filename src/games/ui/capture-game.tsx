@@ -24,6 +24,7 @@ import {
 } from '#/games/capture'
 import { cardName, newSeed, suitName, type Card } from '#/games/cards'
 import { captureCues } from '#/games/cues'
+import { t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { useRounds } from '#/lib/use-rounds'
 
@@ -83,20 +84,42 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
             <span className="h-9 w-6.5" />
           )}
           <span className="leading-tight">
-            <strong className="lining-nums tabular-nums">{state.enemies.length}</strong> beasts to
-            come
+            {t(
+              <>
+                <strong className="lining-nums tabular-nums">{state.enemies.length}</strong> beasts
+                to come
+              </>,
+              <>
+                noch <strong className="lining-nums tabular-nums">{state.enemies.length}</strong>{' '}
+                Wesen
+              </>,
+            )}
           </span>
         </span>
         <span className="relative text-right leading-tight">
-          <Change value={royalsWon(state)} good="up" className="-top-2 right-full mr-2" />
-          <strong className="font-display text-2xl leading-none font-normal lining-nums">
-            {royalsWon(state)}
-          </strong>{' '}
-          of {ROYALS} nobles caught
+          {t(
+            <>
+              <Change value={royalsWon(state)} good="up" className="-top-2 right-full mr-2" />
+              <strong className="font-display text-2xl leading-none font-normal lining-nums">
+                {royalsWon(state)}
+              </strong>{' '}
+              of {ROYALS} nobles caught
+            </>,
+            <>
+              <Change value={royalsWon(state)} good="up" className="-top-2 right-full mr-2" />{' '}
+              <strong className="font-display text-2xl leading-none font-normal lining-nums">
+                {royalsWon(state)}
+              </strong>{' '}
+              von {ROYALS} Adligen
+            </>,
+          )}
         </span>
       </div>
 
-      <ol aria-label="Enemies" className="grid min-h-0 flex-5 grid-cols-4 gap-2 px-4">
+      <ol
+        aria-label={t('Enemies', 'Gegner')}
+        className="grid min-h-0 flex-5 grid-cols-4 gap-2 px-4"
+      >
         {[0, 1, 2, 3].map((place) => {
           const card = dealt ? state.row[place] : undefined
           return (
@@ -110,7 +133,7 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
                   place === 0 ? 'font-extrabold text-light' : 'text-paper-dim',
                 )}
               >
-                {place === 0 ? 'Front' : place + 1}
+                {place === 0 ? t('Front', 'Vorn') : place + 1}
               </span>
               {card ? (
                 <CardButton
@@ -120,7 +143,10 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
                   from="enemies"
                   kinds={['foe']}
                   chosen={card.id === enemyId}
-                  label={`${cardName(card)}, strength ${valueOf(card)}${place === 0 ? ', in front' : ''}`}
+                  label={t(
+                    `${cardName(card)}, strength ${valueOf(card)}${place === 0 ? ', in front' : ''}`,
+                    `${cardName(card)}, Stärke ${valueOf(card)}${place === 0 ? ', ganz vorn' : ''}`,
+                  )}
                   disabled={!!end || throwing}
                   onClick={() => setEnemyId(card.id === enemyId ? null : card.id)}
                   className="card-place self-start"
@@ -180,12 +206,29 @@ function Piles({ state, dealt, caught }: { state: CaptureState; dealt: boolean; 
             <span className="h-12 w-8.5 short:h-10 short:w-7" />
           )}
           <span className="relative flex-1">
-            <Change value={state.deck.length} className="-top-3 left-6" />
-            <strong className="lining-nums tabular-nums">{state.deck.length}</strong> to draw
+            {t(
+              <>
+                <Change value={state.deck.length} className="-top-3 left-6" />
+                <strong className="lining-nums tabular-nums">{state.deck.length}</strong> to draw
+              </>,
+              <>
+                <Change value={state.deck.length} className="-top-3 left-6" /> noch{' '}
+                <strong className="lining-nums tabular-nums">{state.deck.length}</strong>
+              </>,
+            )}
           </span>
           <span className="flex-1 text-right underline decoration-paper/50 underline-offset-3">
-            <strong className="lining-nums tabular-nums">{state.discard.length}</strong> discarded
-            <span className="block text-paper-dim">{state.lost.length} lost for good</span>
+            {t(
+              <>
+                <strong className="lining-nums tabular-nums">{state.discard.length}</strong>{' '}
+                discarded
+                <span className="block text-paper-dim">{state.lost.length} lost for good</span>
+              </>,
+              <>
+                <strong className="lining-nums tabular-nums">{state.discard.length}</strong>{' '}
+                abgelegt <span className="block text-paper-dim">{state.lost.length} verloren</span>
+              </>,
+            )}
           </span>
           <span className="h-full w-11.5 shrink-0 rounded-card bg-black/25 short:w-9">
             {top && (
@@ -201,15 +244,20 @@ function Piles({ state, dealt, caught }: { state: CaptureState; dealt: boolean; 
         </span>
       </DrawerTrigger>
       <DrawerContent
-        title="Your cards"
-        description="When the deck is empty, the discarded cards are shuffled and become the new deck."
-        footer={<DrawerClose render={<Button>Back to the hunt</Button>} />}
+        title={t('Your cards', 'Deine Karten')}
+        description={t(
+          'When the deck is empty, the discarded cards are shuffled and become the new deck.',
+          'Wenn das Deck leer ist, werden die abgelegten Karten gemischt und bilden das neue Deck.',
+        )}
+        footer={
+          <DrawerClose render={<Button>{t('Back to the hunt', 'Zurück zur Jagd')}</Button>} />
+        }
       >
         {(
           [
-            ['Still to draw, sorted', state.deck],
-            ['Discarded', state.discard],
-            ['Lost for good', state.lost],
+            [t('Still to draw, sorted', 'Noch zu ziehen, sortiert'), state.deck],
+            [t('Discarded', 'Abgelegt'), state.discard],
+            [t('Lost for good', 'Endgültig verloren'), state.lost],
           ] as const
         ).map(([title, cards]) => (
           <section key={title}>
@@ -249,13 +297,21 @@ function Moves({
   if (state.step === 'discard') {
     const missing = 4 - state.hand.length + chosen.length
     return (
-      <ActionPanel hint="Tap cards you want to throw away. Then your hand fills up to four.">
+      <ActionPanel
+        hint={t(
+          'Tap cards you want to throw away. Then your hand fills up to four.',
+          'Tippe Karten an, die du abwerfen willst. Dann füllt sich deine Hand auf vier auf.',
+        )}
+      >
         <Button onClick={() => play({ type: 'draw', cardIds })}>
           {chosen.length > 0
-            ? `Throw ${chosen.length} away, draw ${missing}`
+            ? t(
+                `Throw ${chosen.length} away, draw ${missing}`,
+                `${chosen.length} abwerfen, ${missing} ziehen`,
+              )
             : missing > 0
-              ? `Keep all, draw ${missing}`
-              : 'Keep all four'}
+              ? t(`Keep all, draw ${missing}`, `Alle behalten, ${missing} ziehen`)
+              : t('Keep all four', 'Alle vier behalten')}
         </Button>
       </ActionPanel>
     )
@@ -269,33 +325,59 @@ function Moves({
   const canSacrifice = !!enemy && chosen.length === 2 && !chosen.some(isRoyal)
   const hint = !enemy
     ? chosen.length === 0
-      ? 'Tap a beast you want to catch and cards of its suit.'
-      : 'Now tap a beast, or give one card to the front.'
+      ? t(
+          'Tap a beast you want to catch and cards of its suit.',
+          'Tippe ein Wesen an, das du fangen willst, und Karten seiner Farbe.',
+        )
+      : t(
+          'Now tap a beast, or give one card to the front.',
+          'Tippe jetzt ein Wesen an, oder gib eine Karte an das vorderste.',
+        )
     : chosen.length === 0
-      ? `Needs ${valueOf(enemy)} in ${suitName(enemy.suit ?? 'clubs')}.`
-      : (blocked ?? `${strength} against ${valueOf(enemy)}. It joins you.`)
+      ? t(
+          `Needs ${valueOf(enemy)} in ${suitName(enemy.suit ?? 'clubs')}.`,
+          `Braucht ${valueOf(enemy)} in ${suitName(enemy.suit ?? 'clubs')}.`,
+        )
+      : (blocked ??
+        t(
+          `${strength} against ${valueOf(enemy)}. It joins you.`,
+          `${strength} gegen ${valueOf(enemy)}. Es schließt sich dir an.`,
+        ))
 
   return (
     <ActionPanel hint={hint}>
       {canSacrifice ? (
         <ConfirmButton
-          label="Lose both"
-          title="Drive it away?"
-          description={`Both cards are lost for good, and the ${cardName(enemy)} returns to the bottom of the pile.`}
-          confirm="Lose both cards"
+          label={t('Lose both', 'Beide opfern')}
+          title={t('Drive it away?', 'Vertreiben?')}
+          description={t(
+            `Both cards are lost for good, and the ${cardName(enemy)} returns to the bottom of the pile.`,
+            `Beide Karten sind endgültig verloren, und ${cardName(enemy)} kommt wieder unter den Stapel.`,
+          )}
+          confirm={t('Lose both cards', 'Beide Karten opfern')}
           onConfirm={() => play({ type: 'sacrifice', enemyId: enemy.id, cardIds })}
         />
       ) : (
         <ConfirmButton
-          label="Yield"
+          label={t('Yield', 'Aufgeben')}
           disabled={chosen.length !== 1 || !front}
-          title={fatal ? 'This loses the game' : 'Let the front pass?'}
+          title={
+            fatal
+              ? t('This loses the game', 'Damit verlierst du das Spiel')
+              : t('Let the front pass?', 'Das vorderste ziehen lassen?')
+          }
           description={
             fatal
-              ? 'An ace or a court card would be lost. Without all sixteen you cannot win any more.'
-              : `The ${front ? cardName(front) : 'beast'} leaves and takes your ${first ? nameOf(first) : 'card'} with it, both for good.`
+              ? t(
+                  'An ace or a court card would be lost. Without all sixteen you cannot win any more.',
+                  'Ein Ass oder eine Bildkarte wäre verloren. Ohne alle sechzehn kannst du nicht mehr gewinnen.',
+                )
+              : t(
+                  `The ${front ? cardName(front) : 'beast'} leaves and takes your ${first ? nameOf(first) : 'card'} with it, both for good.`,
+                  `${front ? cardName(front) : 'Das Wesen'} geht und nimmt ${first ? nameOf(first) : 'deine Karte'} mit, beide endgültig.`,
+                )
           }
-          confirm={fatal ? 'Give up' : 'Let it pass'}
+          confirm={fatal ? t('Give up', 'Aufgeben') : t('Let it pass', 'Ziehen lassen')}
           onConfirm={() => first && play({ type: 'yield', cardId: first.id })}
         />
       )}
@@ -303,7 +385,7 @@ function Moves({
         disabled={!enemy || !!blocked}
         onClick={() => enemy && play({ type: 'capture', enemyId: enemy.id, cardIds })}
       >
-        Capture
+        {t('Capture', 'Fangen')}
       </Button>
     </ActionPanel>
   )
@@ -327,13 +409,17 @@ function CaptureEnding({
       what="hunt"
       onRestart={onRestart}
       won={won}
-      title={won ? 'The wild is yours' : 'The hunt is over'}
+      title={
+        won
+          ? t('The wild is yours', 'Die Wildnis gehört dir')
+          : t('The hunt is over', 'Die Jagd ist vorbei')
+      }
       last={
         won
-          ? 'The last one joins you.'
+          ? t('The last one joins you.', 'Das letzte Wesen schließt sich dir an.')
           : fallen
-            ? `The ${cardName(fallen)} is lost.`
-            : 'No card is left.'
+            ? t(`The ${cardName(fallen)} is lost.`, `${cardName(fallen)} ist verloren.`)
+            : t('No card is left.', 'Keine Karte ist übrig.')
       }
       hero={
         hero && (
@@ -345,8 +431,14 @@ function CaptureEnding({
     >
       <p>
         {won
-          ? 'Every ace and every royal is on your side.'
-          : `You had ${royalsWon(state)} of ${ROYALS} nobles on your side.`}
+          ? t(
+              'Every ace and every royal is on your side.',
+              'Alle Asse und Bildkarten stehen auf deiner Seite.',
+            )
+          : t(
+              `You had ${royalsWon(state)} of ${ROYALS} nobles on your side.`,
+              `Du hattest ${royalsWon(state)} von ${ROYALS} Adligen auf deiner Seite.`,
+            )}
       </p>
     </SoloEnding>
   )
