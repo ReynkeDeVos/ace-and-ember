@@ -17,15 +17,20 @@ const schema = z.object({
 })
 export type ComputerSave = z.infer<typeof schema> & { state: object | null }
 
-/** These games stay on the phone. The vault on the server only keeps the games for one. */
+/**
+ * These games stay on the phone. The vault on the server only keeps the games for one. A game that
+ * nobody can read any more is cleared, so it does not wait forever on the home page.
+ */
 export function loadComputer(game: TableGame): ComputerSave | null {
   try {
     const save = schema.safeParse(JSON.parse(localStorage.getItem(keyOf(game)) ?? 'null')).data
     const rules = TABLES[game]
-    if (!save || !rules.seats.includes(save.players) || save.me >= save.players) return null
+    if (!save || !rules.seats.includes(save.players) || save.me >= save.players) {
+      localStorage.removeItem(keyOf(game))
+      return null
+    }
     const state = rules.read(save.state)
     const table = { ...save, options: { ...rules.options(save.options) }, state }
-    // A game that nobody can read any more must not wait forever on the home page.
     if (save.state && !state) saveComputer(game, table)
     return table
   } catch {
