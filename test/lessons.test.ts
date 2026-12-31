@@ -1,26 +1,10 @@
 import { expect, test } from 'vitest'
 
-import { playCapture } from '#/games/capture'
-import type { MoveResult } from '#/games/cards'
-import { GAMES, isTableGame, type GameId } from '#/games/catalog'
-import { playDead } from '#/games/dead'
-import { playEmissary } from '#/games/emissary'
-import { playLoop } from '#/games/loop'
-import { playScoundrel } from '#/games/scoundrel'
+import { GAMES, isTableGame } from '#/games/catalog'
 import { TABLES } from '#/games/tables'
-import { playTreasure } from '#/games/treasure'
 import { LESSONS } from '#/lessons'
+import { ALONE, playMove, tableAt } from '#/lessons/play'
 import { savesOf } from '#/lib/profile'
-
-type Play = (state: never, action: never) => MoveResult<object>
-const SOLO: Partial<Record<GameId, Play>> = {
-  scoundrel: playScoundrel,
-  loop: playLoop,
-  treasure: playTreasure,
-  capture: playCapture,
-  emissary: playEmissary,
-  dead: playDead,
-}
 
 /** The name of every card in a state, wherever it lies. */
 function cardsOn(value: unknown): string[] {
@@ -28,42 +12,49 @@ function cardsOn(value: unknown): string[] {
   if ('id' in value && 'suit' in value) return [String(value.id)]
   return Object.values(value).flatMap(cardsOn)
 }
+const sorted = (names: string[]) => names.toSorted((a, b) => a.localeCompare(b))
+const isOver = (state: object) =>
+  'phase' in state && !['playing', 'play', 'suffer', 'chooseNext'].includes(String(state.phase))
 
-test.each(GAMES)('%s: every step of the lesson is a legal move', async (game) => {
+test.each(GAMES)('%s: the lesson is one game of legal moves', async (game) => {
   const lesson = await LESSONS[game]()
   expect(lesson.game).toBe(game)
-  for (const { title, start, steps } of lesson.chapters) {
-    let state: object = start()
-    const cards = cardsOn(state)
-    expect(new Set(cards).size, `${title} has every card once`).toBe(cards.length)
-    if (SOLO[game])
+  let state: object = {}
+  for (const [part, { title, start, scene, steps }] of lesson.chapters.entries()) {
+    if (part === 0) expect(start, 'the lesson has a first table').toBeDefined()
+    if (start) {
+      state = start()
+      const cards = cardsOn(state)
+      expect(new Set(cards).size, `${title} has every card once`).toBe(cards.length)
+      if (part > 0) expect(scene, `${title} says why the table is cleared`).toBeTruthy()
+    }
+    // Whoever opens this part from the menu sees the same table.
+    expect(tableAt(lesson, part), title).toEqual(state)
+    if (ALONE[game])
       expect(savesOf(game, state)[game], `${title} begins with a real table`).toBeTruthy()
-    expect(steps.at(-1)?.do, `${title} ends with words`).toBeUndefined()
+    expect(isOver(state), `${title} begins while the game runs`).toBe(false)
+    // The last move has to be seen before its table is cleared.
+    if (lesson.chapters[part + 1]?.start || part === lesson.chapters.length - 1)
+      expect(steps.at(-1)?.do, `${title} ends with words`).toBeUndefined()
     steps.forEach((step, i) => {
       const where = `${title}, step ${i + 1}: ${step.say}`
       expect(step.say.length, where).toBeLessThanOrEqual(175)
       expect(step.do && step.auto, `${where} has one move`).toBeFalsy()
       for (const move of step.do ? [step.do] : (step.auto ?? [])) {
-        const solo = SOLO[game]
-        if (isTableGame(game) && !solo) {
+        if (isTableGame(game) && !ALONE[game]) {
           const seat = TABLES[game].turnOf(state)
           expect(seat, where).not.toBeNull()
           if (step.do) expect(seat, where).toBe(0)
-          else expect(seat, where).not.toBe(0)
         }
-        const result = solo
-          ? // The lesson is typed where it is written.
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-            solo(state as never, move as never)
-          : isTableGame(game)
-            ? TABLES[game].play(state, TABLES[game].turnOf(state)!, move)
-            : null
+        const result = playMove(game, state, move)
         expect(result, where).toMatchObject({ ok: true })
-        if (!result?.ok) return
+        if (!result.ok) return
         ;({ state } = result)
-        // A finished game would cover the coach.
-        if ('phase' in state)
-          expect(['won', 'lost', 'over', 'trapped', 'stuck'], where).not.toContain(state.phase)
+      }
+      if (step.stack) {
+        const before = cardsOn(state)
+        state = step.stack(state)
+        expect(sorted(cardsOn(state)), `${where} only puts cards in order`).toEqual(sorted(before))
       }
     })
   }

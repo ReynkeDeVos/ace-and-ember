@@ -1,30 +1,36 @@
 import type { GameId } from '#/games/catalog'
 
 /**
- * A lesson is a real game with a prepared deck. The normal board and the normal rules run it, and
- * a coach says what matters. So nothing in it can differ from the game that follows.
+ * A lesson is a real game with stacked cards. The normal board and the normal rules run it from
+ * beginning to end, and a coach says what matters. So nothing in it can differ from the game that
+ * follows, and each move leads to the next rule by itself.
  */
-export interface Step<Action = object> {
+export interface Step<Action = object, State = object> {
   /** At most three short sentences. */
   say: string
   /** The move the player has to find. Without one the coach only talks. */
   do?: Action
-  /** Moves of the others that play when the step begins, one after the other. */
+  /** Moves that play by themselves when the step begins, one after the other. */
   auto?: Action[]
+  /** Those moves show nothing new and only bring the game on, so they play faster. */
+  fast?: boolean
   /** What glows, as CSS selectors. The cards of `do` glow by themselves. */
   look?: string[]
   /** The move is a button, so its cards do not glow. */
   onlyLook?: boolean
+  /** Puts hidden cards in order after the move, such as those of a new hand. */
+  stack?: (state: State) => State
 }
 
 export interface Chapter<State = object, Action = object> {
   title: string
   /** Everyone at the table, for games with others. The player has the first seat. */
   names?: string[]
-  /** The table as this part begins. */
-  start: () => State
-  /** The last step always talks. */
-  steps: Step<Action>[]
+  /** A new table. Without it the game of the part before goes on. */
+  start?: () => State
+  /** Said while the old table is cleared and the new one is dealt. */
+  scene?: string
+  steps: Step<Action, State>[]
 }
 
 export interface Lesson {
@@ -35,7 +41,9 @@ export interface Lesson {
 export const teach = <State extends object, Action extends object>(
   game: GameId,
   chapters: Chapter<State, Action>[],
-): Lesson => ({ game, chapters })
+  // Each game has its own state, and only its own rules ever change it.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+): Lesson => ({ game, chapters: chapters as unknown as Chapter[] })
 
 const plain = (value: unknown): unknown =>
   Array.isArray(value)

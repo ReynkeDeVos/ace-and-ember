@@ -49,10 +49,15 @@ const ENEMY = '[aria-label="Enemy"]'
 export const lesson = teach<RegicideState, RegicideAction>('regicide', [
   {
     title: 'The first Jack',
-    start: table({ enemy: 'D11', hands: ['S6 C7 H4 D3 C2 H9 S2 D8'] }),
+    start: table({
+      enemy: 'D11',
+      castle: 'C11 D12 S13',
+      hands: ['S6 C7 H4 D3 C2 H9 S2 D8'],
+      next: 'S10 C8 C3 H3 S3 C1 S5 D6 H1 S1 D10 H10 C10 C9 H8 D7 H5 D4',
+    }),
     steps: [
       {
-        say: 'Twelve corrupted royals wait in the castle: four Jacks, then four Queens, then four Kings. Defeat them all.',
+        say: 'Twelve corrupted royals wait in a castle: four Jacks, then four Queens, then four Kings. Here we fight the last four of them.',
       },
       {
         say: 'Each turn you play a card. Its number is your attack, and its suit adds a power. Spades weaken the hits of this enemy. Play the 6.',
@@ -76,25 +81,18 @@ export const lesson = teach<RegicideState, RegicideAction>('regicide', [
   },
   {
     title: 'Fresh cards',
-    start: table({
-      enemy: 'C11',
-      castle: 'H11 D12 S13',
-      hands: ['D5 H6 S10 C8 C3'],
-      next: 'D11 C2 S9 H3 S1',
-      discard: 'S4 H4 C7 S6 D3 H8 D9 H10',
-    }),
     steps: [
       {
         say: 'Your hand gets thin. Diamonds draw as many cards as their number, up to the 8 you may hold.',
-        do: attack('D5'),
+        do: attack('D8'),
       },
       {
-        say: 'There he is, the Jack you won over. This one hits for the full 10. Pay with the 10 of Spades.',
+        say: 'There he is, the Jack you won over. The new one hits for the full 10. Pay with the 10 of Spades.',
         do: suffer('S10'),
       },
       {
-        say: 'Hearts bring discarded cards back: six of them go under the tavern. If it runs dry, you can draw nothing.',
-        do: attack('H6'),
+        say: 'Hearts bring discarded cards back: up to nine of them go under the tavern. If it runs dry, you can draw nothing.',
+        do: attack('H9'),
       },
       { say: 'He hits again. The 8 and the 2 are just enough.', do: suffer('C8 C2') },
       {
@@ -106,29 +104,23 @@ export const lesson = teach<RegicideState, RegicideAction>('regicide', [
         do: attack('D11'),
       },
       {
-        say: 'He fell, and with his suit your Jack drew cards on top. On to the next one.',
+        say: 'He fell, and with his suit your Jack drew new cards on top. On to the next one.',
       },
     ],
   },
   {
     title: 'Two at once',
-    start: table({
-      enemy: 'D12',
-      castle: 'H12 C13',
-      hands: ['C3 H3 S3 C1 S5 D6 H7 D9'],
-      discard: 'S4 H4 C7 S6 D3 H8 S9 H10 C2',
-    }),
     steps: [
       {
         say: 'A Queen has 30 health and hits for 15. A King has 40 and hits for 20. For that you need more than one card.',
         look: [ENEMY],
       },
       {
-        say: 'You can play two to four cards of the same number together, if they add up to 10 at most. Play all three 3s.',
+        say: 'You can play two to four cards of the same number together, if they add up to 10 at most. Play these three 3s.',
         do: attack('C3 H3 S3'),
       },
       {
-        say: 'Each suit worked with the whole 9: double damage, nine cards back, nine less for you to take. Pay the other 6.',
+        say: 'Each suit worked with the whole 9: double damage, up to nine cards back, nine less for you to take. Pay the other 6.',
         do: suffer('D6'),
       },
       {
@@ -142,33 +134,31 @@ export const lesson = teach<RegicideState, RegicideAction>('regicide', [
   },
   {
     title: 'A tight spot',
-    start: table({
-      enemy: 'S13',
-      castle: 'C13',
-      hands: ['S7 H2 D4 C2'],
-      next: 'C10 H10 D5 S2 C6 H5 D7 S1',
-      discard: 'S4 H4 C7 S6 D3 H8 S9',
-    }),
     steps: [
       {
-        say: 'The King of Spades. Your spades cannot protect you from him, and he hits for 20. Attack anyway.',
-        do: attack('S7'),
+        say: 'The last one is the King of Spades. Your spades cannot protect you from him, and he hits for 20.',
+        look: [ENEMY],
       },
+      { say: 'You only have two cards. Draw three with your diamond.', do: attack('D3') },
       {
-        say: 'You need 20 and hold cards worth 8. If you cannot pay, you lose. But alone you have two Jesters: tap Jester, then Use it.',
+        say: 'You need 20, and your whole hand is worth 19! If you cannot pay, you lose. But alone you have two Jesters: tap Jester, then Use it.',
         do: { type: 'refill' },
       },
       {
         say: 'A Jester throws your hand away and gives you eight new cards. Now you can pay.',
-        do: suffer('C10 H10'),
+        do: suffer('D10 H10'),
       },
+      { say: 'Hit him with your strongest club. That makes 20.', do: attack('C10') },
+      { say: 'He hits once more. Keep the 9 of Clubs.', do: suffer('H8 D7 H5') },
+      { say: 'And now finish him.', do: attack('C9') },
       {
-        say: 'You can also use a Jester before you attack. Winning without one is gold, with one silver, with two bronze.',
+        say: 'The castle is free! Winning without a Jester is gold, with one silver, with two bronze. You can also use one before you attack.',
       },
     ],
   },
   {
     title: 'Together',
+    scene: 'With friends some things are different. We clear the table and invite two.',
     names: ['You', 'Mia', 'Ben'],
     start: table({
       enemy: 'S11',
@@ -178,7 +168,7 @@ export const lesson = teach<RegicideState, RegicideAction>('regicide', [
     }),
     steps: [
       {
-        say: 'With friends you fight the same castle, one after the other. Two players hold 7 cards, three 6 and four 5.',
+        say: 'You all fight the same castle, one after the other. Two players hold 7 cards, three 6 and four 5.',
       },
       {
         say: 'Never tell each other which cards you hold. Diamonds now feed everyone: from you on, all draw in turn. Play the 5.',

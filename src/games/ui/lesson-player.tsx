@@ -2,16 +2,19 @@ import { Link } from '@tanstack/react-router'
 import { Check } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 
+import { Deck } from '#/components/deck'
 import { Ending } from '#/components/ending'
-import { GameFrame } from '#/components/game-frame'
+import { ActionPanel, GameFrame } from '#/components/game-frame'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { DrawerClose } from '#/components/ui/drawer'
 import { GAME_INFO, isSolo, isTableGame, type GameId } from '#/games/catalog'
-import { cardsIn, sameMove, type Chapter, type Lesson } from '#/lessons/lesson'
-import { beatLength } from '#/lib/beat'
-import { CoachContext, useCoach } from '#/lib/coach'
-import { changeWaits, withCardMotion } from '#/lib/motion'
+import { cardsIn, sameMove, type Lesson } from '#/lessons/lesson'
+import { tableAt } from '#/lessons/play'
+import { isCalm } from '#/lib/beat'
+import { CoachContext, useCoach, useCoachMoves } from '#/lib/coach'
+import { changeWaits, layTable, sweepTable, withCardMotion } from '#/lib/motion'
 import { getProfile, savesOf, updateProfile, useProfile } from '#/lib/profile'
+import { playCues } from '#/lib/sound'
 
 import { CaptureGame } from './capture-game'
 import { DeadGame } from './dead-game'
@@ -31,35 +34,159 @@ const SOLO: Partial<Record<GameId, () => ReactNode>> = {
   dead: DeadGame,
 }
 
-/** What the coach points at. It stays lit when motion is reduced. */
+/**
+ * What the coach points at. A dark gap keeps the yellow ring apart from cream cards, and no table has
+ * this yellow. It stays lit when motion is reduced.
+ */
 const GLOW =
-  'border-radius: 0.5rem; box-shadow: 0 0 0 3px var(--color-paper), 0 0 1rem 0.35rem var(--light); animation: hint 700ms ease-in-out infinite alternate'
+  'border-radius: 0.5rem; outline: 5px solid var(--color-pointer); outline-offset: 3px; box-shadow: 0 0 0 3px var(--night), 0 0 1.6rem 0.9rem color-mix(in srgb, var(--color-pointer) 65%, transparent); z-index: 20; animation: hint 650ms ease-in-out infinite alternate'
 
-/** Runs through all parts of a lesson, each on its own table. */
+/** How long the coach talks while the table is cleared. */
+const TALK = 2400
+
+/**
+ * Runs a lesson from beginning to end. One table stays while its game goes on. Only a part that
+ * needs another table clears it, in front of the player.
+ */
 export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number }) {
   const { game, chapters } = lesson
-  const [part, setPart] = useState(from)
+  /** The part and the step in it. */
+  const [[part, at], setPlace] = useState<[part: number, at: number]>([from, 0])
+  /** Counts the tables, so each one starts clean. */
+  const [table, setTable] = useState(() => ({ number: 0, start: tableAt(lesson, from) }))
+  /** The table is empty and the cards are shuffled. */
+  const [clear, setClear] = useState(true)
+  const [nudged, setNudged] = useState(0)
+  /** How many moves have played by themselves in a step. */
+  const [moved, setMoved] = useState(0)
   const chapter = chapters[part]
+  const step = chapter?.steps[at]
+  const auto = step?.auto?.[moved]
 
-  function open(next: number) {
-    if (!changeWaits()) withCardMotion(() => setPart(next))
+  useEffect(() => {
+    if (!clear || !chapter) return
+    playCues([['shuffle', 0.5]])
+    const timer = setTimeout(
+      () =>
+        withCardMotion(() => {
+          setClear(false)
+          queueMicrotask(layTable)
+        }),
+      table.number === 0 && isCalm() ? 0 : table.number === 0 ? 900 : TALK,
+    )
+    return () => clearTimeout(timer)
+  }, [clear, chapter, table.number])
+
+  function goTo(next: number, first: number) {
+    setPlace([next, first])
+    setNudged(0)
+    setMoved(0)
   }
-  function finish() {
+  /** Clears the table and lays the one that a part begins with. */
+  async function open(next: number) {
+    if (changeWaits()) return
+    if (next >= chapters.length) {
+      withCardMotion(() => goTo(next, 0))
+      return
+    }
+    const start = tableAt(lesson, next)
+    await sweepTable()
+    withCardMotion(() => {
+      goTo(next, 0)
+      setTable(({ number }) => ({ number: number + 1, start }))
+      setClear(true)
+    })
+  }
+  function forward() {
+    if (chapter && at < chapter.steps.length - 1) {
+      goTo(part, at + 1)
+      return
+    }
     const { lessons } = getProfile()
     updateProfile({ lessons: { ...lessons, [game]: Math.max(lessons[game], part + 1) } })
-    open(part + 1)
+    const next = chapters[part + 1]
+    // The same game goes on, so nothing on the table changes.
+    if (next && !next.start) goTo(part + 1, 0)
+    else void open(part + 1)
+  }
+  function repeat() {
+    setPlace([0, 0])
+    setTable(({ number }) => ({ number: number + 1, start: tableAt(lesson, 0) }))
+    setClear(true)
   }
 
-  if (!chapter) return <Graduation game={game} onRepeat={() => open(0)} />
+  if (!chapter || !step) return <Graduation game={game} onRepeat={repeat} />
+  const glowing = [
+    ...(step.look ?? []),
+    ...(step.do && !step.onlyLook ? cardsIn(step.do).map((id) => `[data-card="${id}"]`) : []),
+  ]
+  const lastStep = at === chapter.steps.length - 1
+  const continues = chapters[part + 1]?.start === undefined
+  const Solo = SOLO[game]
   return (
-    <Part
-      key={part}
-      lesson={lesson}
-      chapter={chapter}
-      number={part}
-      onDone={finish}
-      parts={<Parts lesson={lesson} now={part} onOpen={open} />}
-    />
+    <CoachContext
+      value={{
+        saves: savesOf(game, table.start),
+        say:
+          clear && table.number > 0
+            ? (chapter.start && chapter.scene) || `We go on with “${chapter.title}”.`
+            : step.say,
+        nudged,
+        auto: clear ? undefined : auto,
+        fast: step.fast === true,
+        allows(action) {
+          if (action === auto || (step.do && sameMove(action, step.do))) return true
+          setNudged((times) => times + 1)
+          return false
+        },
+        stack: (state) =>
+          // The hidden cards are put in order once the step has played all its moves.
+          !step.stack || moved < (step.auto?.length ?? 0) - 1
+            ? state
+            : // The step belongs to this game, so it knows its state.
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+              (step.stack(state) as typeof state),
+        played() {
+          if (auto) setMoved(moved + 1)
+          else forward()
+        },
+        next:
+          clear || !step.do
+            ? {
+                label:
+                  part === chapters.length - 1 && lastStep
+                    ? 'Finish'
+                    : lastStep && !continues
+                      ? 'Next table'
+                      : 'Go on',
+                ready: !clear && !auto,
+                go: forward,
+              }
+            : null,
+        title: `${part + 1}. ${chapter.title}`,
+        progress: (at + 1) / chapter.steps.length,
+        parts: <Parts lesson={lesson} now={part} onOpen={(next) => void open(next)} />,
+      }}
+    >
+      {glowing.length > 0 && !clear && <style>{`:is(${glowing.join()}) { ${GLOW} }`}</style>}
+      {clear ? (
+        <GameFrame game={game}>
+          <div className="relative min-h-0 flex-1">
+            <Deck game={game} />
+          </div>
+          <ActionPanel hint="">{null}</ActionPanel>
+        </GameFrame>
+      ) : Solo ? (
+        <Solo key={table.number} />
+      ) : (
+        <LessonTable
+          key={table.number}
+          game={game}
+          start={table.start}
+          names={chapter.names ?? []}
+        />
+      )}
+    </CoachContext>
   )
 }
 
@@ -101,111 +228,12 @@ function Parts({
   )
 }
 
-function Part({
-  lesson,
-  chapter,
-  number,
-  onDone,
-  parts,
-}: {
-  lesson: Lesson
-  chapter: Chapter
-  number: number
-  onDone: () => void
-  parts: ReactNode
-}) {
-  const { game } = lesson
-  const { steps } = chapter
-  const [start] = useState(chapter.start)
-  const [saves] = useState(() => savesOf(game, start))
-  const [at, setAt] = useState(0)
-  const [nudged, setNudged] = useState(0)
-  /** How many moves of the others have been played in a step. */
-  const [moved, setMoved] = useState({ step: 0, count: 0 })
-  const step = steps[at]!
-  const auto = step.auto?.[moved.step === at ? moved.count : 0]
-  const Solo = SOLO[game]
-
-  function forward() {
-    setNudged(0)
-    setAt((now) => Math.min(now + 1, steps.length - 1))
-  }
-  const glowing = [
-    ...(step.look ?? []),
-    ...(step.do && !step.onlyLook ? cardsIn(step.do).map((id) => `[data-card="${id}"]`) : []),
-  ]
-
-  return (
-    <CoachContext
-      value={{
-        saves,
-        say: step.say,
-        nudged,
-        allows(action) {
-          if (step.do && sameMove(action, step.do)) return true
-          setNudged((times) => times + 1)
-          return false
-        },
-        played: forward,
-        next: step.do
-          ? null
-          : {
-              label:
-                at < steps.length - 1
-                  ? 'Go on'
-                  : number < lesson.chapters.length - 1
-                    ? 'Next part'
-                    : 'Finish',
-              ready: !auto,
-              go: at < steps.length - 1 ? forward : onDone,
-            },
-        title: `${number + 1}. ${chapter.title}`,
-        progress: (at + 1) / steps.length,
-        parts,
-      }}
-    >
-      {glowing.length > 0 && <style>{`:is(${glowing.join()}) { ${GLOW} }`}</style>}
-      {Solo ? (
-        <Solo />
-      ) : (
-        <LessonTable
-          game={game}
-          start={start}
-          names={chapter.names ?? []}
-          auto={auto}
-          onAuto={() =>
-            setMoved((last) => ({ step: at, count: last.step === at ? last.count + 1 : 1 }))
-          }
-        />
-      )}
-    </CoachContext>
-  )
-}
-
 /** A table with friends that lives on this phone. The coach plays for everybody else. */
-function LessonTable({
-  game,
-  start,
-  names,
-  auto,
-  onAuto,
-}: {
-  game: GameId
-  start: object
-  names: string[]
-  auto: object | undefined
-  onAuto: () => void
-}) {
+function LessonTable({ game, start, names }: { game: GameId; start: object; names: string[] }) {
   const coach = useCoach()!
   if (!isTableGame(game)) throw new Error(`${game} has no table`)
-  const { turn, play, board } = useLocalTable(game, start, 0, names)
-  useEffect(() => {
-    if (!auto) return
-    const timer = setTimeout(() => play(auto, onAuto), 500 + beatLength() * 1.5)
-    return () => clearTimeout(timer)
-    // The move plays once, when its step begins.
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
-  }, [auto])
+  const { turn, play, board } = useLocalTable(game, start, 0, names, coach.stack)
+  useCoachMoves((action) => play(action, coach.played))
 
   return (
     <GameFrame game={game}>

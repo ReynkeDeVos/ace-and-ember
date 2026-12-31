@@ -8,7 +8,14 @@ import { playCues } from '#/lib/sound'
 import type { SeatInfo } from './table-parts'
 
 /** A table that runs on this phone alone. Somebody else, a coach or a computer, moves for the others. */
-export function useLocalTable(game: TableGame, start: object, me: number, names: string[]) {
+export function useLocalTable(
+  game: TableGame,
+  start: object,
+  me: number,
+  names: string[],
+  /** A lesson puts the hidden cards in order after a move. */
+  stack = (next: object) => next,
+) {
   const rules = TABLES[game]
   const [state, setState] = useState(start)
   const [notice, setNotice] = useState<string | null>(null)
@@ -23,7 +30,7 @@ export function useLocalTable(game: TableGame, start: object, me: number, names:
       setNotice(result.reason)
       return
     }
-    const next = result.state
+    const next = stack(result.state)
     const seen = rules.viewFor(next, me)
     playCues(rules.cues(view, seen))
     withCardMotion(

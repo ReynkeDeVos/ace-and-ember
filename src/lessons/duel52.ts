@@ -29,7 +29,7 @@ const unit = (uid: number, name: string, owner: number, more: Partial<Unit> = {}
 })
 const open = { open: true }
 /** Two cards for each lane that lie there from the start. */
-const SLEEPERS = ['C2 D2', 'H2 S2', 'C12 D13']
+const SLEEPERS = ['C2 D2', 'D12 S2', 'C12 D13']
 
 interface Table extends Partial<Omit<Duel52State, 'lanes' | 'deck'>> {
   options?: Duel52Options
@@ -38,17 +38,16 @@ interface Table extends Partial<Omit<Duel52State, 'lanes' | 'deck'>> {
   /** By lane: your cards, then theirs. */
   lanes?: [Unit[], Unit[]][]
   next?: string
-  /** The draw pile is empty and everyone is awake. */
-  late?: boolean
+  /** The draw pile holds only the cards of `next`. */
+  short?: boolean
 }
-function table({ hand, theirs, lanes = [], next = '', late = false, ...more }: Table) {
+function table({ hand, theirs, lanes = [], next = '', short = false, ...more }: Table) {
   return (): Duel52State => {
     const hands = [deal(hand), deal(theirs)]
     const field = SLEEPERS.map((pair, at) =>
       [0, 1].map((side) => {
         const own = lanes[at]?.[side] ?? []
-        const base = unit(at * 2 + side, pair.split(' ')[side]!, side, { base: true })
-        return late ? own : [base].concat(own)
+        return [unit(at * 2 + side, pair.split(' ')[side]!, side, { base: true })].concat(own)
       }),
     )
     const first = deal(next)
@@ -67,7 +66,7 @@ function table({ hand, theirs, lanes = [], next = '', late = false, ...more }: T
       actions: 3,
       hands,
       lanes: field,
-      deck: late ? [] : [...first, ...without(cardsOf(range(1, 13)), used)].slice(0, 20),
+      deck: short ? first : [...first, ...without(cardsOf(range(1, 13)), used)].slice(0, 20),
       nextUid: 60,
       ...more,
     }
@@ -81,9 +80,10 @@ export const lesson = teach<Duel52State, Duel52Action>('duel52', [
     title: 'Three lanes',
     names,
     start: table({
-      hand: 'S9 H10 C7 D5 H4 C11',
-      theirs: 'S6 D8 H3 C13 D4',
-      next: 'S13 D1 C4',
+      hand: 'S9 H10 D9 D5 H7 S4',
+      theirs: 'C6 D8 H3 C11 D4',
+      next: 'C10 D1 C13 S13 C7 H6 S12 C3 H5 C8 S11 D10 C9',
+      short: true,
       turns: 0,
       actions: 2,
     }),
@@ -108,7 +108,7 @@ export const lesson = teach<Duel52State, Duel52Action>('duel52', [
       {
         say: 'Mia plays three cards.',
         auto: [
-          { type: 'play', cardId: 'spades-6', lane: 0 },
+          { type: 'play', cardId: 'clubs-6', lane: 0 },
           { type: 'play', cardId: 'diamonds-8', lane: 0 },
           { type: 'play', cardId: 'hearts-3', lane: 1 },
         ],
@@ -124,220 +124,276 @@ export const lesson = teach<Duel52State, Duel52Action>('duel52', [
         look: [card(60), card(62)],
       },
       {
-        say: 'One damage. Every card dies at two. Yours has attacked and has to wait for your next turn, but one action is left.',
+        say: 'One damage. Every card dies at two. Yours has attacked and has to wait for your next turn, but you must use all your actions if you can.',
+      },
+      {
+        say: 'Play your other 9 into the same lane. That ends your turn.',
+        do: { type: 'play', cardId: 'diamonds-9', lane: 0 },
+        look: [lane(1)],
+      },
+    ],
+  },
+  {
+    title: 'Powers',
+    names,
+    steps: [
+      {
+        say: 'Every number has its own power, and many happen when the card is turned over. Mia turns over a Six.',
+        auto: [{ type: 'flip', unit: 62 }],
+      },
+      {
+        say: 'It freezes your cards in this lane. In your next turn they cannot attack or turn over. Only an open Nine never freezes.',
+        look: [card(61), card(65)],
+      },
+      {
+        say: 'Mia turns over an Eight and plays another card.',
+        auto: [
+          { type: 'flip', unit: 63 },
+          { type: 'play', cardId: 'clubs-11', lane: 0 },
+        ],
+      },
+      {
+        say: 'Your open 9 can still attack. Finish the Six.',
+        do: { type: 'attack', unit: 60, targets: [62] },
+        look: [card(60), card(62)],
+      },
+      {
+        say: 'It is gone. You have two actions left, so prepare something in lane 2. First the 5.',
+        do: { type: 'play', cardId: 'diamonds-5', lane: 1 },
+        look: [lane(2)],
+      },
+      {
+        say: 'And the 7 beside it.',
+        do: { type: 'play', cardId: 'hearts-7', lane: 1 },
+        look: [lane(2)],
       },
     ],
   },
   {
     title: 'Pairs',
     names,
-    start: table({
-      hand: 'C7 D5',
-      theirs: 'C13 D4 C4',
-      lanes: [
-        [
-          [unit(20, 'S9', 0, open), unit(21, 'D9', 0, open)],
-          [unit(30, 'S6', 1), unit(31, 'C11', 1, open)],
-        ],
-      ],
-    }),
     steps: [
       {
+        say: 'Mia turns over a Jack, hits your 9 with the Eight and plays a card into lane 3.',
+        auto: [
+          { type: 'flip', unit: 66 },
+          { type: 'attack', unit: 63, targets: [60] },
+          { type: 'play', cardId: 'diamonds-4', lane: 2 },
+        ],
+      },
+      {
+        say: 'An open Jack protects all others in his lane. He has three health, and he has to fall first.',
+        look: [card(66)],
+      },
+      {
+        say: 'Your cards have thawed. Turn the second 9 over.',
+        do: { type: 'flip', unit: 65 },
+        look: [card(65)],
+      },
+      {
         say: 'Two open cards with the same number in one lane can become a pair. That costs an action. Tap one, then the other.',
-        do: { type: 'pair', unit: 20, with: 21 },
-        look: [card(20), card(21)],
+        do: { type: 'pair', unit: 60, with: 65 },
+        look: [card(60), card(65)],
       },
       {
-        say: 'A pair attacks as one: a single action, two damage. But an open Jack stands in the way. It has three health and has to fall first.',
+        say: 'A pair attacks as one: a single action, two damage. And Nines hit a Jack harder, one more. Attack him.',
+        do: { type: 'attack', unit: 60, targets: [66] },
+        look: [card(60), card(66)],
       },
       {
-        say: 'Nines hit a Jack harder, one damage more. Together that is three. Attack it.',
-        do: { type: 'attack', unit: 20, targets: [31] },
-        look: [card(20), card(31)],
+        say: 'Three damage, and the Jack is gone. When one card of a pair falls or moves away, the other one fights on alone.',
       },
-      {
-        say: 'The Jack is gone. When a card of a pair falls or moves away, the other one fights on alone.',
-      },
-      {
-        say: 'You have to use all your actions if you can. Play the 7 into lane 2 to end your turn.',
-        do: { type: 'play', cardId: 'clubs-7', lane: 1 },
-        look: [lane(2)],
-      },
-      { say: 'Now Mia would draw and play.' },
     ],
   },
   {
-    title: 'Powers, part one',
+    title: 'Helpers',
     names,
-    start: table({
-      hand: 'S1 H4',
-      theirs: 'C13 D4 C4',
-      next: 'S13',
-      lanes: [
-        [
-          [unit(20, 'H5', 0), unit(21, 'S6', 0), unit(22, 'D7', 0)],
-          [unit(30, 'S8', 1, open), unit(31, 'C3', 1)],
-        ],
-        [[unit(23, 'S10', 0, { open: true, damage: 1 })], [unit(32, 'H3', 1)]],
-      ],
-    }),
     steps: [
       {
-        say: 'Every number has its own power. Many of them happen when you turn the card over. The sign on a card tells you which.',
+        say: 'Mia hits your closed 10 and plays two cards.',
+        auto: [
+          { type: 'attack', unit: 63, targets: [61] },
+          { type: 'play', cardId: 'clubs-10', lane: 0 },
+          { type: 'play', cardId: 'clubs-13', lane: 1 },
+        ],
+      },
+      {
+        say: 'Two of your cards are hurt. Time for lane 2. Put the Ace there.',
+        do: { type: 'play', cardId: 'diamonds-1', lane: 1 },
+        look: [lane(2)],
       },
       {
         say: 'A Five turns over all your closed cards in its lane, for one action. Turn it over.',
-        do: { type: 'flip', unit: 20 },
-        look: [card(20)],
+        do: { type: 'flip', unit: 67 },
+        look: [card(67)],
       },
       {
-        say: 'That wakes two powers at once, and you choose the order. First the Six: it freezes all enemies in this lane.',
-        do: { type: 'next', unit: 21 },
-        look: [card(21)],
+        say: 'That wakes two powers at once, and you choose the order. First the Seven: it heals all your cards, in every lane.',
+        do: { type: 'next', unit: 68 },
+        look: [card(68)],
       },
       {
-        say: 'The Seven came next by itself and healed all your cards, in every lane. Your 10 is as good as new.',
-        look: [card(23)],
+        say: 'The Ace came next by itself. It gives you one more action, and it may attack twice in this turn. Hit the closed card.',
+        do: { type: 'attack', unit: 72, targets: [64] },
+        look: [card(72), card(64)],
       },
       {
-        say: 'Frozen cards cannot attack or turn over in Mia’s next turn. After it they thaw.',
-        look: [card(30), card(31)],
-      },
-    ],
-  },
-  {
-    title: 'Powers, part two',
-    names,
-    start: table({
-      hand: 'H9 C10',
-      theirs: 'C9 D4 C4',
-      next: 'H7 S3',
-      lanes: [
-        [
-          [unit(20, 'D1', 0), unit(21, 'S13', 0)],
-          [unit(30, 'S8', 1), unit(31, 'C3', 1)],
-        ],
-        [[unit(22, 'S4', 0)], [unit(32, 'H3', 1)]],
-        [[unit(23, 'H12', 0)], []],
-      ],
-    }),
-    steps: [
-      {
-        say: 'An Ace gives you one more action and may attack twice in this turn. Turn it over.',
-        do: { type: 'flip', unit: 20 },
-        look: [card(20)],
+        say: 'And again.',
+        do: { type: 'attack', unit: 72, targets: [64] },
+        look: [card(72), card(64)],
       },
       {
-        say: 'Still three actions. A King calls the powers of your open cards in his lane again. Turn him over.',
-        do: { type: 'flip', unit: 21 },
-        look: [card(21)],
-      },
-      {
-        say: 'The Ace gave you another action, so you still have three. A Four looks at any closed card. Turn it over.',
-        do: { type: 'flip', unit: 22 },
-        look: [card(22)],
-      },
-      {
-        say: 'Look at the card in front of it.',
-        do: { type: 'peek', unit: 32 },
-        look: [card(32)],
-      },
-      {
-        say: 'A Three. You will soon see why it was good to know. Now the Queen: she brings one of your cards to her lane.',
-        do: { type: 'flip', unit: 23 },
-        look: [card(23)],
-      },
-      {
-        say: 'Fetch the Four.',
-        do: { type: 'move', unit: 22 },
-        look: [card(22)],
-      },
-      {
-        say: 'And a Two draws a card, and then you throw one away.',
+        say: 'A trap! A Three that is killed face down comes back open and healthy. From now on it is an ordinary card.',
+        look: [card(64)],
       },
     ],
   },
   {
-    title: 'Fighters and traps',
+    title: 'The King',
     names,
-    start: table({
-      hand: 'H7 D7',
-      theirs: 'C9 D4 C4',
-      lanes: [
-        [
-          [unit(20, 'S10', 0, open), unit(21, 'H9', 0, open)],
-          [unit(30, 'S8', 1, open), unit(31, 'H6', 1, { open: true, damage: 1 })],
-        ],
-        [
-          [
-            unit(22, 'C5', 0, { open: true, pair: 23 }),
-            unit(23, 'D5', 0, { open: true, pair: 22 }),
-          ],
-          [unit(32, 'H3', 1)],
-        ],
-      ],
-    }),
     steps: [
       {
-        say: 'Some powers always work. A Ten hits two cards with one attack. Tap it, then both enemies in lane 1.',
-        do: { type: 'attack', unit: 20, targets: [30, 31] },
-        look: [card(20), card(30), card(31)],
+        say: 'Mia hits your 10 again and plays two cards into lane 3.',
+        auto: [
+          { type: 'attack', unit: 63, targets: [61] },
+          { type: 'play', cardId: 'clubs-7', lane: 2 },
+          { type: 'play', cardId: 'spades-12', lane: 2 },
+        ],
       },
       {
-        say: 'One fell. But the Eight has spikes: whoever attacks it takes one damage.',
-        look: [card(20), card(30)],
+        say: 'A King calls the powers of all your open cards in his lane once more. Put yours into lane 2.',
+        do: { type: 'play', cardId: 'spades-13', lane: 1 },
+        look: [lane(2)],
+      },
+      { say: 'Turn him over.', do: { type: 'flip', unit: 75 }, look: [card(75)] },
+      {
+        say: 'Now you choose again. The Ace first, for another action and two attacks.',
+        do: { type: 'next', unit: 72 },
+        look: [card(72)],
       },
       {
-        say: 'A Nine ignores spikes and never freezes. A Ten can only hit it alone, not together with another card. Finish the Eight.',
-        do: { type: 'attack', unit: 21, targets: [30] },
-        look: [card(21), card(30)],
+        say: 'Then the Seven, which heals your 10.',
+        do: { type: 'next', unit: 68 },
+        look: [card(68)],
       },
       {
-        say: 'Your pair in lane 2 kills any closed card. Try it.',
-        do: { type: 'attack', unit: 22, targets: [32] },
-        look: [card(22), card(32)],
+        say: 'The Five found nothing to turn over. Now strike the Three with your Ace.',
+        do: { type: 'attack', unit: 72, targets: [64] },
+        look: [card(72), card(64)],
       },
       {
-        say: 'A trap! A Three that is killed face down comes back open and healthy. An open Three is an ordinary card.',
-        look: [card(32)],
+        say: 'Once more. This time it stays down.',
+        do: { type: 'attack', unit: 72, targets: [64] },
+        look: [card(72), card(64)],
+      },
+    ],
+  },
+  {
+    title: 'Two at once',
+    names,
+    steps: [
+      {
+        say: 'Mia turns over a Four. It looks at any closed card, so now Mia knows your 10. Then the Eight hits your 9.',
+        auto: [
+          { type: 'flip', unit: 69 },
+          { type: 'peek', unit: 61 },
+          { type: 'attack', unit: 63, targets: [60] },
+          { type: 'play', cardId: 'hearts-5', lane: 2 },
+        ],
+      },
+      {
+        say: 'No secret any more, so turn the 10 over.',
+        do: { type: 'flip', unit: 61 },
+        look: [card(61)],
+      },
+      {
+        say: 'A Ten hits two cards with one attack. Tap it, then both enemies in lane 1.',
+        do: { type: 'attack', unit: 61, targets: [63, 70] },
+        look: [card(61), card(63), card(70)],
+      },
+      {
+        say: 'But the Eight has spikes: whoever attacks it takes one damage. Your 10 is hurt.',
+        look: [card(61), card(63)],
+      },
+      {
+        say: 'Nines ignore spikes. And a Ten can only hit an open Nine alone, not together with another card. Finish the Eight with your pair.',
+        do: { type: 'attack', unit: 60, targets: [63] },
+        look: [card(60), card(63)],
+      },
+      {
+        say: 'Two powers are left. A Two draws a card, and then you throw one away. The Queen you will meet in a moment.',
       },
     ],
   },
   {
     title: 'Winning a lane',
     names,
-    start: table({
-      hand: '',
-      theirs: '',
-      late: true,
-      actions: 2,
-      lanes: [
-        [[unit(20, 'S10', 0, open)], [unit(30, 'S6', 1, { open: true, damage: 1 })]],
-        [[unit(21, 'C5', 0)], [unit(31, 'H3', 1, open)]],
-        [[unit(22, 'D7', 0, open)], [unit(32, 'C13', 1)]],
-      ],
-    }),
     steps: [
       {
-        say: 'The draw pile is empty. The sleepers are awake, and they can now act and be attacked like all others.',
+        say: 'Mia draws the last card and plays everything. The draw pile is empty.',
+        auto: [
+          { type: 'play', cardId: 'spades-11', lane: 2 },
+          { type: 'play', cardId: 'clubs-9', lane: 2 },
+          { type: 'flip', unit: 70 },
+        ],
       },
       {
-        say: 'You win a lane for good when no enemy is left in it and the other side has no hand card. Attack in lane 1.',
-        do: { type: 'attack', unit: 20, targets: [30] },
-        look: [card(20), card(30)],
+        say: 'So the sleepers are awake. They can now act and be attacked like all others.',
+        look: [card(0), card(1), card(2), card(3), card(4), card(5)],
       },
       {
-        say: 'Lane 1 is yours. One more, and you win the duel.',
-        look: [lane(1)],
+        say: 'You win a lane for good when no enemy is left in it and the other side has no hand card. Hit both in lane 1.',
+        do: { type: 'attack', unit: 61, targets: [1, 70] },
+        look: [card(61), card(70), card(1)],
       },
       {
-        say: 'Not all cards are in the game: quick games leave 16 out and standard games 10. In a long game you play the whole deck.',
+        say: 'One fell. The other one is for your pair.',
+        do: { type: 'attack', unit: 60, targets: [1] },
+        look: [card(60), card(1)],
+      },
+      {
+        say: 'Lane 1 is yours! Now see who has slept on your side in lane 2.',
+        do: { type: 'flip', unit: 2 },
+        look: [card(2)],
+      },
+      {
+        say: 'A Queen! She brings one of your cards from another lane to hers. Fetch the 10, it has done its work.',
+        do: { type: 'move', unit: 61 },
+        look: [card(61)],
+      },
+      {
+        say: 'Mia turns over a King, who finds nobody to call, and hits your 5.',
+        auto: [
+          { type: 'flip', unit: 71 },
+          { type: 'attack', unit: 71, targets: [67] },
+          { type: 'flip', unit: 3 },
+        ],
+      },
+      {
+        say: 'Two enemies in lane 2, and three actions. Hit both with the 10.',
+        do: { type: 'attack', unit: 61, targets: [3, 71] },
+        look: [card(61), card(71), card(3)],
+      },
+      {
+        say: 'The 7 can fight too. Take the King.',
+        do: { type: 'attack', unit: 68, targets: [71] },
+        look: [card(68), card(71)],
+      },
+      {
+        say: 'And the 5 takes the last one.',
+        do: { type: 'attack', unit: 67, targets: [3] },
+        look: [card(67), card(3)],
+      },
+      { say: 'Two lanes are yours, and you win the duel.' },
+      {
+        say: 'This was a short deck. Quick games leave 16 cards out and standard games 10. In a long game you play the whole deck.',
       },
     ],
   },
   {
     title: 'The expansion',
     names,
+    scene: 'There is an expansion with heroes, banners and forts. We set up a table for it.',
     start: table({
       hand: 'H7 S9',
       theirs: 'C9 D4 C4',
@@ -391,6 +447,7 @@ export const lesson = teach<Duel52State, Duel52Action>('duel52', [
   {
     title: 'Other tables',
     names: ['You', 'Mia', 'Ben', 'Kim'],
+    scene: 'You can also play with three or four. Two more friends sit down.',
     start: () => ({ ...duel52.create(11, 4, PLAIN), turns: 8, actions: 3 }),
     steps: [
       {

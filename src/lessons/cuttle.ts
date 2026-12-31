@@ -46,16 +46,27 @@ export const lesson = teach<CuttleState, CuttleAction>('cuttle', [
   {
     title: 'First points',
     names,
-    start: table({ hand: 'S10 D9 H7 C5 S11' }, { hand: 'C9 H4 D6 S3 C12 H2' }, 'S8 D1'),
+    start: () => ({
+      ...table(
+        { hand: 'S10 D9 C1 D2 C3 H3' },
+        { hand: 'C9 H10 S8 C4 H5' },
+        'S13 D5 C12 S7 D4 D8 S4 H12 D12 H2 H8 H9 D10 D6 D11 C2 H13 C7',
+      )(),
+      turn: 1,
+    }),
     steps: [
       {
         say: 'A duel with a plain deck. Whoever first has cards worth 21 points on the table wins at once.',
       },
       {
-        say: 'In your turn you do exactly one thing. An Ace to a 10 can lie down as points. Play your 10.',
+        say: 'In your turn you do exactly one thing. Mia begins, with one card less, and lays a 9 down as points.',
+        auto: [{ type: 'points', cardId: 'clubs-9' }],
+      },
+      {
+        say: 'Every card from Ace to 10 can be points. Play your 10.',
         do: { type: 'points', cardId: 'spades-10' },
       },
-      { say: 'Mia plays points too.', auto: [{ type: 'points', cardId: 'clubs-9' }] },
+      { say: 'Mia draws a card. That is a whole turn as well.', auto: [{ type: 'draw' }] },
       {
         say: 'Any number card can attack points of a lower number. Then both are scrapped. That is called scuttling.',
       },
@@ -64,29 +75,22 @@ export const lesson = teach<CuttleState, CuttleAction>('cuttle', [
         do: { type: 'scuttle', cardId: 'diamonds-9', targetId: 'clubs-9' },
         look: [on('clubs-9')],
       },
-      { say: 'Mia draws a card. That is a whole turn as well.', auto: [{ type: 'draw' }] },
-      {
-        say: 'Draw one too. You can hold eight cards.',
-        do: { type: 'draw' },
-      },
-      {
-        say: 'You have 10 points and Mia has none. But almost every card can do something else, and that is where it gets nasty.',
-      },
+      { say: 'Mia lays down a 10.', auto: [{ type: 'points', cardId: 'hearts-10' }] },
+      { say: 'Draw a card. You can hold eight.', do: { type: 'draw' } },
+      { say: 'And now an 8.', auto: [{ type: 'points', cardId: 'spades-8' }] },
+      { say: 'Mia has 18 points, only three short. Time to get nasty.' },
     ],
   },
   {
     title: 'Spells',
     names,
-    start: table({ hand: 'C1 C3 D2 H7' }, { hand: 'C4 H5 D6 S7', points: 'H10 S8' }, 'S4 D12', {
-      scrap: 'C9 D9',
-    }),
     steps: [
       {
-        say: 'Mia has 18 points. A number card can also be a spell that works once. Your Ace scraps all points on the table.',
+        say: 'A number card can also be a spell that works once. Your Ace scraps all points on the table, yours too.',
         do: { type: 'oneOff', cardId: 'clubs-1' },
       },
       {
-        say: 'Before a spell works, the other side may stop it with a Two. Mia has to let it happen.',
+        say: 'Before a spell works, the other side may stop it with a Two. Mia has none and has to let it happen.',
         auto: [lets, { type: 'draw' }],
       },
       {
@@ -95,8 +99,8 @@ export const lesson = teach<CuttleState, CuttleAction>('cuttle', [
       },
       { say: 'Mia lets it happen again.', auto: [lets] },
       {
-        say: 'Take the 10 that Mia has just lost.',
-        do: { type: 'choose', cardIds: ['hearts-10'] },
+        say: 'Take your 10 back, and keep it in your hand for later.',
+        do: { type: 'choose', cardIds: ['spades-10'] },
       },
       {
         say: 'Now Mia casts a Four. It would cost you two cards.',
@@ -117,116 +121,140 @@ export const lesson = teach<CuttleState, CuttleAction>('cuttle', [
   {
     title: 'More cards',
     names,
-    start: table({ hand: 'D5 S7 D4 C2' }, { hand: 'C6 H5 D8 S9' }, 'H3 C8 S1 H8 S10 H12 H1'),
     steps: [
       {
         say: 'Your hand is thin. A Five throws one card away and draws three.',
         do: { type: 'oneOff', cardId: 'diamonds-5' },
       },
       { say: 'Nobody stops it.', auto: [lets] },
+      { say: 'Throw the 3 of Hearts away.', do: { type: 'choose', cardIds: ['hearts-3'] } },
       {
-        say: 'Throw the 2 of Clubs away.',
-        do: { type: 'choose', cardIds: ['clubs-2'] },
+        say: 'Three new cards. Mia plays a King: he stays on the table and lowers Mia’s goal from 21 to 14. More Kings make it 10, 5 and 0.',
+        auto: [{ type: 'royal', cardId: 'spades-13' }],
       },
-      { say: 'Three new cards. Mia draws one.', auto: [{ type: 'draw' }] },
       {
         say: 'A Seven turns up the top two cards of the deck. You have to play one of them at once.',
         do: { type: 'oneOff', cardId: 'spades-7' },
       },
       { say: 'Mia lets it happen.', auto: [lets] },
       {
-        say: 'Play the 10 for points. The Queen goes back on top of the deck.',
-        do: { type: 'points', cardId: 'spades-10' },
+        say: 'Play the 4 for points. The Queen goes back on top of the deck.',
+        do: { type: 'points', cardId: 'spades-4' },
       },
-      { say: 'Mia draws that Queen.', auto: [{ type: 'draw' }] },
+      { say: 'And Mia draws that Queen.', auto: [{ type: 'draw' }] },
       {
-        say: 'Now a Four of your own. Choose the card, then tap Mia’s name.',
+        say: 'You do not want to see her on the table. So cast a Four of your own. Choose the card, then tap Mia’s name.',
         do: { type: 'oneOff', cardId: 'diamonds-4', seat: 1 },
         look: ['[data-pile="seat-1"]'],
       },
       {
-        say: 'Mia has to show you three cards, and you decide which two of them go.',
-        auto: [lets, { type: 'choose', cardIds: ['clubs-6', 'diamonds-8', 'hearts-12'] }],
+        say: 'Mia has to show you three cards. With more in hand, Mia would choose which three. You decide which two of them go.',
+        auto: [lets],
       },
       {
-        say: 'The Queen and the 8 look dangerous. Scrap those two.',
-        do: { type: 'choose', cardIds: ['diamonds-8', 'hearts-12'] },
+        say: 'Two Queens! Scrap them both.',
+        do: { type: 'choose', cardIds: ['clubs-12', 'hearts-12'] },
       },
-      { say: 'Spells win no points, but they decide who gets to keep theirs.' },
+      {
+        say: 'Spells win no points, but they decide who gets to keep theirs.',
+        auto: [{ type: 'draw' }],
+      },
     ],
   },
   {
     title: 'Cards that stay',
     names,
-    start: table({ hand: 'H13 D11 S8 C4 H6', points: 'C3' }, { hand: 'S10 C12 D3 H2 C5' }, 'D7 H9'),
     steps: [
       {
-        say: 'Royals stay on the table. A King lowers your goal: from 21 to 14, then to 10, 5 and 0. Play yours.',
-        do: { type: 'royal', cardId: 'hearts-13' },
-      },
-      { say: 'Mia plays a 10.', auto: [{ type: 'points', cardId: 'spades-10' }] },
-      {
-        say: 'A Jack steals points and keeps them for as long as it lies on them. Take that 10.',
-        do: { type: 'steal', cardId: 'diamonds-11', targetId: 'spades-10', seat: 0 },
-        look: [on('spades-10')],
+        say: 'An 8 can be points, or glasses. With glasses on the table you see the hand of the enemy. Put them on.',
+        do: { type: 'royal', cardId: 'diamonds-8' },
       },
       {
-        say: '13 points, one short of your goal. Mia plays a Queen: she protects all other cards of her side.',
-        auto: [{ type: 'royal', cardId: 'clubs-12' }],
-      },
-      {
-        say: 'An 8 can be points, or glasses. With glasses on the table you see the hand of the enemy.',
-        do: { type: 'royal', cardId: 'spades-8' },
-      },
-      {
-        say: 'There lies Mia’s hand, open for you. The 2 of Hearts in it could scrap your Jack, and then the 10 would go back.',
+        say: 'There lies Mia’s hand, open for you. Another Queen!',
         look: ['[aria-label="Mia holds"] li'],
       },
+      {
+        say: 'Mia plays her at once. She protects all other cards of her side, so nothing can aim at the King.',
+        auto: [{ type: 'royal', cardId: 'diamonds-12' }],
+      },
+      {
+        say: 'But she cannot protect herself. Only two Queens guard each other. And with a Queen on your table, no Two can stop your spells.',
+      },
+      { say: 'You both draw.', auto: [{ type: 'draw' }, { type: 'draw' }] },
     ],
   },
   {
     title: 'Breaking a castle',
     names,
-    start: table(
-      { hand: 'H2 H9 D6 C8', points: 'S7' },
-      { hand: 'C5 D3 S6', points: 'D10', royals: 'C12 S13 D8' },
-      'H4 C1',
-    ),
     steps: [
       {
-        say: 'Mia has a King, a Queen and glasses. The Queen stops every card that aims at one of the others, but she cannot protect herself.',
+        say: 'You found a Two. As a spell, it scraps one lasting card. Aim it at the Queen.',
+        do: { type: 'oneOff', cardId: 'hearts-2', targetId: 'diamonds-12' },
+        look: [on('diamonds-12')],
       },
       {
-        say: 'Two Queens guard each other. And while you have a Queen on the table, no Two can stop your spells.',
+        say: 'It works. Mia puts on glasses and can see your cards as well.',
+        auto: [lets, { type: 'royal', cardId: 'hearts-8' }],
       },
+      { say: 'You both draw.', auto: [{ type: 'draw' }, { type: 'draw' }] },
       {
-        say: 'As a spell, a Two scraps one lasting card. Aim it at the Queen.',
-        do: { type: 'oneOff', cardId: 'hearts-2', targetId: 'clubs-12' },
-        look: [on('clubs-12')],
-      },
-      { say: 'It works, and Mia draws a card.', auto: [lets, { type: 'draw' }] },
-      {
-        say: 'A Nine puts one enemy card back on top of the deck. Now the King can be reached.',
+        say: 'A Nine puts one enemy card back on top of the deck. The Queen is gone, so you can reach the King.',
         do: { type: 'oneOff', cardId: 'hearts-9', targetId: 'spades-13' },
         look: [on('spades-13')],
       },
+      { say: 'Mia draws the King again. That costs a whole turn.', auto: [lets, { type: 'draw' }] },
       {
-        say: 'Mia draws the King again, but that costs a whole turn.',
-        auto: [lets, { type: 'draw' }],
+        say: 'You draw, and Mia plays him once more.',
+        auto: [{ type: 'draw' }, { type: 'royal', cardId: 'spades-13' }],
       },
       {
-        say: 'And a Six scraps all lasting cards on the table, on both sides. No Queen helps against it.',
+        say: 'Now a Six. It scraps all lasting cards on the table, on both sides. No Queen helps against it.',
         do: { type: 'oneOff', cardId: 'diamonds-6' },
       },
       {
-        say: 'The glasses are gone, and Mia sees nothing any more. The Ace, the Six and scuttling always get past a Queen.',
-        auto: [lets],
+        say: 'King and glasses are gone. The Ace, the Six and scuttling always get past a Queen. Mia plays a 10.',
+        auto: [lets, { type: 'points', cardId: 'diamonds-10' }],
       },
     ],
   },
   {
-    title: 'How it ends',
+    title: 'The last point',
     names,
+    steps: [
+      { say: 'You both draw.', auto: [{ type: 'draw' }, { type: 'draw' }] },
+      {
+        say: 'A Jack steals points and keeps them for as long as it lies on them. Take that 10.',
+        do: { type: 'steal', cardId: 'diamonds-11', targetId: 'diamonds-10', seat: 0 },
+        look: [on('diamonds-10')],
+      },
+      {
+        say: '14 points for you! But Mia casts a Two at your Jack.',
+        auto: [{ type: 'oneOff', cardId: 'clubs-2', targetId: 'diamonds-11' }],
+      },
+      { say: 'You have no Two left to stop it. Let it happen.', do: lets },
+      {
+        say: 'The Jack is scrapped, and the 10 goes back to Mia. You both draw.',
+        auto: [{ type: 'draw' }, { type: 'draw' }],
+      },
+      {
+        say: 'Now a King of your own. With him you only need 14.',
+        do: { type: 'royal', cardId: 'hearts-13' },
+      },
+      {
+        say: 'Mia has 17 points, but no King any more, and so needs 21.',
+        auto: [{ type: 'points', cardId: 'clubs-7' }],
+      },
+      {
+        say: 'You have 4 points, and you kept a 10. Play it!',
+        do: { type: 'points', cardId: 'spades-10' },
+      },
+      { say: 'Exactly 14. You have won the duel.' },
+    ],
+  },
+  {
+    title: 'Other tables',
+    names,
+    scene: 'Not every duel ends so quickly. This is what happens when the deck runs out.',
     start: table({ hand: 'H2 D7', points: 'S7 C6' }, { hand: 'C12 H11', points: 'D10' }, '', {
       empty: true,
     }),

@@ -3,12 +3,13 @@ import { cn } from 'cn'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { beatLength, isCalm } from '#/lib/beat'
+import { useCoach } from '#/lib/coach'
 import { hushMusic, wakeMusic } from '#/lib/music'
 import { playCues } from '#/lib/sound'
 
 import { ActionPanel } from './game-frame'
 import { PaperEdge } from './paper-edge'
-import { buttonVariants } from './ui/button'
+import { Button, buttonVariants } from './ui/button'
 
 /** Where the sparks of a victory rise, in percent of the width. */
 const SPARKS = [6, 13, 21, 28, 34, 43, 52, 58, 66, 73, 79, 87, 94]
@@ -34,6 +35,7 @@ export function Ending({
   children: ReactNode
   actions: ReactNode
 }) {
+  const coach = useCoach()
   const [open, setOpen] = useState(false)
   const scene = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -116,8 +118,17 @@ export function Ending({
                 {title}
               </h2>
               <div className="animate-after">
-                <div className="mt-3 text-xl">{children}</div>
-                <div className="mt-6 grid auto-cols-fr grid-flow-col gap-3 pb-2">{actions}</div>
+                {/* In a lesson the coach has the last word, and the lesson goes on from here. */}
+                <div className="mt-3 text-xl">{coach?.next ? <p>{coach.say}</p> : children}</div>
+                <div className="mt-6 grid auto-cols-fr grid-flow-col gap-3 pb-2">
+                  {coach?.next ? (
+                    <Button size="large" disabled={!coach.next.ready} onClick={coach.next.go}>
+                      {coach.next.label}
+                    </Button>
+                  ) : (
+                    actions
+                  )}
+                </div>
               </div>
             </div>
           </div>
