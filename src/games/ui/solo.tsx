@@ -74,14 +74,12 @@ export function SoloFrame({
   /** What one game is called, such as a run or a dig. */
   what,
   over,
-  menu,
   onRestart,
   children,
 }: {
   game: SoloGame
   what: string
   over: boolean
-  menu?: ReactNode
   onRestart: () => void
   children: ReactNode
 }) {
@@ -90,19 +88,16 @@ export function SoloFrame({
       game={game}
       menu={
         !over && (
-          <>
-            {menu}
-            <ConfirmButton
-              label={t(`Start a new ${what}`, `Neues Spiel beginnen`)}
-              title={t(`Leave this ${what}?`, `Dieses Spiel verlassen?`)}
-              description={t(
-                `The current ${what} is lost and does not count for your record.`,
-                `Das laufende Spiel ist verloren und zählt nicht für deine Rekorde.`,
-              )}
-              confirm={t('Start over', 'Neu beginnen')}
-              onConfirm={onRestart}
-            />
-          </>
+          <ConfirmButton
+            label={t(`Start a new ${what}`, `Neues Spiel beginnen`)}
+            title={t(`Leave this ${what}?`, `Dieses Spiel verlassen?`)}
+            description={t(
+              `The current ${what} is lost and does not count for your record.`,
+              `Das laufende Spiel ist verloren und zählt nicht für deine Rekorde.`,
+            )}
+            confirm={t('Start over', 'Neu beginnen')}
+            onConfirm={onRestart}
+          />
         )
       }
     >

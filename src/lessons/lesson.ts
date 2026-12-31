@@ -37,7 +37,7 @@ export interface Kit {
 
 export interface Chapter<State = object, Action = object> {
   title: string
-  /** Everyone at the table, for games with others. The player has the first seat. */
+  /** Everyone at the table, if it is not just you and Mia. The player has the first seat. */
   names?: string[]
   /** A new table. Without it the game of the part before goes on. */
   start?: () => State

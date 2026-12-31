@@ -171,8 +171,7 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
   const [a, b] = [roomAt(table, 0), roomAt(table, 1)]
   // Rooms that still turn over are too narrow to measure.
   for (const animation of turning) animation.finish()
-  const places = [a, b].map((room) => room?.getBoundingClientRect())
-  const [here, next] = places
+  const [here, next] = [a, b].map((room) => room?.getBoundingClientRect())
   if (!a || !here || !next) {
     commit()
     return

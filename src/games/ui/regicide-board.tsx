@@ -1,14 +1,15 @@
 import { cn } from 'cn'
 import { Shield, Swords } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 
+import { CardButton } from '#/components/card-button'
 import { CardFace } from '#/components/card-face'
 import { Change } from '#/components/change'
 import { Deck, Pile } from '#/components/deck'
-import { ActionPanel, ConfirmButton, Meter } from '#/components/game-frame'
+import { ActionPanel, BackToTable, ConfirmButton, Meter } from '#/components/game-frame'
 import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
-import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
+import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { cardName, suitName, type Card } from '#/games/cards'
 import {
   attackOf,
@@ -28,27 +29,14 @@ import {
   type Signal,
 } from '#/games/regicide'
 import { useCoach } from '#/lib/coach'
-import { t } from '#/lib/language'
+import { capital, t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { useDeal } from '#/lib/use-deal'
 
-import { cardsText, tut, you } from './table-parts'
+import { cardsText, namesOf, Players, tut, type BoardProps } from './table-parts'
 
-export interface SeatInfo {
-  name: string
-  online: boolean
-}
-
-interface BoardProps {
-  view: RegicideView
-  /** Empty when played alone. */
-  seats: SeatInfo[]
-  /** A message that matters more than the usual hint, such as a lost connection. */
-  notice?: string | null
-  onAction: (action: RegicideAction) => void
+type RegicideProps = Omit<BoardProps<RegicideView, RegicideAction>, 'moves'> & {
   onSignal?: (signal: Signal) => void
-  /** Replaces the moves once the game is over. */
-  result?: ReactNode
 }
 
 const ORDER = { clubs: 0, diamonds: 1, hearts: 2, spades: 3 }
@@ -73,7 +61,7 @@ export function lastWords(view: RegicideView) {
     : t('No card is left to play.', 'Keine Karte ist mehr zum Spielen da.')
 }
 
-export function RegicideBoard(props: BoardProps) {
+export function RegicideBoard(props: RegicideProps) {
   const { view, seats, result } = props
   const dealt = useDeal(view.events.length === 0 && view.played.length === 0)
   const coached = useCoach() !== null
@@ -108,7 +96,17 @@ export function RegicideBoard(props: BoardProps) {
       ) : (
         <div className="h-46 shrink-0 short:h-38 wide:h-56" />
       )}
-      {seats.length > 0 && <Seats view={view} seats={seats} />}
+      {seats.length > 0 && (
+        <Players seats={seats} me={view.me} turn={view.turn} className="mt-2 px-4 pb-0">
+          {(seat) =>
+            view.signals[seat] === 'ready'
+              ? t('Good play', 'Guter Zug da')
+              : view.signals[seat] === 'pass'
+                ? t('Rather not', 'Lieber nicht')
+                : cardsText(view.handCounts[seat])
+          }
+        </Players>
+      )}
       <Played view={view} dealt={dealt} />
 
       <div
@@ -125,34 +123,19 @@ export function RegicideBoard(props: BoardProps) {
         )}
       >
         {!dealt && <Deck game="regicide" />}
-        {(dealt ? sorted(view.hand) : []).map((card) => {
-          const isChosen = chosen.includes(card)
-          return (
-            <button
-              key={card.id}
-              type="button"
-              aria-pressed={isChosen}
-              aria-label={card.rank === 0 ? t('Jester', 'Narr') : cardName(card)}
-              disabled={!!result}
-              onClick={() => toggle(card)}
-              className={cn(
-                'card-place min-h-0 rounded-card transition-[translate] duration-200 ease-paper',
-                isChosen && '-translate-y-2 outline-4 outline-offset-0 outline-light',
-              )}
-            >
-              <span
-                data-card={card.id}
-                style={travels(card.id)}
-                className={cn(
-                  'block size-full transition-opacity duration-200',
-                  !fits(card) && 'opacity-55',
-                )}
-              >
-                <CardFace card={card} game="regicide" />
-              </span>
-            </button>
-          )
-        })}
+        {(dealt ? sorted(view.hand) : []).map((card) => (
+          <CardButton
+            key={card.id}
+            card={card}
+            game="regicide"
+            chosen={chosen.includes(card)}
+            dim={!fits(card)}
+            label={card.rank === 0 ? t('Jester', 'Narr') : undefined}
+            disabled={!!result}
+            onClick={() => toggle(card)}
+            className="card-place"
+          />
+        ))}
       </div>
 
       {result || (
@@ -255,37 +238,6 @@ function Enemy({ view, preview }: { view: RegicideView; preview: AttackPreview |
   )
 }
 
-function Seats({ view, seats }: { view: RegicideView; seats: SeatInfo[] }) {
-  return (
-    <ul className="mt-2 flex shrink-0 gap-2 px-4">
-      {seats.map((seat, i) => (
-        <li
-          // Two friends may share a name, their seat is unique.
-          // oxlint-disable-next-line react/no-array-index-key
-          key={i}
-          aria-current={view.turn === i}
-          data-voice={seat.name}
-          className={cn(
-            'min-w-0 flex-1 rounded-sm px-2 py-1 text-base leading-tight',
-            view.turn === i ? 'bg-paper text-ink' : 'bg-panel text-paper',
-          )}
-        >
-          <span className="block truncate font-extrabold">{i === view.me ? you() : seat.name}</span>
-          <span className="block truncate">
-            {!seat.online
-              ? 'Offline'
-              : view.signals[i] === 'ready'
-                ? t('Good play', 'Guter Zug da')
-                : view.signals[i] === 'pass'
-                  ? t('Rather not', 'Lieber nicht')
-                  : cardsText(view.handCounts[i])}
-          </span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 function Played({ view, dealt }: { view: RegicideView; dealt: boolean }) {
   const cards = view.played.flatMap((play) => play.cards)
   return (
@@ -324,32 +276,14 @@ function Played({ view, dealt }: { view: RegicideView; dealt: boolean }) {
               <span className="row-span-2 h-10 w-7" />
             )}
             <span className="relative block">
-              {t(
-                <>
-                  <Change value={view.tavernCount} className="-top-2 right-full mr-1" />
-                  <strong className="lining-nums tabular-nums">{view.tavernCount}</strong> in the
-                  tavern
-                </>,
-                <>
-                  <Change value={view.tavernCount} className="-top-2 right-full mr-1" />{' '}
-                  <strong className="lining-nums tabular-nums">{view.tavernCount}</strong> in der
-                  Taverne
-                </>,
-              )}
+              <Change value={view.tavernCount} className="-top-2 right-full mr-1" />
+              <strong className="lining-nums tabular-nums">{view.tavernCount}</strong>{' '}
+              {t('in the tavern', 'in der Taverne')}
             </span>
             <span className="relative block underline decoration-paper/50 underline-offset-3">
-              {t(
-                <>
-                  <Change value={view.discard.length} className="-top-1 right-full mr-1" />
-                  <strong className="lining-nums tabular-nums">{view.discard.length}</strong>{' '}
-                  discarded
-                </>,
-                <>
-                  <Change value={view.discard.length} className="-top-1 right-full mr-1" />{' '}
-                  <strong className="lining-nums tabular-nums">{view.discard.length}</strong>{' '}
-                  abgelegt
-                </>,
-              )}
+              <Change value={view.discard.length} className="-top-1 right-full mr-1" />
+              <strong className="lining-nums tabular-nums">{view.discard.length}</strong>{' '}
+              {t('discarded', 'abgelegt')}
             </span>
           </span>
         </DrawerTrigger>
@@ -359,11 +293,7 @@ function Played({ view, dealt }: { view: RegicideView; dealt: boolean }) {
             `${view.castleCount} more royals wait in the castle. ${view.tavernCount} cards are left to draw.`,
             `Im Schloss warten noch ${view.castleCount} Adlige. ${view.tavernCount} Karten sind noch zu ziehen.`,
           )}
-          footer={
-            <DrawerClose
-              render={<Button>{t('Back to the table', 'Zurück an den Tisch')}</Button>}
-            />
-          }
+          footer={<BackToTable />}
         >
           <h3 className="mt-5 text-2xl">{t('Discarded', 'Abgelegt')}</h3>
           {view.discard.length === 0 ? (
@@ -397,15 +327,14 @@ function Moves({
   chosen,
   blocked,
   preview,
-}: BoardProps & {
+}: RegicideProps & {
   chosen: Card[]
   blocked: string | null
   preview: AttackPreview | null
 }) {
   const solo = seats.length === 0
   const myTurn = view.turn === view.me
-  const nameOf = (player: number) =>
-    player === view.me ? you() : (seats[player]?.name ?? t('Someone', 'Jemand'))
+  const nameOf = namesOf(seats, view.me)
   const news = describe(view.events, nameOf)
   const cardIds = chosen.map((card) => card.id)
 
@@ -578,9 +507,7 @@ function effects({ damage, draw, heal, shield, blocked, value }: AttackPreview):
     ),
   ].filter((part) => part !== false)
   const text = parts.join(', ')
-  return text
-    ? `${text.charAt(0).toUpperCase()}${text.slice(1)}.`
-    : t(`Deals ${damage}.`, `Macht ${damage} Schaden.`)
+  return text ? `${capital(text)}.` : t(`Deals ${damage}.`, `Macht ${damage} Schaden.`)
 }
 
 function describe(events: RegicideEvent[], nameOf: (player: number) => string): string {

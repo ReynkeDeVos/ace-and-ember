@@ -5,8 +5,6 @@ import { t } from '#/lib/language'
 import { deal, without } from './cards'
 import { teach } from './lesson'
 
-const names = ['You', 'Mia']
-
 interface Side {
   hand: string
   points?: string
@@ -14,14 +12,9 @@ interface Side {
 }
 const lay = (line: string | undefined, owner: number): CuttlePlace[] =>
   deal(line ?? '').map((card) => ({ card, owner, thieves: [] }))
-function table(
-  mine: Side,
-  theirs: Side,
-  next: string,
-  more: { scrap?: string; empty?: boolean } = {},
-) {
+function table(mine: Side, theirs: Side, next: string, empty = false) {
   return (): CuttleState => {
-    const [first, scrap] = [deal(next), deal(more.scrap ?? '')]
+    const first = deal(next)
     const players = [mine, theirs].map((side, seat) => ({
       hand: deal(side.hand),
       points: lay(side.points, seat),
@@ -31,12 +24,12 @@ function table(
       ...hand,
       ...[...points, ...royals].map(({ card }) => card),
     ])
-    const rest = without(cardsOf(range(1, 13)), used, first, scrap)
+    const rest = without(cardsOf(range(1, 13)), used, first)
     return {
       ...cuttle.create(1, 2, {}),
       players,
-      deck: more.empty ? [] : [...first, ...rest],
-      scrap: more.empty ? [...scrap, ...rest] : scrap,
+      deck: empty ? [] : [...first, ...rest],
+      scrap: empty ? rest : [],
     }
   }
 }
@@ -81,7 +74,6 @@ export const lesson = () =>
           },
         ],
       },
-      names,
       start: () => ({
         ...table(
           { hand: 'S10 D9 C1 D2 C3 H3' },
@@ -158,7 +150,6 @@ export const lesson = () =>
     },
     {
       title: t('Spells', 'Zauber'),
-      names,
       steps: [
         {
           say: t(
@@ -216,7 +207,6 @@ export const lesson = () =>
     },
     {
       title: t('More cards', 'Mehr Karten'),
-      names,
       steps: [
         {
           say: t(
@@ -286,7 +276,6 @@ export const lesson = () =>
     },
     {
       title: t('Cards that stay', 'Karten, die bleiben'),
-      names,
       steps: [
         {
           say: t(
@@ -323,7 +312,6 @@ export const lesson = () =>
     },
     {
       title: t('Breaking a castle', 'Eine Burg knacken'),
-      names,
       steps: [
         {
           say: t(
@@ -384,7 +372,6 @@ export const lesson = () =>
     },
     {
       title: t('The last point', 'Der letzte Punkt'),
-      names,
       steps: [
         {
           say: t('You both draw.', 'Ihr zieht beide.'),
@@ -445,14 +432,16 @@ export const lesson = () =>
     },
     {
       title: t('Other tables', 'Andere Tische'),
-      names,
       scene: t(
         'Not every duel ends so quickly. This is what happens when the deck runs out.',
         'Nicht jedes Duell endet so schnell. Das passiert, wenn das Deck leer wird.',
       ),
-      start: table({ hand: 'H2 D7', points: 'S7 C6' }, { hand: 'C12 H11', points: 'D10' }, '', {
-        empty: true,
-      }),
+      start: table(
+        { hand: 'H2 D7', points: 'S7 C6' },
+        { hand: 'C12 H11', points: 'D10' },
+        '',
+        true,
+      ),
       steps: [
         {
           say: t(

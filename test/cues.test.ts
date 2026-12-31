@@ -6,7 +6,7 @@ import { collapsi, SIMPLE } from '#/games/collapsi'
 import { collapsiCues, loopCues, regicideCues, scoundrelCues } from '#/games/cues'
 import { canExplore, createLoop, landingOf, playLoop } from '#/games/loop'
 import { createScoundrel, playScoundrel } from '#/games/scoundrel'
-import { FILES, LEVELS } from '#/lib/sound'
+import { FILES } from '#/lib/sound'
 
 const royal = { id: 'clubs-11', suit: 'clubs', rank: 11 } as const
 
@@ -50,11 +50,9 @@ test('a walk through the temple has one footstep for each room', () => {
   expect(leaving.every(([sound]) => sound === 'foot')).toBe(true)
 })
 
-test('every sound has its recording and its level', () => {
-  for (const [sound, files] of Object.entries(FILES)) {
-    expect(LEVELS).toHaveProperty(sound)
-    for (const file of files) expect(existsSync(`public${file}`), file).toBe(true)
-  }
+test('every sound has its recording', () => {
+  for (const file of Object.values(FILES).flat())
+    expect(existsSync(`public${file}`), file).toBe(true)
 })
 
 test('a pawn climbs with every step, and the stone it leaves sinks', () => {

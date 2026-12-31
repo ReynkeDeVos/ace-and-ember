@@ -1,10 +1,14 @@
 import { expect, test } from 'vitest'
 
 import { card } from '#/games/cards'
-import { crown, growStack, zoneValue, type CrownState } from '#/games/crown'
+import { crown, growStack, zoneValue, type CrownAction, type CrownState } from '#/games/crown'
 
-import { expectComplete, expectSecret, ids, playOut } from './playout'
+import { expectComplete, expectSecret, ids, mustPlay, playOut } from './playout'
 
+function place(start: CrownState, cardId: string, zone: CrownAction['zone']) {
+  const action: CrownAction = { type: 'place', cardId, zone }
+  return mustPlay(crown, start, action)
+}
 test('random duels end, keep every card and every secret', () => {
   for (let seed = 1; seed <= 40; seed++)
     playOut(crown, { seed, seats: 2, options: {} }, (s) => {
@@ -60,14 +64,13 @@ test('a hit with a matching diamond takes two more health', () => {
       placed: { attack: [], defense: [card(5, 'diamonds')], spell: [] },
     },
   )
-  const result = crown.play(start, 0, { type: 'place', cardId: 'diamonds-7', zone: 'attack' })
-  if (!result.ok) throw new Error(result.reason)
-  expect(result.state.report?.[1]).toMatchObject({ lost: 3, drew: 2, fallen: 0 })
-  const { players } = result.state
+  const state = place(start, 'diamonds-7', 'attack')
+  expect(state.report?.[1]).toMatchObject({ lost: 3, drew: 2, fallen: 0 })
+  const { players } = state
   expect(players[1]).toMatchObject({ royal: 1, damage: 0, armor: [] })
   // Two from the diamond and four for the Queen.
   expect(players[1].hand).toHaveLength(6)
-  expect(result.state.turn).toBe(1)
+  expect(state.turn).toBe(1)
 })
 
 test('spells', () => {
@@ -78,10 +81,9 @@ test('spells', () => {
     },
     { weapons: [card(5, 'clubs')], armor: [card(3, 'spades'), card(4, 'spades')] },
   )
-  const result = crown.play(start, 0, { type: 'place', cardId: 'hearts-3', zone: 'spell' })
-  if (!result.ok) throw new Error(result.reason)
-  expect(result.state.report?.[0].siphoned).toBe(2)
-  expect(ids(result.state.report?.[1].shattered ?? [])).toEqual(['clubs-5', 'spades-3'])
+  const state = place(start, 'hearts-3', 'spell')
+  expect(state.report?.[0].siphoned).toBe(2)
+  expect(ids(state.report?.[1].shattered ?? [])).toEqual(['clubs-5', 'spades-3'])
   const twice = duel(
     {
       hand: [card(3, 'hearts'), card(1, 'diamonds')],
@@ -103,20 +105,18 @@ test('clubs and spades cast together leave neither attack nor defence', () => {
     },
     { weapons: [card(2, 'clubs')] },
   )
-  const result = crown.play(start, 0, { type: 'place', cardId: 'spades-3', zone: 'spell' })
-  if (!result.ok) throw new Error(result.reason)
-  expect(result.state.report?.[0]).toMatchObject({ strength: 0, block: 0, lost: 1 })
+  const state = place(start, 'spades-3', 'spell')
+  expect(state.report?.[0]).toMatchObject({ strength: 0, block: 0, lost: 1 })
 })
 
 test('enough corruption fills the hand and costs two cards', () => {
   const corruption = [2, 3].map((rank) => ({ card: card(rank, 'clubs'), secret: false }))
   const start = duel({ hand: [card(4, 'clubs'), card(1, 'diamonds')], corruption }, {})
-  const result = crown.play(start, 0, { type: 'place', cardId: 'clubs-4', zone: 'corruption' })
-  if (!result.ok) throw new Error(result.reason)
-  const me = result.state.players[0]
+  const state = place(start, 'clubs-4', 'corruption')
+  const me = state.players[0]
   expect(me).toMatchObject({ corrupt: true, corruption: [] })
   expect(me.hand).toHaveLength(6)
   expect(
-    crown.play(result.state, 0, { type: 'place', cardId: me.hand[0]!.id, zone: 'corruption' }).ok,
+    crown.play(state, 0, { type: 'place', cardId: me.hand[0]!.id, zone: 'corruption' }).ok,
   ).toBe(false)
 })

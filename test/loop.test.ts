@@ -6,10 +6,13 @@ import {
   canLook,
   canMark,
   createLoop,
+  loopSchema,
   playLoop,
   type LoopAction,
   type LoopState,
 } from '#/games/loop'
+
+import { reload } from './playout'
 
 const temple = (cards: [Card, boolean?][], over: Partial<LoopState> = {}): LoopState => ({
   v: 1,
@@ -118,6 +121,8 @@ test('random raids keep every card', () => {
       if (state.notes[0]) options.push({ type: 'return', cardId: state.notes[0].id })
       state = play(state, options[(seed * 13 + step * 5) % options.length]!)
       expect(state.temple.length + state.notes.length + state.loot.length).toBe(53)
+      if (step % 7 === 0) expect(loopSchema.parse(reload(state))).toEqual(state)
     }
+    expect(loopSchema.parse(reload(state))).toEqual(state)
   }
 })

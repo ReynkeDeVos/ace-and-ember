@@ -6,8 +6,6 @@ import { spoken, t } from '#/lib/language'
 import { deal, without } from './cards'
 import { teach } from './lesson'
 
-const names = ['You', 'Mia']
-
 /** A new hand: yours, Mia's, the open card and the cards that come next. */
 function hand(mine: string, theirs: string, open: string, next: string) {
   const [a, b, pile, first] = [deal(mine), deal(theirs), deal(open), deal(next)]
@@ -76,7 +74,6 @@ export const lesson = () =>
           },
         ],
       },
-      names,
       start: () => ({
         ...gin.create(1, 2, { mode: 'classic' }),
         dealer: 1,
@@ -150,7 +147,6 @@ export const lesson = () =>
     },
     {
       title: t('Knocking', 'Klopfen'),
-      names,
       steps: [
         {
           say: t(
@@ -204,7 +200,6 @@ export const lesson = () =>
     },
     {
       title: t('Undercut', 'Unterboten'),
-      names,
       steps: [
         {
           say: t(
@@ -260,7 +255,6 @@ export const lesson = () =>
     },
     {
       title: t('Gin', 'Gin'),
-      names,
       steps: [
         {
           say: t(
@@ -300,7 +294,6 @@ export const lesson = () =>
     },
     {
       title: t('Oklahoma', 'Oklahoma'),
-      names,
       scene: t(
         'There is a variant with a changing limit. We deal a new match for it.',
         'Es gibt eine Variante mit wechselnder Grenze. Dafür geben wir eine neue Partie.',

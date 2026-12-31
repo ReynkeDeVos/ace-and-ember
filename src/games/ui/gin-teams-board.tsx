@@ -5,7 +5,7 @@ import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import type { GinAction, GinResult } from '#/games/gin'
 import { TEAM_TARGET, teamOf, type GinTeamsView } from '#/games/gin-teams'
-import { t } from '#/lib/language'
+import { capital, t } from '#/lib/language'
 
 import { GinBoard } from './gin-board'
 import { does, tut, namesOf, type BoardProps } from './table-parts'
@@ -77,16 +77,8 @@ export function GinTeamsBoard({
                       )
                     ) : (
                       <>
-                        {t(
-                          <>
-                            <strong className="lining-nums">{view.scores[team]}</strong> of{' '}
-                            {TEAM_TARGET}
-                          </>,
-                          <>
-                            <strong className="lining-nums">{view.scores[team]}</strong> von{' '}
-                            {TEAM_TARGET}
-                          </>,
-                        )}
+                        <strong className="lining-nums">{view.scores[team]}</strong>{' '}
+                        {t('of', 'von')} {TEAM_TARGET}
                       </>
                     )}
                   </span>
@@ -130,8 +122,8 @@ export function GinTeamsBoard({
               notice ??
               (!gain
                 ? t(
-                    `${sentence(handText(done, at, nameOf))}. ${nameOf(partner)} still plays.`,
-                    `${sentence(handText(done, at, nameOf))}. ${nameOf(partner)} spielt noch.`,
+                    `${capital(handText(done, at, nameOf))}. ${nameOf(partner)} still plays.`,
+                    `${capital(handText(done, at, nameOf))}. ${nameOf(partner)} spielt noch.`,
                   )
                 : gain.team === null
                   ? t(
@@ -139,8 +131,8 @@ export function GinTeamsBoard({
                       'Beide Teams haben gleich viel gewonnen, also bekommt niemand Punkte.',
                     )
                   : t(
-                      `${sentence(handText(done, at, nameOf))}, ${handText(across.result!, across.at, nameOf)}. That makes ${gain.points} for ${teamName(gain.team, me, nameOf)}.`,
-                      `${sentence(handText(done, at, nameOf))}, ${handText(across.result!, across.at, nameOf)}. Das macht ${gain.points} für ${gain.team === teamOf(me) ? `dich und ${nameOf(partner)}` : teamName(gain.team, me, nameOf)}.`,
+                      `${capital(handText(done, at, nameOf))}, ${handText(across.result!, across.at, nameOf)}. That makes ${gain.points} for ${teamName(gain.team, me, nameOf)}.`,
+                      `${capital(handText(done, at, nameOf))}, ${handText(across.result!, across.at, nameOf)}. Das macht ${gain.points} für ${gain.team === teamOf(me) ? `dich und ${nameOf(partner)}` : teamName(gain.team, me, nameOf)}.`,
                     ))
             }
           >
@@ -164,4 +156,3 @@ export function GinTeamsBoard({
     />
   )
 }
-const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)

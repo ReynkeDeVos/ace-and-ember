@@ -82,14 +82,7 @@ export function GameFrame({
                 </Button>
               }
             />
-            <DrawerContent
-              title={GAME_INFO[game].name}
-              footer={
-                <DrawerClose
-                  render={<Button>{t('Back to the table', 'Zurück an den Tisch')}</Button>}
-                />
-              }
-            >
+            <DrawerContent title={GAME_INFO[game].name} footer={<BackToTable />}>
               <div className="mt-4 grid gap-3">
                 <MusicSettings scene={game} />
                 <SoundSettings />
@@ -103,15 +96,8 @@ export function GameFrame({
                       params={{ game }}
                       className={buttonVariants({ variant: 'quiet' })}
                     >
-                      {t(
-                        <>
-                          <GraduationCap />
-                          Learn it move by move
-                        </>,
-                        <>
-                          <GraduationCap /> Zug für Zug lernen
-                        </>,
-                      )}
+                      <GraduationCap />
+                      {t('Learn it move by move', 'Zug für Zug lernen')}
                     </Link>
                   </>
                 )}
@@ -225,13 +211,17 @@ function CoachSays({ coach: { say, nudged } }: { coach: Coach }) {
   )
 }
 
+/** Closes a drawer that only shows something. */
+export const BackToTable = () => (
+  <DrawerClose render={<Button>{t('Back to the table', 'Zurück an den Tisch')}</Button>} />
+)
+
 /** A move that cannot be taken back asks once. */
 export function ConfirmButton({
   label,
   title,
   description,
   confirm,
-  variant = 'quiet',
   disabled,
   onConfirm,
 }: {
@@ -239,7 +229,6 @@ export function ConfirmButton({
   title: string
   description: string
   confirm: string
-  variant?: 'quiet' | 'danger'
   disabled?: boolean
   onConfirm: () => void
 }) {
@@ -249,7 +238,7 @@ export function ConfirmButton({
       <DrawerTrigger
         disabled={disabled}
         render={
-          <Button variant={variant} disabled={disabled}>
+          <Button variant="quiet" disabled={disabled}>
             {label}
           </Button>
         }

@@ -81,47 +81,23 @@ function Night({ onRestart }: { onRestart: () => void }) {
     <SoloFrame game="dead" what="night" over={!!end} onRestart={onRestart}>
       <div className="relative grid min-h-0 flex-1 grid-cols-5 grid-rows-5 gap-1.5 px-3 pb-2">
         <p className="flex flex-col items-center justify-center text-center text-sm leading-tight">
-          {t(
-            <>
-              {dealt && (
-                <Pile
-                  game="dead"
-                  empty={state.deck.length === 0}
-                  className="mb-1.5 h-11 w-8 short:h-8 short:w-6"
-                />
-              )}
-              {state.deck.length} left
-            </>,
-            <>
-              {dealt && (
-                <Pile
-                  game="dead"
-                  empty={state.deck.length === 0}
-                  className="mb-1.5 h-11 w-8 short:h-8 short:w-6"
-                />
-              )}{' '}
-              noch {state.deck.length}
-            </>,
+          {dealt && (
+            <Pile
+              game="dead"
+              empty={state.deck.length === 0}
+              className="mb-1.5 h-11 w-8 short:h-8 short:w-6"
+            />
           )}
+          {t(`${state.deck.length} left`, `noch ${state.deck.length}`)}
         </p>
         <p
           style={{ gridColumn: 5, gridRow: 1 }}
           className="flex flex-col items-center justify-center text-center text-sm leading-tight"
         >
-          {t(
-            <>
-              <strong className="font-display text-3xl leading-none font-normal lining-nums">
-                {killed(state)}
-              </strong>
-              of {ZOMBIES} down
-            </>,
-            <>
-              <strong className="font-display text-3xl leading-none font-normal lining-nums">
-                {killed(state)}
-              </strong>{' '}
-              von {ZOMBIES}
-            </>,
-          )}
+          <strong className="font-display text-3xl leading-none font-normal lining-nums">
+            {killed(state)}
+          </strong>
+          {t(`of ${ZOMBIES} down`, `von ${ZOMBIES}`)}
         </p>
         {state.zombies.map(({ card, open, dead }, i) => (
           <button

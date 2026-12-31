@@ -9,15 +9,14 @@ interface Table extends Partial<
   Omit<RegicideState, 'hands' | 'enemy' | 'castle' | 'tavern' | 'discard'>
 > {
   enemy: string
-  castle?: string
+  castle: string
   hands: string[]
   /** The next cards of the tavern. */
-  next?: string
-  discard?: string
+  next: string
 }
-function table({ enemy, castle = 'H11 D12 C13', hands, next = '', discard = '', ...more }: Table) {
+function table({ enemy, castle, hands, next, ...more }: Table) {
   return (): RegicideState => {
-    const [own, first, gone] = [hands.map(deal), deal(next), deal(discard)]
+    const [own, first] = [hands.map(deal), deal(next)]
     const jesters = hands.length > 2 ? [joker(1)] : []
     const played = (more.played ?? []).flatMap(({ cards }) => cards)
     const all = [...cardsOf(range(1, 10)), ...jesters]
@@ -26,9 +25,9 @@ function table({ enemy, castle = 'H11 D12 C13', hands, next = '', discard = '', 
       v: 1,
       rng: 3,
       hands: own,
-      tavern: [...first, ...without(all, ...own, first, gone, played)],
+      tavern: [...first, ...without(all, ...own, first, played)],
       castle: deal(castle),
-      discard: gone,
+      discard: [],
       enemy: one(enemy),
       damage: 0,
       played: [],

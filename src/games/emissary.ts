@@ -5,6 +5,7 @@ import { t } from '#/lib/language'
 import {
   cardSchema,
   cardsOf,
+  drawOne,
   range,
   refuse,
   shuffle,
@@ -88,14 +89,6 @@ export function createEmissary(seed: number): EmissaryState {
     discarding: false,
     phase: 'playing',
   }
-}
-
-function drawOne(state: EmissaryState): Card | null {
-  if (state.deck.length === 0) {
-    ;[state.deck, state.rng] = shuffle(state.discard, state.rng)
-    state.discard = []
-  }
-  return state.deck.shift() ?? null
 }
 
 function drawToHand(state: EmissaryState, count: number) {

@@ -35,7 +35,7 @@ export function playMove(game: GameId, state: object, move: object): MoveResult<
 }
 
 /** The parts from the last cleared table up to this one are one game. */
-export const sceneOf = (chapters: readonly Chapter[], part: number) =>
+const sceneOf = (chapters: readonly Chapter[], part: number) =>
   chapters.slice(0, part + 1).findLastIndex(({ start }) => start)
 
 /** The table as a part begins. What was played before it in the same game is played again. */

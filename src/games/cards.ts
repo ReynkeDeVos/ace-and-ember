@@ -76,6 +76,15 @@ export function shuffle<T>(items: readonly T[], rng: number): [items: T[], rng: 
   return [result, state]
 }
 
+/** Takes the top card. An empty deck is made anew from the discard pile. */
+export function drawOne(state: { deck: Card[]; discard: Card[]; rng: number }): Card | null {
+  if (state.deck.length === 0) {
+    ;[state.deck, state.rng] = shuffle(state.discard, state.rng)
+    state.discard = []
+  }
+  return state.deck.shift() ?? null
+}
+
 export const newSeed = () => crypto.getRandomValues(new Int32Array(1))[0] ?? 1
 
 /**

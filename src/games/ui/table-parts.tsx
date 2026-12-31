@@ -43,16 +43,18 @@ export function Players({
   seats,
   me,
   turn,
+  className,
   children,
 }: {
   seats: readonly SeatInfo[]
   me: number
   turn: number | null
+  className?: string
   /** The line below the name. */
   children: (seat: number) => ReactNode
 }) {
   return (
-    <ul className="flex shrink-0 gap-2 px-3 pb-2">
+    <ul className={cn('flex shrink-0 gap-2 px-3 pb-2', className)}>
       {seats.map((seat, i) => (
         <li
           // Two friends may share a name, their seat is unique.

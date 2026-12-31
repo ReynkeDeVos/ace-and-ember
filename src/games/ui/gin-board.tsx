@@ -52,18 +52,9 @@ export function GinBoard({
         >
           {(seat) => (
             <>
-              {t(
-                <>
-                  <strong className="lining-nums">{view.scores[seat]}</strong> of{' '}
-                  {targetOf(view.options)}
-                  {!view.pair.includes(seat) && ', waits'}
-                </>,
-                <>
-                  <strong className="lining-nums">{view.scores[seat]}</strong> von{' '}
-                  {targetOf(view.options)}
-                  {!view.pair.includes(seat) && ', wartet'}
-                </>,
-              )}
+              <strong className="lining-nums">{view.scores[seat]}</strong> {t('of', 'von')}{' '}
+              {targetOf(view.options)}
+              {!view.pair.includes(seat) && t(', waits', ', wartet')}
             </>
           )}
         </Players>
@@ -189,14 +180,7 @@ function Hand({
     >
       <p className="flex shrink-0 justify-between pb-1.5 text-base">
         <span>
-          {t(
-            <>
-              Deadwood <strong className="lining-nums">{totalOf(deadwood)}</strong>
-            </>,
-            <>
-              Restpunkte <strong className="lining-nums">{totalOf(deadwood)}</strong>
-            </>,
-          )}
+          {t('Deadwood', 'Restpunkte')} <strong className="lining-nums">{totalOf(deadwood)}</strong>
         </span>
         <span>
           {t(

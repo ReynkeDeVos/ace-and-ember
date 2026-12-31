@@ -6,12 +6,8 @@ import { LESSONS } from '#/lessons'
 import { ALONE, playMove, tableAt } from '#/lessons/play'
 import { savesOf } from '#/lib/profile'
 
-/** The name of every card in a state, wherever it lies. */
-function cardsOn(value: unknown): string[] {
-  if (typeof value !== 'object' || !value) return []
-  if ('id' in value && 'suit' in value) return [String(value.id)]
-  return Object.values(value).flatMap(cardsOn)
-}
+import { cardsOn } from './playout'
+
 const sorted = (names: string[]) => names.toSorted((a, b) => a.localeCompare(b))
 const isOver = (state: object) =>
   'phase' in state && !['playing', 'play', 'suffer', 'chooseNext'].includes(String(state.phase))

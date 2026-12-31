@@ -139,16 +139,7 @@ export class RegicideTable extends DurableObject<Env> {
     const { 0: client, 1: server } = new WebSocketPair()
     this.ctx.acceptWebSocket(server)
     attach(server, { token: null, language })
-    if (!this.#load())
-      speaking(language, () =>
-        this.#turnAway(
-          server,
-          t(
-            'This table does not exist. Check the code.',
-            'Diesen Tisch gibt es nicht. Prüfe den Code.',
-          ),
-        ),
-      )
+    if (!this.#load()) speaking(language, () => this.#turnAway(server, noTable()))
     return new Response(null, { status: 101, webSocket: client })
   }
 
@@ -158,14 +149,7 @@ export class RegicideTable extends DurableObject<Env> {
 
   async #receive(ws: WebSocket, data: string | ArrayBuffer) {
     const table = this.#load()
-    if (!table)
-      return this.#turnAway(
-        ws,
-        t(
-          'This table does not exist. Check the code.',
-          'Diesen Tisch gibt es nicht. Prüfe den Code.',
-        ),
-      )
+    if (!table) return this.#turnAway(ws, noTable())
     const message = parseMessage(data)
     if (!message) return
     if (message.type === 'join') return this.#join(ws, table, message)
@@ -403,6 +387,8 @@ export class RegicideTable extends DurableObject<Env> {
   }
 }
 
+const noTable = () =>
+  t('This table does not exist. Check the code.', 'Diesen Tisch gibt es nicht. Prüfe den Code.')
 const freeName = (table: Table) =>
   NAMES.find((free) => table.seats.every(({ name }) => name !== free)) ?? NAMES[0]!
 

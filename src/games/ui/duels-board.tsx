@@ -6,10 +6,10 @@ import { CardButton } from '#/components/card-button'
 import { CardBack, CardFace } from '#/components/card-face'
 import { HitFlash } from '#/components/change'
 import { Pile } from '#/components/deck'
-import { ActionPanel, Meter } from '#/components/game-frame'
+import { ActionPanel, BackToTable, Meter } from '#/components/game-frame'
 import { SUIT_GLOW, SUIT_INK, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
-import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
+import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { cardName, rankLabel, type Card } from '#/games/cards'
 import {
   abilityOf,
@@ -169,12 +169,7 @@ function SheetDrawer({
   return (
     <Drawer>
       <DrawerTrigger render={trigger} />
-      <DrawerContent
-        title={heroName(fighter)}
-        footer={
-          <DrawerClose render={<Button>{t('Back to the table', 'Zurück an den Tisch')}</Button>} />
-        }
-      >
+      <DrawerContent title={heroName(fighter)} footer={<BackToTable />}>
         <HeroSheet fighter={fighter} />
       </DrawerContent>
     </Drawer>
@@ -604,18 +599,8 @@ function Defence({
   return (
     <ActionPanel
       hint={
-        notice ?? (
-          <>
-            {t(
-              <>
-                {abilityOf(theirs, slot).name} hits for {damage}. {ward && wardText(ward)}
-              </>,
-              <>
-                {abilityOf(theirs, slot).name} trifft für {damage}. {ward && wardText(ward)}
-              </>,
-            )}
-          </>
-        )
+        notice ??
+        `${abilityOf(theirs, slot).name} ${t('hits for', 'trifft für')} ${damage}. ${ward ? wardText(ward) : ''}`
       }
     >
       <Button variant="danger" onClick={() => act({ type: 'defend', cardIds: [] })}>

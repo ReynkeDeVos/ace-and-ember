@@ -5,19 +5,18 @@ import { spoken, t } from '#/lib/language'
 import { deal, ids, without } from './cards'
 import { teach } from './lesson'
 
-const names = ['You', 'Mia']
 const DECK = cardsOf(range(1, 13))
 /** The second deck lies on the same table, so its cards have names of their own. */
 const rival = (cards: readonly Card[]) => cards.map((card) => ({ ...card, id: `rival-${card.id}` }))
 const theirs = (line: string) => ids(line).map((id) => `rival-${id}`)
 
 /** A hand and the cards that come after it. The lesson plays with a few cards less. */
-const stacked = (hand: string, next: string, size = 40) => {
+const stacked = (hand: string, next: string) => {
   const [held, first] = [deal(hand), deal(next)]
-  return { hand: held, deck: [...first, ...without(DECK, held, first)].slice(0, size) }
+  return { hand: held, deck: [...first, ...without(DECK, held, first)].slice(0, 40) }
 }
-const foes = (hand: string, next: string, size?: number) => {
-  const { hand: held, deck } = stacked(hand, next, size)
+const foes = (hand: string, next: string) => {
+  const { hand: held, deck } = stacked(hand, next)
   return { hand: rival(held), deck: rival(deck) }
 }
 
@@ -92,7 +91,6 @@ export const lesson = () =>
           },
         ],
       },
-      names,
       start: duel,
       steps: [
         {
@@ -140,7 +138,6 @@ export const lesson = () =>
     },
     {
       title: t('Being hit', 'Getroffen werden'),
-      names,
       steps: [
         {
           say: t(
@@ -175,7 +172,6 @@ export const lesson = () =>
     },
     {
       title: t('Waiting for more', 'Abwarten'),
-      names,
       steps: [
         {
           say: t(
@@ -211,7 +207,6 @@ export const lesson = () =>
     },
     {
       title: t('Items', 'Gegenstände'),
-      names,
       steps: [
         {
           say: t(
@@ -254,7 +249,6 @@ export const lesson = () =>
     },
     {
       title: t('Levels', 'Stufen'),
-      names,
       steps: [
         {
           say: t(
@@ -309,7 +303,6 @@ export const lesson = () =>
     },
     {
       title: t('The cloak', 'Der Umhang'),
-      names,
       steps: [
         {
           say: t(
@@ -345,7 +338,6 @@ export const lesson = () =>
     },
     {
       title: t('The last hit', 'Der letzte Treffer'),
-      names,
       steps: [
         {
           say: t(
@@ -390,7 +382,6 @@ export const lesson = () =>
     },
     {
       title: t('The Nemesis', 'Die Nemesis'),
-      names: ['You', 'Mia'],
       scene: t(
         'You can also play alone, against a Nemesis. That is the dark side of another hero.',
         'Du kannst auch allein spielen, gegen eine Nemesis. Das ist die dunkle Seite eines anderen Helden.',

@@ -27,7 +27,7 @@ const DIRECTIONS_DE = {
   left: 'nach links',
   right: 'nach rechts',
 }
-export const PAWNS = spoken(() => [
+const PAWNS = spoken(() => [
   t('Fox', 'Fuchs'),
   t('Owl', 'Eule'),
   t('Frog', 'Frosch'),

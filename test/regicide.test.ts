@@ -16,6 +16,8 @@ import {
   type RegicideState,
 } from '#/games/regicide'
 
+import { reload } from './playout'
+
 const table = (over: Partial<RegicideState>, players = 1): RegicideState => ({
   ...createRegicide(1, players),
   enemy: card(11, 'spades'),
@@ -252,6 +254,7 @@ test('random games always end and never lose a card', () => {
                 ? { type: 'yield' }
                 : { type: 'refill' }
       state = play(state, action)
+      if (step % 7 === 0) expect(regicideSchema.parse(reload(state))).toEqual(state)
       const all = [
         ...state.hands.flat(),
         ...state.tavern,
@@ -262,6 +265,6 @@ test('random games always end and never lose a card', () => {
       expect(new Set(all.map((c) => c.id)).size).toBe(total)
       expect(all).toHaveLength(total)
     }
-    expect(regicideSchema.safeParse(state).success).toBe(true)
+    expect(regicideSchema.parse(reload(state))).toEqual(state)
   }
 })

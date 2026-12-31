@@ -5,6 +5,7 @@ import { t } from '#/lib/language'
 import {
   cardSchema,
   cardsOf,
+  drawOne,
   joker,
   range,
   refuse,
@@ -121,18 +122,15 @@ function advance(state: CaptureState) {
 
 function draw(state: CaptureState) {
   while (state.hand.length < HAND) {
-    if (state.deck.length === 0) {
-      if (state.discard.length === 0) return
-      ;[state.deck, state.rng] = shuffle(state.discard, state.rng)
-      state.discard = []
-    }
-    state.hand.push(state.deck.shift()!)
+    const card = drawOne(state)
+    if (!card) return
+    state.hand.push(card)
   }
 }
 
 function take(state: CaptureState, cardIds: readonly string[]): Card[] | null {
   const cards = state.hand.filter((card) => cardIds.includes(card.id))
-  if (cards.length !== new Set(cardIds).size || cards.length !== cardIds.length) return null
+  if (cards.length !== cardIds.length) return null
   state.hand = state.hand.filter((card) => !cards.includes(card))
   return cards
 }
@@ -154,7 +152,6 @@ export function playCapture(
     state.discard.push(...cards)
     draw(state)
     state.step = 'act'
-    if (state.hand.length === 0) state.phase = 'lost'
     return { ok: true, state }
   }
 

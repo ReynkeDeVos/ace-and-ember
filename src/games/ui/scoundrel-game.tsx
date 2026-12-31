@@ -1,10 +1,11 @@
 import { cn } from 'cn'
 import { useState } from 'react'
 
+import { CardButton } from '#/components/card-button'
 import { CardFace } from '#/components/card-face'
 import { Change, HitFlash, useChange } from '#/components/change'
 import { Deck, Pile } from '#/components/deck'
-import { Ending, Hero, ToAllGames } from '#/components/ending'
+import { Hero } from '#/components/ending'
 import { ActionPanel, Meter } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { cardName, newSeed, type Card } from '#/games/cards'
@@ -22,14 +23,12 @@ import {
   type ScoundrelAction,
   type ScoundrelState,
 } from '#/games/scoundrel'
-import { t } from '#/lib/language'
+import { capital, t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { useProfile } from '#/lib/profile'
 import { useRounds } from '#/lib/use-rounds'
 
-import { SoloFrame, useSolo, type SoloRules } from './solo'
-
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+import { SoloEnding, SoloFrame, useSolo, type SoloRules } from './solo'
 
 export function ScoundrelGame() {
   const [run, restart] = useRounds('scoundrel')
@@ -73,26 +72,16 @@ function Run({ onRestart }: { onRestart: () => void }) {
       <div className="relative grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 px-4 wide:grid-cols-4 wide:grid-rows-1 wide:gap-4 wide:py-2">
         {state.room.map((card, place) =>
           card && dealt ? (
-            <button
+            <CardButton
               key={card.id}
-              type="button"
-              aria-pressed={card.id === chosenId}
-              aria-label={`${cardName(card)}, ${scoundrelWord(card)}`}
+              card={card}
+              game="scoundrel"
+              chosen={card.id === chosenId}
+              label={`${cardName(card)}, ${scoundrelWord(card)}`}
+              kinds={[kindOf(card)]}
               disabled={over}
               onClick={() => touch(card)}
-              className={cn(
-                'min-h-0 rounded-card transition-[translate] duration-200 ease-paper',
-                card.id === chosenId && '-translate-y-1.5 outline-4 outline-offset-0 outline-light',
-              )}
-            >
-              <span
-                data-card={card.id}
-                style={travels(card.id, kindOf(card))}
-                className="block size-full"
-              >
-                <CardFace card={card} game="scoundrel" />
-              </span>
-            </button>
+            />
           ) : (
             <span
               // The place itself is the identity of an empty space.
@@ -108,7 +97,9 @@ function Run({ onRestart }: { onRestart: () => void }) {
       <WeaponRack state={state} />
 
       {over ? (
-        <Ending
+        <SoloEnding
+          what="run"
+          onRestart={onRestart}
           won={state.phase === 'won'}
           title={
             state.phase === 'won'
@@ -130,30 +121,15 @@ function Run({ onRestart }: { onRestart: () => void }) {
               </Hero>
             )
           }
-          actions={
-            <>
-              <ToAllGames />
-              <Button size="large" onClick={onRestart}>
-                {t('New run', 'Neues Spiel')}
-              </Button>
-            </>
-          }
         >
           <p>
-            {t(
-              <>
-                Score <strong className="text-2xl">{state.score}</strong>
-                {best !== null && best !== state.score && `, your best is ${best}`}
-                {best !== null && best === state.score && ', your best so far'}
-              </>,
-              <>
-                Punkte: <strong className="text-2xl">{state.score}</strong>
-                {best !== null && best !== state.score && `, dein Rekord ist ${best}`}
-                {best !== null && best === state.score && ', dein bisheriger Rekord'}
-              </>,
-            )}
+            {t('Score', 'Punkte:')} <strong className="text-2xl">{state.score}</strong>
+            {best !== null &&
+              (best === state.score
+                ? t(', your best so far', ', dein bisheriger Rekord')
+                : t(`, your best is ${best}`, `, dein Rekord ist ${best}`))}
           </p>
-        </Ending>
+        </SoloEnding>
       ) : (
         <div inert={!dealt} className="contents">
           {/* A second tap on the button that started the game must not play a move. */}
@@ -197,42 +173,18 @@ function Health({
       <div className="flex-1 pb-1">
         <div className="mb-1 flex justify-between text-base">
           <span className="relative">
-            {t(
-              <>
-                Health
-                <Change value={state.health} good="up" className="-top-2.5 left-full ml-2" />
-              </>,
-              <>
-                Leben <Change value={state.health} good="up" className="-top-2.5 left-full ml-2" />
-              </>,
-            )}
+            {t('Health', 'Leben')}
+            <Change value={state.health} good="up" className="-top-2.5 left-full ml-2" />
           </span>
           <span className="flex items-center gap-2">
+            {dealt ? (
+              <Pile game="scoundrel" empty={state.dungeon.length === 0} className="-my-1 h-7 w-5" />
+            ) : (
+              <span className="-my-1 h-7 w-5" />
+            )}
             {t(
-              <>
-                {dealt ? (
-                  <Pile
-                    game="scoundrel"
-                    empty={state.dungeon.length === 0}
-                    className="-my-1 h-7 w-5"
-                  />
-                ) : (
-                  <span className="-my-1 h-7 w-5" />
-                )}
-                {state.dungeon.length} left in the dungeon
-              </>,
-              <>
-                {dealt ? (
-                  <Pile
-                    game="scoundrel"
-                    empty={state.dungeon.length === 0}
-                    className="-my-1 h-7 w-5"
-                  />
-                ) : (
-                  <span className="-my-1 h-7 w-5" />
-                )}{' '}
-                noch {state.dungeon.length} im Dungeon
-              </>,
+              `${state.dungeon.length} left in the dungeon`,
+              `noch ${state.dungeon.length} im Dungeon`,
             )}
           </span>
         </div>

@@ -588,20 +588,9 @@ function subsets(cards: readonly Card[]): Card[][] {
 type Checked = { ok: true } | { ok: false; reason: string }
 const fine: Checked = { ok: true }
 /** May these cards join an ability, and may it be used then? */
-function canAdd(
-  fighter: Known & {
-    slots: readonly (readonly { card: Card | null; wild: boolean }[])[]
-  },
-  slot: number,
-  added: readonly { card: Card; wild: boolean }[],
-  use: boolean,
-): Checked {
+function canAdd(fighter: Fighter, slot: number, added: readonly Placed[], use: boolean): Checked {
   const { need } = abilityOf(fighter, slot)
-  const all = [...fighter.slots[slot]!, ...added].map(({ card, wild }) => ({
-    // A card without a face is under a cloak anyway.
-    card: card ?? { rank: 0, suit: null },
-    wild,
-  }))
+  const all = [...fighter.slots[slot]!, ...added]
   const most = mostAt(fighter, slot)
   if (added.length === 0) return refuse(t('Choose a card first.', 'Wähle zuerst eine Karte.'))
   if (all.length > most)
@@ -621,23 +610,10 @@ function canAdd(
 }
 
 /** May a bomb take this card? A run must not break. */
-const canBomb = (
-  fighter: Known & {
-    slots: readonly (readonly { card: Card | null; wild: boolean }[])[]
-  },
-  slot: number,
-  place: number,
-) => {
+const canBomb = (fighter: Fighter, slot: number, place: number) => {
   const cards = fighter.slots[slot]!
   const left = cards.filter((_, i) => i !== place)
-  return (
-    place < cards.length &&
-    (abilityOf(fighter, slot).need !== 'run' ||
-      fits(
-        'run',
-        left.map(({ card, wild }) => ({ card: card ?? { rank: 0, suit: null }, wild })),
-      ))
-  )
+  return place < cards.length && (abilityOf(fighter, slot).need !== 'run' || fits('run', left))
 }
 
 function movesOf(state: DuelsState): DuelsAction[] {

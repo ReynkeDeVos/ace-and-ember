@@ -49,6 +49,13 @@ export function mustPlay<S, A, V, O>(rules: DuelRules<S, A, V, O>, start: S, ...
   return state
 }
 
+/** Every card in a game, wherever it lies. */
+export function cardsOn(value: unknown): string[] {
+  if (typeof value !== 'object' || !value) return []
+  if ('id' in value && 'suit' in value) return [String(value.id)]
+  return Object.entries(value).flatMap(([key, part]) => (key === 'events' ? [] : cardsOn(part)))
+}
+
 export const ids = (cards: readonly { id: string }[]) => cards.map((card) => card.id)
 export function expectComplete(all: string[], size: number) {
   expect(new Set(all).size).toBe(all.length)

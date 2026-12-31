@@ -548,16 +548,5 @@ function SpellNote({
           : suit === 'clubs'
             ? t('everything into the attack', 'alles in den Angriff')
             : t('everything into the defence', 'alles in die Abwehr')
-  return (
-    <>
-      {t(
-        <>
-          Spell, {suitName(suit ?? 'clubs')} {card.rank}: {text}.
-        </>,
-        <>
-          Zauber, {suitName(suit ?? 'clubs')} {card.rank}: {text}.
-        </>,
-      )}
-    </>
-  )
+  return `${t('Spell', 'Zauber')}, ${suitName(suit ?? 'clubs')} ${card.rank}: ${text}.`
 }

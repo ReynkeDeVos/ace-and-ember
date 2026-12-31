@@ -12,8 +12,6 @@ import { t } from '#/lib/language'
 import { deal, one, without } from './cards'
 import { teach } from './lesson'
 
-const names = ['You', 'Mia']
-
 /** A card in a lane. The number names it for the moves of the lesson. */
 const unit = (uid: number, name: string, owner: number, more: Partial<Unit> = {}): Unit => ({
   uid,
@@ -103,7 +101,6 @@ export const lesson = () =>
           },
         ],
       },
-      names,
       start: table({
         hand: 'S9 H10 D9 D5 H7 S4',
         theirs: 'C6 D8 H3 C11 D4',
@@ -184,7 +181,6 @@ export const lesson = () =>
     },
     {
       title: t('Powers', 'Kräfte'),
-      names,
       steps: [
         {
           say: t(
@@ -235,7 +231,6 @@ export const lesson = () =>
     },
     {
       title: t('Pairs', 'Paare'),
-      names,
       steps: [
         {
           say: t(
@@ -289,7 +284,6 @@ export const lesson = () =>
     },
     {
       title: t('Helpers', 'Helfer'),
-      names,
       steps: [
         {
           say: t(
@@ -350,7 +344,6 @@ export const lesson = () =>
     },
     {
       title: t('The King', 'Der König'),
-      names,
       steps: [
         {
           say: t(
@@ -406,7 +399,6 @@ export const lesson = () =>
     },
     {
       title: t('Two at once', 'Zwei auf einmal'),
-      names,
       steps: [
         {
           say: t(
@@ -461,7 +453,6 @@ export const lesson = () =>
     },
     {
       title: t('Winning a lane', 'Bahn gewinnen'),
-      names,
       steps: [
         {
           say: t(
@@ -558,7 +549,6 @@ export const lesson = () =>
     },
     {
       title: t('The expansion', 'Die Erweiterung'),
-      names,
       scene: t(
         'There is an expansion with heroes, banners and forts. We set up a table for it.',
         'Es gibt eine Erweiterung mit Helden, Bannern und Festungen. Wir bauen einen Tisch dafür auf.',

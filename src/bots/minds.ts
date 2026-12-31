@@ -1,4 +1,4 @@
-import { copyOf, cardsOf, range, type Card } from '#/games/cards'
+import { copyOf, cardsOf, range, shuffle, type Card } from '#/games/cards'
 import { collapsi, type CollapsiAction, type CollapsiState } from '#/games/collapsi'
 import {
   crown,
@@ -43,14 +43,10 @@ import {
 
 import { pick, type Mind, type Random } from './search'
 
-export function shuffled<T>(items: readonly T[], random: Random): T[] {
-  const result = [...items]
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1))
-    ;[result[i], result[j]] = [result[j]!, result[i]!]
-  }
-  return result
-}
+/** The next shuffle is a secret too. */
+export const anySeed = (random: Random) => Math.floor(random() * 2 ** 31)
+export const shuffled = <T>(items: readonly T[], random: Random) =>
+  shuffle(items, anySeed(random))[0]
 
 /** Deals all cards in these piles and places anew. Cards from outside the game may come in. */
 export function mix(
@@ -64,8 +60,6 @@ export function mix(
   for (const place of places) place.card = pool.pop()!
 }
 
-/** The next shuffle is a secret too. */
-export const anySeed = (random: Random) => Math.floor(random() * 2 ** 31)
 const within = (value: number) => Math.min(0.98, Math.max(0.02, value))
 const RATING = { won: 1, draw: 0.5, lost: 0 }
 

@@ -4,10 +4,13 @@ import { card } from '#/games/cards'
 import {
   createScoundrel,
   playScoundrel,
+  scoundrelSchema,
   weaponBlocked,
   type ScoundrelAction,
   type ScoundrelState,
 } from '#/games/scoundrel'
+
+import { reload } from './playout'
 
 const run = (over: Partial<ScoundrelState>): ScoundrelState => ({ ...createScoundrel(1), ...over })
 function play(state: ScoundrelState, action: ScoundrelAction) {
@@ -115,6 +118,7 @@ test('random runs always end', () => {
       const cards = state.room.filter((c) => c !== null)
       const pick = cards[(seed + step) % cards.length]!
       state = take(state, pick.id, !!weaponBlocked(state, pick))
+      expect(scoundrelSchema.parse(reload(state))).toEqual(state)
     }
     expect(state.score).not.toBeNull()
   }

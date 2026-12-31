@@ -5,13 +5,10 @@ import { t } from '#/lib/language'
 import { deal, without } from './cards'
 import { teach } from './lesson'
 
-const names = ['You', 'Mia']
-
-type Side = Partial<Omit<CrownPlayer, 'hand' | 'weapons' | 'armor' | 'corruption'>> & {
+type Side = Partial<Omit<CrownPlayer, 'hand' | 'weapons' | 'armor'>> & {
   hand: string
   weapons?: string
   armor?: string
-  corruption?: string
 }
 const player = (side: Side, suit: 'hearts' | 'spades'): CrownPlayer => ({
   suit,
@@ -19,21 +16,20 @@ const player = (side: Side, suit: 'hearts' | 'spades'): CrownPlayer => ({
   damage: 0,
   corrupt: false,
   placed: { attack: [], defense: [], spell: [] },
+  corruption: [],
   ...side,
   hand: deal(side.hand),
   weapons: deal(side.weapons ?? ''),
   armor: deal(side.armor ?? ''),
-  corruption: deal(side.corruption ?? '').map((card) => ({ card, secret: false })),
 })
 function duel(mine: Side, theirs: Side) {
   return (): CrownState => {
     const players: CrownState['players'] = [player(mine, 'hearts'), player(theirs, 'spades')]
-    const used = players.flatMap(({ hand, weapons, armor, corruption, placed }) => [
+    const used = players.flatMap(({ hand, weapons, armor, placed }) => [
       ...hand,
       ...Object.values(placed).flat(),
       ...weapons,
       ...armor,
-      ...corruption.map(({ card }) => card),
     ])
     return {
       ...crown.create(1, 2, {}),
@@ -114,7 +110,6 @@ export const lesson = () =>
           },
         ],
       },
-      names,
       start: duel({ hand: 'C7 S5 H3' }, { hand: 'C4 S6 D6' }),
       steps: [
         {
@@ -168,7 +163,6 @@ export const lesson = () =>
     },
     {
       title: t('Red cards', 'Rote Karten'),
-      names,
       steps: [
         {
           say: t(
@@ -224,7 +218,6 @@ export const lesson = () =>
     },
     {
       title: t('Stacks', 'Stapel'),
-      names,
       steps: [
         {
           say: t(
@@ -272,7 +265,6 @@ export const lesson = () =>
     },
     {
       title: t('Spells', 'Zauber'),
-      names,
       steps: [
         {
           say: t('Mia has one card more and begins.', 'Mia hat eine Karte mehr und beginnt.'),
@@ -329,7 +321,6 @@ export const lesson = () =>
     },
     {
       title: t('Corruption', 'Verderbnis'),
-      names,
       steps: [
         { say: t('Mia begins again.', 'Mia beginnt wieder.'), auto: [place('clubs-3', 'attack')] },
         {
@@ -374,7 +365,6 @@ export const lesson = () =>
     },
     {
       title: t('A strong round', 'Eine starke Runde'),
-      names,
       steps: [
         {
           say: t(
@@ -426,7 +416,6 @@ export const lesson = () =>
     },
     {
       title: t('The last King', 'Der letzte König'),
-      names,
       scene: t(
         'Many rounds later. We clear the table and join the last round of a close duel.',
         'Viele Runden später. Wir räumen den Tisch ab und sind bei der letzten Runde eines knappen Duells dabei.',
