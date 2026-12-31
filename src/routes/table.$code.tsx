@@ -1,20 +1,16 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Share2 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { z } from 'zod'
 
-import { CardFace } from '#/components/card-face'
-import { Ending, Hero } from '#/components/ending'
 import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { NameField } from '#/components/name-field'
 import { PaperEdge } from '#/components/paper-edge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { GAME_INFO } from '#/games/catalog'
-import { defeatedCount, ENEMIES, regicideViewSchema } from '#/games/regicide'
 import { codeSchema, type TableState } from '#/games/table-protocol'
 import { TABLES } from '#/games/tables'
-import { DUEL_TABLES } from '#/games/ui/duel-tables'
-import { lastWords, RegicideBoard } from '#/games/ui/regicide-board'
+import { TableBoard } from '#/games/ui/table-board'
 import { TableSetup } from '#/games/ui/table-setup'
 import { profileReady, updateProfile, useProfile } from '#/lib/profile'
 import { useTable } from '#/lib/use-table'
@@ -105,7 +101,6 @@ function Playing({ state, online, refusal, send }: LobbyProps) {
       <Button onClick={() => send({ type: 'start' })}>Play again</Button>
     </>
   )
-  const Duel = gameId === 'regicide' ? null : DUEL_TABLES[gameId]
   return (
     <GameFrame
       game={gameId}
@@ -121,69 +116,18 @@ function Playing({ state, online, refusal, send }: LobbyProps) {
         )
       }
     >
-      {Duel ? (
-        <Duel
-          key={round.count}
-          view={game}
-          moves={moves}
-          seats={seats}
-          notice={notice}
-          onAction={onAction}
-          actions={actions}
-        />
-      ) : (
-        <RegicideTable
-          key={round.count}
-          game={game}
-          seats={seats}
-          notice={notice}
-          onAction={onAction}
-          onSignal={(signal) => send({ type: 'signal', signal })}
-          actions={actions}
-        />
-      )}
+      <TableBoard
+        key={round.count}
+        game={gameId}
+        view={game}
+        moves={moves}
+        seats={seats}
+        notice={notice}
+        onAction={onAction}
+        onSignal={(signal) => send({ type: 'signal', signal })}
+        actions={actions}
+      />
     </GameFrame>
-  )
-}
-
-function RegicideTable({
-  game,
-  actions,
-  ...props
-}: Omit<Parameters<typeof RegicideBoard>[0], 'view' | 'result'> & {
-  game: unknown
-  actions: ReactNode
-}) {
-  const view = regicideViewSchema.safeParse(game).data
-  if (!view) return null
-  const won = view.phase === 'won'
-  return (
-    <RegicideBoard
-      {...props}
-      view={view}
-      result={
-        (won || view.phase === 'lost') && (
-          <Ending
-            won={won}
-            title={won ? 'The realm is free' : 'All have fallen'}
-            last={lastWords(view)}
-            hero={
-              <Hero won={won}>
-                <CardFace card={view.enemy} game="regicide" className="shadow-lift" />
-              </Hero>
-            }
-            actions={actions}
-          >
-            <p>
-              {won
-                ? 'You defeated the last King together.'
-                : `${defeatedCount(view)} of ${ENEMIES} royals defeated.`}
-            </p>
-            {props.notice && <p className="font-bold text-light">{props.notice}</p>}
-          </Ending>
-        )
-      }
-    />
   )
 }
 

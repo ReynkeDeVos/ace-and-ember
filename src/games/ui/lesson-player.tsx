@@ -7,22 +7,19 @@ import { GameFrame } from '#/components/game-frame'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { DrawerClose } from '#/components/ui/drawer'
 import { GAME_INFO, isSolo, isTableGame, type GameId } from '#/games/catalog'
-import { regicideActionSchema, regicideViewSchema } from '#/games/regicide'
-import { TABLES } from '#/games/tables'
 import { cardsIn, sameMove, type Chapter, type Lesson } from '#/lessons/lesson'
 import { beatLength } from '#/lib/beat'
 import { CoachContext, useCoach } from '#/lib/coach'
 import { changeWaits, withCardMotion } from '#/lib/motion'
 import { getProfile, savesOf, updateProfile, useProfile } from '#/lib/profile'
-import { playCues } from '#/lib/sound'
 
 import { CaptureGame } from './capture-game'
 import { DeadGame } from './dead-game'
-import { DUEL_TABLES } from './duel-tables'
 import { EmissaryGame } from './emissary-game'
+import { useLocalTable } from './local-table'
 import { LoopGame } from './loop-game'
-import { RegicideBoard } from './regicide-board'
 import { ScoundrelGame } from './scoundrel-game'
+import { TableBoard } from './table-board'
 import { TreasureGame } from './treasure-game'
 
 const SOLO: Partial<Record<GameId, () => ReactNode>> = {
@@ -200,25 +197,8 @@ function LessonTable({
   onAuto: () => void
 }) {
   const coach = useCoach()!
-  const [state, setState] = useState(start)
-  const [notice, setNotice] = useState<string | null>(null)
   if (!isTableGame(game)) throw new Error(`${game} has no table`)
-  const rules = TABLES[game]
-  const seats = names.map((name) => ({ name, online: true }))
-
-  function play(action: object, after: () => void) {
-    const result = rules.play(state, rules.turnOf(state) ?? 0, action)
-    if (!result.ok) {
-      setNotice(result.reason)
-      return
-    }
-    playCues(rules.cues(rules.viewFor(state, 0), rules.viewFor(result.state, 0)))
-    withCardMotion(() => {
-      setState(result.state)
-      setNotice(null)
-      after()
-    })
-  }
+  const { turn, play, board } = useLocalTable(game, start, 0, names)
   useEffect(() => {
     if (!auto) return
     const timer = setTimeout(() => play(auto, onAuto), 500 + beatLength() * 1.5)
@@ -227,34 +207,16 @@ function LessonTable({
     // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
   }, [auto])
 
-  function onAction(action: unknown) {
-    if (changeWaits() || typeof action !== 'object' || !action) return
-    if (coach.allows(action)) play(action, coach.played)
-  }
-  const view = rules.viewFor(state, 0)
-  const mine = rules.turnOf(state) === 0
-  if (game !== 'regicide') {
-    const Table = DUEL_TABLES[game]
-    return (
-      <GameFrame game={game}>
-        <Table
-          view={view}
-          moves={mine ? rules.movesOf(state) : []}
-          seats={seats}
-          notice={notice}
-          onAction={onAction}
-          actions={null}
-        />
-      </GameFrame>
-    )
-  }
   return (
     <GameFrame game={game}>
-      <RegicideBoard
-        view={regicideViewSchema.parse(view)}
-        seats={seats}
-        notice={notice}
-        onAction={(action) => onAction(regicideActionSchema.parse(action))}
+      <TableBoard
+        {...board}
+        actions={null}
+        onSignal={() => {}}
+        onAction={(action) => {
+          if (changeWaits() || turn !== 0 || typeof action !== 'object' || !action) return
+          if (coach.allows(action)) play(action, coach.played)
+        }}
       />
     </GameFrame>
   )

@@ -1,0 +1,42 @@
+import { z } from 'zod'
+
+import { LEVELS } from '#/bots/think'
+import type { TableGame } from '#/games/catalog'
+import { TABLES } from '#/games/tables'
+
+/** A table with computer players: how it was set up, and the running game. */
+const schema = z.object({
+  level: z.enum(LEVELS),
+  players: z.int().min(2).max(4),
+  options: z.record(z.string(), z.unknown()),
+  /** The seat of the player. */
+  me: z.int().min(0).max(3),
+  state: z.unknown(),
+})
+export type ComputerSave = z.infer<typeof schema> & { state: object | null }
+
+const keyOf = (game: TableGame) => `ace-and-ember:computer:${game}`
+
+/** These games stay on the phone. The vault on the server only keeps the games for one. */
+export function loadComputer(game: TableGame): ComputerSave | null {
+  try {
+    const save = schema.safeParse(JSON.parse(localStorage.getItem(keyOf(game)) ?? 'null')).data
+    const rules = TABLES[game]
+    if (!save || !rules.seats.includes(save.players) || save.me >= save.players) return null
+    return {
+      ...save,
+      options: { ...rules.options(save.options) },
+      state: rules.read(save.state),
+    }
+  } catch {
+    return null
+  }
+}
+
+export function saveComputer(game: TableGame, save: ComputerSave) {
+  try {
+    localStorage.setItem(keyOf(game), JSON.stringify(save))
+  } catch {
+    // Private windows can refuse storage. The game still runs from memory.
+  }
+}

@@ -1,0 +1,306 @@
+import { copyOf, cardsOf, range, type Card } from '#/games/cards'
+import { collapsi, type CollapsiAction, type CollapsiState } from '#/games/collapsi'
+import {
+  crown,
+  stackValue,
+  VITALITY,
+  type CrownAction,
+  type CrownPlayer,
+  type CrownState,
+} from '#/games/crown'
+import {
+  areFoes,
+  cuttle,
+  goalFor,
+  hasGlasses,
+  pointsOf,
+  type CuttleAction,
+  type CuttleState,
+} from '#/games/cuttle'
+import {
+  duel52,
+  healthOf,
+  playDuel52,
+  sideOf,
+  type Duel52Action,
+  type Duel52State,
+} from '#/games/duel52'
+import {
+  canYield,
+  defeatedCount,
+  ENEMIES,
+  healthOf as enemyHealth,
+  incomingDamage,
+  maxHand,
+  playBlocked,
+  playRegicide,
+  previewAttack,
+  sumOf,
+  valueOf,
+  type RegicideAction,
+  type RegicideState,
+} from '#/games/regicide'
+
+import { pick, type Mind, type Random } from './search'
+
+function shuffled<T>(items: readonly T[], random: Random): T[] {
+  const result = [...items]
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[result[i], result[j]] = [result[j]!, result[i]!]
+  }
+  return result
+}
+
+/** Deals all cards in these piles and places anew. Cards from outside the game may come in. */
+function mix(
+  piles: Card[][],
+  places: { card: Card }[],
+  random: Random,
+  outside: readonly Card[] = [],
+) {
+  const pool = shuffled([...piles.flat(), ...places.map(({ card }) => card), ...outside], random)
+  for (const pile of piles) pile.splice(0, pile.length, ...pool.splice(0, pile.length))
+  for (const place of places) place.card = pool.pop()!
+}
+
+/** The next shuffle is a secret too. */
+const anySeed = (random: Random) => Math.floor(random() * 2 ** 31)
+const within = (value: number) => Math.min(0.98, Math.max(0.02, value))
+const RATING = { won: 1, draw: 0.5, lost: 0 }
+
+export const cuttleMind: Mind<CuttleState, CuttleAction> = {
+  ...cuttle,
+  depth: 6,
+  imagine(state, seat, random) {
+    const table = { ...copyOf(state), rng: anySeed(random) }
+    const glasses = hasGlasses(table.players[seat]!)
+    const closed = table.players.filter(
+      (_, other) => other !== seat && !(glasses && areFoes(table.seats, seat, other)),
+    )
+    // A Four shows cards that are still in the hand of the other side.
+    const rival = table.step === 'four' && table.pending && table.players[table.pending.seat ?? -1]
+    const isShown = ({ id }: Card) => table.shown.some((card) => card.id === id)
+    if (rival) rival.hand = rival.hand.filter((card) => !isShown(card))
+    // Without a deck the hands of two players lie open.
+    if (table.seats > 2 || table.deck.length > 0)
+      mix([table.deck, ...closed.map(({ hand }) => hand)], [], random)
+    if (rival) rival.hand.push(...table.shown)
+    return table
+  },
+  rate(state, seat) {
+    const end = cuttle.outcomeFor(state, seat)
+    if (end) return RATING[end]
+    const strength = (other: number) => {
+      const player = state.players[other]!
+      const goal = goalFor(player, state.seats)
+      return (
+        (goal === 0 ? 1 : pointsOf(player) / goal) +
+        0.05 * player.hand.length +
+        0.08 * player.royals.length
+      )
+    }
+    const best = (foes: boolean) =>
+      Math.max(
+        ...state.players.flatMap((_, other) =>
+          areFoes(state.seats, seat, other) === foes ? [strength(other)] : [],
+        ),
+      )
+    return within(0.5 + 0.35 * (best(false) - best(true)))
+  },
+}
+
+const healthLeft = ({ royal, damage }: CrownPlayer) =>
+  VITALITY.slice(royal).reduce((sum, health) => sum + health, 0) - damage
+const powerOf = (player: CrownPlayer) =>
+  0.06 * healthLeft(player) +
+  0.012 * (stackValue(player.weapons) + stackValue(player.armor)) +
+  0.01 * player.hand.length
+export const crownMind: Mind<CrownState, CrownAction> = {
+  ...crown,
+  depth: 6,
+  imagine(state, seat, random) {
+    const table = { ...copyOf(state), rng: anySeed(random) }
+    const [mine, theirs] = [table.players[seat]!, table.players[1 - seat]!]
+    mix(
+      [table.deck, table.discard, theirs.hand, ...Object.values(theirs.placed)],
+      [...theirs.corruption, ...mine.corruption.filter(({ secret }) => secret)],
+      random,
+    )
+    return table
+  },
+  rate(state, seat) {
+    const end = crown.outcomeFor(state, seat)
+    if (end) return RATING[end]
+    return within(0.5 + powerOf(state.players[seat]!) - powerOf(state.players[1 - seat]!))
+  },
+}
+
+export const collapsiMind: Mind<CollapsiState, CollapsiAction> = {
+  ...collapsi,
+  // A round is short enough to play it to its end. The next one has another board.
+  turnOf: (state) => (state.step === 'scored' ? null : collapsi.turnOf(state)),
+  depth: 60,
+  // Everything lies open.
+  imagine: (state) => state,
+  rate: ({ out, seats }, seat) => (out.includes(seat) ? out.indexOf(seat) / (seats - 1) : 1),
+}
+
+const DECK = cardsOf(range(1, 13))
+/** Cards that stay out of the game. Which ones, nobody knows. */
+function outsideOf(state: Duel52State): Card[] {
+  const used = new Set(
+    [
+      state.deck,
+      state.discard,
+      ...state.hands,
+      ...state.banners,
+      ...state.heroes.map(({ card }) => [card]),
+      [...state.lanes.flat(2), ...state.forts].map(({ card }) => card),
+    ].flatMap((cards) => cards.map(({ id }) => id)),
+  )
+  return DECK.filter(({ id }) => !used.has(id))
+}
+const laneScore = (state: Duel52State, side: number, lane: number) => {
+  const holder = state.won[lane]
+  if (holder !== null && holder !== undefined && state.seats !== 3)
+    return holder === side ? 2.2 : -2.2
+  const strength = (units: Duel52State['lanes'][number][number], owner: number) =>
+    units.reduce((sum, unit) => {
+      const health = (healthOf(state, owner, unit) - unit.damage) / 2
+      return sum + health * (unit.open ? 1.15 : 1) - (unit.frozen ? 0.25 : 0)
+    }, 0)
+  const sides = state.lanes[lane]!
+  const theirs = sides.reduce(
+    (sum, units, other) => sum + (other === side ? 0 : strength(units, other)),
+    0,
+  )
+  return Math.tanh((strength(sides[side]!, side) - theirs / (sides.length - 1)) / 2.5)
+}
+export const duel52Mind: Mind<Duel52State, Duel52Action> = {
+  ...duel52,
+  play: (state, seat, action) => playDuel52(state, seat, action, true),
+  depth: 4,
+  imagine(state, seat, random) {
+    const table = { ...copyOf(state), rng: anySeed(random) }
+    const open = duel52.viewFor(state, seat)
+    const known = new Set(
+      [...open.lanes.flat(2), ...open.forts].flatMap(({ uid, card }) => (card ? [uid] : [])),
+    )
+    mix(
+      [
+        table.deck,
+        // A banner of the Fours has shown the hand of the other side.
+        ...table.hands.filter((_, other) => other !== seat && !open.glimpse),
+      ],
+      [...table.lanes.flat(2), ...table.forts].filter(({ uid }) => !known.has(uid)),
+      random,
+      outsideOf(state),
+    )
+    return table
+  },
+  rate(state, seat) {
+    const end = duel52.outcomeFor(state, seat)
+    if (end) return RATING[end]
+    const side = sideOf(state, seat)
+    const lanes = state.lanes.reduce((sum, _, lane) => sum + laneScore(state, side, lane), 0)
+    const cards = state.hands.reduce(
+      (sum, hand, other) => sum + (sideOf(state, other) === side ? hand.length : -hand.length),
+      0,
+    )
+    return within(0.5 + 0.5 * Math.tanh(0.45 * lanes + 0.08 * cards))
+  },
+}
+
+/** All attacks: single cards, an ace with another card, and equal numbers up to ten. */
+function attacksOf(hand: readonly Card[]): RegicideAction[] {
+  const groups: Card[][] = []
+  const grow = (group: Card[], from: number) => {
+    for (let i = from; i < hand.length; i++) {
+      const next = [...group, hand[i]!]
+      if (playBlocked(next)) continue
+      groups.push(next)
+      if (next.length < 4) grow(next, i + 1)
+    }
+  }
+  grow([], 0)
+  return groups.map((cards) => ({ type: 'attack', cardIds: cards.map(({ id }) => id) }))
+}
+/** Ways to pay for a hit without a card too many, the cheapest first. */
+function paymentsOf(hand: readonly Card[], damage: number): RegicideAction[] {
+  const ways: Card[][] = []
+  const grow = (paid: Card[], from: number) => {
+    if (sumOf(paid) >= damage) {
+      if (paid.every((card) => sumOf(paid) - valueOf(card) < damage)) ways.push(paid)
+      return
+    }
+    for (let i = from; i < hand.length; i++) grow([...paid, hand[i]!], i + 1)
+  }
+  grow([], 0)
+  return ways
+    .toSorted((a, b) => sumOf(a) - sumOf(b) || a.length - b.length)
+    .slice(0, 6)
+    .map((cards) => ({ type: 'suffer', cardIds: cards.map(({ id }) => id) }))
+}
+export const regicideMind: Mind<RegicideState, RegicideAction> = {
+  turnOf: ({ phase, turn }) => (phase === 'won' || phase === 'lost' ? null : turn),
+  play: (state, _, action) => playRegicide(state, action),
+  movesOf(state) {
+    const hand = state.hands[state.turn]!
+    switch (state.phase) {
+      case 'play':
+        return [...attacksOf(hand), ...(canYield(state) ? [{ type: 'yield' } as const] : [])]
+      case 'suffer':
+        return paymentsOf(hand, incomingDamage(state))
+      case 'chooseNext':
+        return state.hands.map((_, player) => ({ type: 'chooseNext', player }))
+      default:
+        return []
+    }
+  },
+  depth: 8,
+  imagine(state, seat, random) {
+    const hands = state.hands.map((hand) => [...hand])
+    const tavern = [...state.tavern]
+    mix([tavern, ...hands.filter((_, other) => other !== seat)], [], random)
+    // Jacks, Queens and Kings come in this order, but nobody knows their suits.
+    const castle = [11, 12, 13].flatMap((rank) =>
+      shuffled(
+        state.castle.filter((card) => card.rank === rank),
+        random,
+      ),
+    )
+    return { ...state, hands, tavern, castle, rng: anySeed(random) }
+  },
+  rate(state) {
+    if (state.phase === 'won') return 1
+    const beaten =
+      defeatedCount({ phase: state.phase, castleCount: state.castle.length }) +
+      Math.min(1, state.damage / enemyHealth(state.enemy))
+    if (state.phase === 'lost') return (0.3 * beaten) / ENEMIES
+    const cards = state.hands.flat()
+    const full = maxHand(state.hands.length) * state.hands.length
+    return (
+      0.3 +
+      (0.35 * beaten) / ENEMIES +
+      0.15 * Math.min(1, cards.length / full) +
+      0.1 * Math.min(1, sumOf(cards) / (full * 7)) +
+      0.1 * Math.min(1, state.tavern.length / 20)
+    )
+  },
+  guess(state, moves, random) {
+    if (state.phase === 'suffer') return moves[0]!
+    if (state.phase !== 'play') return pick(moves, random)
+    // Of a few attacks, the one that does the most.
+    const worth = (action: RegicideAction) => {
+      if (action.type !== 'attack') return 4
+      const cards = state.hands[state.turn]!.filter(({ id }) => action.cardIds.includes(id))
+      if (cards[0]?.rank === 0) return 5
+      const { damage, heal, draw, shield } = previewAttack(state, cards)
+      const left = enemyHealth(state.enemy) - state.damage - damage
+      return damage + 0.6 * heal + 0.8 * draw + 0.8 * shield + (left === 0 ? 25 : left < 0 ? 12 : 0)
+    }
+    const some = range(1, 4).map(() => pick(moves, random))
+    return some.reduce((best, other) => (worth(other) > worth(best) ? other : best))
+  },
+}

@@ -36,11 +36,15 @@ export interface TableRules {
   /** Reads the options, or falls back to the plain game. */
   options: (value: unknown) => object
   create: (seed: number, seats: number, options: unknown) => object
+  /** A stored game, or null when it is damaged or from an older version. */
+  read: (state: unknown) => object | null
   /** The seat that has to decide. Null when the game is over. */
   turnOf: (state: unknown) => number | null
   play: (state: unknown, seat: number, action: unknown) => MoveResult<object>
   viewFor: (state: unknown, seat: number) => object
   movesOf: (state: unknown) => object[]
+  /** Only for a game that is over. */
+  hasWon: (state: unknown, seat: number) => boolean
   /** What a move sounds like for everyone at the table. */
   cues: (before: unknown, after: unknown) => Cue[]
 }
@@ -56,6 +60,7 @@ function table<S extends object, A extends object, V extends object, O extends o
     seats: rules.seats,
     options,
     create: (seed, seats, value) => rules.create(seed, seats, options(value)),
+    read: (value) => rules.stateSchema.safeParse(value).data ?? null,
     turnOf: (value) => rules.turnOf(state(value)),
     play(value, seat, action) {
       const move = rules.actionSchema.safeParse(action).data
@@ -65,6 +70,7 @@ function table<S extends object, A extends object, V extends object, O extends o
     },
     viewFor: (value, seat) => rules.viewFor(state(value), seat),
     movesOf: (value) => rules.movesOf(state(value)),
+    hasWon: (value, seat) => rules.outcomeFor(state(value), seat) === 'won',
     cues(before, after) {
       const [a, b] = [
         rules.viewSchema.safeParse(before).data,

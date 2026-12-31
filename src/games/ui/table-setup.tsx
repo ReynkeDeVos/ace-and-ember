@@ -7,7 +7,7 @@ import { SIMPLE } from '#/games/collapsi'
 import { PLAIN } from '#/games/duel52'
 
 type Options = Record<string, unknown>
-interface Choice {
+interface Setting {
   key: string
   label: string
   /** Value and name. A switch has none. */
@@ -17,7 +17,7 @@ interface Choice {
   only?: (players: number, options: Options) => boolean
 }
 
-const CHOICES: Partial<Record<TableGame, Choice[]>> = {
+const CHOICES: Partial<Record<TableGame, Setting[]>> = {
   gin: [
     {
       key: 'mode',
@@ -80,6 +80,40 @@ const PLAINS: Partial<Record<TableGame, Options>> = {
   collapsi: { ...SIMPLE },
 }
 
+/** A few values side by side. One of them is chosen. */
+export function Choice<Value extends string | number>({
+  label,
+  value: chosen,
+  values,
+  onChoose,
+}: {
+  label: string
+  value: unknown
+  values: [value: Value, name: string, note: string][]
+  onChoose: (value: Value) => void
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-base font-bold">{label}</legend>
+      <div className="grid auto-cols-fr grid-flow-col gap-2">
+        {values.map(([value, name, note]) => (
+          <Button
+            key={value}
+            variant={chosen === value ? 'glow' : 'quiet'}
+            aria-pressed={chosen === value}
+            onClick={() => onChoose(value)}
+          >
+            <span>
+              {name}
+              {note && <span className="block text-sm font-medium">{note}</span>}
+            </span>
+          </Button>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
 /** Which game the table plays, and how. Anyone at the table may change it. */
 export function TableSetup({
   game,
@@ -131,24 +165,13 @@ export function TableSetup({
       </Drawer>
       {choices.map(({ key, label, values, note }) =>
         values ? (
-          <fieldset key={key}>
-            <legend className="mb-1.5 text-base font-bold">{label}</legend>
-            <div className="grid auto-cols-fr grid-flow-col gap-2">
-              {values.map(([value, name, about]) => (
-                <Button
-                  key={value}
-                  variant={options[key] === value ? 'glow' : 'quiet'}
-                  aria-pressed={options[key] === value}
-                  onClick={() => set(key, value)}
-                >
-                  <span>
-                    {name}
-                    <span className="block text-sm font-medium">{about}</span>
-                  </span>
-                </Button>
-              ))}
-            </div>
-          </fieldset>
+          <Choice
+            key={key}
+            label={label}
+            value={options[key]}
+            values={values}
+            onChoose={(value) => set(key, value)}
+          />
         ) : (
           <label
             key={key}
