@@ -38,7 +38,7 @@ Portrait phone screens, touch input, intermittent mobile connections, screens th
 - Regicide: Crown Duels: 2 players. Rules by Badgers from Mars.
 - Collapsi: 2 to 4 players. Rules by Mark S. Ball.
 - Only official variants. House rules are a later topic (user decision).
-- Every game has a lesson. It is one continuous game with a prepared deck on the normal board, and it teaches all rules by playing. The table is only cleared, in view of the player, when a rule needs a different one.
+- Every game has a lesson. It is one continuous game with a prepared deck on the normal board, and it teaches all rules by playing. Before the first card is dealt, the whole deck lies open and the coach shows what each part of it is for. The table is only cleared, in view of the player, when a rule needs a different one.
 - Every table game can be played against one to three computer players, easy or strong. In Regicide they are companions and always do their best. They never use a card that a player could not see. These games stay on the phone.
 - The start page marks every game with a difficulty (easy, medium, hard) and a length in minutes. Both are estimates.
 - Unfinished games are saved. Best scores are kept. No login.

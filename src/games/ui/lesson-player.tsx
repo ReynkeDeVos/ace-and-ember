@@ -19,6 +19,7 @@ import { playCues } from '#/lib/sound'
 import { CaptureGame } from './capture-game'
 import { DeadGame } from './dead-game'
 import { EmissaryGame } from './emissary-game'
+import { LessonKit } from './lesson-kit'
 import { useLocalTable } from './local-table'
 import { LoopGame } from './loop-game'
 import { ScoundrelGame } from './scoundrel-game'
@@ -56,15 +57,19 @@ export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number })
   const [table, setTable] = useState(() => ({ number: 0, start: tableAt(lesson, from) }))
   /** The table is empty and the cards are shuffled. */
   const [clear, setClear] = useState(true)
+  /** What the coach tells about the cards before they are dealt. Null once that is done. */
+  const [about, setAbout] = useState<number | null>(chapters[from]?.kit ? 0 : null)
   const [nudged, setNudged] = useState(0)
   /** How many moves have played by themselves in a step. */
   const [moved, setMoved] = useState(0)
   const chapter = chapters[part]
   const step = chapter?.steps[at]
   const auto = step?.auto?.[moved]
+  const kit = about === null ? undefined : chapter?.kit
+  const told = kit?.steps[about ?? 0]
 
   useEffect(() => {
-    if (!clear || !chapter) return
+    if (!clear || !chapter || kit) return
     playCues([['shuffle', 0.5]])
     const timer = setTimeout(
       () =>
@@ -72,10 +77,10 @@ export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number })
           setClear(false)
           queueMicrotask(layTable)
         }),
-      table.number === 0 && isCalm() ? 0 : table.number === 0 ? 900 : TALK,
+      chapter.kit ? 1400 : table.number > 0 ? TALK : isCalm() ? 0 : 900,
     )
     return () => clearTimeout(timer)
-  }, [clear, chapter, table.number])
+  }, [clear, chapter, kit, table.number])
 
   function goTo(next: number, first: number) {
     setPlace([next, first])
@@ -93,6 +98,7 @@ export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number })
     await sweepTable()
     withCardMotion(() => {
       goTo(next, 0)
+      setAbout(chapters[next]?.kit ? 0 : null)
       setTable(({ number }) => ({ number: number + 1, start }))
       setClear(true)
     })
@@ -109,17 +115,30 @@ export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number })
     if (next && !next.start) goTo(part + 1, 0)
     else void open(part + 1)
   }
+  /** The next word about the cards. After the last one they are gathered and shuffled. */
+  async function tellOn() {
+    if (changeWaits() || !kit || about === null) return
+    if (about < kit.steps.length - 1) {
+      setAbout(about + 1)
+      return
+    }
+    await sweepTable('middle')
+    setAbout(null)
+  }
   function repeat() {
     setPlace([0, 0])
+    setAbout(chapters[0]?.kit ? 0 : null)
     setTable(({ number }) => ({ number: number + 1, start: tableAt(lesson, 0) }))
     setClear(true)
   }
 
   if (!chapter || !step) return <Graduation game={game} onRepeat={repeat} />
-  const glowing = [
-    ...(step.look ?? []),
-    ...(step.do && !step.onlyLook ? cardsIn(step.do).map((id) => `[data-card="${id}"]`) : []),
-  ]
+  const glowing = told
+    ? (told.lit ?? []).map((group) => `[data-kit="${group}"]`)
+    : [
+        ...(step.look ?? []),
+        ...(step.do && !step.onlyLook ? cardsIn(step.do).map((id) => `[data-card="${id}"]`) : []),
+      ]
   const lastStep = at === chapter.steps.length - 1
   const continues = chapters[part + 1]?.start === undefined
   const Solo = SOLO[game]
@@ -128,9 +147,12 @@ export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number })
       value={{
         saves: savesOf(game, table.start),
         say:
-          clear && table.number > 0
-            ? (chapter.start && chapter.scene) || `We go on with “${chapter.title}”.`
-            : step.say,
+          told?.say ??
+          (clear && chapter.kit
+            ? 'Now we shuffle and deal.'
+            : clear && table.number > 0
+              ? (chapter.start && chapter.scene) || `We go on with “${chapter.title}”.`
+              : step.say),
         nudged,
         auto: clear ? undefined : auto,
         fast: step.fast === true,
@@ -159,21 +181,31 @@ export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number })
                     : lastStep && !continues
                       ? 'Next table'
                       : 'Go on',
-                ready: !clear && !auto,
-                go: forward,
+                ready: !!told || (!clear && !auto),
+                go: told ? () => void tellOn() : forward,
               }
             : null,
-        title: `${part + 1}. ${chapter.title}`,
-        progress: (at + 1) / chapter.steps.length,
+        title: told ? 'The cards' : `${part + 1}. ${chapter.title}`,
+        progress: told
+          ? ((about ?? 0) + 1) / kit.steps.length
+          : clear && table.number === 0
+            ? 0
+            : (at + 1) / chapter.steps.length,
         parts: <Parts lesson={lesson} now={part} onOpen={(next) => void open(next)} />,
       }}
     >
-      {glowing.length > 0 && !clear && <style>{`:is(${glowing.join()}) { ${GLOW} }`}</style>}
+      {glowing.length > 0 && (told || !clear) && (
+        <style>{`:is(${glowing.join()}) { ${GLOW} }`}</style>
+      )}
       {clear ? (
         <GameFrame game={game}>
-          <div className="relative min-h-0 flex-1">
-            <Deck game={game} />
-          </div>
+          {kit ? (
+            <LessonKit key={table.number} kit={kit} lit={told?.lit ?? []} />
+          ) : (
+            <div className="relative min-h-0 flex-1">
+              <Deck game={game} />
+            </div>
+          )}
           <ActionPanel hint="">{null}</ActionPanel>
         </GameFrame>
       ) : Solo ? (

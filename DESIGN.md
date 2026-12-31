@@ -383,7 +383,9 @@ The front paper layer, in `panel`, begins with a paper edge. One hint line expla
 
 ### Coach
 
-A lesson is the normal game with a prepared deck. It is one game from the first move to the end, and each move leads to the next rule by itself. Only when a rule needs another table, the coach says so while the cards are swept together, shuffled and dealt again. Moves that show nothing new play by themselves, faster.
+A lesson begins on an empty table with the whole deck lying open in small cards, split into the piles of the game. The coach lights them one after the other, then the cards gather in the middle and are dealt.
+
+After that a lesson is the normal game with a prepared deck. It is one game from the first move to the end, and each move leads to the next rule by itself. Only when a rule needs another table, the coach says so while the cards are swept together, shuffled and dealt again. Moves that show nothing new play by themselves, faster.
 
 The Jester stands on a paper card on top of the action panel and says at most three short sentences. What the text is about, or the card to tap, gets a 5px yellow ring (`--color-pointer`) with a dark gap and a wide glow that pulses. No game uses this yellow, so it always means "here". A thin line below the title shows how far the part has come. While the coach only talks, one button takes the place of the moves; when a move is asked for, the real buttons are there and every other move just shakes the coach. Below 760px of height the coach leaves out the normal hint, and full hands lie in one row.
 

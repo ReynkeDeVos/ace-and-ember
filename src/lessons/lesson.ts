@@ -1,3 +1,4 @@
+import type { Card } from '#/games/cards'
 import type { GameId } from '#/games/catalog'
 
 /**
@@ -22,12 +23,26 @@ export interface Step<Action = object, State = object> {
   stack?: (state: State) => State
 }
 
+/** The cards a game is played with, and what each of its piles is for. */
+export interface Kit {
+  groups: {
+    name: string
+    cards: Card[]
+    /** Stays in the box. */
+    out?: boolean
+  }[]
+  /** What the coach says about them, and which groups glow meanwhile. */
+  steps: { say: string; lit?: number[] }[]
+}
+
 export interface Chapter<State = object, Action = object> {
   title: string
   /** Everyone at the table, for games with others. The player has the first seat. */
   names?: string[]
   /** A new table. Without it the game of the part before goes on. */
   start?: () => State
+  /** Shown on the empty table before the first card is dealt. */
+  kit?: Kit
   /** Said while the old table is cleared and the new one is dealt. */
   scene?: string
   steps: Step<Action, State>[]

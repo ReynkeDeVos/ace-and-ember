@@ -36,10 +36,30 @@ const debates = (...answers: string[]) => answers.flatMap((name) => [LISTEN, ans
 export const lesson = teach<EmissaryState, EmissaryAction>('emissary', [
   {
     title: 'A visit',
+    kit: {
+      groups: [
+        { name: 'Rulers', cards: cardsOf([12, 13]) },
+        { name: 'Your deck', cards: ALL },
+        { name: 'In the box', cards: cardsOf([9, 10, 11]), out: true },
+      ],
+      steps: [
+        { say: 'We play with one ordinary deck of 52 cards, without Jokers.' },
+        {
+          say: 'The four Queens and four Kings are the rulers. They are shuffled and sit down in a row.',
+          lit: [0],
+        },
+        {
+          say: 'The cards from ace to 8 are your deck. Eight of them go into your hand. The other 24 are the topics you will talk about.',
+          lit: [1],
+        },
+        { say: 'Every 9, 10 and Jack stays in the box.', lit: [2] },
+      ],
+    },
     start: () => ({ ...base, ...cards('C1 C3 D1 D7 H2 H3 S1 S4', 'D5 H8 S7 S8 C6 D2 S6 D8') }),
     steps: [
       {
         say: 'Win over eight rulers. The number above each one tells how many debates they want you to win. Exactly that many.',
+        look: ['[aria-label="Kingdoms"]'],
       },
       {
         say: 'You will debate once with every card in your hand. This hand is weak, so go where little is asked: the King of Clubs wants two.',

@@ -1,3 +1,4 @@
+import { cardsOf, joker, range } from '#/games/cards'
 import type { LoopAction, LoopState } from '#/games/loop'
 
 import { deal } from './cards'
@@ -11,6 +12,28 @@ const WALK_NEXT: LoopAction = { type: 'explore', from: 1 }
 export const lesson = teach<LoopState, LoopAction>('loop', [
   {
     title: 'Look and walk',
+    kit: {
+      groups: [
+        { name: 'Jewels', cards: cardsOf([1]) },
+        { name: 'Exit', cards: [joker()] },
+        { name: 'Loot', cards: cardsOf(range(2, 10)) },
+        { name: 'Traps', cards: cardsOf([11, 12, 13]) },
+      ],
+      steps: [
+        {
+          say: 'We play with one ordinary deck of 52 cards and one Joker. Together they build a temple with 53 rooms.',
+        },
+        { say: 'The four aces are the jewels you came for.', lit: [0] },
+        {
+          say: 'The cards from 2 to 10 are rooms with loot. Every Jack, Queen and King is a trap.',
+          lit: [2, 3],
+        },
+        {
+          say: 'The Joker is the only way out. All cards are shuffled and laid in a ring, face down.',
+          lit: [1],
+        },
+      ],
+    },
     start: () => ({
       v: 1,
       temple: deal('D2 D1 S1 S5 S2 D12 C13 J H10 H9 C1 D5 C5 H13 C10 D8 H3 H1').map((card) => ({
@@ -23,7 +46,7 @@ export const lesson = teach<LoopState, LoopAction>('loop', [
     }),
     steps: [
       {
-        say: 'This deck is a temple in the shape of a ring. You stand on its top card. Take the four aces, then leave through the exit.',
+        say: 'Here is the ring, and you stand on its top card. Take the four aces, then leave through the exit.',
       },
       {
         say: 'A real temple has 53 rooms. We raid a small one with 18. It is dark, so look around: that opens your room and the next one.',

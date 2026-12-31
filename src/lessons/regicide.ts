@@ -49,6 +49,28 @@ const ENEMY = '[aria-label="Enemy"]'
 export const lesson = teach<RegicideState, RegicideAction>('regicide', [
   {
     title: 'The first Jack',
+    kit: {
+      groups: [
+        { name: 'Castle', cards: cardsOf([11, 12, 13]) },
+        { name: 'Tavern', cards: cardsOf(range(1, 10)) },
+        { name: 'Jesters', cards: [joker(1), joker(2)] },
+      ],
+      steps: [
+        { say: 'We play with one ordinary deck of 52 cards and two Jokers.' },
+        {
+          say: 'The Jacks, Queens and Kings are your enemies. They wait in the castle: Jacks on top, then the Queens, then the Kings.',
+          lit: [0],
+        },
+        {
+          say: 'The cards from ace to 10 are the tavern, your draw pile. Alone you take eight of them into your hand.',
+          lit: [1],
+        },
+        {
+          say: 'The two Jokers are Jesters. Alone you keep both beside the table, as a way out of trouble.',
+          lit: [2],
+        },
+      ],
+    },
     start: table({
       enemy: 'D11',
       castle: 'C11 D12 S13',
@@ -57,7 +79,8 @@ export const lesson = teach<RegicideState, RegicideAction>('regicide', [
     }),
     steps: [
       {
-        say: 'Twelve corrupted royals wait in a castle: four Jacks, then four Queens, then four Kings. Here we fight the last four of them.',
+        say: 'Your first enemy steps out of the castle. A whole game has all twelve royals, but here we fight the last four of them.',
+        look: [ENEMY],
       },
       {
         say: 'Each turn you play a card. Its number is your attack, and its suit adds a power. Spades weaken the hits of this enemy. Play the 6.',

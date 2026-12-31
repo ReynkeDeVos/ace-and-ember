@@ -1,3 +1,4 @@
+import { cardsOf, range } from '#/games/cards'
 import { MAX_HEALTH, type ScoundrelAction, type ScoundrelState } from '#/games/scoundrel'
 
 import { deal, ids } from './cards'
@@ -18,6 +19,33 @@ const fists = (name: string): ScoundrelAction => ({
 export const lesson = teach<ScoundrelState, ScoundrelAction>('scoundrel', [
   {
     title: 'The first room',
+    kit: {
+      groups: [
+        { name: 'Monsters', cards: cardsOf(range(1, 13), ['clubs', 'spades']) },
+        { name: 'Weapons', cards: cardsOf(range(2, 10), ['diamonds']) },
+        { name: 'Potions', cards: cardsOf(range(2, 10), ['hearts']) },
+        {
+          name: 'In the box',
+          cards: cardsOf([1, 11, 12, 13], ['diamonds', 'hearts']),
+          out: true,
+        },
+      ],
+      steps: [
+        { say: 'This is all we need: one ordinary deck of 52 cards, without Jokers.' },
+        {
+          say: 'The red aces and the red Jacks, Queens and Kings stay in the box. The other 44 cards become a dungeon.',
+          lit: [3],
+        },
+        {
+          say: 'All 26 black cards are monsters. Their number is their strength: Jack 11, Queen 12, King 13 and ace 14.',
+          lit: [0],
+        },
+        {
+          say: 'The red cards help you. Nine diamonds are weapons, and nine hearts are potions.',
+          lit: [1, 2],
+        },
+      ],
+    },
     start: () => ({
       v: 1,
       room: deal('S5 D6 H4 C9'),
@@ -33,13 +61,14 @@ export const lesson = teach<ScoundrelState, ScoundrelAction>('scoundrel', [
     }),
     steps: [
       {
-        say: 'Welcome, scoundrel. This deck is a dungeon, and you want to get out alive. A real one has 44 cards. Here we take a small one with 17.',
+        say: 'Welcome, scoundrel. The dungeon is the pile up here. A real one has all 44 cards, but we take a small one with 17. Get out alive.',
+        look: ['[data-pile=""]'],
       },
       {
         say: 'Four cards make a room. Face three of them, in any order. The fourth one waits for the next room.',
       },
       {
-        say: 'Black cards are monsters, and their number is their strength. Beat the 5 with bare hands. It costs you 5 health.',
+        say: 'A monster! You have no weapon yet, so beat the 5 with bare hands. It costs you 5 of your 20 health.',
         do: fists('S5'),
       },
       { say: 'That hurt. Diamonds are weapons. Pick up the axe.', do: take('D6') },

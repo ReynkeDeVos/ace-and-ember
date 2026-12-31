@@ -20,13 +20,25 @@ test.each(GAMES)('%s: the lesson is one game of legal moves', async (game) => {
   const lesson = await LESSONS[game]()
   expect(lesson.game).toBe(game)
   let state: object = {}
-  for (const [part, { title, start, scene, steps }] of lesson.chapters.entries()) {
+  for (const [part, { title, kit, start, scene, steps }] of lesson.chapters.entries()) {
     if (part === 0) expect(start, 'the lesson has a first table').toBeDefined()
     if (start) {
       state = start()
       const cards = cardsOn(state)
       expect(new Set(cards).size, `${title} has every card once`).toBe(cards.length)
-      if (part > 0) expect(scene, `${title} says why the table is cleared`).toBeTruthy()
+      if (part > 0) expect(scene ?? kit, `${title} says why the table is cleared`).toBeTruthy()
+    }
+    if (part === 0) expect(kit, 'the lesson begins with the cards').toBeDefined()
+    if (kit) {
+      const names = kit.groups.flatMap(({ cards }) => cards.map(({ id }) => id))
+      expect(new Set(names).size, `${title} shows every card once`).toBe(names.length)
+      for (const { say } of kit.steps) expect(say.length, say).toBeLessThanOrEqual(175)
+      if (part === 0) {
+        const used = kit.groups.flatMap(({ cards, out }) => (out ? [] : cards.map(({ id }) => id)))
+        expect(used, `${title} plays with the cards it has shown`).toEqual(
+          expect.arrayContaining(cardsOn(state)),
+        )
+      }
     }
     // Whoever opens this part from the menu sees the same table.
     expect(tableAt(lesson, part), title).toEqual(state)

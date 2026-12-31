@@ -78,6 +78,20 @@ const card = (uid: number) => `[data-card="u${uid}"]`
 export const lesson = teach<Duel52State, Duel52Action>('duel52', [
   {
     title: 'Three lanes',
+    kit: {
+      groups: [{ name: 'The deck', cards: cardsOf(range(1, 13)) }],
+      steps: [
+        {
+          say: 'We play with one ordinary deck of 52 cards, without Jokers. The suits do not matter here. Every number has its own power.',
+        },
+        {
+          say: 'All cards are shuffled. Each of you gets five, and one more sleeps face down on your side of every lane.',
+        },
+        {
+          say: 'Ten more cards stay in the box, and nobody knows which. The other 26 are the draw pile.',
+        },
+      ],
+    },
     names,
     start: table({
       hand: 'S9 H10 D9 D5 H7 S4',

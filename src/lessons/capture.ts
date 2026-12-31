@@ -1,5 +1,5 @@
 import { type CaptureAction, type CaptureState } from '#/games/capture'
-import { cardsOf, range } from '#/games/cards'
+import { cardsOf, joker, range } from '#/games/cards'
 
 import { deal, ids, without } from './cards'
 import { teach } from './lesson'
@@ -28,6 +28,26 @@ const capture = (enemy: string, cards: string): CaptureAction => ({
 export const lesson = teach<CaptureState, CaptureAction>('capture', [
   {
     title: 'Catching beasts',
+    kit: {
+      groups: [
+        { name: 'Yours', cards: [...cardsOf([2, 3, 4]), joker(1), joker(2)] },
+        { name: 'Beasts', cards: cardsOf(range(5, 10)) },
+        { name: 'Nobles', cards: cardsOf([1, 11, 12, 13]) },
+      ],
+      steps: [
+        {
+          say: 'We play with one ordinary deck of 52 cards and two Jokers. It is split into two piles.',
+        },
+        {
+          say: 'The weak cards are yours: every 2, 3 and 4, and both Jokers. These 14 cards are your first pile.',
+          lit: [0],
+        },
+        {
+          say: 'The other 40 cards are the wild. Everything from 5 to 10 is a beast. Aces, Jacks, Queens and Kings are nobles.',
+          lit: [1, 2],
+        },
+      ],
+    },
     start: () => ({
       ...base,
       row,
@@ -41,6 +61,14 @@ export const lesson = teach<CaptureState, CaptureAction>('capture', [
       deck: deal('S3 S2 J D4 D2 C3 H2 D3 C4 K'),
     }),
     steps: [
+      {
+        say: 'The wild comes to you in a row of four. Below lie your own pile and your hand of four cards.',
+        look: [
+          '[aria-label="Enemies"]',
+          '[data-pile=""]',
+          ...ids('H4 H3 C2 S4').map((id) => `[data-card="${id}"]`),
+        ],
+      },
       {
         say: 'The wild hides sixteen nobles: the four aces, and every Jack, Queen and King. Bring all of them to your side.',
       },

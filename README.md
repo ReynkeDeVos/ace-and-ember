@@ -20,7 +20,7 @@ Card games for one deck and one phone. Open the site and play, no account needed
 | Collapsi              | 2 to 4 players                              | Mark S. Ball                              |
 
 - The original rules are enforced, and the table explains every move. Official variants, such as Heroes & Bannermen for Duel 52, are chosen in the lobby.
-- Every game has a lesson of a few minutes. It is one real game with a prepared deck, from the first move to the end, and a coach explains the rules and special cases while you play.
+- Every game has a lesson of a few minutes. It is one real game with a prepared deck, from the first move to the end, and a coach explains the rules and special cases while you play. It begins with the deck itself: which cards are used and which pile they go to.
 - Every game for several players can also be played against the computer, and in Regicide the computer sits on your side. It runs on the phone and sees no more cards than a player would.
 - Unfinished games and records are saved on the phone, with an anonymous copy on the server.
 - A table with friends is shared with a link or a five-letter code. Phones can lock or lose their connection and come back to the same hand.

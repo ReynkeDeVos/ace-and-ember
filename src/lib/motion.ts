@@ -79,8 +79,11 @@ const thingsOnTable = () =>
     (thing) => !thing.querySelector('[data-card], [data-lies]'),
   )
 
-/** Clears the table: everything slides off to the side, one after the other. */
-export async function sweepTable() {
+/**
+ * Clears the table: everything slides off to the side, one after the other. Or it all comes together
+ * in the middle, where the deck will lie.
+ */
+export async function sweepTable(to: 'side' | 'middle' = 'side') {
   const things = thingsOnTable()
   if (isCalm() || things.length === 0 || document.querySelector('dialog[open]')) return
   playCues([
@@ -90,24 +93,26 @@ export async function sweepTable() {
   ])
   waiting += 1
   const step = Math.min(45, 700 / things.length)
+  const middle = document.querySelector('[data-kit]')?.parentElement?.getBoundingClientRect()
+  const away = (thing: HTMLElement, i: number) => {
+    const rotate = `${20 + (i % 4) * 14}deg`
+    if (to === 'side' || !middle)
+      return { translate: `${window.innerWidth * 1.1}px ${((i % 5) - 2) * 24}px`, rotate }
+    const { x, y, width, height } = thing.getBoundingClientRect()
+    return {
+      translate: `${middle.x + (middle.width - width) / 2 - x}px ${middle.y + (middle.height - height) / 2 - y}px`,
+      rotate,
+    }
+  }
   await Promise.allSettled(
     things.map(
       (thing, i) =>
-        thing.animate(
-          [
-            {},
-            {
-              translate: `${window.innerWidth * 1.1}px ${((i % 5) - 2) * 24}px`,
-              rotate: `${20 + (i % 4) * 14}deg`,
-            },
-          ],
-          {
-            duration: 520,
-            delay: i * step,
-            easing: 'cubic-bezier(0.5, 0, 0.8, 0.4)',
-            fill: 'both',
-          },
-        ).finished,
+        thing.animate([{}, away(thing, i)], {
+          duration: 520,
+          delay: i * step,
+          easing: 'cubic-bezier(0.5, 0, 0.8, 0.4)',
+          fill: 'both',
+        }).finished,
     ),
   )
   waiting -= 1

@@ -1,3 +1,4 @@
+import { SUITS } from '#/games/cards'
 import { collapsi, SIMPLE, type CollapsiAction, type CollapsiState } from '#/games/collapsi'
 
 import { deal } from './cards'
@@ -32,6 +33,19 @@ const move = (tile: number, shift: (CollapsiAction & { type: 'move' })['shift'] 
 export const lesson = teach<CollapsiState, CollapsiAction>('collapsi', [
   {
     title: 'Walking',
+    kit: {
+      groups: [
+        { name: 'The board', cards: deal('D11 H11 C1 D1 H1 S1 C2 D2 H2 S2 C3 D3 H3 S3 D4 H4') },
+      ],
+      steps: [
+        {
+          say: 'We only need 16 cards of an ordinary deck: all aces, Twos and Threes, two Fours and two Jacks. The other 36 stay in the box.',
+        },
+        {
+          say: 'They are shuffled and laid out as a board, four by four. The two Jacks are where the players begin.',
+        },
+      ],
+    },
     names,
     start: board('H11 D2 D4 C3 D11 C2 H3 D1 S2 H1 H4 H2 S3 C1 S1 D3', [0, 4], { match: true }),
     steps: [
@@ -120,7 +134,26 @@ export const lesson = teach<CollapsiState, CollapsiAction>('collapsi', [
   {
     title: 'More players',
     names: ['You', 'Mia', 'Ben', 'Kim'],
-    scene: 'Two more friends join, and they need a bigger board.',
+    kit: {
+      groups: [
+        {
+          name: 'The board',
+          cards: SUITS.flatMap((suit) =>
+            [1, 1, 2, 2, 3, 3, 4, 4, 11].map((rank, i) => ({
+              id: `${suit}-${rank}-${i}`,
+              rank,
+              suit,
+            })),
+          ),
+        },
+      ],
+      steps: [
+        {
+          say: 'Two more friends join, and they need a bigger board. So we take a second deck: every ace, 2, 3 and 4 of both, and four Jacks.',
+        },
+        { say: 'That makes 36 cards, laid out six by six.' },
+      ],
+    },
     start: crowd,
     steps: [
       {

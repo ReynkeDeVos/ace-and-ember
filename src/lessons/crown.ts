@@ -1,4 +1,4 @@
-import { cardsOf, range } from '#/games/cards'
+import { cardsOf, joker, range } from '#/games/cards'
 import { crown, type CrownAction, type CrownPlayer, type CrownState } from '#/games/crown'
 
 import { deal, without } from './cards'
@@ -77,11 +77,33 @@ const put = (cardId: string, zone: CrownAction['zone']) => ({
 export const lesson = teach<CrownState, CrownAction>('crown', [
   {
     title: 'A round',
+    kit: {
+      groups: [
+        { name: 'Your house', cards: cardsOf([11, 12, 13], ['hearts']) },
+        { name: 'Mia’s house', cards: cardsOf([11, 12, 13], ['spades']) },
+        { name: 'In the box', cards: cardsOf([11, 12, 13], ['clubs', 'diamonds']), out: true },
+        { name: 'The deck', cards: cardsOf(range(1, 10)) },
+        { name: 'Jester', cards: [joker()] },
+      ],
+      steps: [
+        {
+          say: 'We play with one ordinary deck of 52 cards. A Joker is the Jester, who only shows which of you begins.',
+        },
+        {
+          say: 'Each of you leads the Jack, Queen and King of one suit. You get hearts and Mia gets spades. The other six stay in the box.',
+          lit: [0, 1, 2],
+        },
+        {
+          say: 'The cards from ace to 10 are shuffled into one deck for both of you. Each draws three to begin with.',
+          lit: [3],
+        },
+      ],
+    },
     names,
     start: duel({ hand: 'C7 S5 H3' }, { hand: 'C4 S6 D6' }),
     steps: [
       {
-        say: 'You lead a royal house: first its Jack, then the Queen, then the King. Whoever loses the King loses the duel.',
+        say: 'Your Jack stands in front. When he falls, the Queen steps in, and then the King. Whoever loses the King loses the duel.',
       },
       {
         say: 'Both of you place cards in secret, one after the other. Clubs in attack are weapons. Tap the 7, then Attack.',

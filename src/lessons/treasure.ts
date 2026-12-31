@@ -1,3 +1,4 @@
+import { cardsOf, joker, range } from '#/games/cards'
 import { COLS, SPADES, SURFACE, type TreasureAction, type TreasureState } from '#/games/treasure'
 
 import { one } from './cards'
@@ -30,6 +31,30 @@ const both = (row: number, column: number) => [dig(row, column), clear(row, colu
 export const lesson = teach<TreasureState, TreasureAction>('treasure', [
   {
     title: 'Digging',
+    kit: {
+      groups: [
+        { name: 'Your spades', cards: cardsOf(range(1, 13), ['spades']) },
+        { name: 'Soil', cards: cardsOf([...range(1, 10), 12, 13], ['clubs']) },
+        { name: 'Rock', cards: cardsOf(range(1, 13), ['hearts']) },
+        { name: 'Treasure', cards: cardsOf(range(1, 13), ['diamonds']) },
+        { name: 'Traps', cards: [joker(1), joker(2)] },
+        { name: 'In the box', cards: cardsOf([11], ['clubs']), out: true },
+      ],
+      steps: [
+        {
+          say: 'We play with one ordinary deck of 52 cards and two Jokers. The suit decides what a card is.',
+        },
+        { say: 'All thirteen spades are yours. You pay with them while you dig.', lit: [0] },
+        {
+          say: 'Everything else is buried. Clubs are soil, hearts are rock, and diamonds are the treasure.',
+          lit: [1, 2, 3],
+        },
+        {
+          say: 'The two Jokers are traps. One club, any of them, stays in the box, so 40 cards fill the ground.',
+          lit: [4, 5],
+        },
+      ],
+    },
     start: () => ({
       v: 1,
       grid: GROUND.join(' ')
@@ -48,10 +73,10 @@ export const lesson = teach<TreasureState, TreasureAction>('treasure', [
     }),
     steps: [
       {
-        say: 'Thirteen diamonds lie in this ground. Dig them all out and come back up. Your thirteen spades have to be enough.',
+        say: 'This is the ground, and only its first row is open. Dig out all thirteen diamonds and come back up. Your spades have to be enough.',
       },
       {
-        say: 'The first row is open. Clubs are soil, and clearing soil is free. Clear the 4.',
+        say: 'Clearing soil is free. Clear the 4.',
         do: clear(1, 1),
         look: [place(1, 1)],
       },

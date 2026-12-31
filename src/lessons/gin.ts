@@ -23,6 +23,17 @@ const both = [{ type: 'refuse' }, { type: 'refuse' }] as const
 export const lesson = teach<GinState, GinAction>('gin', [
   {
     title: 'Sets and runs',
+    kit: {
+      groups: [{ name: 'The deck', cards: cardsOf(range(1, 13)) }],
+      steps: [
+        {
+          say: 'We play with one ordinary deck of 52 cards, without Jokers. Every card is in the game.',
+        },
+        {
+          say: 'All cards are shuffled, and each of you gets ten. One more card is turned open, and the other 31 are the hidden pile.',
+        },
+      ],
+    },
     names,
     start: () => ({
       ...gin.create(1, 2, { mode: 'classic' }),
@@ -36,6 +47,10 @@ export const lesson = teach<GinState, GinAction>('gin', [
       ),
     }),
     steps: [
+      {
+        say: 'Here are the hidden pile and the open card. Your ten cards are below, and Mia holds ten that you cannot see.',
+        look: [HIDDEN, OPEN],
+      },
       {
         say: 'Turn your ten cards into melds. A run is three or more in a row of one suit, like your hearts. The coloured bar marks it.',
         look: ['[data-card="hearts-4"]', '[data-card="hearts-5"]', '[data-card="hearts-6"]'],

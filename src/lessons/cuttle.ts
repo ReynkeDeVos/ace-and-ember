@@ -45,6 +45,26 @@ const on = (id: string) => `[data-card="${id}"]`
 export const lesson = teach<CuttleState, CuttleAction>('cuttle', [
   {
     title: 'First points',
+    kit: {
+      groups: [
+        { name: 'Points and spells', cards: cardsOf(range(1, 10)) },
+        { name: 'Royals', cards: cardsOf([11, 12, 13]) },
+      ],
+      steps: [
+        { say: 'We play with one ordinary deck of 52 cards, without Jokers.' },
+        {
+          say: 'The cards from ace to 10 bring you points. You can also use nearly all of them as a spell instead.',
+          lit: [0],
+        },
+        {
+          say: 'Jacks, Queens and Kings bring no points. They stay on the table and help you.',
+          lit: [1],
+        },
+        {
+          say: 'All 52 are shuffled into one deck. Whoever begins gets five cards, the other one six.',
+        },
+      ],
+    },
     names,
     start: () => ({
       ...table(
@@ -56,10 +76,11 @@ export const lesson = teach<CuttleState, CuttleAction>('cuttle', [
     }),
     steps: [
       {
-        say: 'A duel with a plain deck. Whoever first has cards worth 21 points on the table wins at once.',
+        say: 'The other 41 cards are the draw pile. Whoever first has cards worth 21 points on the table wins at once.',
+        look: ['[data-pile=""]'],
       },
       {
-        say: 'In your turn you do exactly one thing. Mia begins, with one card less, and lays a 9 down as points.',
+        say: 'In your turn you do exactly one thing. Mia begins and lays a 9 down as points.',
         auto: [{ type: 'points', cardId: 'clubs-9' }],
       },
       {

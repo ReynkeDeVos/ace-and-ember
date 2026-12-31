@@ -28,6 +28,23 @@ const plays = (pile: number, beaten?: number): DeadAction[] => [
 export const lesson = teach<DeadState, DeadAction>('dead', [
   {
     title: 'The cabin',
+    kit: {
+      groups: [
+        { name: 'Zombies', cards: cardsOf([11, 12, 13]) },
+        { name: 'Your cards', cards: [...cardsOf(range(1, 10)), joker(1), joker(2)] },
+      ],
+      steps: [
+        { say: 'We play with one ordinary deck of 52 cards and two Jokers.' },
+        {
+          say: 'The Jacks, Queens and Kings are zombies. All twelve are shuffled and stand around your cabin, face down.',
+          lit: [0],
+        },
+        {
+          say: 'Everything else is yours: ace to 10 and both Jokers. Nine of these 42 cards build the cabin. The other 33 are your draw pile.',
+          lit: [1],
+        },
+      ],
+    },
     start: () => ({
       v: 1,
       jokers: 2,
@@ -42,7 +59,8 @@ export const lesson = teach<DeadState, DeadAction>('dead', [
     }),
     steps: [
       {
-        say: 'Twelve zombies stand around your cabin of nine piles. Beat all of them before your cards run out.',
+        say: 'Here is the cabin with its nine piles, and the draw pile is in the corner. Beat all twelve zombies before it runs out.',
+        look: ['[data-pile=""]'],
       },
       { say: 'Each turn begins with a zombie. Turn one over.', ...turn(1) },
       {
