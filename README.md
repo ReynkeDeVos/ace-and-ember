@@ -1,67 +1,46 @@
 # Ace & Ember
 
-Card games for one deck and one phone. Open the site and play, no account needed.
+Thirteen card games for your phone. All they need is an ordinary deck of 52 cards, and you do not even need that.
 
-![The start page and seven of the twelve games on a phone](docs/screens.webp)
+**[Open the site and play.](https://ace-and-ember.renkebrixel.workers.dev)** It costs nothing, and there is no account, no advertising and no app to install.
 
-| Game                  | Players                                     | Design                                    |
-| --------------------- | ------------------------------------------- | ----------------------------------------- |
-| Regicide              | Solo, or 2 to 4 players on their own phones | Paul Abrahams, Luke Badger, Andy Richdale |
-| Scoundrel             | Solo                                        | Zach Gage, Kurt Bieg                      |
-| Loot the Loop         | Solo                                        | Wilhelm Su                                |
-| Gin Rummy             | 2 or 3 players, 4 in teams                  | Elwood T. Baker                           |
-| Cuttle                | 2 to 4 players                              | Traditional, rules of cuttle.cards        |
-| Duel 52               | Solo, or 2 to 4 players                     | Judd Madden, Nina Riddell                 |
-| Regicide: Crown Duels | 2 players                                   | Badgers from Mars                         |
-| Treasure, in Spades   | Solo                                        | D. Teuber                                 |
-| Card Capture          | Solo                                        | Lucas Gentry                              |
-| The Emissary          | Solo                                        | Wilhelm Su                                |
-| Dead Center           | Solo                                        | Wilhelm Su, after Tom Francis             |
-| Collapsi              | 2 to 4 players                              | Mark S. Ball                              |
+![The start page and some of the games on a phone](docs/screens.webp)
 
-- The original rules are enforced, and the table explains every move. Official variants, such as Heroes & Bannermen for Duel 52, are chosen in the lobby.
-- Every game has a lesson of a few minutes. It is one real game with a prepared deck, from the first move to the end, and a coach explains the rules and special cases while you play. It begins with the deck itself: which cards are used and which pile they go to.
-- Every game for several players can also be played against the computer, and in Regicide the computer sits on your side. It runs on the phone and sees no more cards than a player would.
-- Unfinished games and records are saved on the phone, with an anonymous copy on the server.
-- A table with friends is shared with a link or a five-letter code. Phones can lock or lose their connection and come back to the same hand.
-- Every game has music and motion at its own pace, calm in Regicide and fast in Loot the Loop. Short card sounds tell what just happened. Music and sounds can be switched off separately.
+## Which game?
 
-## Development
+**On your own**
 
-Needs Node 26 and [aube](https://aube.jdx.dev/).
+- **Scoundrel**: a dungeon in ten minutes. Fight, drink or run.
+- **Loot the Loop**: steal four jewels from a temple that goes round in circles.
+- **Treasure, in Spades**: dig for treasure, and mind the traps.
+- **Card Capture**: catch wild animals and let them fight for you.
+- **The Emissary**: win over eight rulers, without winning too often.
+- **Dead Center**: twelve zombies around one small cabin.
 
-```sh
-aube install
-aube run dev      # http://localhost:3000
-aube run check    # format, lint, types and tests
-```
+**With friends, or against the computer**
 
-To try a table with real phones in your network, run `aube run dev --host`.
+- **Regicide**: together against twelve corrupted royals. Also good alone, and hard either way.
+- **Gin Rummy**: the classic, for two or three, or for four in teams.
+- **Cuttle**: every card is points or a spell.
+- **Duel 52**: three lanes of hidden troops. Also with heroes, or as a tournament.
+- **52 Duels**: six heroes, and your deck is your life.
+- **Regicide: Crown Duels**: two royal houses and a lot of bluffing.
+- **Collapsi**: the tile you leave falls. Over in five minutes.
 
-## Deployment
+## Good to know
 
-Everything runs on Cloudflare: one Worker for the site and two SQLite Durable Object classes, `RegicideTable` for running tables of every game and `Vault` for saved profiles.
+- **You do not have to read any rules.** Every game has a lesson in which you play one whole game, and a jester tells you what to do.
+- **Playing with friends** takes a link or a code of five letters. Everyone uses their own phone.
+- **You can stop at any time.** Your game is still there when you come back.
+- **German or English:** the switch is at the top of the start page.
+- Every game has its own music. You can turn it off.
 
-```sh
-aube exec cf auth login
-aube run deploy
-```
+## Who made these games?
 
-## How it is built
+Not me. They were invented by Paul Abrahams, Luke Badger and Andy Richdale (Regicide), Badgers from Mars (Crown Duels), Zach Gage and Kurt Bieg (Scoundrel), Wilhelm Su (Loot the Loop, The Emissary, and Dead Center after Tom Francis), Elwood T. Baker (Gin Rummy), Judd Madden and Nina Riddell (Duel 52), Matthew Dunstan and Rory Muldoon (52 Duels), D. Teuber (Treasure, in Spades), Lucas Gentry (Card Capture), Mark S. Ball (Collapsi), and players nobody remembers (Cuttle). If you like one, buy the real thing or play it with real cards.
 
-- `src/games/*.ts` holds the rules as pure functions. The phone and the server use the same code.
-- `src/games/ui` holds the tables. `src/games/tables.ts` and `duel-tables.tsx` list the games that friends can play together.
-- `src/lessons` holds the lessons: a prepared table, and what the coach says before each move. They run on the normal boards with the normal rules.
-- `src/bots` holds the computer players. They imagine many tables that fit what they can see, play on in the head and take the move that did best (Information Set Monte Carlo tree search). Gin Rummy counts cards instead. All of it runs in a web worker, without a server or a language model.
-- `src/server` holds the API and the Durable Objects. A player only ever receives their own hand.
-- `test` checks the rules, including thousands of random moves, plays every lesson from start to end and lets the computer play every table game.
+This is a private fan project without any connection to them. The pictures were made with ChatGPT for this site, and the music is free music from OpenGameArt, credited [on the site](https://ace-and-ember.renkebrixel.workers.dev/credits).
 
-TanStack Start on TanStack Redact, TypeScript 7 (tsrs), Tailwind 4, shadcn/ui on Base UI, Zod, oxlint and oxfmt.
+## For the curious
 
-## Credits
-
-This is a private fan project. It is not connected to the authors or publishers of the games. The illustrations were made with ChatGPT for this site and copy no published artwork. The music and the card sounds are CC0 from OpenGameArt and are credited on the site.
-
-## License
-
-Code and illustrations: [GNU General Public License](LICENSE), version 3 or later. Music (`public/music`) and sounds (`public/sfx`) stay CC0. The names and rules of the games belong to their authors.
+The site runs on Cloudflare. With Node 26 and [aube](https://aube.jdx.dev/), `aube install` and `aube run dev` start it on your computer, and `aube run check` runs all tests. The code and the pictures are free under the [GPL](LICENSE), version 3 or later. The music and sounds are CC0.
