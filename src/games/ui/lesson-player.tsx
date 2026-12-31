@@ -223,7 +223,7 @@ export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number })
           key={table.number}
           game={game}
           start={table.start}
-          names={chapter.names ?? []}
+          names={chapter.names ?? (game === 'regicide' ? [] : ['You', 'Mia'])}
         />
       )}
     </CoachContext>

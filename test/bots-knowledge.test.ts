@@ -9,13 +9,7 @@ import { cuttleSchema } from '#/games/cuttle'
 import { TABLES } from '#/games/tables'
 
 import { dice, GAMES, run } from './bot-games'
-
-/** Every card in a game, wherever it lies. */
-function cardsOn(value: unknown): string[] {
-  if (typeof value !== 'object' || !value) return []
-  if ('id' in value && 'suit' in value) return [String(value.id)]
-  return Object.entries(value).flatMap(([key, part]) => (key === 'events' ? [] : cardsOn(part)))
-}
+import { cardsOn } from './playout'
 
 describe('the computer knows no more than a player', () => {
   // The states are typed where they are made, and each mind only meets its own.

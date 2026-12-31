@@ -1187,9 +1187,6 @@ function apply(state: Duel52State, action: Duel52Action) {
   checkLanes(state, tell)
 }
 
-/** These events name a card that only the player who made them may know. */
-const SECRET = new Set<Duel52Event['type']>(['play'])
-
 function viewFor(state: Duel52State, me: number): Duel52View {
   const {
     rng: _rng,
@@ -1221,8 +1218,9 @@ function viewFor(state: Duel52State, me: number): Duel52View {
     prompts: state.turn === me ? prompts : [],
     // Alone at the table, both hands belong to you.
     glimpse: solo ? hands[(me + 1) % 2]! : state.turn === me ? glimpse : null,
+    // Only the player who played a card may know which one it was.
     events: events.map((event) =>
-      SECRET.has(event.type) && event.seat !== me && !solo
+      event.type === 'play' && event.seat !== me && !solo
         ? Object.assign({}, event, { card: null })
         : event,
     ),

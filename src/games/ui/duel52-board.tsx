@@ -25,9 +25,9 @@ import { useState } from 'react'
 import { CardButton } from '#/components/card-button'
 import { CardBack, CardFace } from '#/components/card-face'
 import { Pile } from '#/components/deck'
-import { ActionPanel } from '#/components/game-frame'
+import { ActionPanel, BackToTable } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
-import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
+import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { cardName, type Card } from '#/games/cards'
 import {
   BANNER_POWERS,
@@ -42,7 +42,7 @@ import {
   type Duel52View,
   type UnitView,
 } from '#/games/duel52'
-import { spoken, t } from '#/lib/language'
+import { capital, spoken, t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 
 import { cardsText, does, tut, namesOf, Players, Waiting, type BoardProps } from './table-parts'
@@ -298,16 +298,8 @@ export function Duel52Board({
               >
                 {view.won[lane] !== null && view.won[lane] !== undefined ? (
                   <>
-                    {t(
-                      <>
-                        <span className={cn('size-2.5 rounded-full', SIDE_INK[view.won[lane]])} />{' '}
-                        Held
-                      </>,
-                      <>
-                        <span className={cn('size-2.5 rounded-full', SIDE_INK[view.won[lane]])} />{' '}
-                        Gehalten
-                      </>,
-                    )}
+                    <span className={cn('size-2.5 rounded-full', SIDE_INK[view.won[lane]])} />
+                    {t('Held', 'Gehalten')}
                   </>
                 ) : view.shut[lane]?.[side] ? (
                   t('Shut', 'Zu')
@@ -387,16 +379,8 @@ export function Duel52Board({
           ))}
         </div>
         <span className="flex shrink-0 flex-col items-center justify-center text-sm leading-tight">
-          {t(
-            <>
-              <Pile game="duel52" empty={view.deckCount === 0} className="mb-1 h-12 w-8.5" />
-              {view.deckCount} left
-            </>,
-            <>
-              <Pile game="duel52" empty={view.deckCount === 0} className="mb-1 h-12 w-8.5" /> noch{' '}
-              {view.deckCount}
-            </>,
-          )}
+          <Pile game="duel52" empty={view.deckCount === 0} className="mb-1 h-12 w-8.5" />
+          {t(`${view.deckCount} left`, `noch ${view.deckCount}`)}
         </span>
       </div>
 
@@ -953,12 +937,7 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
           )}
         </span>
       </DrawerTrigger>
-      <DrawerContent
-        title={t('Heroes and banners', 'Helden und Banner')}
-        footer={
-          <DrawerClose render={<Button>{t('Back to the table', 'Zurück an den Tisch')}</Button>} />
-        }
-      >
+      <DrawerContent title={t('Heroes and banners', 'Helden und Banner')} footer={<BackToTable />}>
         {sides.map((side) => {
           const hero = heroes[side]
           return (
@@ -1055,15 +1034,9 @@ function sentence(view: Duel52View, event: Duel52Event, nameOf: (seat: number) =
     case 'flip':
       return t(`${does(who, 'turn')} over ${name}.`, `${tut(who, 'deckst', 'deckt')} auf: ${name}.`)
     case 'attack':
-      return t(
-        `${name.charAt(0).toUpperCase()}${name.slice(1)} attacks${lane}.`,
-        `${name.charAt(0).toUpperCase()}${name.slice(1)} greift an${lane}.`,
-      )
+      return t(`${capital(name)} attacks${lane}.`, `${capital(name)} greift an${lane}.`)
     case 'killed':
-      return t(
-        `${name.charAt(0).toUpperCase()}${name.slice(1)} falls.`,
-        `${name.charAt(0).toUpperCase()}${name.slice(1)} fällt.`,
-      )
+      return t(`${capital(name)} falls.`, `${capital(name)} fällt.`)
     case 'trap':
       return t('It was a trap!', 'Es war eine Falle!')
     case 'bomb':

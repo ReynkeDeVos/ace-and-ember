@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { card, type Card } from '#/games/cards'
+import { card } from '#/games/cards'
 import {
   duels,
   effectAt,
@@ -15,19 +15,9 @@ import {
 } from '#/games/duels'
 import { HERO_IDS, HEROES, type HeroId } from '#/games/duels-heroes'
 
-import { expectComplete, expectSecret, ids, playOut } from './playout'
+import { hand as cards } from './gin-hands'
+import { expectComplete, expectSecret, ids, mustPlay, playOut } from './playout'
 
-const cards = (text: string): Card[] =>
-  text
-    .split(' ')
-    .filter(Boolean)
-    .map((name) => {
-      const suit = { c: 'clubs', d: 'diamonds', h: 'hearts', s: 'spades' } as const
-      const letter = name.slice(-1)
-      if (letter !== 'c' && letter !== 'd' && letter !== 'h' && letter !== 's')
-        throw new Error(name)
-      return card(Number(name.slice(0, -1)), suit[letter])
-    })
 const lying = (text: string, wild = 0): Placed[] => [
   ...cards(text).map((c) => ({ card: c, wild: false })),
   ...Array.from({ length: wild }, () => ({ card: card(1, 'clubs'), wild: true })),
@@ -43,11 +33,7 @@ const every = ({ deck, hand, wounds, discard, slots, spent, saved }: Fighter) =>
     ...saved,
   ])
 
-function must(state: DuelsState, action: DuelsAction, seat = duels.turnOf(state) ?? 0) {
-  const result = duels.play(state, seat, action)
-  if (!result.ok) throw new Error(`${result.reason} ${JSON.stringify(action)}`)
-  return result.state
-}
+const must = (state: DuelsState, action: DuelsAction) => mustPlay(duels, state, action)
 /** A running duel in which seat 0 acts, with these cards in hand. Decks only hold what is given. */
 function start(
   [mine, theirs]: [HeroId, HeroId],

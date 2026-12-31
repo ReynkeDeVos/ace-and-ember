@@ -5,9 +5,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CardButton } from '#/components/card-button'
 import { CardFace } from '#/components/card-face'
 import { Pile } from '#/components/deck'
-import { ActionPanel } from '#/components/game-frame'
+import { ActionPanel, BackToTable } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
-import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
+import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { cardName, rankName, type Card } from '#/games/cards'
 import {
   areFoes,
@@ -28,7 +28,7 @@ import { travels } from '#/lib/motion'
 import { does, tut, you, namesOf, Waiting, type BoardProps } from './table-parts'
 
 /** What each card does as a spell or as a lasting card, in a few words. */
-export const SPELLS = spoken((): Record<number, string> => ({
+const SPELLS = spoken((): Record<number, string> => ({
   0: t('Steals a lasting card.', 'Stiehlt eine bleibende Karte.'),
   1: t('Spell: scraps all points on the table.', 'Zauber: vernichtet alle Punkte auf dem Tisch.'),
   2: t(
@@ -640,14 +640,8 @@ function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => 
       <Drawer>
         <DrawerTrigger className="h-full text-right">
           <span className="underline decoration-paper/50 underline-offset-3">
-            {t(
-              <>
-                <strong className="block lining-nums">{scrap.length}</strong> scrapped
-              </>,
-              <>
-                <strong className="block lining-nums">{scrap.length}</strong> abgelegt
-              </>,
-            )}
+            <strong className="block lining-nums">{scrap.length}</strong>{' '}
+            {t('scrapped', 'abgelegt')}
           </span>
         </DrawerTrigger>
         <DrawerContent
@@ -656,11 +650,7 @@ function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => 
             'A Three brings one of these cards back, but never another Three.',
             'Eine Drei holt eine dieser Karten zurück, aber nie eine andere Drei.',
           )}
-          footer={
-            <DrawerClose
-              render={<Button>{t('Back to the table', 'Zurück an den Tisch')}</Button>}
-            />
-          }
+          footer={<BackToTable />}
         >
           <ul className="mt-3 grid grid-cols-6 gap-2">
             {sorted(scrap).map((card) => (

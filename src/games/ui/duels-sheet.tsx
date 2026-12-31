@@ -207,14 +207,7 @@ export function HeroSheet({ fighter }: { fighter: SheetFighter }) {
       )}
       <div>
         <h3 className="flex items-center gap-2 text-xl">
-          {t(
-            <>
-              <TrendingUp className="size-5 text-light" aria-hidden="true" /> Levels
-            </>,
-            <>
-              <TrendingUp className="size-5 text-light" aria-hidden="true" /> Stufen
-            </>,
-          )}
+          <TrendingUp className="size-5 text-light" aria-hidden="true" /> {t('Levels', 'Stufen')}
         </h3>
         <ul>
           {levels.map(({ gift, cost }, i) => (

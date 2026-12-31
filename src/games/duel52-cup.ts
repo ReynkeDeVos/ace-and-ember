@@ -11,7 +11,6 @@ import {
   duel52Schema,
   duel52ViewSchema,
   PLAIN,
-  type Duel52Options,
   type Duel52State,
   type Duel52View,
 } from './duel52'
@@ -244,7 +243,7 @@ export const duel52ForAll: DuelRules<
   // The game for one shows both hands, so a table with others never plays it.
   optionsSchema: duel52TableOptionsSchema.transform((options) => ({ ...options, solo: false })),
   seats: [2, 3, 4],
-  create: (seed, seats, { cup, ...options }: Duel52TableOptions & Duel52Options) =>
+  create: (seed, seats, { cup, ...options }: Duel52TableOptions) =>
     seats === 4 && cup !== 'none' ? create(seed, cup) : duel52.create(seed, seats, options),
   turnOf: (state) => (isCup(state) ? turnOf(state) : duel52.turnOf(state)),
   turnsOf: (state) => (isCup(state) ? turnsOf(state) : null),

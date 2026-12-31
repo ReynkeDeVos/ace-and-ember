@@ -231,20 +231,10 @@ function Purse({
       <p className="relative flex items-center gap-2">
         <SuitShape suit="spades" className="w-8 text-glow-spades" />
         <span>
-          {t(
-            <>
-              <strong className="block font-display text-3xl leading-none font-normal lining-nums">
-                {state.spades}
-              </strong>
-              spades
-            </>,
-            <>
-              <strong className="block font-display text-3xl leading-none font-normal lining-nums">
-                {state.spades}
-              </strong>{' '}
-              Spaten
-            </>,
-          )}
+          <strong className="block font-display text-3xl leading-none font-normal lining-nums">
+            {state.spades}
+          </strong>
+          {t('spades', 'Spaten')}
         </span>
         <Change value={state.spades} good="up" className="-top-1 left-14" />
       </p>
@@ -261,15 +251,8 @@ function Purse({
                   )}
                 </span>
                 <span>
-                  {t(
-                    <>
-                      {found(state)} of {DIAMONDS}
-                      <span className="block text-sm">Trade</span>
-                    </>,
-                    <>
-                      {found(state)} von {DIAMONDS} <span className="block text-sm">Tausch</span>
-                    </>,
-                  )}
+                  {found(state)} {t('of', 'von')} {DIAMONDS}
+                  <span className="block text-sm">{t('Trade', 'Tausch')}</span>
                 </span>
               </span>
             </Button>
@@ -279,20 +262,10 @@ function Purse({
       </Drawer>
       <p className="flex items-center justify-end gap-2 text-right">
         <span>
-          {t(
-            <>
-              <strong className="block text-xl leading-none lining-nums">
-                {state.clubs.length + state.hearts.length}
-              </strong>
-              to fill
-            </>,
-            <>
-              <strong className="block text-xl leading-none lining-nums">
-                {state.clubs.length + state.hearts.length}
-              </strong>{' '}
-              zum Füllen
-            </>,
-          )}
+          <strong className="block text-xl leading-none lining-nums">
+            {state.clubs.length + state.hearts.length}
+          </strong>
+          {t('to fill', 'zum Füllen')}
         </span>
         <span className="h-9 w-6.5 rounded-sm bg-black/30">
           {filling && (
@@ -514,13 +487,10 @@ function Moves({
           disabled={state.spades === 0}
           onClick={() => play(way.action)}
         >
+          <Arrow />
           {t(
-            <>
-              <Arrow /> Probe {COUNT[way.cells.length]}, 1 spade
-            </>,
-            <>
-              <Arrow /> {way.cells.length} sondieren, 1 Spaten
-            </>,
+            `Probe ${COUNT[way.cells.length]}, 1 spade`,
+            `${way.cells.length} sondieren, 1 Spaten`,
           )}
         </Button>
       )}

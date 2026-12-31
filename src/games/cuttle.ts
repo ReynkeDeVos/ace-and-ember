@@ -68,7 +68,6 @@ const stepSchema = z.enum([
   /** Too many cards at the end of the turn: throw some away. */
   'limit',
 ])
-export type CuttleStep = z.infer<typeof stepSchema>
 
 const base = {
   v: z.literal(1),

@@ -1,6 +1,5 @@
 import { CardFace } from '#/components/card-face'
 import { Ending, Hero, ToAllGames } from '#/components/ending'
-import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { cardName, newSeed } from '#/games/cards'
 import { regicideCues } from '#/games/cues'
@@ -21,6 +20,7 @@ import { playCues } from '#/lib/sound'
 import { useRounds } from '#/lib/use-rounds'
 
 import { lastWords, RegicideBoard } from './regicide-board'
+import { SoloFrame } from './solo'
 
 const medals = () => [
   t('Gold victory', 'Sieg in Gold'),
@@ -59,23 +59,7 @@ function Game({ onRestart }: { onRestart: () => void }) {
   }
 
   return (
-    <GameFrame
-      game="regicide"
-      menu={
-        !over && (
-          <ConfirmButton
-            label={t('Start a new game', 'Neues Spiel beginnen')}
-            title={t('Leave this game?', 'Dieses Spiel verlassen?')}
-            description={t(
-              'The current game is lost and does not count for your record.',
-              'Das laufende Spiel ist verloren und zählt nicht für deine Rekorde.',
-            )}
-            confirm={t('Start over', 'Neu beginnen')}
-            onConfirm={onRestart}
-          />
-        )
-      }
-    >
+    <SoloFrame game="regicide" what="game" over={over} onRestart={onRestart}>
       <RegicideBoard
         view={view}
         seats={[]}
@@ -119,6 +103,6 @@ function Game({ onRestart }: { onRestart: () => void }) {
           )
         }
       />
-    </GameFrame>
+    </SoloFrame>
   )
 }

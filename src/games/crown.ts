@@ -3,10 +3,11 @@ import { z } from 'zod'
 import { t } from '#/lib/language'
 
 import {
-  copyOf,
   card,
   cardSchema,
   cardsOf,
+  copyOf,
+  drawOne,
   range,
   refuse,
   shuffle,
@@ -188,13 +189,6 @@ function movesOf(state: CrownState): CrownAction[] {
   )
 }
 
-function drawOne(state: CrownState): Card | null {
-  if (state.deck.length === 0) {
-    ;[state.deck, state.rng] = shuffle(state.discard, state.rng)
-    state.discard = []
-  }
-  return state.deck.shift() ?? null
-}
 function drawTo(state: CrownState, player: CrownPlayer, count: number) {
   for (let i = 0; i < count; i++) {
     const next = drawOne(state)

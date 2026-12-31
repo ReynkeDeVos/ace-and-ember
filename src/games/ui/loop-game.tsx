@@ -7,10 +7,10 @@ import { CardBack, CardFace } from '#/components/card-face'
 import { HitFlash, useChange } from '#/components/change'
 import { Deck } from '#/components/deck'
 import { Ending, Hero, ToAllGames } from '#/components/ending'
-import { ActionPanel, ConfirmButton, GameFrame } from '#/components/game-frame'
+import { ActionPanel, BackToTable, ConfirmButton, GameFrame } from '#/components/game-frame'
 import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
-import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
+import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { cardName, newSeed, SUITS, type Card } from '#/games/cards'
 import { loopCues } from '#/games/cues'
 import {
@@ -311,14 +311,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
             {looting && <Button disabled>{t('Taking the loot', 'Beute wird genommen')}</Button>}
             {!looting && canLook(state) && (
               <Button disabled={busy} onClick={() => play({ type: 'look' })}>
-                {t(
-                  <>
-                    <Eye /> Look around
-                  </>,
-                  <>
-                    <Eye /> Umsehen
-                  </>,
-                )}
+                <Eye /> {t('Look around', 'Umsehen')}
               </Button>
             )}
             {walks.map(({ from, steps, look }) => (
@@ -333,14 +326,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
             ))}
             {!looting && canMark(state) && (
               <Button variant="quiet" disabled={busy} onClick={() => play({ type: 'mark' })}>
-                {t(
-                  <>
-                    <NotebookPen /> Mark
-                  </>,
-                  <>
-                    <NotebookPen /> Merken
-                  </>,
-                )}
+                <NotebookPen /> {t('Mark', 'Merken')}
               </Button>
             )}
             {!looting && !canLook(state) && walks.length === 0 && (
@@ -608,7 +594,7 @@ function TempleRing({ state, walks, fresh }: { state: LoopState; walks: Walk[]; 
       <Drawer>
         <DrawerTrigger
           aria-label={t('See every room of the temple', 'Alle Räume des Tempels ansehen')}
-          className="ring-size relative aspect-square h-full max-h-72 wide:h-auto wide:max-h-full wide:w-full wide:max-w-104"
+          className="@container-size relative aspect-square h-full max-h-72 wide:h-auto wide:max-h-full wide:w-full wide:max-w-104"
         >
           <svg
             viewBox={`0 -12 ${SIZE} ${SIZE + 12}`}
@@ -710,11 +696,7 @@ function TempleRing({ state, walks, fresh }: { state: LoopState; walks: Walk[]; 
             `${count} rooms in walking order. You stand on the first one.`,
             `${count} Räume in Laufrichtung. Du stehst auf dem ersten.`,
           )}
-          footer={
-            <DrawerClose
-              render={<Button>{t('Back to the table', 'Zurück an den Tisch')}</Button>}
-            />
-          }
+          footer={<BackToTable />}
         >
           <ol className="mt-4 grid grid-cols-8 gap-1.5">
             {state.temple.map((room, i) => (

@@ -97,22 +97,11 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
           </span>
         </span>
         <span className="relative text-right leading-tight">
-          {t(
-            <>
-              <Change value={royalsWon(state)} good="up" className="-top-2 right-full mr-2" />
-              <strong className="font-display text-2xl leading-none font-normal lining-nums">
-                {royalsWon(state)}
-              </strong>{' '}
-              of {ROYALS} nobles caught
-            </>,
-            <>
-              <Change value={royalsWon(state)} good="up" className="-top-2 right-full mr-2" />{' '}
-              <strong className="font-display text-2xl leading-none font-normal lining-nums">
-                {royalsWon(state)}
-              </strong>{' '}
-              von {ROYALS} Adligen
-            </>,
-          )}
+          <Change value={royalsWon(state)} good="up" className="-top-2 right-full mr-2" />
+          <strong className="font-display text-2xl leading-none font-normal lining-nums">
+            {royalsWon(state)}
+          </strong>{' '}
+          {t(`of ${ROYALS} nobles caught`, `von ${ROYALS} Adligen`)}
         </span>
       </div>
 
@@ -141,7 +130,6 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
                   game="capture"
                   foe
                   from="enemies"
-                  kinds={['foe']}
                   chosen={card.id === enemyId}
                   label={t(
                     `${cardName(card)}, strength ${valueOf(card)}${place === 0 ? ', in front' : ''}`,
@@ -159,7 +147,7 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
         })}
       </ol>
 
-      <Piles state={state} dealt={dealt} caught={last?.action.type === 'capture'} />
+      <Piles state={state} dealt={dealt} />
 
       <div className="relative grid min-h-0 flex-5 card-row grid-cols-4 gap-2 px-4 pt-2 pb-3 [--fit:8.5rem] wide:gap-4">
         {!dealt && <Deck game="capture" />}
@@ -190,7 +178,7 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
 }
 
 /** Between the two lines: the cards you own. A caught beast turns to your side here. */
-function Piles({ state, dealt, caught }: { state: CaptureState; dealt: boolean; caught: boolean }) {
+function Piles({ state, dealt }: { state: CaptureState; dealt: boolean }) {
   const top = state.discard.at(-1)
   return (
     <Drawer>
@@ -206,37 +194,21 @@ function Piles({ state, dealt, caught }: { state: CaptureState; dealt: boolean; 
             <span className="h-12 w-8.5 short:h-10 short:w-7" />
           )}
           <span className="relative flex-1">
-            {t(
-              <>
-                <Change value={state.deck.length} className="-top-3 left-6" />
-                <strong className="lining-nums tabular-nums">{state.deck.length}</strong> to draw
-              </>,
-              <>
-                <Change value={state.deck.length} className="-top-3 left-6" /> noch{' '}
-                <strong className="lining-nums tabular-nums">{state.deck.length}</strong>
-              </>,
-            )}
+            <Change value={state.deck.length} className="-top-3 left-6" />
+            {t('', 'noch ')}
+            <strong className="lining-nums tabular-nums">{state.deck.length}</strong>
+            {t(' to draw', '')}
           </span>
           <span className="flex-1 text-right underline decoration-paper/50 underline-offset-3">
-            {t(
-              <>
-                <strong className="lining-nums tabular-nums">{state.discard.length}</strong>{' '}
-                discarded
-                <span className="block text-paper-dim">{state.lost.length} lost for good</span>
-              </>,
-              <>
-                <strong className="lining-nums tabular-nums">{state.discard.length}</strong>{' '}
-                abgelegt <span className="block text-paper-dim">{state.lost.length} verloren</span>
-              </>,
-            )}
+            <strong className="lining-nums tabular-nums">{state.discard.length}</strong>{' '}
+            {t('discarded', 'abgelegt')}
+            <span className="block text-paper-dim">
+              {state.lost.length} {t('lost for good', 'verloren')}
+            </span>
           </span>
           <span className="h-full w-11.5 shrink-0 rounded-card bg-black/25 short:w-9">
             {top && (
-              <span
-                key={top.id}
-                style={travels(top.id, ...(caught ? ['caught'] : []))}
-                className="block size-full"
-              >
+              <span key={top.id} style={travels(top.id)} className="block size-full">
                 <CardFace card={top} game="capture" />
               </span>
             )}

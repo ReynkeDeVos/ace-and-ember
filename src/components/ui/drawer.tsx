@@ -1,5 +1,4 @@
 import { Drawer as DrawerPrimitive } from '@base-ui/react/drawer'
-import { cn } from 'cn'
 import type { ReactNode } from 'react'
 
 import { PaperEdge } from '#/components/paper-edge'
@@ -23,12 +22,7 @@ export function DrawerContent({
     <DrawerPrimitive.Portal>
       <DrawerPrimitive.Backdrop className="fixed inset-0 z-40 min-h-dvh bg-black/60 opacity-[calc(1-var(--drawer-swipe-progress))] transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0" />
       <DrawerPrimitive.Viewport className="fixed inset-0 z-50 flex items-end justify-center">
-        <DrawerPrimitive.Popup
-          className={cn(
-            'relative flex max-h-[85dvh] w-full max-w-lg translate-y-(--drawer-swipe-movement-y) flex-col bg-panel text-paper outline-none',
-            'transition-transform duration-350 ease-paper data-ending-style:translate-y-full data-starting-style:translate-y-full data-swiping:duration-0',
-          )}
-        >
+        <DrawerPrimitive.Popup className="relative flex max-h-[85dvh] w-full max-w-lg translate-y-(--drawer-swipe-movement-y) flex-col bg-panel text-paper transition-transform duration-350 ease-paper outline-none data-ending-style:translate-y-full data-starting-style:translate-y-full data-swiping:duration-0">
           <PaperEdge className="absolute inset-x-0 bottom-full text-panel" />
           <div className="mx-auto mt-1 h-1.5 w-14 shrink-0 rounded-full bg-paper/35" />
           <DrawerPrimitive.Content className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-4 pb-5">

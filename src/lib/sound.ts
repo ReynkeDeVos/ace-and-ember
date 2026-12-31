@@ -37,7 +37,7 @@ export const FILES: Record<Sound, string[]> = {
  * How much of each recording is played, so that they sit at the right height beside each other: what
  * happens all the time is soft, a hit is loud. Measured as the loudest tenth of a second (BS.1770).
  */
-export const LEVELS: Record<Sound, number> = {
+const LEVELS: Record<Sound, number> = {
   slide: 0.85,
   shuffle: 1.29,
   turn: 1.35,

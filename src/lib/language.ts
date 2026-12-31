@@ -29,6 +29,8 @@ export function t<T>(en: T, de: T): T {
   return current() === 'de' ? de : en
 }
 
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
 /** What somebody chose, or else what their browser asks for. */
 export function languageOf(headers: Headers): Language {
   const chosen = new RegExp(`(?:^|; )${COOKIE}=([^;]+)`).exec(headers.get('cookie') ?? '')?.[1]

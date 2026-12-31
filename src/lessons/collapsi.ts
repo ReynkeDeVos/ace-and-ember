@@ -5,7 +5,6 @@ import { t } from '#/lib/language'
 import { deal } from './cards'
 import { teach } from './lesson'
 
-const names = ['You', 'Mia']
 /** Four rows of four stones, and two players who stand on their Jacks. */
 function board(stones: string, pawns: number[], options: Partial<CollapsiState['options']>) {
   return (): CollapsiState => ({
@@ -58,7 +57,6 @@ export const lesson = () =>
           },
         ],
       },
-      names,
       start: board('H11 D2 D4 C3 D11 C2 H3 D1 S2 H1 H4 H2 S3 C1 S1 D3', [0, 4], { match: true }),
       steps: [
         {
@@ -123,7 +121,6 @@ export const lesson = () =>
     },
     {
       title: t('The last stone', 'Der letzte Stein'),
-      names,
       steps: [
         {
           say: t(
@@ -177,7 +174,6 @@ export const lesson = () =>
     },
     {
       title: t('Sliding stones', 'Rutschende Steine'),
-      names,
       scene: t(
         'There is another way to play this. We lay out new stones for it.',
         'Man kann das auch anders spielen. Dafür legen wir neue Steine aus.',

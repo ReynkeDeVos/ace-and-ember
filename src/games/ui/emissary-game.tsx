@@ -78,8 +78,8 @@ function Journey({ onRestart }: { onRestart: () => void }) {
   const { state, last, dealt, end, act } = useSolo('emissary', RULES)
   const [ids, setIds] = useState<string[]>([])
   const [place, setPlace] = useState<number | null>(null)
-  /** Spades: the helper waits until another ruler is chosen. */
   const coached = useCoach() !== null
+  /** Spades: the helper waits until another ruler is chosen. */
   const [helper, setHelper] = useState<Helper | null>(null)
   const chosen = state.hand.filter((card) => ids.includes(card.id))
   const { topic } = state
@@ -281,33 +281,15 @@ function Court({
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between">
         <p className="flex items-center gap-2 text-lg leading-tight font-bold">
-          {t(
-            <>
-              <SuitShape suit={suit} className={cn('w-7', SUIT_GLOW[suit])} />
-              {suitName(suit)} are trump
-            </>,
-            <>
-              <SuitShape suit={suit} className={cn('w-7', SUIT_GLOW[suit])} /> {suitName(suit)} ist
-              Trumpf
-            </>,
-          )}
+          <SuitShape suit={suit} className={cn('w-7', SUIT_GLOW[suit])} />
+          {t(`${suitName(suit)} are trump`, `${suitName(suit)} ist Trumpf`)}
         </p>
         <div>
           <p className="text-lg leading-tight">
-            {t(
-              <>
-                <strong className="font-display text-3xl font-normal lining-nums">
-                  {state.scored.length}
-                </strong>{' '}
-                of {times(goal, 'win')}
-              </>,
-              <>
-                <strong className="font-display text-3xl font-normal lining-nums">
-                  {state.scored.length}
-                </strong>{' '}
-                von {mal(goal, 'Sieg', 'Siegen')}
-              </>,
-            )}
+            <strong className="font-display text-3xl font-normal lining-nums">
+              {state.scored.length}
+            </strong>{' '}
+            {t(`of ${times(goal, 'win')}`, `von ${mal(goal, 'Sieg', 'Siegen')}`)}
           </p>
           <span aria-hidden="true" className="mt-1 flex gap-1">
             {Array.from({ length: Math.max(goal, state.scored.length) }, (_, i) => (
@@ -322,20 +304,10 @@ function Court({
             ))}
           </span>
           <p className="mt-2 flex items-center gap-2 text-base leading-none text-paper-dim">
-            {t(
-              <>
-                {dealt && (
-                  <Pile game="emissary" empty={state.deck.length === 0} className="-my-1 h-7 w-5" />
-                )}
-                {state.deck.length} in the deck
-              </>,
-              <>
-                {dealt && (
-                  <Pile game="emissary" empty={state.deck.length === 0} className="-my-1 h-7 w-5" />
-                )}{' '}
-                {state.deck.length} im Deck
-              </>,
+            {dealt && (
+              <Pile game="emissary" empty={state.deck.length === 0} className="-my-1 h-7 w-5" />
             )}
+            {t(`${state.deck.length} in the deck`, `${state.deck.length} im Deck`)}
           </p>
         </div>
       </div>
