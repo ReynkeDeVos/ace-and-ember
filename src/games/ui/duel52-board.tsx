@@ -234,7 +234,7 @@ export function Duel52Board({
       </Players>
       <Extras view={view} nameOf={nameOf} />
       {/* The banner of the Fours shows the hand of the other side for the rest of the turn. */}
-      {!solo && view.glimpse && (
+      {!solo && view.glimpse && view.glimpse.length > 0 && (
         <ul aria-label="Their hand" className="flex h-16 shrink-0 justify-center gap-1 px-2 pb-2">
           {sorted(view.glimpse).map((c) => (
             <li key={c.id} aria-label={cardName(c)} className="aspect-[5/7] h-full">
@@ -384,7 +384,7 @@ export function Duel52Board({
                   ? `${roleOf(view, card.rank).name}: ${roleOf(view, card.rank).power}`
                   : unit
                     ? aboutUnit(view, unit)
-                    : ((view.actions === 3 || view.events.some(({ type }) => type === 'peek')) &&
+                    : ((view.actions === 3 || hasLooked(view)) &&
                         view.events.length > 0 &&
                         newsOf(view, nameOf)) ||
                       `${view.actions} ${view.actions === 1 ? 'action' : 'actions'} left.`)
@@ -579,7 +579,12 @@ function Question({
     case 'peek': {
       const fort = moves.find((m) => 'unit' in m && view.forts.some((f) => f.uid === m.unit))
       return (
-        <ActionPanel hint={notice ?? 'Your Seer looks at one closed card.'}>
+        <ActionPanel
+          hint={
+            notice ??
+            ((hasLooked(view) && newsOf(view, nameOf)) || 'Your Seer looks at one closed card.')
+          }
+        >
           {fort && !chosen && (
             <Button variant="quiet" onClick={() => play(fort)}>
               Look at a fort
@@ -869,6 +874,13 @@ function aboutUnit(view: Duel52View, unit: UnitView) {
   if (unit.frozen) return `${name}, frozen for one turn.`
   if (unit.open && unit.attacks === 0) return `${name}. Has already attacked. ${power}`
   return `${name}: ${power}`
+}
+
+/** Whether the last move looked at a card, with a Seer or with the hero. */
+function hasLooked(view: Duel52View) {
+  return view.events.some(
+    ({ type, card }) => type === 'peek' || (type === 'cast' && card?.rank === 4),
+  )
 }
 
 /** What happened last, in one or two short sentences. */

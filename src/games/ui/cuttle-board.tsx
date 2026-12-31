@@ -30,7 +30,7 @@ export const SPELLS: Record<number, string> = {
   0: 'Steals a lasting card.',
   1: 'Spell: scraps all points on the table.',
   2: 'Spell: scraps one lasting card. Or stops a spell.',
-  3: 'Spell: take any card from the scrap pile.',
+  3: 'Spell: take a card from the scrap pile, but no Three.',
   4: 'Spell: see three cards of an enemy’s hand and scrap two.',
   5: 'Spell: throw one card away, draw three.',
   6: 'Spell: scraps all lasting cards.',
