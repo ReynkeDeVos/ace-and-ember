@@ -2,7 +2,7 @@ import { Music, SkipForward, Volume2, VolumeX } from 'lucide-react'
 
 import { Button } from '#/components/ui/button'
 import { t } from '#/lib/language'
-import { nextTrack, toggleMusic, TRACKS, useTrack, type Scene } from '#/lib/music'
+import { nextTrack, toggleMusic, TRACKS, useMusicOn, useTrack, type Scene } from '#/lib/music'
 import { useProfile } from '#/lib/profile'
 import { toggleSounds } from '#/lib/sound'
 
@@ -16,11 +16,12 @@ function MusicOff({ className }: { className?: string }) {
 }
 
 export function MusicButton() {
-  const on = useProfile()?.music ?? false
+  const on = useMusicOn()
   return (
     <Button
       variant="bare"
       size="icon"
+      data-music=""
       aria-pressed={on}
       aria-label={
         on ? t('Turn music off', 'Musik ausschalten') : t('Turn music on', 'Musik einschalten')
@@ -34,11 +35,11 @@ export function MusicButton() {
 
 /** The music part of a game's menu: on or off, and the next track. */
 export function MusicSettings({ scene }: { scene: Scene }) {
-  const on = useProfile()?.music ?? false
+  const on = useMusicOn()
   const track = useTrack()
   return (
     <div className="flex gap-3">
-      <Button variant="quiet" className="flex-1" onClick={toggleMusic}>
+      <Button variant="quiet" data-music="" className="flex-1" onClick={toggleMusic}>
         {on ? <Music /> : <MusicOff />}
         {on
           ? t(
