@@ -46,6 +46,8 @@ export function useLocalTable(
     state,
     turn,
     play,
+    /** Changes something that is no move. */
+    set: setState,
     board: { game, view, moves: rules.movesFor(state, me), seats, notice },
   }
 }

@@ -72,7 +72,7 @@ function HeroChoice({ view, moves, seats, notice, onAction }: BoardProps<DuelsVi
   const hero = seen && open.has(seen) ? seen : null
   return (
     <>
-      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-2 px-3 pb-2">
+      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-2 px-3 pb-2 wide:my-auto wide:max-h-104 wide:grid-cols-6 wide:grid-rows-1">
         {HERO_IDS.map((id) => {
           const taken = id === view.mine.hero || id === view.theirs.hero
           return (
@@ -252,7 +252,12 @@ function Arena({
         foe
         shown={view.shown}
       />
-      <div className="grid h-24 shrink-0 grid-cols-4 gap-2 px-3 pb-2 short:h-17">
+      <div
+        className={cn(
+          'grid h-24 shrink-0 grid-cols-4 gap-2 px-3 pb-2 short:h-17',
+          coached && 'tight:wide:h-17',
+        )}
+      >
         {SLOTS.map((slot) => (
           <button
             key={slot}
@@ -351,7 +356,7 @@ function Arena({
       <div
         style={{ gridTemplateColumns: `repeat(${Math.max(5, hand.length)}, minmax(0, 1fr))` }}
         className={cn(
-          'grid h-30 shrink-0 gap-1.5 px-3 pt-2.5 pb-2 short:h-22',
+          'grid h-30 shrink-0 card-row gap-1.5 px-3 pt-2.5 pb-2 [--fit:6.5rem] short:h-22 wide:h-40 tight:wide:h-28',
           coached && 'tight:h-22 short:h-18',
         )}
       >
@@ -738,6 +743,7 @@ function FighterBar({
       trigger={
         <button
           type="button"
+          data-voice={name}
           aria-label={t(
             `${name}: ${heroName(fighter)}, ${life} life. Show abilities`,
             `${name}: ${heroName(fighter)}, ${life} Leben. Fähigkeiten zeigen`,

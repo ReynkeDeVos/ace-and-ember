@@ -158,7 +158,10 @@ export function CuttleBoard({
             ? t('Cards to choose from', 'Karten zur Auswahl')
             : t('Your hand', 'Deine Hand')
         }
-        className={cn('flex min-h-0 flex-col px-3 pt-2', foes.length > 1 ? 'flex-4' : 'flex-5')}
+        className={cn(
+          'flex min-h-0 flex-col px-3 pt-2',
+          foes.length > 1 ? 'flex-4' : 'flex-5 wide:flex-4',
+        )}
       >
         {source && mine && (
           <p className="pb-1 text-base font-bold">
@@ -173,7 +176,11 @@ export function CuttleBoard({
           style={{
             gridTemplateColumns: `repeat(${Math.max(4, Math.ceil(pool.length / (pool.length > 14 ? 4 : 2)))}, minmax(0, 1fr))`,
           }}
-          className="grid min-h-0 flex-1 auto-rows-fr gap-2 pt-1.5 pb-3"
+          className={cn(
+            'grid min-h-0 flex-1 auto-rows-fr gap-2 pt-1.5 pb-3 [--fit:7rem]',
+            // The scrap pile is too large for one row.
+            !(mine && view.step === 'three') && 'card-row',
+          )}
         >
           {(source && mine ? pool : sorted(pool)).map((c) => (
             <CardButton
@@ -210,10 +217,7 @@ export function CuttleBoard({
             {view.step === 'seven' ? (
               <Button disabled>{t('Choose one of the two', 'Wähle eine der beiden')}</Button>
             ) : (
-              <Button
-                disabled={!moves.some((move) => move.type === 'draw')}
-                onClick={() => play({ type: 'draw' })}
-              >
+              <Button onClick={() => play({ type: 'draw' })}>
                 {view.deckCount === 0 ? t('Pass', 'Passen') : t('Draw a card', 'Karte ziehen')}
               </Button>
             )}
@@ -295,6 +299,7 @@ const ASK_VERB: Partial<Record<CuttleView['step'], string>> = {
   four: t('Scrap them', 'Vernichten'),
   five: t('Throw it away, draw three', 'Abwerfen, drei ziehen'),
   seven: t('Scrap it', 'Ablegen'),
+  limit: t('Throw it away', 'Abwerfen'),
 }
 function questionOf(view: CuttleView, asks: number) {
   switch (view.step) {
@@ -309,6 +314,11 @@ function questionOf(view: CuttleView, asks: number) {
       return t('Which two cards does your enemy lose?', 'Welche zwei Karten verliert dein Gegner?')
     case 'five':
       return t('Which card do you throw away?', 'Welche Karte wirfst du ab?')
+    case 'limit':
+      return t(
+        'Your hand is too full. Which card do you throw away?',
+        'Deine Hand ist zu voll. Welche Karte wirfst du ab?',
+      )
     default:
       return t(
         `Neither can be played. Choose ${asks === 1 ? 'one' : asks} for the scrap pile.`,
@@ -434,6 +444,7 @@ function Realm({
       <button
         type="button"
         data-pile={seatId}
+        data-voice={name}
         disabled={!aims.has(seatId)}
         aria-pressed={aim === seatId}
         onClick={() => onAim(seatId)}

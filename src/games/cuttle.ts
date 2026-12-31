@@ -16,6 +16,7 @@ import {
 } from './cards'
 import { outcome, type DuelRules } from './duel'
 
+/** The most cards that may be left at the end of a turn. */
 export const handLimit = (seats: number) => (seats === 2 ? 8 : 7)
 
 /** A card on the table with the Jacks and Jokers that stole it. Each one names its new holder. */
@@ -55,7 +56,18 @@ const eventSchema = z.object({
 export type CuttleEvent = z.infer<typeof eventSchema>
 
 /** What has to be decided. `main` is an ordinary turn. */
-const stepSchema = z.enum(['main', 'counter', 'nine', 'three', 'reveal', 'four', 'five', 'seven'])
+const stepSchema = z.enum([
+  'main',
+  'counter',
+  'nine',
+  'three',
+  'reveal',
+  'four',
+  'five',
+  'seven',
+  /** Too many cards at the end of the turn: throw some away. */
+  'limit',
+])
 export type CuttleStep = z.infer<typeof stepSchema>
 
 const base = {
@@ -128,7 +140,7 @@ export const cuttleActionSchema = z.discriminatedUnion('type', [
   }),
   /** Throws a Two at a one-off effect or a Nine at a royal, or lets it happen. */
   z.object({ type: z.literal('counter'), cardId: z.string().nullable() }),
-  /** Answers a Three, a Four or a Five. */
+  /** Answers a Three, a Four or a Five, or throws away what is too much. */
   z.object({ type: z.literal('choose'), cardIds: z.array(z.string()).max(3) }),
 ])
 export type CuttleAction = z.infer<typeof cuttleActionSchema>
@@ -248,13 +260,17 @@ function endTurn(state: CuttleState) {
       return
     }
   }
+  if (state.players[state.turn]!.hand.length > handLimit(state.seats)) {
+    state.step = 'limit'
+    return
+  }
   if (state.passes >= Math.max(3, state.seats)) state.phase = 'over'
   state.turn = (state.turn + 1) % state.seats
 }
 
 function drawCards(state: CuttleState, seat: number, amount: number) {
   const { hand } = state.players[seat]!
-  for (let i = 0; i < amount && hand.length < handLimit(state.seats); i++) {
+  for (let i = 0; i < amount; i++) {
     const card = state.deck.shift()
     if (card) hand.push(card)
   }
@@ -481,12 +497,7 @@ function movesOf(state: CuttleState): CuttleAction[] {
   const { hand } = state.players[seat]!
   switch (state.step) {
     case 'main':
-      return [
-        ...(hand.length < handLimit(state.seats) || state.deck.length === 0
-          ? [{ type: 'draw' } as const]
-          : []),
-        ...playsWith(state, hand),
-      ]
+      return [{ type: 'draw' }, ...playsWith(state, hand)]
     case 'counter':
     case 'nine': {
       const rank = state.step === 'nine' ? 9 : 2
@@ -505,6 +516,8 @@ function movesOf(state: CuttleState): CuttleAction[] {
       return choices(state.shown, 2)
     case 'five':
       return choices(hand, 1)
+    case 'limit':
+      return choices(hand, hand.length - handLimit(state.seats))
     case 'seven':
       return sevenIsStuck(state) ? choices(state.shown, 1) : playsWith(state, state.shown)
   }
@@ -514,11 +527,6 @@ function movesOf(state: CuttleState): CuttleAction[] {
 function reasonFor(state: CuttleState, action: CuttleAction): string {
   if (state.step !== 'main' && state.step !== 'seven')
     return t('That is not the question right now.', 'Darum geht es gerade nicht.')
-  if (action.type === 'draw')
-    return t(
-      `You cannot hold more than ${handLimit(state.seats)} cards.`,
-      `Mehr als ${handLimit(state.seats)} Karten darfst du nicht halten.`,
-    )
   if (action.type === 'scuttle')
     return t(
       'Only a higher card can scuttle that one.',
@@ -644,7 +652,7 @@ function answer(
   ask(state)
 }
 
-/** The choice that a Three, a Four, a Five or a useless Seven asks for. */
+/** The choice that a Three, a Four, a Five, a useless Seven or a hand too full asks for. */
 function choose(state: CuttleState, seat: number, cardIds: string[]) {
   const me = state.players[seat]!
   const chosen = (cards: readonly Card[]) => cards.filter(({ id }) => cardIds.includes(id))
@@ -669,6 +677,10 @@ function choose(state: CuttleState, seat: number, cardIds: string[]) {
       state.scrap.push(...chosen(me.hand))
       me.hand = rest(me.hand)
       drawCards(state, seat, 3)
+      break
+    case 'limit':
+      state.scrap.push(...chosen(me.hand))
+      me.hand = rest(me.hand)
       break
     case 'seven':
       state.scrap.push(...chosen(state.shown))

@@ -255,9 +255,10 @@ function resolveRound(state: CrownState) {
     let strength = zoneValue(weapons, placed.attack)
     let block = zoneValue(armor, placed.defense)
     const [allOut, shell] = [spellOf(placed, 'clubs'), spellOf(placed, 'spades')]
-    // Both at once would pull in opposite directions, so they cancel each other.
-    if (allOut && !shell) [strength, block] = [strength + block, 0]
-    if (shell && !allOut) [strength, block] = [0, block + strength]
+    // Each one leaves the other side of the fight empty. Both at once leave nothing at all.
+    if (allOut && shell) [strength, block] = [0, 0]
+    else if (allOut) [strength, block] = [strength + block, 0]
+    else if (shell) [strength, block] = [0, block + strength]
     return {
       placed,
       weapons: [...weapons],

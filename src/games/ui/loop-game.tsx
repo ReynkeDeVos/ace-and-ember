@@ -120,10 +120,10 @@ function Raid({ onRestart }: { onRestart: () => void }) {
       recordResult('loop', next.phase === 'won', next.phase === 'won' ? next.loot.length : null)
     const loots = next.loot.length > state.loot.length
     setBusy(true)
-    const [start, ...arrival] = loopCues(state, action, next)
-    if (start) playCues([start])
+    const { leaving, arriving } = loopCues(state, action, next)
+    playCues(leaving)
     const show = (shown: LoopState) => () => {
-      playCues(arrival)
+      playCues(arriving)
       flushSync(() => {
         setState(shown)
         // The coach goes on once the loot is taken.
@@ -201,7 +201,10 @@ function Raid({ onRestart }: { onRestart: () => void }) {
       }
     >
       {state.phase === 'trapped' && <HitFlash />}
-      <div ref={table} className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={table}
+        className="relative flex min-h-0 flex-1 flex-col wide:grid wide:grid-cols-2 wide:grid-rows-[minmax(0,1fr)_auto]"
+      >
         {dealt ? (
           <TempleRing state={state} walks={walks} fresh={fresh} />
         ) : (
@@ -210,8 +213,8 @@ function Raid({ onRestart }: { onRestart: () => void }) {
           </div>
         )}
 
-        <div className="grid h-42 shrink-0 grid-cols-[1fr_1fr_auto] gap-3 px-4 short:h-40">
-          {[0, 1].map((place) => (
+        <div className="grid h-42 shrink-0 grid-cols-[1fr_1fr_auto] gap-3 px-4 short:h-40 wide:h-72 wide:max-h-full wide:self-center">
+          {([0, 1] as const).map((place) => (
             <Room
               key={place}
               place={place}
@@ -225,6 +228,8 @@ function Raid({ onRestart }: { onRestart: () => void }) {
                     : t('You are here', 'Hier stehst du')
               }
               walk={walks.find(({ from }) => from === place)}
+              onLook={over || !canLook(state) ? undefined : () => play({ type: 'look' })}
+              onWalk={() => play({ type: 'explore', from: place })}
             />
           ))}
           <Notes state={state} onReturn={(cardId) => play({ type: 'return', cardId })} />
@@ -432,7 +437,7 @@ function RoomsAhead({
         if (event.pointerType === 'mouse' && event.buttons === 1)
           row.current?.scrollBy({ left: -event.movementX })
       }}
-      className="mt-2 h-21 shrink-0 touch-pan-x row-fade overflow-x-auto overscroll-x-contain pt-2 short:mt-1 short:h-18"
+      className="mt-1.5 h-22 shrink-0 touch-pan-x row-fade overflow-x-auto overscroll-x-contain pt-3.5 short:mt-1 short:h-18 short:pt-3 wide:col-span-2 wide:h-29 wide:pt-3.5"
     >
       <ol style={{ '--in-view': IN_VIEW }} className="flex h-full w-max gap-1.5 px-4">
         {temple.slice(2).map((room, i) => {
@@ -484,6 +489,8 @@ function Room({
   fresh,
   label,
   walk,
+  onLook,
+  onWalk,
 }: {
   place: number
   room: TempleRoom | undefined
@@ -492,24 +499,33 @@ function Room({
   label: string
   /** The walk that this card allows. */
   walk: Walk | undefined
+  /** Present while a dark room can be opened. */
+  onLook: (() => void) | undefined
+  onWalk: () => void
 }) {
+  // The big card does the same as its button below.
+  const onTouch = walk ? onWalk : room?.open === false ? onLook : undefined
   return (
     <div className="flex min-h-0 flex-col">
-      <p className="text-base leading-5">{label}</p>
-      <div className="min-h-0 flex-1">
-        <div
+      <p className="mb-1 text-base leading-5">{label}</p>
+      <button
+        type="button"
+        disabled={!onTouch}
+        aria-label={room?.open ? cardName(room.card) : t('Closed room', 'Verdeckter Raum')}
+        onClick={onTouch}
+        className="min-h-0 flex-1 rounded-card"
+      >
+        <span
           data-place={place}
           data-card={fresh ? room?.card.id : undefined}
           data-lies={fresh ? undefined : ''}
           data-closed={room?.open ? undefined : ''}
-          aria-label={room?.open ? cardName(room.card) : t('Closed room', 'Verdeckter Raum')}
-          role="img"
-          className={cn('size-full rounded-card', walk && `outline-4 ${walk.look.line}`)}
+          className={cn('block size-full rounded-card', walk && `outline-4 ${walk.look.line}`)}
         >
           {room &&
             (room.open ? <CardFace card={room.card} game="loop" /> : <CardBack game="loop" />)}
-        </div>
-      </div>
+        </span>
+      </button>
     </div>
   )
 }
@@ -534,7 +550,7 @@ function SmallRoom({ room: { card, open } }: { room: TempleRoom }) {
 function Notes({ state, onReturn }: { state: LoopState; onReturn: (cardId: string) => void }) {
   return (
     <div className="flex min-h-0 w-24 flex-col">
-      <p className="text-base leading-5">{t('Notes', 'Notizen')}</p>
+      <p className="mb-1 text-base leading-5">{t('Notes', 'Notizen')}</p>
       <div className="grid min-h-0 flex-1 grid-rows-3 gap-1">
         {Array.from({ length: MAX_NOTES }, (_, place) => {
           const card = state.notes[place]
@@ -592,7 +608,7 @@ function TempleRing({ state, walks, fresh }: { state: LoopState; walks: Walk[]; 
       <Drawer>
         <DrawerTrigger
           aria-label={t('See every room of the temple', 'Alle Räume des Tempels ansehen')}
-          className="ring-size relative aspect-square h-full max-h-72"
+          className="ring-size relative aspect-square h-full max-h-72 wide:h-auto wide:max-h-full wide:w-full wide:max-w-104"
         >
           <svg
             viewBox={`0 -12 ${SIZE} ${SIZE + 12}`}

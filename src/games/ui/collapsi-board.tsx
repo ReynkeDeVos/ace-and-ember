@@ -56,7 +56,16 @@ export function CollapsiBoard({
     picked && picked.round === view.round && picked.from === at && free.has(picked.tile)
       ? picked.tile
       : null
-  const path = tile === null ? [] : (ways.get(tile) ?? [])
+  /** A mouse shows the way before the click. A finger just walks. */
+  const [over, setOver] = useState<number | null>(null)
+  const goal = tile ?? over
+  const path = goal === null ? [] : (ways.get(goal) ?? [])
+  /** Only a line that slides afterwards needs a second answer. Everything else plays at once. */
+  function touch(i: number) {
+    if (view.step === 'start') onAction({ type: 'start', tile: i })
+    else if (!view.options.shift) onAction({ type: 'move', tile: i, shift: null })
+    else setPicked(tile === i ? null : { round: view.round, from: at, tile: i })
+  }
 
   const rows = view.tiles.map(({ row }) => row)
   const cols = view.tiles.map(({ col }) => col)
@@ -72,16 +81,25 @@ export function CollapsiBoard({
     height: `${cell}%`,
   })
 
+  /** Four seats leave little room for each on a phone. */
+  const crowded = seats.length > 3
+
   return (
     <>
       <Players seats={seats} me={view.me} turn={result ? null : view.turn}>
         {(seat) => (
-          <span className="flex items-center gap-1.5">
-            <img src={pawnArt(seat)} alt="" className="-my-1 h-7 w-5 object-contain" />
+          <span className={cn('flex items-center', crowded ? '-mx-1 gap-1 text-sm' : 'gap-1.5')}>
+            <img
+              src={pawnArt(seat)}
+              alt=""
+              className={cn('-my-1 h-7 shrink-0 object-contain', crowded ? 'w-4' : 'w-5')}
+            />
             {view.out.includes(seat)
               ? t('Out', 'Raus')
               : view.options.match
-                ? t(`${view.scores[seat]} points`, `${view.scores[seat]} Punkte`)
+                ? crowded
+                  ? t(`${view.scores[seat]} pts`, `${view.scores[seat]} Pkt.`)
+                  : t(`${view.scores[seat]} points`, `${view.scores[seat]} Punkte`)
                 : PAWNS[seat]}
           </span>
         )}
@@ -101,12 +119,14 @@ export function CollapsiBoard({
                 type="button"
                 style={place(stone)}
                 disabled={!mine || !free.has(i)}
-                aria-pressed={tile === i}
+                aria-pressed={view.options.shift ? tile === i : undefined}
                 aria-label={t(
                   `${stone.down ? 'Gap' : `Stone with ${stepsOf(stone)}`}, row ${stone.row - top + 1}, column ${stone.col - left + 1}`,
                   `${stone.down ? 'Lücke' : `Stein mit ${stepsOf(stone)}`}, Reihe ${stone.row - top + 1}, Spalte ${stone.col - left + 1}`,
                 )}
-                onClick={() => setPicked({ round: view.round, from: at, tile: i })}
+                onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setOver(i)}
+                onPointerLeave={() => setOver(null)}
+                onClick={() => touch(i)}
                 className="absolute p-[1.5%] transition-[left,top] duration-500 ease-paper"
               >
                 <span
@@ -185,12 +205,7 @@ export function CollapsiBoard({
               )
             }
           >
-            <Button
-              disabled={tile === null}
-              onClick={() => tile !== null && onAction({ type: 'start', tile })}
-            >
-              {t('Begin here', 'Hier beginnen')}
-            </Button>
+            <Button disabled>{t('Tap a lit stone', 'Tippe einen Stein an')}</Button>
           </ActionPanel>
         ) : (
           <ActionPanel
@@ -198,12 +213,10 @@ export function CollapsiBoard({
               notice ??
               (tile === null
                 ? t(
-                    `Walk exactly ${at === null ? '' : stepsOf(view.tiles[at]!)} ${at !== null && stepsOf(view.tiles[at]!) === 1 ? 'step' : 'steps'}. Tap a lit stone.`,
-                    `Geh genau ${at === null ? '' : stepsOf(view.tiles[at]!)} ${at !== null && stepsOf(view.tiles[at]!) === 1 ? 'Schritt' : 'Schritte'}. Tippe einen leuchtenden Stein an.`,
+                    `Walk exactly ${at === null ? '' : stepsOf(view.tiles[at]!)} ${at !== null && stepsOf(view.tiles[at]!) === 1 ? 'step' : 'steps'}. The stone you leave falls.`,
+                    `Geh genau ${at === null ? '' : stepsOf(view.tiles[at]!)} ${at !== null && stepsOf(view.tiles[at]!) === 1 ? 'Schritt' : 'Schritte'}. Der Stein, den du verlässt, fällt.`,
                   )
-                : view.options.shift
-                  ? t('Where does this line slide afterwards?', 'Wohin rutscht diese Linie danach?')
-                  : t('The stone you leave falls.', 'Der Stein, den du verlässt, fällt.'))
+                : t('Where does this line slide afterwards?', 'Wohin rutscht diese Linie danach?'))
             }
           >
             {view.options.shift && tile !== null ? (
@@ -223,14 +236,7 @@ export function CollapsiBoard({
                 )
               })
             ) : (
-              <Button
-                disabled={tile === null}
-                onClick={() => tile !== null && onAction({ type: 'move', tile, shift: null })}
-              >
-                {tile === null
-                  ? t('Choose a stone', 'Wähle einen Stein')
-                  : t('Walk there', 'Dorthin gehen')}
-              </Button>
+              <Button disabled>{t('Tap a lit stone', 'Tippe einen Stein an')}</Button>
             )}
           </ActionPanel>
         ))}
@@ -289,7 +295,8 @@ function Pawn({
     <span
       ref={pawn}
       style={style}
-      className="pointer-events-none absolute z-10 flex items-end justify-center transition-[left,top] duration-500 ease-paper"
+      // It stands to the right, so the number of its stone stays readable.
+      className="pointer-events-none absolute z-10 flex items-end justify-end pr-[3%] transition-[left,top] duration-500 ease-paper"
     >
       <img
         src={pawnArt(seat)}

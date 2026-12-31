@@ -118,7 +118,7 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
 
       <ol
         aria-label={t('Enemies', 'Gegner')}
-        className="grid min-h-0 flex-5 grid-cols-4 gap-2 px-4"
+        className="grid min-h-0 flex-5 card-row grid-cols-4 gap-2 px-4 [--fit:8.5rem] wide:gap-4"
       >
         {[0, 1, 2, 3].map((place) => {
           const card = dealt ? state.row[place] : undefined
@@ -161,7 +161,7 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
 
       <Piles state={state} dealt={dealt} caught={last?.action.type === 'capture'} />
 
-      <div className="relative grid min-h-0 flex-5 grid-cols-4 gap-2 px-4 pt-2 pb-3">
+      <div className="relative grid min-h-0 flex-5 card-row grid-cols-4 gap-2 px-4 pt-2 pb-3 [--fit:8.5rem] wide:gap-4">
         {!dealt && <Deck game="capture" />}
         {(dealt ? state.hand : []).map((card) => (
           <CardButton

@@ -50,6 +50,9 @@ function effectOf({ mine }: CrownView, card: Card, zone: Zone): string {
   if (zone === 'spell') {
     if (mine.placed.spell.some((other) => other.suit === suit))
       return t('Cancels its twin', 'Hebt seinen Zwilling auf')
+    const opposite = suit === 'clubs' ? 'spades' : suit === 'spades' ? 'clubs' : null
+    if (mine.placed.spell.filter((other) => other.suit === opposite).length === 1)
+      return t('Attack and defence drop to 0', 'Angriff und Abwehr fallen auf 0')
     return {
       clubs: t('Defence joins attack', 'Abwehr hilft beim Angriff'),
       spades: t('Attack joins defence', 'Angriff hilft bei der Abwehr'),
@@ -152,7 +155,7 @@ export function CrownBoard({
                 </span>
                 <span className="flex min-h-0 w-full flex-1 flex-col items-center justify-end">
                   {chosen && active ? (
-                    <span className="my-auto text-base leading-tight font-bold text-balance text-light">
+                    <span className="my-auto text-base leading-tight font-bold text-balance text-light short:text-sm short:leading-[1.15]">
                       {effectOf(view, chosen, zone)}
                     </span>
                   ) : (
@@ -200,7 +203,7 @@ export function CrownBoard({
           style={{
             gridTemplateColumns: `repeat(${Math.max(5, mine.hand.length)}, minmax(0, 1fr))`,
           }}
-          className="grid min-h-0 flex-3 gap-1.5 px-3 pt-3 pb-3"
+          className="grid min-h-0 flex-3 card-row gap-1.5 px-3 pt-3 pb-3 [--fit:6.5rem]"
         >
           {sorted(mine.hand).map((card) => (
             <CardButton
@@ -277,7 +280,7 @@ function Royal({
   const card = royalCard(side)
   const health = VITALITY[side.royal] ?? 3
   return (
-    <section aria-label={name} className="flex h-26 shrink-0 gap-3 px-3 short:h-20">
+    <section aria-label={name} className="flex h-26 shrink-0 gap-3 px-3 short:h-20 tight:wide:h-20">
       {side.damage > 0 && !foe && <HitFlash key={`${side.royal} ${side.damage}`} />}
       <span className="aspect-[5/7] h-full" style={travels(card.id, 'royal')}>
         <span key={side.damage} className={cn('block h-full', side.damage > 0 && 'animate-recoil')}>
@@ -287,6 +290,7 @@ function Royal({
       </span>
       <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5 text-base leading-tight">
         <p
+          data-voice={name}
           className={cn(
             'flex justify-between gap-2 rounded-sm px-2 py-0.5',
             active ? 'bg-paper text-ink' : 'bg-panel',
@@ -339,9 +343,7 @@ function Gear({ Icon, stack, what }: { Icon: typeof Sword; stack: readonly Card[
       <Icon className="size-5 text-light" aria-label={what} />
       <strong className="text-lg lining-nums">{stackValue(stack)}</strong>
       <span className="text-sm text-paper-dim">
-        {stack.length === 0
-          ? t(`No ${what}`, `Keine ${what}`)
-          : stack.map((card) => card.rank).join(', ')}
+        {stack.length === 0 ? what : stack.map((card) => card.rank).join(', ')}
       </span>
     </span>
   )
@@ -372,14 +374,15 @@ function Backs({ count, zone, id }: { count: number; zone: Zone; id: string }) {
 
 function Stack({ cards, fresh }: { cards: (Card | null)[]; fresh: number }) {
   return (
-    <span className="relative flex h-full w-full flex-col items-center justify-end">
+    // Upwards on a phone, where a place is narrow. Side by side where it is low.
+    <span className="relative flex h-full w-[72%] max-w-16 flex-col items-center justify-end short:w-full short:max-w-none short:flex-row short:items-end short:justify-center short:gap-px wide:w-full wide:max-w-none wide:flex-row wide:items-end wide:justify-center wide:gap-1">
       {cards.map((card, i) => (
         <span
           key={card?.id ?? `secret-${i}`}
           style={card ? travels(card.id) : undefined}
           className={cn(
-            'aspect-[5/7] min-h-0 w-[72%] max-w-16 shrink',
-            i > 0 && '-mt-[70%]',
+            'aspect-[5/7] min-h-0 w-full shrink short:max-h-full short:max-w-12 short:min-w-0 short:flex-1 wide:h-full wide:max-w-none wide:flex-initial wide:max-h-22 wide:w-auto wide:min-w-0',
+            i > 0 && '-mt-[97%] short:mt-0 wide:mt-0',
             i >= fresh && 'translate-x-1.5',
           )}
         >
@@ -420,7 +423,7 @@ function Report({ view, nameOf }: { view: CrownView; nameOf: (seat: number) => s
   const report = view.report!
   const foe = view.me === 0 ? 1 : 0
   return (
-    <div className="flex min-h-0 flex-4 flex-col justify-evenly gap-2 overflow-y-auto px-3 pb-2">
+    <div className="flex min-h-0 flex-4 flex-col justify-evenly gap-2 overflow-y-auto px-3 pb-2 short:gap-1">
       <Clash
         title={t(`${nameOf(foe)} against you`, `${nameOf(foe)} gegen dich`)}
         attacker={report[foe]}
@@ -458,8 +461,8 @@ function Clash({
     ...(attacker.turnedCorrupt ? [t('Corruption breaks out.', 'Die Verderbnis bricht aus.')] : []),
   ]
   return (
-    <section className="rounded-card bg-panel px-3 py-2">
-      <h3 className="flex items-baseline justify-between text-xl">
+    <section className="rounded-card bg-panel px-3 py-2 short:py-1">
+      <h3 className="flex items-baseline justify-between text-xl short:text-lg short:leading-tight">
         {title}
         <span className={cn(hit ? (bad ? 'text-glow-hearts' : 'text-light') : 'text-paper-dim')}>
           {hit
@@ -467,7 +470,7 @@ function Clash({
             : t('Blocked', 'Abgewehrt')}
         </span>
       </h3>
-      <div className="mt-1 flex items-center justify-between gap-3">
+      <div className="mt-1 flex items-center justify-between gap-3 short:mt-0">
         <Force
           Icon={Sword}
           value={attacker.strength}
@@ -481,7 +484,7 @@ function Clash({
         />
       </div>
       {notes.length > 0 && (
-        <ul className="mt-2 space-y-0.5 text-base leading-tight">
+        <ul className="mt-2 space-y-0.5 text-base leading-tight short:mt-0.5">
           {notes.map((note, i) => (
             // oxlint-disable-next-line react/no-array-index-key
             <li key={i}>{note}</li>
@@ -496,12 +499,17 @@ function Force({ Icon, value, cards }: { Icon: typeof Sword; value: number; card
   return (
     <div className="flex min-w-0 items-center gap-2">
       <Icon className="size-5 shrink-0 text-light" aria-hidden="true" />
-      <strong className="font-display text-3xl leading-none font-normal lining-nums">
+      <strong className="font-display text-3xl leading-none font-normal lining-nums short:text-2xl">
         {value}
       </strong>
-      <span className="flex min-w-0 flex-wrap gap-0.5">
+      <span className="flex min-w-0 flex-wrap gap-0.5 short:flex-nowrap">
         {cards.map((card) => (
-          <span key={card.id} role="img" aria-label={cardName(card)} className="h-12 w-8">
+          <span
+            key={card.id}
+            role="img"
+            aria-label={cardName(card)}
+            className="h-12 w-8 min-w-0 short:h-9 short:w-6"
+          >
             <span className="block size-full animate-turn">
               <CardFace card={card} game="crown" />
             </span>
@@ -534,8 +542,9 @@ function SpellNote({
               `breaks ${against.shattered.map((c) => c.rank).join(' and ')}`,
               `zerbricht ${against.shattered.map((c) => c.rank).join(' und ')}`,
             )
-        : from.placed.spell.some((c) => c.suit === (suit === 'clubs' ? 'spades' : 'clubs'))
-          ? t('pulls against the other black spell', 'zieht gegen den anderen schwarzen Zauber')
+        : from.placed.spell.filter((c) => c.suit === (suit === 'clubs' ? 'spades' : 'clubs'))
+              .length === 1
+          ? t('attack and defence drop to 0', 'Angriff und Abwehr fallen auf 0')
           : suit === 'clubs'
             ? t('everything into the attack', 'alles in den Angriff')
             : t('everything into the defence', 'alles in die Abwehr')

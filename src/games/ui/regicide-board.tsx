@@ -106,14 +106,14 @@ export function RegicideBoard(props: BoardProps) {
       {dealt ? (
         <Enemy key={view.enemy.id} view={view} preview={preview} />
       ) : (
-        <div className="h-46 shrink-0 short:h-38" />
+        <div className="h-46 shrink-0 short:h-38 wide:h-56" />
       )}
       {seats.length > 0 && <Seats view={view} seats={seats} />}
       <Played view={view} dealt={dealt} />
 
       <div
         className={cn(
-          'relative grid min-h-0 flex-1 gap-2 px-3 pt-4 pb-3',
+          'relative grid min-h-0 flex-1 card-row gap-2 px-3 pt-4 pb-3 [--fit:8.5rem]',
           view.hand.length > 4
             ? 'grid-cols-4 grid-rows-[repeat(2,minmax(0,auto))] content-center'
             : 'grid-cols-4 grid-rows-1',
@@ -178,7 +178,10 @@ function Enemy({ view, preview }: { view: RegicideView; preview: AttackPreview |
   const strikes = view.phase === 'suffer' || view.phase === 'lost'
 
   return (
-    <section aria-label={t('Enemy', 'Gegner')} className="flex h-46 shrink-0 gap-4 px-4 short:h-38">
+    <section
+      aria-label={t('Enemy', 'Gegner')}
+      className="flex h-46 shrink-0 gap-4 px-4 short:h-38 wide:h-56"
+    >
       <div className="aspect-[5/7] h-full" style={travels(enemy.id, 'royal')}>
         <div
           key={`${damage} ${view.phase} ${view.turn}`}
@@ -200,7 +203,7 @@ function Enemy({ view, preview }: { view: RegicideView; preview: AttackPreview |
       >
         <h2 className="text-3xl short:text-2xl">{cardName(enemy)}</h2>
         <div>
-          <p className="mb-1 flex items-baseline justify-between text-lg">
+          <p className="mb-1 flex items-baseline justify-between gap-2 text-lg">
             <span className="relative">
               <Change value={health} good="down" className="-top-3 left-full ml-2" />
               <strong className="font-display text-3xl leading-none font-normal lining-nums tabular-nums">
@@ -211,7 +214,7 @@ function Enemy({ view, preview }: { view: RegicideView; preview: AttackPreview |
             {preview && (
               <span className="font-extrabold text-light">
                 {left > 0
-                  ? t(`${left} after this`, `danach noch ${left}`)
+                  ? t(`${left} after this`, `danach ${left}`)
                   : left === 0
                     ? t('Exact kill', 'Genau getroffen')
                     : t('Falls', 'Fällt')}
@@ -261,6 +264,7 @@ function Seats({ view, seats }: { view: RegicideView; seats: SeatInfo[] }) {
           // oxlint-disable-next-line react/no-array-index-key
           key={i}
           aria-current={view.turn === i}
+          data-voice={seat.name}
           className={cn(
             'min-w-0 flex-1 rounded-sm px-2 py-1 text-base leading-tight',
             view.turn === i ? 'bg-paper text-ink' : 'bg-panel text-paper',
@@ -422,7 +426,6 @@ function Moves({
     />
   )
 
-  // A computer does not read signals.
   if (view.phase === 'chooseNext' && (myTurn || onSignal)) {
     if (myTurn)
       return (

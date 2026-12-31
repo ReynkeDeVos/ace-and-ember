@@ -299,13 +299,15 @@ Rakkas looks cut with a knife and is used in its one weight, 400. Alegreya Sans 
 
 ## Layout
 
-The layout is one portrait column, centred at a maximum of 32rem. On wide screens the paper edges and the table picture run to both sides while the play stays in the column.
+The phone comes first: one portrait column, at most 32rem wide. Larger screens show the same table, only bigger. From 640px width the root font grows with the screen (2% of its height or 3% of its width, whichever is smaller), so everything keeps its proportions from a tablet to 4K.
+
+On a desktop or a tablet on its side (`wide`: 900 × 600px and 5:4 or wider) a table spreads out to `--stage`, 60rem. The hand becomes one centred row (`card-row`), where `--fit` stops a card from getting wider than its height allows. Square and upright grounds, Dead Center and Treasure, in Spades, keep to 38rem. Forms, drawers and the action panel's content stay at 32rem, while the paper of the panel runs from edge to edge.
 
 - **Table:** fills one dynamic viewport height and never scrolls. From top to bottom: a header with 3rem icon buttons, the state of the game, the cards, then the action panel on the lower edge. Card areas take the remaining height (`min-h-0 flex-1`), and a card sizes its own print from its place.
-- **Start page:** the last played game comes first, with its picture edge to edge (4:5) and its title and actions on the dark layer below. The other games follow as 16:9 scenes with the title in the calm left 48%. Under each title one to three filled flames and a word say how hard the game is, and a clock how long it takes. The actions form one row over the full width.
+- **Start page:** the last played game comes first, with its picture edge to edge (4:5) and its title and actions on the dark layer below. The other games follow as 16:9 scenes with the title in the calm left 48%. Under each title one to three filled flames and a word say how hard the game is, and a clock how long it takes. The actions form one row over the full width. On a wide screen the title stands beside its picture and the other games follow in two columns.
 - **Insets:** 1rem at the table, 1.25rem on pages and in drawers. The Regicide hand uses 0.75rem to give eight cards more width.
 - **Gaps:** 0.5rem between cards in a hand, 0.75rem between larger cards and between actions. Actions share the width in equal columns.
-- **Breakpoints:** `sm` at 640px width softens the side edges of the stage pictures. `short` at a maximum height of 640px makes fixed rows lower.
+- **Breakpoints:** `sm` at 640px width softens the side edges of the stage pictures. `short` at a maximum height of 640px makes fixed rows lower. `wide` spreads the table out. In a low window on a laptop, `tight:wide:` trims the fixed rows again.
 - **Safe areas:** the header clears the notch and the action panel clears the home bar with at least 0.75rem.
 
 Touch targets are at least 44px. Standard buttons are 3rem high and the actions that begin a game are 3.5rem.
@@ -393,6 +395,14 @@ The guilds and a bright court (`public/art/court`) are shared. Wherever a game h
 
 The front paper layer, in `panel`, begins with a paper edge. One hint line explains the moment, the rule or the outcome of the chosen move; a row of up to three actions lies below it. The hint keeps at least 3rem of height so the buttons do not jump, and it is announced politely to screen readers. A move that is not possible is explained here instead of failing silently.
 
+### Choosing a card
+
+A quick game plays on the first touch when there is only one thing the card can do. Where the outcome needs a look first, as with a monster in Scoundrel, the first touch chooses and shows the result, and the button plays it. Every choice can be taken back with a second touch or changed by touching another card, until the move is made.
+
+### Speech bubbles
+
+A computer player sometimes speaks from a small cream bubble at its name, with a tail that points to it. It never takes a touch, never covers the hand or the actions, and goes by itself. One bubble per player at most, and long pauses between them.
+
 ### Coach
 
 A lesson begins on an empty table with the whole deck lying open in small cards, split into the piles of the game. The coach lights them one after the other, then the cards gather in the middle and are dealt.
@@ -448,6 +458,12 @@ Cards travel as one object between hand, table and piles (`travels` and `withCar
 - **Changes:** the difference floats away from its number with a sign.
 - **Walking in Loot the Loop:** the footprints count every room they pass (130ms each), and the row slides along below. Then the new room flies up and turns over, and loot flies to the ring. A tap skips ahead. The row can be dragged to look further and starts at the far left again after each move.
 - **Reduced motion:** all of it lasts 1ms without a delay, and the new state is there at once.
+
+### Sound
+
+Short recordings follow the motion they belong to (`cues.ts`), and a sound names what happened: cards slide, a blade is drawn, a book closes, rock crumbles, a boarded window creaks. What happens all the time is soft and a hit is loud, by about 8 dB at most (`LEVELS`). A new recording is measured and gets its level before it is used.
+
+Collapsi has its own voice, because its stones are no cards: every step of a pawn is a note on wooden bars, each higher than the one before, and the stone it leaves sinks with a low, soft tone. The four notes of a won round come from the same bars.
 
 **The Cause and Effect Rule.** Motion shows what a move caused. Nothing moves to decorate or to idle, and only a finished game is celebrated or mourned.
 

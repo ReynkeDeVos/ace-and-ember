@@ -103,8 +103,8 @@ test('scores follow the original rules', () => {
   const last = { dungeon: [], room: [card(6, 'hearts'), null, null, null] }
   expect(take(run({ ...last, health: 20 }), 'hearts-6')).toMatchObject({ phase: 'won', score: 26 })
   expect(take(run({ ...last, health: 10 }), 'hearts-6')).toMatchObject({ phase: 'won', score: 16 })
-  // A second potion in the room is wasted, so it brings no bonus either.
-  expect(take(run({ ...last, health: 20, potionUsed: true }), 'hearts-6').score).toBe(20)
+  // The rules only ask for 20 health and a potion as the last card, even when it heals nothing.
+  expect(take(run({ ...last, health: 20, potionUsed: true }), 'hearts-6').score).toBe(26)
 })
 
 test('random runs always end', () => {

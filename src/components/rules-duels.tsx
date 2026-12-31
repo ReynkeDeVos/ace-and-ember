@@ -227,10 +227,12 @@ export function CuttleRules() {
         <p>
           {t(
             <>
-              <strong>Draw</strong> a card. You can hold eight.
+              <strong>Draw</strong> a card. With more than eight at the end of your turn, throw one
+              away.
             </>,
             <>
-              <strong>Ziehen:</strong> eine Karte. Du kannst acht halten.
+              <strong>Ziehen:</strong> eine Karte. Hast du am Ende deines Zugs mehr als acht, wirfst
+              du eine ab.
             </>,
           )}
         </p>
@@ -387,8 +389,8 @@ export function CuttleRules() {
       <Part title={t('Three or four players', 'Zu dritt oder viert')}>
         <p>
           {t(
-            'Two Jokers join the deck. A Joker steals a lasting card. You can hold seven cards. The first to throw a Two decides, in the order of seats.',
-            'Zwei Joker kommen ins Deck. Ein Joker stiehlt eine bleibende Karte. Du kannst sieben Karten halten. Wer zuerst eine Zwei wirft, entscheidet sich in der Sitzreihenfolge.',
+            'Two Jokers join the deck. A Joker steals a lasting card. You keep at most seven cards at the end of your turn. The first to throw a Two decides, in the order of seats.',
+            'Zwei Joker kommen ins Deck. Ein Joker stiehlt eine bleibende Karte. Am Ende deines Zugs behältst du höchstens sieben Karten. Wer zuerst eine Zwei wirft, entscheidet sich in der Sitzreihenfolge.',
           )}
         </p>
         <p>
@@ -487,8 +489,8 @@ export function CrownRules() {
       <Part title={t('Spells', 'Zauber')}>
         <p>
           {t(
-            'A spell works only if you cast one of its suit in a round.',
-            'Ein Zauber wirkt nur, wenn du in einer Runde nur einen seiner Farbe wirkst.',
+            'A spell works only if you cast one of its suit in a round. Clubs and spades together drop your attack and your defence to 0.',
+            'Ein Zauber wirkt nur, wenn du in einer Runde nur einen seiner Farbe wirkst. Kreuz und Pik zusammen setzen deinen Angriff und deine Abwehr auf 0.',
           )}
         </p>
         <SuitRule suit="clubs">

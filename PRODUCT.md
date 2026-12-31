@@ -24,7 +24,7 @@ The real rules of modern standard-deck games, enforced and explained at the tabl
 
 ## Operating Context
 
-Portrait phone screens, touch input, intermittent mobile connections, screens that lock mid-game. Music on or off at any time.
+Mostly portrait phone screens and touch input, sometimes a tablet, a Full HD or a 4K desktop, intermittent mobile connections, screens that lock mid-game. Music on or off at any time.
 
 ## Capabilities and Constraints
 
@@ -41,6 +41,7 @@ Portrait phone screens, touch input, intermittent mobile connections, screens th
 - Only official variants. House rules are a later topic (user decision).
 - Every game has a lesson. It is one continuous game with a prepared deck on the normal board, and it teaches all rules by playing. Before the first card is dealt, the whole deck lies open and the coach shows what each part of it is for. The table is only cleared, in view of the player, when a rule needs a different one.
 - Every table game can be played against one to three computer players, easy or strong. In Regicide they are companions and always do their best. They never use a card that a player could not see. These games stay on the phone.
+- Computer players talk now and then. What they say comes only from what the player can see too, and in Regicide it stays within the rule on table talk: nothing about cards in the hand. After a Jester they may say whether they would like to go next, and they heed the same signal from the player.
 - The start page marks every game with a difficulty (easy, medium, hard) and a length in minutes. Both are estimates.
 - Unfinished games are saved. Best scores are kept. No login.
 - Every game has its own background music that can be switched on and off.

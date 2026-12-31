@@ -93,6 +93,21 @@ test('spells', () => {
   expect(none.ok && none.state.report?.[0].siphoned).toBe(0)
 })
 
+test('clubs and spades cast together leave neither attack nor defence', () => {
+  const start = duel(
+    {
+      hand: [card(3, 'spades'), card(1, 'diamonds')],
+      weapons: [card(9, 'clubs')],
+      armor: [card(9, 'spades')],
+      placed: { attack: [], defense: [], spell: [card(4, 'clubs')] },
+    },
+    { weapons: [card(2, 'clubs')] },
+  )
+  const result = crown.play(start, 0, { type: 'place', cardId: 'spades-3', zone: 'spell' })
+  if (!result.ok) throw new Error(result.reason)
+  expect(result.state.report?.[0]).toMatchObject({ strength: 0, block: 0, lost: 1 })
+})
+
 test('enough corruption fills the hand and costs two cards', () => {
   const corruption = [2, 3].map((rank) => ({ card: card(rank, 'clubs'), secret: false }))
   const start = duel({ hand: [card(4, 'clubs'), card(1, 'diamonds')], corruption }, {})

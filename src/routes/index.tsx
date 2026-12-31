@@ -136,8 +136,8 @@ function Home() {
   const order = [front, ...GAMES.filter((game) => game !== front)]
 
   return (
-    <main className="bg-ground">
-      <header className="absolute inset-x-0 top-0 z-10 mx-auto flex max-w-lg items-center justify-between pt-safe pr-2 pl-5">
+    <main className="bg-ground wide:grid wide:grid-cols-2">
+      <header className="absolute inset-x-0 top-0 z-10 mx-auto flex max-w-lg items-center justify-between pt-safe pr-2 pl-5 wide:max-w-240">
         <h1 className="pt-1 text-3xl">Ace & Ember</h1>
         <div className="flex items-center">
           <LanguageSwitch />
@@ -147,7 +147,10 @@ function Home() {
       {order.map((game, i) => (
         <Stage key={game} game={game} front={i === 0} profile={profile} />
       ))}
-      <footer data-game="home" className="mx-auto max-w-lg px-5 pt-2 pb-safe">
+      <footer
+        data-game="home"
+        className="mx-auto w-full max-w-lg px-5 pt-2 pb-safe wide:col-span-2 wide:max-w-240"
+      >
         <Link
           to="/credits"
           className="flex min-h-12 items-center text-lg underline decoration-paper/50 underline-offset-4"
@@ -175,7 +178,10 @@ function Stage({
     <section
       data-game={game}
       aria-label={info.name}
-      className={cn('relative isolate overflow-x-clip bg-ground', !front && '-mt-3.5 pt-5')}
+      className={cn(
+        'relative isolate overflow-x-clip bg-ground',
+        front ? 'wide:col-span-2' : '-mt-3.5 pt-5',
+      )}
     >
       {/* Wide screens show the backdrop of the table beside the stage. Phones never load it. */}
       <img
@@ -193,7 +199,14 @@ function Stage({
           <PaperEdge className="absolute inset-x-0 top-1.5 text-ground" />
         </>
       )}
-      <div className={cn('relative mx-auto max-w-lg', !front && 'flex aspect-video items-center')}>
+      <div
+        className={cn(
+          'relative mx-auto max-w-lg',
+          front
+            ? 'wide:flex wide:h-136 wide:max-w-240 wide:items-end'
+            : 'flex aspect-video items-center',
+        )}
+      >
         <img
           src={`/art/${game}/${front ? 'stage-tall' : 'stage-wide'}.webp`}
           alt=""
@@ -201,12 +214,12 @@ function Stage({
           className={cn(
             'absolute top-0 left-0 -z-10 max-w-none object-cover',
             front
-              ? 'aspect-[4/5] w-full mask-b-from-75% sm:mask-x-from-85%'
+              ? 'aspect-[4/5] w-full mask-b-from-75% sm:mask-x-from-85% wide:right-0 wide:left-auto wide:w-120'
               : 'top-1/2 aspect-video w-[108%] -translate-y-1/2 mask-y-from-94% sm:w-full sm:mask-x-from-90%',
           )}
         />
-        {front && <div className="aspect-[100/92]" />}
-        <div className={cn('w-full px-5', front ? 'pb-7' : 'pt-4 pb-6')}>
+        {front && <div className="aspect-[100/92] wide:hidden" />}
+        <div className={cn('w-full px-5', front ? 'pb-7 wide:w-1/2 wide:pb-16' : 'pt-4 pb-6')}>
           <h2 className={front ? 'text-6xl' : 'max-w-[48%] text-4xl'}>{info.name}</h2>
           <p
             className={cn('mt-1 text-lg leading-snug', front ? 'min-h-6' : 'max-w-[46%] min-h-12')}

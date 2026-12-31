@@ -60,6 +60,7 @@ export function Players({
           key={i}
           aria-current={turn === i}
           data-pile={`seat-${i}`}
+          data-voice={seat.name}
           className={cn(
             'relative min-w-0 flex-1 rounded-sm px-2 py-1 text-base leading-tight transition-colors duration-200',
             turn === i ? 'bg-paper text-ink' : 'bg-panel text-paper',

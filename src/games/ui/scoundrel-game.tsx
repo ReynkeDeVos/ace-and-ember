@@ -55,17 +55,22 @@ function Run({ onRestart }: { onRestart: () => void }) {
   const over = state.phase !== 'playing'
   const hero = state.phase === 'won' ? (state.weapon?.card ?? foe) : foe
 
+  function touch(card: Card) {
+    if (isPlainGain(state, card)) play({ type: 'take', cardId: card.id, barehanded: false })
+    else setChosenId(card.id === chosenId ? null : card.id)
+  }
   function play(action: ScoundrelAction) {
     if (!act(action, action.type === 'avoid' ? 'avoid' : undefined)) return
     setChosenId(null)
-    if (chosen && kindOf(chosen) === 'monster') setFoe(chosen)
+    if (action.type === 'take' && action.cardId === chosen?.id && kindOf(chosen) === 'monster')
+      setFoe(chosen)
   }
 
   return (
     <SoloFrame game="scoundrel" what="run" over={over} onRestart={onRestart}>
       <Health state={state} chosen={chosen} dealt={dealt} />
 
-      <div className="relative grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 px-4">
+      <div className="relative grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 px-4 wide:grid-cols-4 wide:grid-rows-1 wide:gap-4 wide:py-2">
         {state.room.map((card, place) =>
           card && dealt ? (
             <button
@@ -74,7 +79,7 @@ function Run({ onRestart }: { onRestart: () => void }) {
               aria-pressed={card.id === chosenId}
               aria-label={`${cardName(card)}, ${scoundrelWord(card)}`}
               disabled={over}
-              onClick={() => setChosenId(card.id === chosenId ? null : card.id)}
+              onClick={() => touch(card)}
               className={cn(
                 'min-h-0 rounded-card transition-[translate] duration-200 ease-paper',
                 card.id === chosenId && '-translate-y-1.5 outline-4 outline-offset-0 outline-light',
@@ -159,6 +164,12 @@ function Run({ onRestart }: { onRestart: () => void }) {
   )
 }
 
+/** Nothing to weigh and nothing to lose, so one tap is enough: a first weapon, or a potion that heals in full. */
+const isPlainGain = (state: ScoundrelState, card: Card) =>
+  kindOf(card) === 'weapon'
+    ? !state.weapon
+    : kindOf(card) === 'potion' && !state.potionUsed && state.health + card.rank <= MAX_HEALTH
+
 const expectedLoss = (state: ScoundrelState, monster: Card) =>
   weaponBlocked(state, monster) ? strengthOf(monster) : damageWithWeapon(state, monster)
 
@@ -208,7 +219,7 @@ function Health({
                 ) : (
                   <span className="-my-1 h-7 w-5" />
                 )}
-                {state.dungeon.length} cards left in the dungeon
+                {state.dungeon.length} left in the dungeon
               </>,
               <>
                 {dealt ? (
@@ -220,7 +231,7 @@ function Health({
                 ) : (
                   <span className="-my-1 h-7 w-5" />
                 )}{' '}
-                noch {state.dungeon.length} Karten im Dungeon
+                noch {state.dungeon.length} im Dungeon
               </>,
             )}
           </span>
@@ -318,12 +329,11 @@ function Moves({
       return (
         <ActionPanel
           hint={
-            weapon
-              ? t(
-                  `Replaces your ${scoundrelWord(weapon.card)} ${weapon.card.rank}.`,
-                  `Ersetzt deine Waffe: ${scoundrelWord(weapon.card)} ${weapon.card.rank}.`,
-                )
-              : t(`Takes ${chosen.rank} off every hit.`, `Nimmt jedem Treffer ${chosen.rank}.`)
+            weapon &&
+            t(
+              `Replaces your ${scoundrelWord(weapon.card)} ${weapon.card.rank}.`,
+              `Ersetzt deine Waffe: ${scoundrelWord(weapon.card)} ${weapon.card.rank}.`,
+            )
           }
         >
           <Button onClick={() => take()}>
@@ -349,12 +359,7 @@ function Moves({
                   'Only one potion heals per room. This one is wasted.',
                   'Nur ein Trank pro Raum heilt. Dieser ist verschwendet.',
                 )
-              : gain < chosen.rank
-                ? t(
-                    `Your health stops at ${MAX_HEALTH}.`,
-                    `Mehr als ${MAX_HEALTH} Leben geht nicht.`,
-                  )
-                : t('One potion per room.', 'Ein Trank pro Raum.')
+              : t(`Your health stops at ${MAX_HEALTH}.`, `Mehr als ${MAX_HEALTH} Leben geht nicht.`)
           }
         >
           <Button onClick={() => take()}>
