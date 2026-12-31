@@ -45,9 +45,10 @@ function dropTap() {
 }
 
 /** Runs animations until they end or until the player taps to skip them. */
-async function finish(animations: Animation[]) {
+async function finish(table: HTMLElement, animations: Animation[]) {
   const skip = () => {
-    dropTap()
+    // Whoever has left the raid taps on another page.
+    if (table.isConnected) dropTap()
     for (const animation of animations) animation.finish()
   }
   window.addEventListener('pointerdown', skip, { once: true })
@@ -128,7 +129,7 @@ async function walkAlong(table: HTMLElement, chosen: 0 | 1, steps: number) {
     [{ scale: '1' }, { scale: '1.08', filter: 'brightness(1.15)' }, { scale: '1' }],
     { duration: 420, easing: 'ease-in-out' },
   )
-  await finish([
+  await finish(table, [
     ...(card ? [card] : []),
     walker.animate([frames[0]!, ...frames, frames.at(-1)!], {
       duration: 400 + steps * HOP,
@@ -168,6 +169,8 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
   if (!table.isConnected) return
 
   const [a, b] = [roomAt(table, 0), roomAt(table, 1)]
+  // Rooms that still turn over are too narrow to measure.
+  for (const animation of turning) animation.finish()
   const places = [a, b].map((room) => room?.getBoundingClientRect())
   const [here, next] = places
   if (!a || !here || !next) {
@@ -225,12 +228,14 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
         ]
       : []),
   ]
-  await finish(moving)
+  await finish(table, moving)
   commit()
   for (const flight of flights) flight?.clear()
   for (const animation of moving) animation.cancel()
 }
 
+/** The rooms that open just now. */
+let turning: Animation[] = []
 /** Closed rooms turn over in place. */
 export async function openRooms(table: HTMLElement, show: () => void) {
   const commit = () => {
@@ -251,11 +256,13 @@ export async function openRooms(table: HTMLElement, show: () => void) {
       room ? [room.animate(frames, { duration: 210, delay: i * 130, easing, fill: 'both' })] : [],
     )
   const away = turn([{ scale: '1 1' }, { scale: '0 1.06' }], 'ease-in')
-  await finish(away)
+  await finish(table, away)
   commit()
   const back = turn([{ scale: '0 1.06' }, { scale: '1 1' }], 'ease-out')
   for (const animation of away) animation.cancel()
   // The next move is open now, so a tap belongs to its button and skips nothing.
+  turning = back
   await Promise.allSettled(back.map((animation) => animation.finished))
+  turning = []
   for (const animation of back) animation.cancel()
 }
