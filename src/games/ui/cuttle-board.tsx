@@ -391,7 +391,7 @@ function Answer({
       {answers.map((move) => (
         <Button key={move.cardId} variant="glow" data-spot="counter" onClick={() => play(move)}>
           {view.step === 'nine'
-            ? t('Send it back with the', 'Zurückschicken mit')
+            ? t('Send it back with the', 'Zurück mit')
             : t('Stop it with the', 'Stoppen mit')}{' '}
           {nameOfCard(hand.find((card) => card.id === move.cardId) ?? pending.card)}
         </Button>
