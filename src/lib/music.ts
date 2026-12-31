@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 import type { GameId } from '#/games/catalog'
 
-import { getProfile, updateProfile } from './profile'
+import { getProfile, updateProfile, useProfile } from './profile'
 
 export type Scene = GameId | 'home'
 
@@ -61,6 +61,8 @@ let index = 0
 let playing: Track | null = null
 /** After a defeat the music is silent until the next game. */
 let hushed = false
+/** Browsers refuse sound before the first touch, although the music is turned on. */
+let blocked = false
 let fade: ReturnType<typeof setInterval> | undefined
 const VOLUME = 0.6
 const listeners = new Set<() => void>()
@@ -85,8 +87,19 @@ function start() {
   if (playing !== next) element.src = next.file
   else if (element.ended) element.currentTime = 0
   playing = next
-  // Browsers refuse sound before the first touch. The next touch tries again.
-  element.play().catch(() => undefined)
+  element
+    .play()
+    .then(() => setBlocked(false))
+    .catch((error: unknown) => {
+      // The next touch tries again.
+      if (error instanceof DOMException && error.name === 'NotAllowedError') setBlocked(true)
+    })
+  for (const listener of listeners) listener()
+}
+
+function setBlocked(next: boolean) {
+  if (blocked === next) return
+  blocked = next
   for (const listener of listeners) listener()
 }
 
@@ -98,7 +111,8 @@ export function setScene(next: Scene) {
 }
 
 export function toggleMusic() {
-  const music = !getProfile().music
+  // The button shows silence then, so it turns the music on.
+  const music = blocked || !getProfile().music
   updateProfile({ music })
   if (music) start()
   else player().pause()
@@ -136,28 +150,43 @@ export function wakeMusic() {
   resume()
 }
 
+function onVisibility() {
+  if (document.visibilityState === 'hidden') audio?.pause()
+  else resume()
+}
+function onTouch({ target }: Event) {
+  // Its button decides by itself. Otherwise one tap would turn the music on and off again.
+  if (!(target instanceof Element && target.closest('[data-music]'))) resume()
+}
+const TOUCHES = ['pointerup', 'click', 'keydown']
 /** Resumes after the first touch and pauses while the phone is locked. */
 export function startMusic() {
-  const onVisibility = () => {
-    if (document.visibilityState === 'hidden') audio?.pause()
-    else resume()
-  }
-  document.addEventListener('pointerup', resume)
+  for (const touch of TOUCHES) document.addEventListener(touch, onTouch)
   document.addEventListener('visibilitychange', onVisibility)
   return () => {
-    document.removeEventListener('pointerup', resume)
+    for (const touch of TOUCHES) document.removeEventListener(touch, onTouch)
     document.removeEventListener('visibilitychange', onVisibility)
   }
 }
 
+function listen(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
 export const useTrack = () =>
   useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => {
-        listeners.delete(listener)
-      }
-    },
+    listen,
     () => playing,
     () => null,
   )
+/** Whether the music is turned on and the browser lets it play. */
+export function useMusicOn(): boolean {
+  const silent = useSyncExternalStore(
+    listen,
+    () => blocked,
+    () => false,
+  )
+  return (useProfile()?.music ?? false) && !silent
+}
