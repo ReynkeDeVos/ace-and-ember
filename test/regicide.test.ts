@@ -229,6 +229,7 @@ test('random games always end and never lose a card', () => {
     const total = 52 + [0, 0, 1, 2][players - 1]!
     for (let step = 0; state.phase !== 'won' && state.phase !== 'lost'; step++) {
       expect(step).toBeLessThan(2000)
+      if (step % 7 === 0) expect(regicideSchema.parse(reload(state))).toEqual(state)
       const hand = state.hands[state.turn] ?? []
       const pick = hand[(seed * 31 + step * 7) % Math.max(1, hand.length)]
       const paying: string[] = []
@@ -254,7 +255,6 @@ test('random games always end and never lose a card', () => {
                 ? { type: 'yield' }
                 : { type: 'refill' }
       state = play(state, action)
-      if (step % 7 === 0) expect(regicideSchema.parse(reload(state))).toEqual(state)
       const all = [
         ...state.hands.flat(),
         ...state.tavern,

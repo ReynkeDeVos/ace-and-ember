@@ -113,6 +113,7 @@ test('random raids keep every card', () => {
   for (let seed = 1; seed <= 300; seed++) {
     let state = createLoop(seed)
     for (let step = 0; state.phase === 'playing' && step < 400; step++) {
+      if (step % 7 === 0) expect(loopSchema.parse(reload(state))).toEqual(state)
       const options: LoopAction[] = []
       if (canLook(state)) options.push({ type: 'look' })
       if (canExplore(state, 0)) options.push({ type: 'explore', from: 0 })
@@ -121,7 +122,6 @@ test('random raids keep every card', () => {
       if (state.notes[0]) options.push({ type: 'return', cardId: state.notes[0].id })
       state = play(state, options[(seed * 13 + step * 5) % options.length]!)
       expect(state.temple.length + state.notes.length + state.loot.length).toBe(53)
-      if (step % 7 === 0) expect(loopSchema.parse(reload(state))).toEqual(state)
     }
     expect(loopSchema.parse(reload(state))).toEqual(state)
   }

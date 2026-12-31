@@ -113,6 +113,7 @@ test('scores follow the original rules', () => {
 test('random runs always end', () => {
   for (let seed = 1; seed <= 300; seed++) {
     let state = createScoundrel(seed)
+    expect(scoundrelSchema.parse(reload(state))).toEqual(state)
     for (let step = 0; state.phase === 'playing'; step++) {
       expect(step).toBeLessThan(100)
       const cards = state.room.filter((c) => c !== null)
