@@ -57,7 +57,7 @@ const isChoice = (action: object | null, seat: number) =>
   !!action && 'player' in action && action.player === seat
 /**
  * The move of a computer. After a Jester it heeds what everybody has signalled, people first. Whoever
- * would rather not go is only chosen when no computer could go either.
+ * would rather not go is only chosen when nobody else could go either.
  */
 export function heedSignals(
   game: TableGame,
@@ -68,13 +68,13 @@ export function heedSignals(
   const table = choosingNext(game, state)
   if (!table) return action
   const { signals, turn } = table
-  const ready = signals.findIndex((signal, seat) => signal === 'ready' && !isComputer(seat))
+  const person = signals.findIndex((signal, seat) => signal === 'ready' && !isComputer(seat))
+  const ready = person === -1 ? signals.indexOf('ready') : person
   if (ready !== -1) return choose(ready)
   if (!signals.some((signal, seat) => signal === 'pass' && isChoice(action, seat))) return action
-  const able = table.hands.flatMap((_, seat) =>
-    isComputer(seat) && signalFor(table, seat) !== 'pass' ? [seat] : [],
-  )
   const next =
-    able.find((seat) => signals[seat] === 'ready') ?? (able.includes(turn) ? turn : able[0])
-  return next === undefined ? action : choose(next)
+    signalFor(table, turn) === 'pass'
+      ? signals.findIndex((signal, seat) => signal !== 'pass' && seat !== turn)
+      : turn
+  return next === -1 ? action : choose(next)
 }

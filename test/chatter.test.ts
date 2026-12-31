@@ -82,13 +82,18 @@ test('after a Jester the computers say whether they would like to go', () => {
 
 test('a computer that may choose never sends itself to its death', () => {
   const strong = [card(10, 'hearts'), card(10, 'diamonds')]
-  const asked = (hand: typeof strong, signal: 'ready' | 'pass') => ({
-    ...table(hand),
-    // Seat 2 has played its last card and chooses.
-    hands: [[card(2, 'hearts')], hand, []],
-    turn: 2,
-    signals: [signal, null, null],
-  })
+  const asked = (hand: typeof strong, signal: 'ready' | 'pass') =>
+    withSignals(
+      'regicide',
+      {
+        ...table(hand),
+        // Seat 2 has played its last card and chooses.
+        hands: [[card(2, 'hearts')], hand, []],
+        turn: 2,
+        signals: [signal, null, null],
+      },
+      isComputer,
+    )
   const me = { type: 'chooseNext', player: 0 }
   expect(heedSignals('regicide', asked(strong, 'pass'), me, isComputer)).toMatchObject({
     player: 1,

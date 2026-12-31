@@ -49,8 +49,14 @@ test('after a Jester a computer waits for the people and heeds them', () => {
   expect(awaitsSignal('regicide', asked([null, 'pass', null, null]), isLate)).toBe(true)
   expect(awaitsSignal('regicide', asked(['pass', 'pass', null, null]), isLate)).toBe(false)
   expect(heed(['pass', 'ready', null, null], 3)).toEqual(choose(1))
+  expect(heed([null, null, null, 'ready'], 0)).toEqual(choose(3))
+  expect(heed([null, 'ready', null, 'ready'], 2)).toEqual(choose(1))
   expect(heed(['pass', null, null, null], 0)).toEqual(choose(2))
   expect(heed(['pass', null, null, null], 3)).toEqual(choose(3))
+  // The chooser has no cards and the other computer would rather not, so the silent person goes.
+  const stuck = asked(['pass', null, null, 'pass'])
+  stuck.hands[2] = []
+  expect(heedSignals('regicide', stuck, choose(0), isLate)).toEqual(choose(1))
 })
 
 // The states are typed where they are made, and each game only meets its own.

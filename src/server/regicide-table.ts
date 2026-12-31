@@ -79,7 +79,7 @@ export class RegicideTable extends DurableObject<Env> {
   }
 
   /** What the computers say with the next broadcast. */
-  #words: { seat: number; text: Record<Language, string> }[] = []
+  #words: { seat: number; hearers: number[]; text: Record<Language, string> }[] = []
 
   #load = () => this.ctx.storage.kv.get<Table>('table')
 
@@ -204,11 +204,11 @@ export class RegicideTable extends DurableObject<Env> {
         ws,
         t('All seats at this table are taken.', 'Alle Plätze an diesem Tisch sind besetzt.'),
       )
+    if (seat) seat.name = name
+    else table.seats[place] = { token, name }
     // Two seats with one name could not be told apart, so a computer takes another one.
     const namesake = table.seats.find((s) => s.computer && s.name === name)
     if (namesake) namesake.name = freeName(table)
-    if (seat) seat.name = name
-    else table.seats[place] = { token, name }
     attach(ws, { token })
     await this.#save(table)
     this.#broadcast()
@@ -311,9 +311,13 @@ export class RegicideTable extends DurableObject<Env> {
 
   /** Now and then a computer says hello. */
   #greet(table: Table) {
-    const seat = table.seats.findIndex(({ computer }) => computer)
+    const { game, seats } = table
+    const seat = seats.findIndex(
+      ({ computer }, i) =>
+        computer && seats.some((s, j) => !s.computer && rulesOf(table).sharesTable(game, i, j)),
+    )
     if (seat === -1 || Math.random() < 0.4) return
-    this.#say(table, () => [{ seat, weight: 1, lines: greetings(gameOf(table)) }])
+    this.#say(table, game, () => [{ seat, weight: 1, lines: greetings(gameOf(table)) }])
   }
 
   /** After a Jester all computers answer. After other moves one of them may have something to say. */
@@ -324,22 +328,28 @@ export class RegicideTable extends DurableObject<Env> {
       (choosingNext(game, after)?.signals ?? []).flatMap((signal, seat) =>
         signal ? [{ seat, weight: 3, lines: SIGNALS()[signal] }] : [],
       )
-    if (answers().length > 0) return this.#say(table, answers)
+    if (answers().length > 0) return this.#say(table, after, answers)
     const remarks = () => tableTalk(game, change, mover, table.seats.length, isComputerAt(table))
     const choice = chooseRemark(
       speaking('en', remarks),
       table.talked ?? { at: 0, lines: [] },
       Date.now(),
     )
-    if (choice) this.#say(table, () => [remarks()[choice.remark]!], choice.line)
+    if (choice) this.#say(table, change[0], () => [remarks()[choice.remark]!], choice.line)
   }
 
-  /** The words are chosen once, so everybody hears the same, each in their own language. */
-  #say(table: Table, remarks: () => Remark[], line?: number) {
+  /**
+   * The words are chosen once, so everybody hears the same, each in their own language. Where two games
+   * run at once, only those in the same game hear them.
+   */
+  #say(table: Table, game: unknown, remarks: () => Remark[], line?: number) {
     const [en, de] = [speaking('en', remarks), speaking('de', remarks)]
     const words = en.map(({ seat, lines }, i) => {
       const n = line ?? Math.floor(Math.random() * lines.length)
-      return { seat, text: { en: lines[n]!, de: de[i]!.lines[n]! } }
+      const hearers = [...table.seats.keys()].filter((hearer) =>
+        rulesOf(table).sharesTable(game, seat, hearer),
+      )
+      return { seat, hearers, text: { en: lines[n]!, de: de[i]!.lines[n]! } }
     })
     this.#words.push(...words)
     table.talked = {
@@ -380,11 +390,10 @@ export class RegicideTable extends DurableObject<Env> {
         moves: game ? rules.movesFor(game, me) : [],
       })
       const { language } = attachmentOf(ws)
-      if (words.length > 0)
-        send(ws, {
-          type: 'said',
-          said: words.map(({ seat, text }) => ({ seat, text: text[language] })),
-        })
+      const said = words
+        .filter(({ hearers }) => hearers.includes(me))
+        .map(({ seat, text }) => ({ seat, text: text[language] }))
+      if (said.length > 0) send(ws, { type: 'said', said })
     }
   }
 
