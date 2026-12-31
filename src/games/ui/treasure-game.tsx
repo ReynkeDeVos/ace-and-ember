@@ -106,13 +106,15 @@ function Dig({ onRestart }: { onRestart: () => void }) {
   const [chosen, setChosen] = useState<number | null>(null)
   const [turn, setTurn] = useState(0)
   const options = chosen === null ? null : optionsFor(state, chosen)
-  const way = options?.ways[turn % options.ways.length] ?? null
+  const way = options?.ways[turn] ?? null
   const tunnel = tunnelOf(state.grid, state.at)
   const near = reachable(state)
 
+  /** Touching the same place again shows its next way. After the last one nothing is chosen. */
   function choose(cell: number) {
-    setTurn(cell === chosen ? turn + 1 : 0)
-    setChosen(cell)
+    const again = cell === chosen
+    setTurn(again ? turn + 1 : 0)
+    setChosen(again && turn + 1 >= (options?.ways.length ?? 0) ? null : cell)
   }
   function play(action: TreasureAction) {
     if (!act(action)) return
@@ -194,6 +196,7 @@ function Dig({ onRestart }: { onRestart: () => void }) {
           chosen={chosen}
           options={options}
           way={way}
+          last={turn + 1 >= (options?.ways.length ?? 0)}
           play={play}
           onRestart={onRestart}
         />
@@ -383,6 +386,7 @@ function Moves({
   chosen,
   options,
   way,
+  last,
   play,
   onRestart,
 }: {
@@ -390,6 +394,8 @@ function Moves({
   chosen: number | null
   options: { main: Option | null; ways: Option[] } | null
   way: Option | null
+  /** The place has no further way to show. */
+  last: boolean
   play: (action: TreasureAction) => void
   onRestart: () => void
 }) {
@@ -432,11 +438,10 @@ function Moves({
     )
 
   const place = state.grid[chosen]
-  const { main, ways } = options
-  const more =
-    ways.length > 1
-      ? t(' Touch it again for another way.', ' Tippe noch einmal für einen anderen Weg.')
-      : ''
+  const { main } = options
+  const more = last
+    ? ''
+    : t(' Touch it again for another way.', ' Tippe noch einmal für einen anderen Weg.')
   /** An open card shows what will happen. A closed one keeps its secret. */
   const trial = main && place?.open ? playTreasure(state, main.action) : null
   const boom = trial?.ok && trial.state.end === 'blast'

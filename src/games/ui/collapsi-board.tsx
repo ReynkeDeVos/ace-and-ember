@@ -56,7 +56,16 @@ export function CollapsiBoard({
     picked && picked.round === view.round && picked.from === at && free.has(picked.tile)
       ? picked.tile
       : null
-  const path = tile === null ? [] : (ways.get(tile) ?? [])
+  /** A mouse shows the way before the click. A finger just walks. */
+  const [over, setOver] = useState<number | null>(null)
+  const goal = tile ?? over
+  const path = goal === null ? [] : (ways.get(goal) ?? [])
+  /** Only a line that slides afterwards needs a second answer. Everything else plays at once. */
+  function touch(i: number) {
+    if (view.step === 'start') onAction({ type: 'start', tile: i })
+    else if (!view.options.shift) onAction({ type: 'move', tile: i, shift: null })
+    else setPicked(tile === i ? null : { round: view.round, from: at, tile: i })
+  }
 
   const rows = view.tiles.map(({ row }) => row)
   const cols = view.tiles.map(({ col }) => col)
@@ -101,12 +110,14 @@ export function CollapsiBoard({
                 type="button"
                 style={place(stone)}
                 disabled={!mine || !free.has(i)}
-                aria-pressed={tile === i}
+                aria-pressed={view.options.shift ? tile === i : undefined}
                 aria-label={t(
                   `${stone.down ? 'Gap' : `Stone with ${stepsOf(stone)}`}, row ${stone.row - top + 1}, column ${stone.col - left + 1}`,
                   `${stone.down ? 'Lücke' : `Stein mit ${stepsOf(stone)}`}, Reihe ${stone.row - top + 1}, Spalte ${stone.col - left + 1}`,
                 )}
-                onClick={() => setPicked({ round: view.round, from: at, tile: i })}
+                onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setOver(i)}
+                onPointerLeave={() => setOver(null)}
+                onClick={() => touch(i)}
                 className="absolute p-[1.5%] transition-[left,top] duration-500 ease-paper"
               >
                 <span
@@ -185,12 +196,7 @@ export function CollapsiBoard({
               )
             }
           >
-            <Button
-              disabled={tile === null}
-              onClick={() => tile !== null && onAction({ type: 'start', tile })}
-            >
-              {t('Begin here', 'Hier beginnen')}
-            </Button>
+            <Button disabled>{t('Tap a lit stone', 'Tippe einen Stein an')}</Button>
           </ActionPanel>
         ) : (
           <ActionPanel
@@ -198,12 +204,10 @@ export function CollapsiBoard({
               notice ??
               (tile === null
                 ? t(
-                    `Walk exactly ${at === null ? '' : stepsOf(view.tiles[at]!)} ${at !== null && stepsOf(view.tiles[at]!) === 1 ? 'step' : 'steps'}. Tap a lit stone.`,
-                    `Geh genau ${at === null ? '' : stepsOf(view.tiles[at]!)} ${at !== null && stepsOf(view.tiles[at]!) === 1 ? 'Schritt' : 'Schritte'}. Tippe einen leuchtenden Stein an.`,
+                    `Walk exactly ${at === null ? '' : stepsOf(view.tiles[at]!)} ${at !== null && stepsOf(view.tiles[at]!) === 1 ? 'step' : 'steps'}. The stone you leave falls.`,
+                    `Geh genau ${at === null ? '' : stepsOf(view.tiles[at]!)} ${at !== null && stepsOf(view.tiles[at]!) === 1 ? 'Schritt' : 'Schritte'}. Der Stein, den du verlässt, fällt.`,
                   )
-                : view.options.shift
-                  ? t('Where does this line slide afterwards?', 'Wohin rutscht diese Linie danach?')
-                  : t('The stone you leave falls.', 'Der Stein, den du verlässt, fällt.'))
+                : t('Where does this line slide afterwards?', 'Wohin rutscht diese Linie danach?'))
             }
           >
             {view.options.shift && tile !== null ? (
@@ -223,14 +227,7 @@ export function CollapsiBoard({
                 )
               })
             ) : (
-              <Button
-                disabled={tile === null}
-                onClick={() => tile !== null && onAction({ type: 'move', tile, shift: null })}
-              >
-                {tile === null
-                  ? t('Choose a stone', 'Wähle einen Stein')
-                  : t('Walk there', 'Dorthin gehen')}
-              </Button>
+              <Button disabled>{t('Tap a lit stone', 'Tippe einen Stein an')}</Button>
             )}
           </ActionPanel>
         ))}

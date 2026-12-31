@@ -211,7 +211,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
         )}
 
         <div className="grid h-42 shrink-0 grid-cols-[1fr_1fr_auto] gap-3 px-4 short:h-40">
-          {[0, 1].map((place) => (
+          {([0, 1] as const).map((place) => (
             <Room
               key={place}
               place={place}
@@ -225,6 +225,8 @@ function Raid({ onRestart }: { onRestart: () => void }) {
                     : t('You are here', 'Hier stehst du')
               }
               walk={walks.find(({ from }) => from === place)}
+              onLook={over || !canLook(state) ? undefined : () => play({ type: 'look' })}
+              onWalk={() => play({ type: 'explore', from: place })}
             />
           ))}
           <Notes state={state} onReturn={(cardId) => play({ type: 'return', cardId })} />
@@ -484,6 +486,8 @@ function Room({
   fresh,
   label,
   walk,
+  onLook,
+  onWalk,
 }: {
   place: number
   room: TempleRoom | undefined
@@ -492,24 +496,33 @@ function Room({
   label: string
   /** The walk that this card allows. */
   walk: Walk | undefined
+  /** Present while a dark room can be opened. */
+  onLook: (() => void) | undefined
+  onWalk: () => void
 }) {
+  // The big card does the same as its button below.
+  const onTouch = walk ? onWalk : room?.open === false ? onLook : undefined
   return (
     <div className="flex min-h-0 flex-col">
       <p className="text-base leading-5">{label}</p>
-      <div className="min-h-0 flex-1">
-        <div
+      <button
+        type="button"
+        disabled={!onTouch}
+        aria-label={room?.open ? cardName(room.card) : t('Closed room', 'Verdeckter Raum')}
+        onClick={onTouch}
+        className="min-h-0 flex-1 rounded-card"
+      >
+        <span
           data-place={place}
           data-card={fresh ? room?.card.id : undefined}
           data-lies={fresh ? undefined : ''}
           data-closed={room?.open ? undefined : ''}
-          aria-label={room?.open ? cardName(room.card) : t('Closed room', 'Verdeckter Raum')}
-          role="img"
-          className={cn('size-full rounded-card', walk && `outline-4 ${walk.look.line}`)}
+          className={cn('block size-full rounded-card', walk && `outline-4 ${walk.look.line}`)}
         >
           {room &&
             (room.open ? <CardFace card={room.card} game="loop" /> : <CardBack game="loop" />)}
-        </div>
-      </div>
+        </span>
+      </button>
     </div>
   )
 }
