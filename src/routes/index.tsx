@@ -258,7 +258,9 @@ function Stage({
       <div
         className={cn(
           'relative mx-auto max-w-lg',
-          front ? 'sm:flex sm:h-108 sm:max-w-240 sm:items-end' : 'flex aspect-video items-center',
+          front
+            ? 'sm:flex sm:min-h-108 sm:max-w-240 sm:items-end'
+            : 'flex aspect-video items-center',
         )}
       >
         <img
@@ -274,7 +276,7 @@ function Stage({
           )}
         />
         {front && <div className="aspect-[100/92] sm:hidden" />}
-        <div className={cn('w-full px-5', front ? 'pb-7 sm:w-1/2 sm:pb-10' : 'pt-4 pb-6')}>
+        <div className={cn('w-full px-5', front ? 'pb-7 sm:w-1/2 sm:pt-24 sm:pb-10' : 'pt-4 pb-6')}>
           {/* In front the buttons fill the row, so the info stands beside the name. */}
           <div className="flex items-end justify-between gap-3 sm:justify-start">
             <h2 className={front ? 'text-6xl' : 'max-w-[48%] text-4xl'}>{info.name}</h2>
@@ -305,7 +307,7 @@ function Stage({
             {sideName(game)}
             {sideOf(game) && (
               <>
-                <Users className="ml-2 size-4.5" aria-hidden="true" /> {playersOf(game)}
+                <Users className="ml-2 size-4.5" aria-hidden="true" /> {playersOf(game)}{' '}
                 <span className="sr-only">{t('players', 'Spieler')}</span>
               </>
             )}

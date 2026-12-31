@@ -43,13 +43,13 @@ export const ABOUT: Record<GameId, () => About> = {
         'Nach jedem Angriff schlägt der Gegner zurück, und du bezahlst mit Handkarten.',
       ),
       t(
-        'Take exactly the health an enemy has left, and he joins your side.',
+        'Take exactly the health an enemy has left, and it joins your side.',
         'Triffst du einen Gegner genau auf null, kämpft er danach für euch.',
       ),
     ],
     like: t(
-      'The Crew or Hanabi: you play as a team and may not tell each other your cards.',
-      'Die Crew oder Hanabi: Ihr spielt als Team und dürft euch eure Karten nicht verraten.',
+      'The Crew or Hanabi: you play as a team and may not talk freely about your cards.',
+      'Die Crew oder Hanabi: Ihr spielt als Team und dürft nicht frei über eure Karten reden.',
     ),
     links: {
       bgg: bgg('boardgame/307002/regicide'),
@@ -76,8 +76,8 @@ export const ABOUT: Record<GameId, () => About> = {
         'Vier Karten sind ein Raum. Drei davon nimmst du, in beliebiger Reihenfolge.',
       ),
       t(
-        'A weapon softens the blow, but with every monster it gets weaker.',
-        'Eine Waffe fängt Schaden ab, wird aber mit jedem Monster schwächer.',
+        'A weapon softens the blow, but after each monster it only works on weaker ones.',
+        'Eine Waffe fängt Schaden ab, hilft nach jedem Monster aber nur noch gegen schwächere.',
       ),
       t(
         'If a room looks too bad, you can run. But never twice in a row.',
@@ -107,7 +107,7 @@ export const ABOUT: Record<GameId, () => About> = {
         'Eine offene Zahl sagt dir, wie viele Räume weit du gehen kannst.',
       ),
       t(
-        'You come past the same rooms again and again, so remember what you have seen.',
+        'You pass the same rooms again and again, so remember what you have seen.',
         'Du kommst immer wieder an denselben Räumen vorbei. Merk dir also, was du gesehen hast.',
       ),
       t(
@@ -127,10 +127,10 @@ export const ABOUT: Record<GameId, () => About> = {
   }),
   gin: () => ({
     kind: t('Classic rummy game', 'Klassisches Rommé-Spiel'),
-    deck: t('52 cards', '52 Karten'),
+    deck: t('52 cards, with 4 players two decks', '52 Karten, zu viert zwei Decks'),
     what: t(
-      'A classic from 1909. You turn your ten cards into groups and runs, and you want to be done before the other side is.',
-      'Ein Klassiker von 1909. Du machst aus deinen zehn Karten Gruppen und Reihen und willst damit schneller fertig sein als die anderen.',
+      'A classic from 1909. You turn your ten cards into sets and runs, and you want to be done before the other side is.',
+      'Ein Klassiker von 1909. Du machst aus deinen zehn Karten Sätze und Folgen und willst damit schneller fertig sein als die anderen.',
     ),
     how: [
       t(
@@ -157,7 +157,7 @@ export const ABOUT: Record<GameId, () => About> = {
     },
   }),
   cuttle: () => ({
-    kind: t('Card battle', 'Kartenduell'),
+    kind: t('Card battle', 'Kampfkartenspiel'),
     deck: t(
       '52 cards, with 3 or 4 players also 2 Jokers',
       '52 Karten, zu dritt und zu viert dazu 2 Joker',
@@ -168,8 +168,8 @@ export const ABOUT: Record<GameId, () => About> = {
     ),
     how: [
       t(
-        'Nearly every card can do two things: bring points or cast a spell.',
-        'Fast jede Karte kann zweierlei: Punkte bringen oder zaubern.',
+        'A number brings points or casts a spell. A royal stays on the table and helps you.',
+        'Eine Zahl bringt Punkte oder zaubert. Eine Bildkarte bleibt liegen und hilft dir.',
       ),
       t(
         'You steal, destroy and protect cards. A Two stops the spell of somebody else.',
@@ -191,8 +191,8 @@ export const ABOUT: Record<GameId, () => About> = {
     kind: t('Tactical battle for lanes', 'Taktischer Kampf um Bahnen'),
     deck: t('52 cards', '52 Karten'),
     what: t(
-      'Two sides fight for three lanes. Your cards lie face down, so nobody knows who is waiting there. Win two lanes and you win the game.',
-      'Zwei Seiten kämpfen um drei Bahnen. Deine Karten liegen verdeckt, also weiß niemand, wer dort wartet. Wer zwei Bahnen gewinnt, gewinnt das Spiel.',
+      'Two sides fight for three lanes. Cards come in face down, so the other side cannot tell who is waiting there. Win two lanes and you win the game.',
+      'Zwei Seiten kämpfen um drei Bahnen. Karten kommen verdeckt ins Spiel, also weiß die andere Seite nicht, wer dort wartet. Wer zwei Bahnen gewinnt, gewinnt das Spiel.',
     ),
     how: [
       t(
@@ -227,7 +227,7 @@ export const ABOUT: Record<GameId, () => About> = {
     ),
     how: [
       t(
-        'Each card goes into attack, defence, a spell or corruption, and does something else there.',
+        'Each card goes into attack, defence, a spell or corruption, and does something different there.',
         'Jede Karte kommt in Angriff, Abwehr, Zauber oder Verderbnis und wirkt dort anders.',
       ),
       t(
@@ -297,8 +297,8 @@ export const ABOUT: Record<GameId, () => About> = {
         'Du kannst sondieren, Löcher wieder füllen und Juwelen gegen neue Spaten tauschen.',
       ),
       t(
-        'Two hidden traps go off when too much is cleared around them.',
-        'Zwei versteckte Fallen lösen aus, wenn um sie herum zu viel frei ist.',
+        'Two traps lie hidden. Do not dig into one, and do not clear too much around it.',
+        'Zwei Fallen liegen versteckt. Grab keine an und räum nicht zu viel um sie herum frei.',
       ),
     ],
     like: t('Minesweeper, with a shovel and a way home.', 'Minesweeper, mit Schaufel und Heimweg.'),
@@ -312,7 +312,7 @@ export const ABOUT: Record<GameId, () => About> = {
     kind: t('Deck building for one', 'Deckbau für eine Person'),
     deck: t('52 cards and 2 Jokers', '52 Karten und 2 Joker'),
     what: t(
-      'You begin with the weakest cards and catch stronger ones. Every beast you catch then fights for you. No noble one may get away.',
+      'You begin with the weakest cards and catch stronger ones. Every beast you catch then fights for you. No noble may get away.',
       'Du beginnst mit den schwächsten Karten und fängst damit stärkere. Jedes gefangene Wesen kämpft danach für dich. Von den Adligen darf dir keiner entkommen.',
     ),
     how: [
@@ -380,7 +380,7 @@ export const ABOUT: Record<GameId, () => About> = {
     how: [
       t(
         'You lay cards on nine piles. The colour decides whether the next one has to be higher or lower.',
-        'Du legst Karten auf neun Stapel. Ob die nächste höher oder niedriger sein muss, bestimmt die Farbe.',
+        'Du legst Karten auf neun Stapel. Rot oder Schwarz bestimmt, ob die nächste höher oder niedriger sein muss.',
       ),
       t(
         'The card you lay does not shoot. The other two in its line do.',
@@ -402,14 +402,14 @@ export const ABOUT: Record<GameId, () => About> = {
     },
   }),
   collapsi: () => ({
-    kind: t('Abstract duel of moves', 'Abstraktes Zugduell'),
+    kind: t('Abstract game of moves', 'Abstraktes Laufspiel'),
     deck: t(
       '16 cards, on the big board 36 from two decks',
-      '16 Karten, auf dem großen Feld 36 aus zwei Decks',
+      '16 Karten, auf dem großen Brett 36 aus zwei Decks',
     ),
     what: t(
       'You hop over a board of cards, and every card you leave falls down. Whoever cannot move any more has lost.',
-      'Ihr zieht über ein Feld aus Karten, und jede Karte, die ihr verlasst, stürzt ab. Wer nicht mehr ziehen kann, hat verloren.',
+      'Ihr zieht über ein Brett aus Karten, und jede Karte, die ihr verlasst, stürzt ein. Wer nicht mehr ziehen kann, hat verloren.',
     ),
     how: [
       t(
@@ -422,7 +422,7 @@ export const ABOUT: Record<GameId, () => About> = {
       ),
       t(
         'Two minutes to learn, and nothing depends on luck once the board lies there.',
-        'In zwei Minuten gelernt, und sobald das Feld liegt, zählt kein Glück mehr.',
+        'In zwei Minuten gelernt, und sobald das Brett liegt, zählt kein Glück mehr.',
       ),
     ],
     like: t('Hey, That’s My Fish!', 'Packeis am Pol.'),
