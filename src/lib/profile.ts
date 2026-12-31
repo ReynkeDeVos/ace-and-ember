@@ -88,6 +88,8 @@ export type Saves = Profile['saves']
 const KEY = 'ace-and-ember'
 const listeners = new Set<() => void>()
 let profile: Profile | null = null
+/** The storage refused the last change, so what it holds is older than the profile in memory. */
+let unsaved = false
 let pushTimer: ReturnType<typeof setTimeout> | undefined
 
 function parse(text: string | null): Profile | null {
@@ -129,16 +131,18 @@ export function getProfile(): Profile {
 
 /** The base of every change. Another tab may have written since this one last looked. */
 function freshProfile(): Profile {
-  profile = readLocal() ?? getProfile()
-  return profile
+  if (!unsaved) profile = readLocal() ?? getProfile()
+  return getProfile()
 }
 
 function commit(next: Profile) {
   profile = next
   try {
     localStorage.setItem(KEY, JSON.stringify(next))
+    unsaved = false
   } catch {
-    // Private windows can refuse storage. The game still runs from memory.
+    // Private windows and full phones can refuse storage. The game still runs from memory.
+    unsaved = true
   }
   for (const listener of listeners) listener()
 }

@@ -295,6 +295,7 @@ export function TableSetup({
             <input
               id={`option-${key}`}
               aria-label={label}
+              aria-describedby={`note-${key}`}
               type="checkbox"
               checked={options[key] === true}
               onChange={(event) => set(key, event.target.checked)}
@@ -302,7 +303,9 @@ export function TableSetup({
             />
             <span>
               <strong>{label}</strong>
-              <span className="block text-base">{note}</span>
+              <span id={`note-${key}`} className="block text-base">
+                {note}
+              </span>
             </span>
           </label>
         ),

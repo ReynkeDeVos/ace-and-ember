@@ -31,7 +31,7 @@ export const namesOf = (seats: readonly SeatInfo[], me: number) => (seat: number
   seat === me ? you() : (seats[seat]?.name ?? t('Someone', 'Jemand'))
 /** "You take" and "Anna takes". */
 export const does = (name: string, verb: string) =>
-  `${name} ${name === you() ? verb : /(?:s|sh|ch|x)$/.test(verb) ? `${verb}es` : `${verb}s`}`
+  `${name} ${name === you() ? verb : /(?:s|sh|ch|x|o)$/.test(verb) ? `${verb}es` : `${verb}s`}`
 /** The same in German, where both forms are given: "Du nimmst" and "Anna nimmt". */
 export const tut = (name: string, du: string, er: string) => `${name} ${name === you() ? du : er}`
 
