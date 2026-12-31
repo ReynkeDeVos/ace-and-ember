@@ -109,7 +109,7 @@ export function RegicideBoard(props: BoardProps) {
           'relative grid min-h-0 flex-1 gap-2 px-3 pt-4 pb-3',
           view.hand.length > 4
             ? 'grid-cols-4 grid-rows-[repeat(2,minmax(0,auto))] content-center'
-            : 'max-h-44 grid-cols-4 grid-rows-1',
+            : 'grid-cols-4 grid-rows-1',
           // With a coach and other players there is only room for one row on a short screen.
           coached &&
             view.hand.length > 4 &&

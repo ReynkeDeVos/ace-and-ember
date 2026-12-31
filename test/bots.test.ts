@@ -117,20 +117,16 @@ describe('the computer knows no more than a player', () => {
   )
 })
 
-test.each(GAMES)(
-  '%s with %i players %o: the computer plays to the end',
-  { timeout: 20_000 },
-  (...setup) => {
-    const random = dice(11)
-    const state = run(
-      setup,
-      5,
-      (now) => think(setup[0], now, 'easy', { random, most: 20 }),
-      setup[0] === 'gin' || 'cup' in setup[2] ? 4000 : 1500,
-    )
-    expect(TABLES[setup[0]].turnOf(state)).toBeNull()
-  },
-)
+test.each(GAMES)('%s with %i players %o: the computer plays to the end', (...setup) => {
+  const random = dice(11)
+  const state = run(
+    setup,
+    5,
+    (now) => think(setup[0], now, 'easy', { random, most: 20 }),
+    setup[0] === 'gin' || 'cup' in setup[2] ? 4000 : 1500,
+  )
+  expect(TABLES[setup[0]].turnOf(state)).toBeNull()
+})
 
 test.each(TABLE_GAMES.filter((game) => game !== 'regicide'))(
   '%s: the computer beats a player who taps anything',
@@ -155,5 +151,4 @@ test.each(TABLE_GAMES.filter((game) => game !== 'regicide'))(
     }
     expect(wins).toBeGreaterThanOrEqual(5)
   },
-  20_000,
 )
