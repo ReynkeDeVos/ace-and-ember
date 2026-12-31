@@ -346,7 +346,7 @@ Equal choices may both be primary, such as two walks in Loot the Loop. A button 
 
 - **Light card:** cream paper, ink rank, suit in its ink. In the middle stands a figure, a treasure in Loot the Loop, or on a plain number its suit once more, large (`card-pip`).
 - **Backlit card:** a full picture on dark paper, cream rank, suit in its glow. A dark shade from the top edge keeps both corners quiet.
-- **Back:** a picture that fills the card, with the same corners and shadow. Every game has its own. The stone back of Loot the Loop is shown at 170% brightness to stay readable on a phone.
+- **Back:** a picture that fills the card, with the same corners and shadow. Every game has its own. A back is quieter than any face: its picture has 75% of its colour and is mixed with 40% of the panel colour of the game, and a 2px paper edge says that a card lies there. The stone back of Loot the Loop has no edge, so it is only mixed with 25%. The soil of Treasure, in Spades is the ground itself and stays as it is.
 
 **The Number First Rule.** Number and suit come before art. Every picture leaves both upper corners calm, and on cards with a figure number and suit are cut out with a cream rim, in case the figure reaches behind them. Open cards never overlap sideways, so both corners stay visible.
 
