@@ -33,7 +33,7 @@ const lying = (text: string, wild = 0): Placed[] => [
   ...cards(text).map((c) => ({ card: c, wild: false })),
   ...Array.from({ length: wild }, () => ({ card: card(1, 'clubs'), wild: true })),
 ]
-const every = ({ deck, hand, wounds, discard, slots, spent, court }: Fighter) =>
+const every = ({ deck, hand, wounds, discard, slots, spent, saved }: Fighter) =>
   ids([
     ...deck,
     ...hand,
@@ -41,7 +41,7 @@ const every = ({ deck, hand, wounds, discard, slots, spent, court }: Fighter) =>
     ...discard,
     ...slots.flat().map((c) => c.card),
     ...spent,
-    ...court,
+    ...saved,
   ])
 
 function must(state: DuelsState, action: DuelsAction, seat = duels.turnOf(state) ?? 0) {
@@ -86,17 +86,26 @@ test('random duels end, keep every card and every secret', { timeout: 40_000 }, 
         { seed, seats: 2, options: { rival, start: ([0, 2, 5] as const)[seed % 3]! } },
         (s) => {
           for (const fighter of s.players) expectComplete(every(fighter), 52)
-          const { mine, theirs, ...open } = duels.viewFor(s, 0)
-          const [, them] = s.players
-          const seen = new Set([
-            ...s.events.flatMap((event) => ids(event.cards)),
-            ...them.court.map(({ id }) => id),
-            ...[them.wounds.at(-1), them.discard.at(-1)].flatMap((c) => (c ? [c.id] : [])),
-            ...them.slots.flat().flatMap((c) => (c.wild ? [] : [c.card.id])),
-          ])
+          const view = duels.viewFor(s, 0)
+          const { mine, theirs, ...open } = view
+          const [me, them] = s.players
+          const seen = new Set(
+            ids([
+              ...s.events.flatMap((event) => event.cards),
+              ...them.saved,
+              ...them.wounds.slice(-1),
+              ...them.slots.flat().flatMap((c) => (c.wild ? [] : [c.card])),
+            ]),
+          )
+          const secret = [
+            ...me.deck,
+            ...them.deck,
+            ...(them.open ? [] : them.hand),
+            ...them.slots.flat().flatMap((c) => (c.wild ? [c.card] : [])),
+          ]
           expectSecret(
-            theirs,
-            [...them.deck, ...(them.open ? [] : them.hand)].filter(({ id }) => !seen.has(id)),
+            view,
+            secret.filter(({ id }) => !seen.has(id)),
           )
           expect(theirs.slots.flat().every((c) => !c.wild || c.card === null)).toBe(true)
           expect(mine.handCount).toBe(open.hand.length)
@@ -206,11 +215,44 @@ test('the four items', () => {
 
 test('levels are bought with numbers, one after the other', () => {
   const s = start(['warden', 'smith'], { hand: cards('5h 9s 6c 1d 13d') })
-  expect(duels.play(s, 0, { type: 'level', cardIds: ['hearts-5', 'spades-9'] }).ok).toBe(false)
+  expect(duels.play(s, 0, { type: 'level', cardIds: [] }).ok).toBe(false)
+  // Fourteen of fifteen wait there for more.
+  const waits = must(s, { type: 'level', cardIds: ['hearts-5', 'spades-9'] })
+  expect(waits.players[0]).toMatchObject({ level: 0, spent: [] })
+  expect(ids(duels.viewFor(waits, 1).theirs.saved)).toEqual(['hearts-5', 'spades-9'])
+  const later = must(waits, { type: 'level', cardIds: ['diamonds-1'] })
+  expect(later.players[0]).toMatchObject({ level: 1, saved: [] })
+  expect(later.players[0].spent).toHaveLength(3)
   const up = must(s, { type: 'level', cardIds: ['spades-9', 'clubs-6'] })
   expect(up.players[0].level).toBe(1)
   expect(ids(up.players[0].spent)).toEqual(['spades-9', 'clubs-6'])
   expect(stoppedBy(HEROES.warden.ward, 1, cards('3h 4h'))).toBe(3)
+})
+
+test('a crystal draws up to the size of the hand, and never itself', () => {
+  const s = start(['gambler', 'smith'], {
+    hand: cards('7d 2c'),
+    deck: cards('3h 4h'),
+    discard: cards('5h 6h'),
+    level: 2,
+  })
+  const { hand, deck, discard } = must(s, {
+    type: 'crystal',
+    cardId: 'diamonds-7',
+    cardIds: ['clubs-2'],
+  }).players[0]
+  expect(hand).toHaveLength(5)
+  expect(ids(hand)).toEqual(expect.arrayContaining(['clubs-2', 'hearts-3', 'hearts-5']))
+  expect(deck).toHaveLength(0)
+  expect(ids(discard)).toEqual(['diamonds-7'])
+  const full = start(['warden', 'smith'], { hand: cards('7d 2c 3c 4c 5c 6c') })
+  const { events } = must(full, { type: 'crystal', cardId: 'diamonds-7', cardIds: [] })
+  expect(events.map(({ type }) => type)).toEqual(['item'])
+})
+
+test('the list of moves stays short with many cards in hand', () => {
+  const s = start(['warden', 'smith'], { hand: cards('1d 3d 5d 7d 9d 11d 2c 6s 13h') })
+  expect(duels.movesOf(s).filter(({ type }) => type === 'crystal')).toHaveLength(6)
 })
 
 test('used cards become the deck again, and an empty one loses', () => {
@@ -244,14 +286,14 @@ test('the Nemesis lays its hand down, then its abilities work from left to right
       deck: cards('2h 3h 4h 5h 6h 8h 9h 10h 11h 12h 13h 1h 2c 3c 4c 5c 6c 8c'),
       discard: [],
     },
-    { hand: cards('11c 12c 5c 6c 7d'), slots: [[], [], [], []], level: 0, court: [] },
+    { hand: cards('11c 12c 5c 6c 7d'), slots: [[], [], [], []], level: 0, saved: [] },
     HARD,
   )
   s.players[0].hand = cards('9s 9c')
   s = must(s, { type: 'end' })
   expect(s).toMatchObject({ step: 'nemesis', turn: 1 })
   s = must(s, { type: 'onward' })
-  expect(s.players[1]).toMatchObject({ level: 1, court: [], hand: [] })
+  expect(s.players[1]).toMatchObject({ level: 1, saved: [], hand: [] })
   expect(s.players[1].slots.map((slot) => slot.length)).toEqual([2, 1, 0, 0])
   const before = s.players[0].wounds.length
   s = must(s, { type: 'onward' })

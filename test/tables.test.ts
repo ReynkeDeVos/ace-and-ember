@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 
 import { TABLE_GAMES } from '#/games/catalog'
 import { PLAIN_TABLE } from '#/games/duel52-cup'
+import { PLAIN_DUEL } from '#/games/duels'
 import { tableStateSchema } from '#/games/table-protocol'
 import { TABLES } from '#/games/tables'
 
@@ -54,4 +55,7 @@ test('unknown options fall back to the plain game', () => {
 
 test('a table with others never plays the open game for one', () => {
   expect(TABLES.duel52.options({ ...PLAIN_TABLE, solo: true })).toEqual(PLAIN_TABLE)
+  const nemesis = { rival: 'nemesis', start: 5 }
+  expect(TABLES.duels.options(nemesis)).toEqual(nemesis)
+  expect(TABLES.duels.sharedOptions(nemesis)).toEqual(PLAIN_DUEL)
 })

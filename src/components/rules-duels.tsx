@@ -409,8 +409,9 @@ export function DuelsRules() {
           add more in another action. A full ability has to be used. Its cards are thrown away.
         </p>
         <p>
-          <strong>Level up</strong> with cards that add up to the number on your sheet. They leave
-          the game, and what you get lasts for the whole duel.
+          <strong>Save for a level:</strong> lay any cards beside it, in one action or in several.
+          Once they add up to the number on your sheet, you reach it. The cards leave the game, and
+          what you get lasts for the whole duel.
         </p>
         <p>
           <strong>Throw an item:</strong> any card, for what its suit does.
@@ -437,11 +438,15 @@ export function DuelsRules() {
           they do not stop goes from your deck to your wounds. An empty deck is made again from the
           cards you have used.
         </p>
+        <p>
+          Healing puts your top wounds back among the cards you have used, so they can be drawn
+          again.
+        </p>
       </Part>
       <Part title="Against the Nemesis">
         <p>
           The Nemesis has an ability for every suit. It shows its hand and lays every card down at
-          once. Then its abilities work from left to right, if they have enough cards.
+          once. Then its abilities work from left to right, if the number of cards is right.
         </p>
         <p>
           Its court cards wait for a new level: two for the first one, then three each. It defends

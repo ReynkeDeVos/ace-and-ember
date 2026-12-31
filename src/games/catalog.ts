@@ -109,7 +109,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
   duels: {
     name: '52 Duels',
     line: 'Six heroes, one arena. Your deck is your life.',
-    players: '2 players, or against the Nemesis',
+    players: 'Solo or 2 players',
     level: 3,
     minutes: 20,
   },

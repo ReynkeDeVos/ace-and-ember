@@ -50,21 +50,21 @@ const fighterBase = {
   nemesis: z.boolean(),
   /** How many levels are reached. */
   level: z.int().min(0).max(3),
-  /** The first item of this turn was free. */
-  tricked: z.boolean(),
+  /** Cards that wait beside the next level until they are enough. */
+  saved: z.array(cardSchema),
 }
 const fighterSchema = z.object({
   ...fighterBase,
+  /** The first item of this turn was free. */
+  tricked: z.boolean(),
   deck: z.array(cardSchema),
   hand: z.array(cardSchema),
   /** The last card is on top. */
   wounds: z.array(cardSchema),
   discard: z.array(cardSchema),
   slots: z.array(z.array(placedSchema)).length(4),
-  /** Cards that paid for a level. They are out of the game. */
+  /** Cards that have paid for a level. They are out of the game. */
   spent: z.array(cardSchema),
-  /** Court cards of the Nemesis on the way to its next level. */
-  court: z.array(cardSchema),
   /** The Nemesis has shown its hand. */
   open: z.boolean(),
 })
@@ -77,6 +77,7 @@ const eventSchema = z.object({
     'add',
     'fire',
     'item',
+    'save',
     'level',
     'spoil',
     'heal',
@@ -103,8 +104,6 @@ const base = {
   actions: z.int(),
   /** Damage on its way, and the ability it comes from. */
   threat: z.object({ damage: z.int(), slot: z.int() }).nullable(),
-  /** Abilities that the Nemesis has used in this turn. */
-  used: z.array(z.int()),
   events: z.array(eventSchema),
   phase: z.enum(['playing', 'over']),
   winner: sideSchema.nullable(),
@@ -112,6 +111,8 @@ const base = {
 export const duelsSchema = z.object({
   ...base,
   rng: z.int(),
+  /** Abilities that the Nemesis has used in this turn. */
+  used: z.array(z.int()),
   players: z.tuple([fighterSchema, fighterSchema]),
 })
 export type DuelsState = z.infer<typeof duelsSchema>
@@ -124,12 +125,8 @@ const shownSchema = z.object({
   /** The wound that a potion would bring back. */
   wound: cardSchema.nullable(),
   discardCount: z.int(),
-  discarded: cardSchema.nullable(),
   /** Nobody else knows what lies under a cloak. */
   slots: z.array(z.array(placedSchema.extend({ card: cardSchema.nullable() }))).length(4),
-  spentCount: z.int(),
-  court: z.array(cardSchema),
-  open: z.boolean(),
 })
 export type DuelsFighter = z.infer<typeof shownSchema>
 export const duelsViewSchema = z.object({
@@ -320,6 +317,7 @@ const newFighter = (deck: Card[], nemesis: boolean): Fighter => ({
   hero: null,
   nemesis,
   level: 0,
+  saved: [],
   tricked: false,
   deck: deck.slice(HAND),
   hand: deck.slice(0, HAND),
@@ -327,7 +325,6 @@ const newFighter = (deck: Card[], nemesis: boolean): Fighter => ({
   discard: [],
   slots: [[], [], [], []],
   spent: [],
-  court: [],
   open: false,
 })
 
@@ -343,9 +340,9 @@ function create(seed: number, _seats: number, options: DuelsOptions): DuelsState
   const rival = newFighter(theirs, nemesis)
   if (nemesis && options.start > 0) {
     // The court cards come out of its deck before it draws.
-    const court = theirs.filter(({ rank }) => rank > 10).slice(0, options.start)
-    const rest = theirs.filter((card) => !court.includes(card))
-    Object.assign(rival, newFighter(rest, true), { court })
+    const saved = theirs.filter(({ rank }) => rank > 10).slice(0, options.start)
+    const rest = theirs.filter((card) => !saved.includes(card))
+    Object.assign(rival, newFighter(rest, true), { saved })
     promote(rival)
   }
   return {
@@ -368,8 +365,8 @@ function create(seed: number, _seats: number, options: DuelsOptions): DuelsState
 /** Court cards raise the level of the Nemesis. What is left over counts towards the next one. */
 function promote(rival: Fighter) {
   let raised = 0
-  while (rival.level < 3 && rival.court.length >= NEMESIS_LEVELS[rival.level]!) {
-    rival.spent.push(...rival.court.splice(0, NEMESIS_LEVELS[rival.level]))
+  while (rival.level < 3 && rival.saved.length >= NEMESIS_LEVELS[rival.level]!) {
+    rival.spent.push(...rival.saved.splice(0, NEMESIS_LEVELS[rival.level]))
     rival.level += 1
     raised += 1
   }
@@ -485,17 +482,17 @@ function fire(state: DuelsState, seat: Side, slot: number) {
   const effect = effectAt(fighter, slot, cards.length)
   if (!effect) return
   note(state, 'fire', seat, cards.length, { slot, cards: cards.map(({ card }) => card) })
-  fighter.discard.push(...cards.map(({ card }) => card))
   fighter.slots[slot] = []
   if (effect.spoil) spoil(state, other(seat), effect.spoil)
   if (effect.heal) heal(state, seat, effect.heal, 'heal')
   if (effect.draw) {
-    const before = fighter.hand.length
     draw(state, seat, effect.draw)
-    note(state, 'draw', seat, fighter.hand.length - before)
+    note(state, 'draw', seat, effect.draw)
     if (fighter.nemesis) assign(state, seat)
   }
   if (effect.again) state.actions += effect.again
+  // An ability is over before its cards are thrown away, so it never draws them itself.
+  fighter.discard.push(...cards.map(({ card }) => card))
   if (effect.damage && state.phase === 'playing') strike(state, other(seat), effect.damage, slot)
 }
 function strike(state: DuelsState, seat: Side, damage: number, slot: number) {
@@ -517,14 +514,14 @@ function strike(state: DuelsState, seat: Side, damage: number, slot: number) {
 function assign(state: DuelsState, seat: Side) {
   const rival = state.players[seat]
   for (const card of rival.hand)
-    if (card.rank > 10 && rival.level < 3) rival.court.push(card)
+    if (card.rank > 10 && rival.level < 3) rival.saved.push(card)
     else rival.slots[NEMESIS_SUITS.findIndex((suit) => suit === card.suit)]!.push(lay(card))
   rival.hand = []
   const raised = promote(rival)
   if (raised > 0) note(state, 'level', seat, rival.level)
   // Without a level to reach, the rest of the court fights.
-  if (rival.level === 3 && rival.court.length > 0) {
-    rival.hand = rival.court.splice(0)
+  if (rival.level === 3 && rival.saved.length > 0) {
+    rival.hand = rival.saved.splice(0)
     assign(state, seat)
   }
 }
@@ -657,7 +654,7 @@ function movesOf(state: DuelsState): DuelsAction[] {
       })),
     ]
   }
-  const { hand, wounds } = fighter
+  const { hand, wounds, saved } = fighter
   const rival = state.players[other(seat)]
   const moves: DuelsAction[] = []
   const some = subsets(hand).slice(1)
@@ -673,8 +670,9 @@ function movesOf(state: DuelsState): DuelsAction[] {
   const next = fighter.hero && HEROES[fighter.hero].levels[fighter.level]
   if (next)
     for (const cards of some) {
-      const spare = totalOf(cards) - next.sum
-      if (spare >= 0 && cards.every(({ rank }) => rank > spare))
+      const spare = totalOf([...saved, ...cards]) - next.sum
+      // Any cards may wait there. The list has them one by one, and all ways to finish.
+      if (spare < 0 ? cards.length === 1 : cards.every(({ rank }) => rank > spare))
         moves.push({ type: 'level', cardIds: cards.map(({ id }) => id) })
     }
   for (const card of hand) {
@@ -703,8 +701,8 @@ function movesOf(state: DuelsState): DuelsAction[] {
         break
       }
       case 'diamonds':
-        for (const cards of subsets(rest))
-          moves.push({ type: 'crystal', cardId, cardIds: cards.map(({ id }) => id) })
+        // Any others may go with it. All ways to choose them would be hundreds.
+        moves.push({ type: 'crystal', cardId, cardIds: [] })
         break
       default:
     }
@@ -719,7 +717,10 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
   state.events = []
   const me: Side = seat === 1 ? 1 : 0
   const fighter = state.players[me]
+  /** It is thrown away once it has done its work. */
+  let item: Card | null = null
   const done = (): MoveResult<DuelsState> => {
+    if (item) fighter.discard.push(item)
     goOn(state)
     return { ok: true, state }
   }
@@ -746,11 +747,15 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
     onward(state, me)
     return done()
   }
+  const take = (ids: readonly string[]) => {
+    const cards = fighter.hand.filter(({ id }) => ids.includes(id))
+    return ids.length === cards.length ? cards : null
+  }
   if (state.step === 'defend') {
     if (action.type !== 'defend') return refuse('Defend first, or take the damage.')
     const { damage } = state.threat!
-    const cards = fighter.hand.filter(({ id }) => action.cardIds.includes(id))
-    if (cards.length !== new Set(action.cardIds).size) return refuse('You do not hold that card.')
+    const cards = take(action.cardIds)
+    if (!cards) return refuse('You do not hold that card.')
     const stopped = cards.length === 0 ? 0 : stoppedBy(wardOf(fighter)!, guardOf(fighter), cards)
     if (stopped === null) return refuse('You cannot defend with these cards.')
     state.threat = null
@@ -760,18 +765,14 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
     return done()
   }
 
-  const take = (ids: readonly string[]) => {
-    const cards = fighter.hand.filter(({ id }) => ids.includes(id))
-    return cards.length === new Set(ids).size && ids.length === cards.length ? cards : null
-  }
   const leave = (cards: readonly Card[]) => {
     fighter.hand = fighter.hand.filter((card) => !cards.includes(card))
   }
   /** An item costs an action, unless it is the first of the turn for someone with that gift. */
-  const useItem = (item: Card) => {
-    leave([item])
-    fighter.discard.push(item)
-    note(state, 'item', me, item.rank, { cards: [item] })
+  const useItem = (card: Card) => {
+    item = card
+    leave([card])
+    note(state, 'item', me, card.rank, { cards: [card] })
     if (hasGift(fighter, 'trick') && !fighter.tricked) fighter.tricked = true
     else state.actions -= 1
   }
@@ -803,55 +804,61 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
       const next = HEROES[fighter.hero!].levels[fighter.level]
       if (!cards) return refuse('You do not hold that card.')
       if (!next) return refuse('You have reached every level.')
-      if (totalOf(cards) < next.sum) return refuse(`These cards must add up to ${next.sum}.`)
+      if (cards.length === 0) return refuse('Choose a card first.')
       state.actions -= 1
       leave(cards)
-      fighter.spent.push(...cards)
+      fighter.saved.push(...cards)
+      if (totalOf(fighter.saved) < next.sum) {
+        note(state, 'save', me, cards.length, { cards })
+        return done()
+      }
+      // What is too much is lost.
+      fighter.spent.push(...fighter.saved.splice(0))
       fighter.level += 1
       if (next.gift.type === 'rush') state.actions += 1
       note(state, 'level', me, fighter.level, { cards })
       return done()
     }
     case 'bomb': {
-      const item = itemOf(action.cardId, 'clubs')
+      const thrown = itemOf(action.cardId, 'clubs')
       const rival = state.players[other(me)]
-      if (!item) return refuse('A bomb needs a card of clubs.')
+      if (!thrown) return refuse('A bomb needs a card of clubs.')
       if (action.slot === null) {
         if (rival.hand.length === 0) return refuse('That hand is empty.')
-        useItem(item)
+        useItem(thrown)
         spoil(state, other(me), 1)
         return done()
       }
       if (!canBomb(rival, action.slot, action.place))
         return refuse('That card holds a run together.')
-      useItem(item)
+      useItem(thrown)
       const [hit] = rival.slots[action.slot]!.splice(action.place, 1)
       rival.discard.push(hit!.card)
       note(state, 'spoil', other(me), 1, { slot: action.slot, cards: [hit!.card] })
       return done()
     }
     case 'cloak': {
-      const item = itemOf(action.cardId, 'spades')
+      const thrown = itemOf(action.cardId, 'spades')
       const wild = action.wildId === action.cardId ? null : take([action.wildId])?.[0]
-      if (!item) return refuse('A cloak needs a card of spades.')
+      if (!thrown) return refuse('A cloak needs a card of spades.')
       if (!wild) return refuse('Choose another card to hide.')
       const allowed = canAdd(fighter, action.slot, [lay(wild, true)], action.fire)
       if (!allowed.ok) return allowed
-      useItem(item)
+      useItem(thrown)
       leave([wild])
       put(action.slot, [lay(wild, true)], action.fire)
       return done()
     }
     case 'potion': {
-      const item = itemOf(action.cardId, 'hearts')
+      const thrown = itemOf(action.cardId, 'hearts')
       const top = fighter.wounds.at(-1)
-      if (!item) return refuse('A potion needs a card of hearts.')
+      if (!thrown) return refuse('A potion needs a card of hearts.')
       if (!top) return refuse('You have no wounds.')
       if (action.slot !== null) {
         const allowed = canAdd(fighter, action.slot, [lay(top)], action.fire)
         if (!allowed.ok) return allowed
       }
-      useItem(item)
+      useItem(thrown)
       fighter.wounds.pop()
       if (action.slot === null) {
         fighter.hand.push(top)
@@ -863,16 +870,18 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
       return done()
     }
     case 'crystal': {
-      const item = itemOf(action.cardId, 'diamonds')
+      const thrown = itemOf(action.cardId, 'diamonds')
       const cards = action.cardIds.includes(action.cardId) ? null : take(action.cardIds)
-      if (!item) return refuse('A crystal needs a card of diamonds.')
+      if (!thrown) return refuse('A crystal needs a card of diamonds.')
       if (!cards) return refuse('You do not hold that card.')
-      useItem(item)
+      useItem(thrown)
       leave(cards)
       fighter.discard.push(...cards)
-      const missing = Math.max(0, HAND - fighter.hand.length)
-      draw(state, me, missing)
-      note(state, 'draw', me, missing)
+      const missing = handOf(fighter) - fighter.hand.length
+      if (missing > 0) {
+        draw(state, me, missing)
+        note(state, 'draw', me, missing)
+      }
       return done()
     }
     case 'end':
@@ -884,16 +893,17 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
 }
 
 function show(fighter: Fighter, mine: boolean): DuelsFighter {
-  const { deck, hand, wounds, discard, spent, slots, ...open } = fighter
+  const { hero, nemesis, level, saved, deck, hand, wounds, discard, slots } = fighter
   return {
-    ...open,
+    hero,
+    nemesis,
+    level,
+    saved,
     deckCount: deck.length,
     handCount: hand.length,
     woundCount: wounds.length,
     wound: wounds.at(-1) ?? null,
     discardCount: discard.length,
-    discarded: discard.at(-1) ?? null,
-    spentCount: spent.length,
     slots: slots.map((cards) =>
       cards.map(({ card, wild }) => ({ card: wild && !mine ? null : card, wild })),
     ),
@@ -902,7 +912,7 @@ function show(fighter: Fighter, mine: boolean): DuelsFighter {
 
 function viewFor(state: DuelsState, seat: number): DuelsView {
   const me: Side = seat === 1 ? 1 : 0
-  const { rng: _rng, players, ...open } = state
+  const { rng: _rng, used: _used, players, ...open } = state
   const rival = players[other(me)]
   return {
     ...open,

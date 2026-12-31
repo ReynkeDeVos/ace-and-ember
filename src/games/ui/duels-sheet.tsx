@@ -13,7 +13,7 @@ import type { ReactNode } from 'react'
 
 import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { suitName } from '#/games/cards'
-import { abilityOf, effectAt, wardOf, type DuelsFighter } from '#/games/duels'
+import { abilityOf, effectAt, mostAt, totalOf, wardOf, type DuelsFighter } from '#/games/duels'
 import {
   HEROES,
   NEMESIS_LEVELS,
@@ -104,8 +104,15 @@ export const newcomer = (hero: HeroId, nemesis: boolean): SheetFighter => ({
   nemesis,
   level: 0,
   slots: [[], [], [], []],
+  saved: [],
 })
-type SheetFighter = Pick<DuelsFighter, 'hero' | 'nemesis' | 'level' | 'slots'>
+type SheetFighter = Pick<DuelsFighter, 'hero' | 'nemesis' | 'level' | 'slots' | 'saved'>
+
+/** What has been collected for the next level: numbers for a hero, court cards for the Nemesis. */
+export function savingsOf({ hero, nemesis, level, saved }: SheetFighter) {
+  const goal = nemesis ? NEMESIS_LEVELS[level] : hero && HEROES[hero].levels[level]?.sum
+  return goal ? { has: nemesis ? saved.length : totalOf(saved), goal } : null
+}
 
 /** Everything a hero can do, in words. */
 export function HeroSheet({ fighter }: { fighter: SheetFighter }) {
@@ -116,6 +123,7 @@ export function HeroSheet({ fighter }: { fighter: SheetFighter }) {
   const levels = nemesis
     ? sheet.nemesis.gifts.map((gift, i) => ({ gift, cost: `${NEMESIS_LEVELS[i]} court cards` }))
     : sheet.levels.map(({ gift, sum }) => ({ gift, cost: `Cards for ${sum}` }))
+  const savings = savingsOf(fighter)
   const nameAt = (slot: number) => abilityOf(fighter, slot).name
   return (
     <div className="mt-3 grid gap-4 text-lg leading-snug">
@@ -131,11 +139,11 @@ export function HeroSheet({ fighter }: { fighter: SheetFighter }) {
                 {nemesis && <SuitShape suit={suit} className={cn('w-5', SUIT_GLOW[suit])} />}
               </h3>
               <p className="text-base">
-                {nemesis ? `${suitName(suit)}, this many or more` : `Needs ${NEED[need].long}`}
+                {nemesis ? `Number of ${suitName(suit)}` : `Needs ${NEED[need].long}`}
               </p>
               <ul>
                 {steps.map(({ at }) => (
-                  <Line key={at} mark={at}>
+                  <Line key={at} mark={nemesis && at === mostAt(fighter, slot) ? `${at}+` : at}>
                     {effectText(effectAt(fighter, slot, at) ?? {})}
                   </Line>
                 ))}
@@ -165,6 +173,9 @@ export function HeroSheet({ fighter }: { fighter: SheetFighter }) {
           {levels.map(({ gift, cost }, i) => (
             <Line key={cost + String(i)} mark={i + 1} lit={i < level}>
               {cost}: {giftText(gift, nameAt)}
+              {i === level && savings && savings.has > 0 && (
+                <span className="text-light"> {savings.has} are there.</span>
+              )}
             </Line>
           ))}
         </ul>
@@ -172,7 +183,15 @@ export function HeroSheet({ fighter }: { fighter: SheetFighter }) {
     </div>
   )
 }
-function Line({ mark, lit, children }: { mark: number; lit?: boolean; children: ReactNode }) {
+function Line({
+  mark,
+  lit,
+  children,
+}: {
+  mark: number | string
+  lit?: boolean
+  children: ReactNode
+}) {
   return (
     <li className="mt-1 flex items-start gap-2.5">
       <span

@@ -24,7 +24,7 @@ const RAMPART = '[data-spot="0"]'
 const BASH = '[data-spot="1"]'
 const MARCH = '[data-spot="2"]'
 const BULWARK = '[data-spot="3"]'
-const foe = (ability: string) => `[aria-label="Mia: ${ability}"]`
+const foe = (ability: string) => `[aria-label^="Mia: ${ability}"]`
 const YOU = 'button[aria-label^="You:"]'
 const MIA = 'button[aria-label^="Mia:"][aria-label$="Show abilities"]'
 
@@ -114,7 +114,7 @@ export const lesson = teach<DuelsState, DuelsAction>('duels', [
         do: { type: 'defend', cardIds: ids('H2 H12') },
       },
       {
-        say: 'You stopped 2 and lost only 3 cards of your life. But what you defend with is missing in your next turn, so think twice.',
+        say: 'You stopped 2 of 5, so only 3 cards went to your wounds. But what you defend with is missing in your next turn, so think twice.',
         look: [YOU],
       },
       {
@@ -185,7 +185,7 @@ export const lesson = teach<DuelsState, DuelsAction>('duels', [
         ],
       },
       {
-        say: 'Your first level costs 15. Your cards must add up to that, and they leave the game for good. Tap the 5 and the 10.',
+        say: 'Your first level costs 15. You could also save up for it over several actions. But your 5 and your 10 are enough at once. They leave the game for good.',
         do: { type: 'level', cardIds: ids('H5 D10') },
       },
       {
@@ -220,7 +220,7 @@ export const lesson = teach<DuelsState, DuelsAction>('duels', [
         look: [MARCH],
       },
       {
-        say: 'Spades are cloaks. They hide another card, which then counts as whatever you need. Tap the 4, then Cloak, then the Queen, then March.',
+        say: 'Spades are cloaks. They hide another card, which then counts as whatever you need. Tap the 4, Cloak, the Queen and March, and use it now.',
         do: { type: 'cloak', cardId: ids('S4')[0]!, wildId: ids('C12')[0]!, slot: 2, fire: true },
         look: [MARCH],
       },
@@ -275,7 +275,7 @@ export const lesson = teach<DuelsState, DuelsAction>('duels', [
         look: [foe('Needles'), foe('Glint'), foe('Feint'), foe('Dusk')],
       },
       {
-        say: 'You always begin, with two actions. Hit it with your two 9s.',
+        say: 'You always begin, with two actions. Put your two 9s at Bash and use them now.',
         do: { type: 'add', slot: 1, cardIds: ids('S9 C9'), fire: true },
         look: [BASH],
       },
@@ -294,7 +294,7 @@ export const lesson = teach<DuelsState, DuelsAction>('duels', [
         look: [foe('Needles')],
       },
       {
-        say: 'Then its abilities work from left to right, if enough cards lie there.',
+        say: 'Then its abilities work from left to right, if the number of cards is right.',
         auto: [{ type: 'onward' }],
       },
       {

@@ -80,7 +80,7 @@ const CHOICES: Partial<Record<TableGame, Setting[]>> = {
       label: 'You fight',
       values: [
         ['hero', 'A hero', 'The computer plays like you.'],
-        ['nemesis', 'The Nemesis', 'Your dark side, with its own rules.'],
+        ['nemesis', 'The Nemesis', 'A dark hero, with its own rules.'],
       ],
       alone: true,
     },

@@ -1,5 +1,6 @@
 import { copyOf, range } from '#/games/cards'
-import { duels, effectAt, mostAt, type DuelsAction, type DuelsState } from '#/games/duels'
+import { duels, effectAt, mostAt, totalOf, type DuelsAction, type DuelsState } from '#/games/duels'
+import { HEROES } from '#/games/duels-heroes'
 
 import { anySeed, mix, shuffled } from './minds'
 import { pick, type Random } from './search'
@@ -11,7 +12,7 @@ const SHORTLIST = 10
 /** The cards that still stand between a fighter and the end, and what they have built. */
 function vigorOf(state: DuelsState, seat: number) {
   const fighter = state.players[seat]!
-  const { deck, discard, hand, slots, level } = fighter
+  const { deck, discard, hand, slots, level, saved, hero } = fighter
   const built = slots.reduce((sum, cards, slot) => {
     if (cards.length === 0) return sum
     // The use that these cards are closest to.
@@ -21,7 +22,10 @@ function vigorOf(state: DuelsState, seat: number) {
     const { damage = 0, heal = 0 } = (goal && effectAt(fighter, slot, goal)) || {}
     return sum + (0.7 * (damage + heal * 0.6) * cards.length) / (goal ?? cards.length + 1)
   }, 0)
-  return deck.length + discard.length + hand.length * 2.1 + built + level * 4
+  const next = hero && HEROES[hero].levels[level]
+  // Half a level is worth less than half.
+  const nearly = next && !fighter.nemesis ? 2.5 * Math.min(1, totalOf(saved) / next.sum) : 0
+  return deck.length + discard.length + hand.length * 2.1 + built + level * 4 + nearly
 }
 
 /** From 0 (lost) to 1 (won). */
@@ -33,7 +37,7 @@ function rate(state: DuelsState, seat: number): number {
 }
 
 /** The table as this seat sees it, with every card it cannot see dealt anew. */
-function imagine(state: DuelsState, seat: number, random: Random): DuelsState {
+export function imagineDuel(state: DuelsState, seat: number, random: Random): DuelsState {
   const table = { ...copyOf(state), rng: anySeed(random) }
   const [mine, theirs] = [table.players[seat]!, table.players[1 - seat]!]
   mine.deck = shuffled(mine.deck, random)
@@ -44,6 +48,18 @@ function imagine(state: DuelsState, seat: number, random: Random): DuelsState {
   )
   return table
 }
+
+/** Every move worth a thought. A crystal may also throw away one more card, or all of them. */
+const ideas = (state: DuelsState, seat: number) =>
+  duels.movesOf(state).flatMap((move): DuelsAction[] => {
+    if (move.type !== 'crystal') return [move]
+    const rest = state.players[seat]!.hand.map(({ id }) => id).filter((id) => id !== move.cardId)
+    return [[], ...rest.map((id) => [id]), rest].map((cardIds) => ({
+      type: 'crystal',
+      cardId: move.cardId,
+      cardIds,
+    }))
+  })
 
 /** The table after a move, as if the other one took all the damage. */
 function after(state: DuelsState, seat: number, move: DuelsAction): DuelsState | null {
@@ -64,10 +80,10 @@ const value = (state: DuelsState | null, seat: number, move: DuelsAction) =>
  */
 export function duelsMove(state: DuelsState, careful: boolean, random: Random): DuelsAction | null {
   const seat = duels.turnOf(state)
-  const moves = duels.movesOf(state)
+  const moves = seat === null ? [] : ideas(state, seat)
   if (seat === null || moves.length <= 1) return moves[0] ?? null
   if (state.step === 'pick') return pick(moves, random)
-  const worlds = range(1, careful ? WORLDS : 1).map(() => imagine(state, seat, random))
+  const worlds = range(1, careful ? WORLDS : 1).map(() => imagineDuel(state, seat, random))
   const mean = (of: (world: DuelsState) => number) =>
     worlds.reduce((sum, world) => sum + of(world), 0) / worlds.length
 
@@ -89,7 +105,7 @@ export function duelsMove(state: DuelsState, careful: boolean, random: Random): 
       if (!next || next.step !== 'act' || duels.turnOf(next) !== seat)
         return value(next, seat, move)
       return Math.max(
-        ...duels.movesOf(next).map((then) => value(after(next, seat, then), seat, then)),
+        ...ideas(next, seat).map((then) => value(after(next, seat, then), seat, then)),
       )
     }),
   }))

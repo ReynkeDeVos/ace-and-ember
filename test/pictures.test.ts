@@ -5,7 +5,7 @@ import { expect, test } from 'vitest'
 import { cardsOf, joker, range } from '#/games/cards'
 import { artFor, figureFor, GAMES, type GameId } from '#/games/catalog'
 
-const WITHOUT_JOKER = new Set<GameId>(['scoundrel', 'duel52'])
+const WITHOUT_JOKER = new Set<GameId>(['scoundrel', 'duel52', 'duels'])
 const deckOf = (game: GameId) =>
   cardsOf(range(1, 13))
     // Scoundrel is played without red aces and a red court.

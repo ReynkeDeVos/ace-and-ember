@@ -124,7 +124,7 @@ export class RegicideTable extends DurableObject<Env> {
       case 'setup':
         if (game) return 'End the game before you change it.'
         table.gameId = message.game
-        table.options = TABLES[message.game].options(message.options)
+        table.options = TABLES[message.game].sharedOptions(message.options)
         return null
       case 'leave':
         if (game) return 'End the game before you leave the table.'

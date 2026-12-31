@@ -241,6 +241,7 @@ const DUELS_SOUNDS: Partial<Record<DuelsView['events'][number]['type'], Sound>> 
   add: 'slide',
   fire: 'strike',
   item: 'turn',
+  save: 'coins',
   level: 'coins',
   spoil: 'trap',
   heal: 'drink',
