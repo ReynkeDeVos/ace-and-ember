@@ -54,8 +54,8 @@ function effectOf({ mine }: CrownView, card: Card, zone: Zone): string {
     if (mine.placed.spell.filter((other) => other.suit === opposite).length === 1)
       return t('Attack and defence drop to 0', 'Angriff und Abwehr fallen auf 0')
     return {
-      clubs: t('Defence joins attack', 'Abwehr hilft beim Angriff'),
-      spades: t('Attack joins defence', 'Angriff hilft bei der Abwehr'),
+      clubs: t('Defence joins attack', 'Abwehr zählt zum Angriff'),
+      spades: t('Attack joins defence', 'Angriff zählt zur Abwehr'),
       hearts: t('Draws corruption', 'Zieht Verderbnis an'),
       diamonds: t('Breaks equipment', 'Zerbricht Ausrüstung'),
     }[suit ?? 'clubs']
@@ -70,7 +70,7 @@ function effectOf({ mine }: CrownView, card: Card, zone: Zone): string {
     return zone === 'attack'
       ? t(`${twice} more damage if you hit`, `${twice} Schaden mehr, wenn du triffst`)
       : t(`Draw ${twice} if you are hit`, `Zieh ${twice}, wenn du getroffen wirst`)
-  if (suit !== fits) return t('No use here', 'Hier ohne Nutzen')
+  if (suit !== fits) return t('No use here', 'Bringt hier nichts')
   const waiting = mine.placed[zone].filter((other) => other.suit === fits)
   return t(
     `Stack counts ${stackValue(growStack(stack, [...waiting, card]))}`,

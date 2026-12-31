@@ -602,7 +602,7 @@ function canAdd(fighter: Fighter, slot: number, added: readonly Placed[], use: b
   const works = effectAt(fighter, slot, all.length) !== null
   if (use && !works)
     return refuse(
-      t('It needs another number of cards.', 'Dafür braucht es eine andere Zahl von Karten.'),
+      t('It needs another number of cards.', 'Dafür brauchst du eine andere Anzahl von Karten.'),
     )
   if (!use && all.length === most)
     return refuse(t('A full ability has to be used.', 'Eine volle Fähigkeit musst du einsetzen.'))

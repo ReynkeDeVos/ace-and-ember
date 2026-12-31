@@ -243,7 +243,7 @@ export function CuttleBoard({
               <Button disabled>
                 {aims.size > 0
                   ? t('Choose a target', 'Wähle ein Ziel')
-                  : t('No use for it now', 'Gerade ohne Nutzen')}
+                  : t('No use for it now', 'Bringt gerade nichts')}
               </Button>
             ) : (
               options.map((move, i) => (
@@ -396,7 +396,7 @@ function Answer({
       <Button variant="quiet" onClick={() => play({ type: 'counter', cardId: null })}>
         {answers.length === 0
           ? t('You cannot stop it', 'Du kannst es nicht stoppen')
-          : t('Let it happen', 'Geschehen lassen')}
+          : t('Let it happen', 'Zulassen')}
       </Button>
       {answers.map((move) => (
         <Button key={move.cardId} variant="glow" data-spot="counter" onClick={() => play(move)}>

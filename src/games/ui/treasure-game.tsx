@@ -153,7 +153,7 @@ function Dig({ onRestart }: { onRestart: () => void }) {
               disabled={!!end}
               data-lies=""
               aria-pressed={cell === chosen}
-              aria-label={`${!place ? (tunnel.has(cell) ? 'Tunnel' : t('Cut off tunnel', 'Abgeschnittener Tunnel')) : place.open ? groundName(state, place.card) : t('Closed', 'Verdeckt')}, ${where}`}
+              aria-label={`${!place ? (tunnel.has(cell) ? 'Tunnel' : t('Cut off tunnel', 'Abgeschnittener Gang')) : place.open ? groundName(state, place.card) : t('Closed', 'Verdeckt')}, ${where}`}
               onClick={() => choose(cell)}
               className={cn(
                 'relative min-h-0 min-w-0 rounded-sm transition-[filter] duration-200',
@@ -382,7 +382,7 @@ function Moves({
           untouched
             ? t(
                 'Touch the ground. Soil is free, rock costs a spade, closed cards are a risk.',
-                'Tippe auf den Boden. Erde ist frei, Fels kostet einen Spaten, verdeckte Karten sind ein Wagnis.',
+                'Tippe auf den Boden. Erde kostet nichts, Fels kostet einen Spaten, verdeckte Karten sind ein Wagnis.',
               )
             : t(
                 'Touch a card beside your tunnel, or the tunnel itself.',
@@ -477,7 +477,7 @@ function Moves({
             'Careful: this sets off the trap beside it.',
             'Vorsicht: Das löst die Falle daneben aus.',
           )
-        : `${groundName(state, place.card)}.${costs ? t(' Clearing it costs a spade.', ' Wegräumen kostet einen Spaten.') : suit === 'diamonds' ? t(` Worth ${pointsOf(place.card)} points.`, ` ${pointsOf(place.card)} Punkte wert.`) : t(' Clearing it is free.', ' Wegräumen ist frei.')}`
+        : `${groundName(state, place.card)}.${costs ? t(' Clearing it costs a spade.', ' Wegräumen kostet einen Spaten.') : suit === 'diamonds' ? t(` Worth ${pointsOf(place.card)} points.`, ` ${pointsOf(place.card)} Punkte wert.`) : t(' Clearing it is free.', ' Wegräumen kostet nichts.')}`
   const Arrow = way?.kind === 'probe' ? ARROW[way.direction] : null
   return (
     <ActionPanel hint={hint}>

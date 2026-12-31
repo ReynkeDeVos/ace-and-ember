@@ -67,15 +67,15 @@ export const lesson = () =>
         },
         {
           say: t(
-            'The stone you stand on tells you how far to walk, exactly. You begin on a Jack, which counts as 1.',
-            'Der Stein, auf dem du stehst, sagt dir, wie weit du gehst, ganz genau. Du beginnst auf einem Buben, der als 1 zählt.',
+            'The stone you stand on tells you how many steps to walk, exactly that many. You begin on a Jack, which counts as 1.',
+            'Der Stein, auf dem du stehst, sagt dir, wie viele Schritte du gehst, genau so viele. Du beginnst auf einem Buben, der als 1 zählt.',
           ),
           look: [stone(1, 1)],
         },
         {
           say: t(
             'The board has no end: walk out over the top edge, and you come back at the bottom. Go to the lit 3.',
-            'Das Brett hat kein Ende: Gehst du oben über den Rand, kommst du unten wieder heraus. Geh zur leuchtenden 3.',
+            'Das Brett hat kein Ende: Gehst du oben über den Rand hinaus, kommst du unten wieder herein. Geh zur leuchtenden 3.',
           ),
           do: move(12),
           look: [stone(4, 1)],
@@ -89,8 +89,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You are on a 3, so take three steps. You may turn corners. The stone right above you is one step away, but three steps lead there as well.',
-            'Du stehst auf einer 3, also geh drei Schritte. Du darfst abbiegen. Der Stein direkt über dir ist einen Schritt weit weg, aber auch drei Schritte führen dorthin.',
+            'You are on a 3, so take three steps. You may turn corners. The stone right above you is only one step away, but you can also reach it in three.',
+            'Du stehst auf einer 3, also geh drei Schritte. Du darfst abbiegen. Der Stein direkt über dir ist nur einen Schritt entfernt, aber du erreichst ihn auch mit drei.',
           ),
           do: move(8),
           look: [stone(3, 1)],
@@ -104,8 +104,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You may walk past other players, but not end on them. And no stone counts twice in one move.',
-            'Du darfst an anderen vorbeigehen, aber nicht auf ihnen enden. Und kein Stein zählt in einem Zug doppelt.',
+            'You may walk past other players, but not end on them. And you cannot step on the same stone twice in one move.',
+            'Du darfst an anderen vorbeigehen, aber nicht auf ihnen enden. Und in einem Zug betrittst du keinen Stein zweimal.',
           ),
         },
         {
@@ -124,8 +124,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Six stones have fallen already. From now on count where Mia can go, not only yourself.',
-            'Sechs Steine sind schon gefallen. Zähle ab jetzt auch, wohin Mia gehen kann, nicht nur du selbst.',
+            'Six stones have fallen already. From now on, watch where Mia can go, not only your own way.',
+            'Sechs Steine sind schon gefallen. Achte ab jetzt nicht nur auf deinen Weg, sondern auch darauf, wohin Mia gehen kann.',
           ),
         },
         {
@@ -166,8 +166,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'One round can decide it all. In a match you also get a point for each stone that still stands, here 7, and the first with 16 wins.',
-            'Eine Runde kann alles entscheiden. In einer Partie zählt auch jeder Stein, der noch steht, einen Punkt, hier 7. Wer zuerst 16 hat, gewinnt.',
+            'One round can be the whole game. In a match you also get a point for each stone that still stands, here 7, and the first with 16 wins.',
+            'Eine Runde kann das ganze Spiel sein. In einer Partie gibt dir auch jeder Stein, der noch steht, einen Punkt, hier 7. Wer zuerst 16 hat, gewinnt.',
           ),
         },
       ],
@@ -201,7 +201,7 @@ export const lesson = () =>
         {
           say: t(
             'The board gets ragged. Over an edge you still come back at the other end of that line, but nobody can jump a gap.',
-            'Das Brett wird zackig. Über einen Rand kommst du weiter am anderen Ende derselben Linie heraus, aber niemand kann über eine Lücke springen.',
+            'Das Brett wird zackig. Über den Rand kommst du weiter am anderen Ende derselben Linie herein, aber über Lücken kann niemand springen.',
           ),
         },
       ],
@@ -248,7 +248,7 @@ export const lesson = () =>
         {
           say: t(
             'And this is a free start: the Jacks are gone, and everyone chooses a stone to begin on. Take the lit one.',
-            'Und das ist ein freier Start: Die Buben sind weg, und jeder wählt einen Stein zum Beginnen. Nimm den leuchtenden.',
+            'Und das ist ein freier Start: Die Buben fehlen, und jeder sucht sich seinen ersten Stein aus. Nimm den leuchtenden.',
           ),
           do: { type: 'start', tile: 14 },
           look: [stone(3, 3)],
@@ -264,7 +264,7 @@ export const lesson = () =>
         {
           say: t(
             'Whoever cannot move is out, and the last one standing wins. In a match everyone begins one round.',
-            'Wer nicht ziehen kann, ist raus, und wer als Letzter steht, gewinnt. In einer Partie beginnt jeder eine Runde.',
+            'Wer nicht mehr ziehen kann, ist raus, und wer als Letzter übrig bleibt, gewinnt. In einer Partie beginnt jeder eine Runde.',
           ),
         },
         {

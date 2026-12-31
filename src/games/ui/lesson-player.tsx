@@ -156,7 +156,7 @@ export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number })
         say:
           told?.say ??
           (clear && chapter.kit
-            ? t('Now we shuffle and deal.', 'Jetzt mischen und geben wir.')
+            ? t('Now we shuffle and deal.', 'Jetzt wird gemischt und ausgeteilt.')
             : clear && table.number > 0
               ? (chapter.start && chapter.scene) ||
                 t(`We go on with “${chapter.title}”.`, `Weiter geht es mit „${chapter.title}“.`)

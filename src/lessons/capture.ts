@@ -92,14 +92,14 @@ export const lesson = () =>
         {
           say: t(
             'Spend cards of the beast’s own suit. Together they have to reach its number, and more is fine. Catch the 6 with your 4 and your 3.',
-            'Gib Karten in der Farbe des Wesens aus. Zusammen müssen sie seine Zahl erreichen, mehr ist auch gut. Fange die 6 mit deiner 4 und deiner 3.',
+            'Gib Karten in der Farbe des Wesens aus. Zusammen müssen sie mindestens seine Zahl erreichen. Fange die 6 mit deiner 4 und deiner 3.',
           ),
           do: capture('H6', 'H4 H3'),
         },
         {
           say: t(
             'All three went to your discard pile. When your deck runs out, that pile becomes your new deck. Then the 6 fights for you.',
-            'Alle drei liegen auf deinem Ablagestapel. Ist dein Deck leer, wird er zum neuen Deck. Dann kämpft die 6 für dich.',
+            'Alle drei liegen jetzt auf deinem Ablagestapel. Ist dein Deck leer, wird er zum neuen Deck. Dann kämpft die 6 für dich.',
           ),
         },
         {
@@ -112,7 +112,7 @@ export const lesson = () =>
         {
           say: t(
             'Three spades! 4, 3 and 2 make exactly 9.',
-            'Dreimal Pik! 4, 3 und 2 machen genau 9.',
+            'Dreimal Pik! 4, 3 und 2 ergeben genau 9.',
           ),
           do: capture('S9', 'S4 S3 S2'),
         },
@@ -137,15 +137,15 @@ export const lesson = () =>
         },
         {
           say: t(
-            'A Joker counts as much as the best card of that suit in your hand. Beside your 4 it is another 4, and that makes 8.',
-            'Ein Joker zählt so viel wie die beste Karte dieser Farbe auf deiner Hand. Neben deiner 4 ist er noch eine 4, und das macht 8.',
+            'A Joker counts as much as the best card you play it with. Beside your 4 it is another 4, and that makes 8.',
+            'Ein Joker zählt so viel wie deine beste Handkarte in der Farbe des Wesens. Neben deiner 4 ist er noch eine 4, und das macht 8.',
           ),
           do: capture('D8', 'D4 J'),
         },
         {
           say: t(
-            'Without a diamond in your hand the Joker would have been worth nothing against it.',
-            'Ohne ein Karo auf der Hand wäre der Joker dagegen nichts wert gewesen.',
+            'Without a diamond in your hand, the Joker would have been worth nothing here.',
+            'Ohne ein Karo auf der Hand wäre der Joker hier nichts wert gewesen.',
           ),
         },
       ],
@@ -157,7 +157,7 @@ export const lesson = () =>
         {
           say: t(
             'No suit is strong enough here. But you have to act, so you can yield: the beast in front leaves and takes one of your cards.',
-            'Keine Farbe ist hier stark genug. Aber du musst handeln, also gib auf: Das vorderste Wesen geht und nimmt eine deiner Karten mit.',
+            'Keine Farbe ist hier stark genug. Etwas musst du aber tun, also lass das vorderste Wesen ziehen. Es nimmt eine deiner Karten mit.',
           ),
         },
         {
@@ -177,7 +177,7 @@ export const lesson = () =>
         {
           say: t(
             'Now the King stands in front. If you yield to him he is lost, and so is the game. A noble of your own must never go either.',
-            'Jetzt steht der König vorn. Gibst du bei ihm auf, ist er verloren und das Spiel auch. Auch ein eigener Adliger darf nie gehen.',
+            'Jetzt steht der König vorn. Lässt du ihn ziehen, ist er verloren und das Spiel auch. Auch einen eigenen Adligen darfst du nie hergeben.',
           ),
         },
         {
@@ -190,7 +190,7 @@ export const lesson = () =>
         {
           say: t(
             'He comes back later, and by then you want better spades. Losing weak cards also makes your deck stronger.',
-            'Er kommt später zurück, und bis dahin willst du bessere Pikkarten. Schwache Karten zu verlieren macht dein Deck außerdem stärker.',
+            'Er kommt später wieder, und bis dahin brauchst du bessere Pikkarten. Übrigens: Mit jeder schwachen Karte weniger wird dein Deck stärker.',
           ),
         },
       ],
@@ -262,8 +262,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'All sixteen! But you only win when no beast is left at all. So the 8 has to go as well, caught or given away.',
-            'Alle sechzehn! Aber du gewinnst erst, wenn gar kein Wesen mehr da ist. Also muss auch die 8 weg, gefangen oder aufgegeben.',
+            'All sixteen! But you only win when no beast is left at all. So the 8 has to go as well: catch it or let it leave.',
+            'Alle sechzehn! Aber du gewinnst erst, wenn gar kein Wesen mehr da ist. Also muss auch die 8 weg: Du fängst sie oder lässt sie ziehen.',
           ),
         },
         { say: t('Draw first.', 'Zieh zuerst.'), do: draw() },

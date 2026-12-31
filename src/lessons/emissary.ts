@@ -80,8 +80,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Win over eight rulers. The number above each one tells how many debates they want you to win. Exactly that many.',
-            'Gewinne acht Herrscher für dich. Die Zahl über jedem sagt, wie viele Debatten du gewinnen sollst. Genau so viele.',
+            'Win over eight rulers. The number above each one says how many debates you have to win there, no more and no less.',
+            'Gewinne acht Herrscher für dich. Die Zahl über jedem sagt, wie viele Debatten du dort gewinnen musst, nicht mehr und nicht weniger.',
           ),
           look: [COURTS()],
         },
@@ -114,7 +114,7 @@ export const lesson = () =>
         {
           say: t(
             'Cards run from the ace, which is a 1, to the 8. Nothing beats this 8, and you have to follow with a heart. Give the 3.',
-            'Die Karten gehen vom Ass, das ist eine 1, bis zur 8. Diese 8 schlägt niemand, und du musst mit Herz antworten. Gib die 3.',
+            'Die Karten gehen vom Ass, das ist eine 1, bis zur 8. Diese 8 ist nicht zu schlagen, und du musst mit Herz antworten. Gib die 3.',
           ),
           do: answer('H3'),
         },
@@ -132,7 +132,7 @@ export const lesson = () =>
         {
           say: t(
             'So you lose four more debates with your weak cards. Watch, you always follow the suit.',
-            'Also verlierst du noch vier Debatten mit deinen schwachen Karten. Schau zu, du antwortest immer mit derselben Farbe.',
+            'Also verlierst du mit deinen schwachen Karten noch vier Debatten. Schau zu: Du antwortest immer mit derselben Farbe.',
           ),
           auto: debates('S4', 'S1', 'C1', 'D1'),
           fast: true,
@@ -160,8 +160,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Another suit that is not trump always loses, whatever its number.',
-            'Eine andere Farbe, die nicht Trumpf ist, verliert immer, egal mit welcher Zahl.',
+            'A card of another suit always loses if it is not trump, whatever its number.',
+            'Eine Karte in einer anderen Farbe verliert immer, wenn sie nicht Trumpf ist, egal mit welcher Zahl.',
           ),
           do: answer('H2'),
           stack: (state) => ({
@@ -172,7 +172,7 @@ export const lesson = () =>
         {
           say: t(
             'Your hand was empty and you had exactly two wins, so he supports you. One more or one less would have ended the journey.',
-            'Deine Hand war leer, und du hattest genau zwei Siege, also steht er zu dir. Einer mehr oder weniger, und die Reise wäre zu Ende gewesen.',
+            'Deine Hand war leer, und du hattest genau zwei Siege, also steht er zu dir. Ein Sieg mehr oder weniger, und die Reise wäre zu Ende.',
           ),
           look: [ruler(1)],
         },
@@ -304,7 +304,7 @@ export const lesson = () =>
       title: t('The last court', 'Der letzte Hof'),
       scene: t(
         'Five courts later. We clear the table and join you at the last one.',
-        'Fünf Höfe später. Wir räumen den Tisch ab und sind beim letzten dabei.',
+        'Fünf Höfe später. Wir räumen den Tisch ab und springen zum letzten.',
       ),
       start: () => ({
         ...base,

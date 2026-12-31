@@ -92,8 +92,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'In your turn you do exactly one thing. Mia begins and lays a 9 down as points.',
-            'In deinem Zug tust du genau eine Sache. Mia beginnt und legt eine 9 für Punkte.',
+            'In each turn you do exactly one thing. Mia begins and plays a 9 for points.',
+            'In jedem Zug tust du genau eine Sache. Mia beginnt und spielt eine 9 für Punkte.',
           ),
           auto: [{ type: 'points', cardId: 'clubs-9' }],
         },
@@ -113,8 +113,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Any number card can attack points of a lower number. Then both are scrapped. That is called scuttling.',
-            'Jede Zahlenkarte kann Punkte mit kleinerer Zahl angreifen. Dann sind beide weg. Das heißt versenken.',
+            'Any number card can attack a point card with a lower number. Then both are scrapped. That is called scuttling.',
+            'Jede Zahlenkarte kann eine Punktekarte mit kleinerer Zahl angreifen. Dann sind beide weg. Das nennt man Versenken.',
           ),
         },
         {
@@ -142,8 +142,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia has 18 points, only three short. Time to get nasty.',
-            'Mia hat 18 Punkte, nur drei zu wenig. Zeit, gemein zu werden.',
+            'Mia has 18 points and needs only three more. Time to get nasty.',
+            'Mia hat 18 Punkte, es fehlen nur noch drei. Zeit, gemein zu werden.',
           ),
         },
       ],
@@ -154,14 +154,14 @@ export const lesson = () =>
         {
           say: t(
             'A number card can also be a spell that works once. Your Ace scraps all points on the table, yours too.',
-            'Eine Zahlenkarte kann auch ein Zauber sein, der einmal wirkt. Dein Ass vernichtet alle Punkte auf dem Tisch, deine auch.',
+            'Eine Zahlenkarte kann auch ein Zauber sein, der einmal wirkt. Dein Ass vernichtet alle Punkte auf dem Tisch, auch deine.',
           ),
           do: { type: 'oneOff', cardId: 'clubs-1' },
         },
         {
           say: t(
             'Before a spell works, the other side may stop it with a Two. Mia has none and has to let it happen.',
-            'Bevor ein Zauber wirkt, darf ihn die andere Seite mit einer Zwei stoppen. Mia hat keine und muss es geschehen lassen.',
+            'Bevor ein Zauber wirkt, darf ihn die andere Seite mit einer Zwei stoppen. Mia hat keine und muss ihn zulassen.',
           ),
           auto: [lets, { type: 'draw' }],
         },
@@ -172,11 +172,11 @@ export const lesson = () =>
           ),
           do: { type: 'oneOff', cardId: 'clubs-3' },
         },
-        { say: t('Mia lets it happen again.', 'Mia lässt es wieder geschehen.'), auto: [lets] },
+        { say: t('Mia lets it happen again.', 'Mia lässt es wieder zu.'), auto: [lets] },
         {
           say: t(
             'Take your 10 back, and keep it in your hand for later.',
-            'Hol dir deine 10 zurück und heb sie auf der Hand für später auf.',
+            'Hol dir deine 10 zurück und behalte sie für später auf der Hand.',
           ),
           do: { type: 'choose', cardIds: ['spades-10'] },
         },
@@ -199,7 +199,7 @@ export const lesson = () =>
         {
           say: t(
             'Another Two could have stopped yours. Mia has none, so the Four is lost without any effect.',
-            'Eine andere Zwei hätte deine stoppen können. Mia hat keine, also ist die Vier ohne Wirkung verloren.',
+            'Eine weitere Zwei hätte deine stoppen können. Mia hat keine, also ist die Vier weg und hat nichts bewirkt.',
           ),
           auto: [lets],
         },
@@ -210,8 +210,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Your hand is thin. A Five throws one card away and draws three.',
-            'Deine Hand ist dünn. Eine Fünf wirft eine Karte ab und zieht drei.',
+            'You are running out of cards. With a Five you throw one away and draw three.',
+            'Dir gehen die Karten aus. Mit einer Fünf wirfst du eine ab und ziehst drei.',
           ),
           do: { type: 'oneOff', cardId: 'diamonds-5' },
         },
@@ -234,7 +234,7 @@ export const lesson = () =>
           ),
           do: { type: 'oneOff', cardId: 'spades-7' },
         },
-        { say: t('Mia lets it happen.', 'Mia lässt es geschehen.'), auto: [lets] },
+        { say: t('Mia lets it happen.', 'Mia lässt es zu.'), auto: [lets] },
         {
           say: t(
             'Play the 4 for points. The Queen goes back on top of the deck.',
@@ -257,7 +257,7 @@ export const lesson = () =>
         {
           say: t(
             'Mia has to show you three cards. With more in hand, Mia would choose which three. You decide which two of them go.',
-            'Mia muss dir drei Karten zeigen. Hätte Mia mehr, dürfte Mia aussuchen, welche drei. Du entscheidest, welche zwei davon gehen.',
+            'Mia muss dir drei Karten zeigen. Hätte Mia mehr, dürfte Mia die drei aussuchen. Du entscheidest, welche zwei davon wegkommen.',
           ),
           auto: [lets],
         },
@@ -279,8 +279,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'An 8 can be points, or glasses. With glasses on the table you see the hand of the enemy. Put them on.',
-            'Eine 8 bringt Punkte oder wird zur Brille. Liegt die Brille auf dem Tisch, siehst du die Hand der anderen Seite. Setz sie auf.',
+            'An 8 can be points, or glasses. With glasses on the table you see the other side’s hand. Put them on.',
+            'Eine 8 bringt Punkte oder wird zur Brille. Mit der Brille siehst du die Handkarten der anderen Seite. Setz sie auf.',
           ),
           do: { type: 'royal', cardId: 'diamonds-8' },
         },
@@ -293,15 +293,15 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia plays her at once. She protects all other cards of her side, so nothing can aim at the King.',
-            'Mia spielt sie sofort. Sie schützt alle anderen Karten ihrer Seite, also kann nichts mehr auf den König zielen.',
+            'Mia plays her at once. She protects all other cards of her side, so you can no longer aim at the King.',
+            'Mia spielt sie sofort. Sie schützt alle anderen Karten ihrer Seite, also kannst du nicht mehr auf den König zielen.',
           ),
           auto: [{ type: 'royal', cardId: 'diamonds-12' }],
         },
         {
           say: t(
-            'But she cannot protect herself. Only two Queens guard each other. And with a Queen on your table, no Two can stop your spells.',
-            'Sich selbst schützt sie nicht. Das können nur zwei Damen füreinander. Und liegt eine Dame bei dir, stoppt keine Zwei mehr deine Zauber.',
+            'But she cannot protect herself, only a second Queen could. And with a Queen on your table, no Two can stop your spells.',
+            'Sich selbst schützt sie nicht, das könnte nur eine zweite Dame. Und liegt eine Dame bei dir, stoppt keine Zwei mehr deine Zauber.',
           ),
         },
         {
@@ -315,8 +315,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'You found a Two. As a spell, it scraps one lasting card. Aim it at the Queen.',
-            'Du hast eine Zwei gefunden. Als Zauber vernichtet sie eine bleibende Karte. Ziel damit auf die Dame.',
+            'You found a Two. As a spell, it scraps one card that stays on the table. Aim it at the Queen.',
+            'Du hast eine Zwei gezogen. Als Zauber vernichtet sie eine der Karten, die liegen bleiben. Ziel damit auf die Dame.',
           ),
           do: { type: 'oneOff', cardId: 'hearts-2', targetId: 'diamonds-12' },
           look: [on('diamonds-12')],
@@ -356,15 +356,15 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Now a Six. It scraps all lasting cards on the table, on both sides. No Queen helps against it.',
-            'Jetzt eine Sechs. Sie vernichtet alle bleibenden Karten auf dem Tisch, auf beiden Seiten. Dagegen hilft keine Dame.',
+            'Now a Six. It scraps all cards that stay on the table, on both sides. No Queen helps against it.',
+            'Jetzt eine Sechs. Sie vernichtet alle Karten, die liegen bleiben, auf beiden Seiten. Dagegen hilft keine Dame.',
           ),
           do: { type: 'oneOff', cardId: 'diamonds-6' },
         },
         {
           say: t(
-            'King and glasses are gone. The Ace, the Six and scuttling always get past a Queen. Mia plays a 10.',
-            'König und Brille sind weg. Ass, Sechs und Versenken kommen immer an einer Dame vorbei. Mia spielt eine 10.',
+            'King and glasses are gone. No Queen helps against an Ace, a Six or scuttling. Mia plays a 10.',
+            'König und Brille sind weg. Auch gegen das Ass und das Versenken hilft keine Dame. Mia spielt eine 10.',
           ),
           auto: [lets, { type: 'points', cardId: 'diamonds-10' }],
         },
@@ -395,7 +395,7 @@ export const lesson = () =>
         {
           say: t(
             'You have no Two left to stop it. Let it happen.',
-            'Du hast keine Zwei mehr, um sie zu stoppen. Lass es geschehen.',
+            'Du hast keine Zwei mehr, um sie zu stoppen. Lass es zu.',
           ),
           do: lets,
         },
@@ -415,15 +415,15 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia has 17 points, but no King any more, and so needs 21.',
-            'Mia hat 17 Punkte, aber keinen König mehr, und braucht darum 21.',
+            'Mia has 17 points, but no King any more, and needs 21 again.',
+            'Mia hat 17 Punkte, aber keinen König mehr, und braucht darum wieder 21.',
           ),
           auto: [{ type: 'points', cardId: 'clubs-7' }],
         },
         {
           say: t(
             'You have 4 points, and you kept a 10. Play it!',
-            'Du hast 4 Punkte, und du hast eine 10 aufgehoben. Spiel sie!',
+            'Du hast 4 Punkte und auf der Hand noch deine 10. Spiel sie!',
           ),
           do: { type: 'points', cardId: 'spades-10' },
         },
@@ -434,7 +434,7 @@ export const lesson = () =>
       title: t('Other tables', 'Andere Tische'),
       scene: t(
         'Not every duel ends so quickly. This is what happens when the deck runs out.',
-        'Nicht jedes Duell endet so schnell. Das passiert, wenn das Deck leer wird.',
+        'Nicht jedes Duell endet so schnell. So geht es weiter, wenn das Deck leer ist.',
       ),
       start: table(
         { hand: 'H2 D7', points: 'S7 C6' },
@@ -453,7 +453,7 @@ export const lesson = () =>
         {
           say: t(
             'Three passes in a row, and the game is a draw.',
-            'Passt ihr dreimal hintereinander, endet das Spiel unentschieden.',
+            'Wird dreimal hintereinander gepasst, endet das Spiel unentschieden.',
           ),
         },
         {
@@ -471,7 +471,7 @@ export const lesson = () =>
         {
           say: t(
             'Four play in two teams. Partners win together, but one of them has to reach 21 alone. Stolen cards may go to any player.',
-            'Zu viert spielt ihr in zwei Teams. Partner gewinnen zusammen, aber einer muss die 21 allein schaffen. Gestohlenes darf an jeden gehen.',
+            'Zu viert spielt ihr in zwei Teams. Partner gewinnen zusammen, aber einer muss die 21 allein schaffen. Gestohlene Karten darfst du jedem geben.',
           ),
         },
         {

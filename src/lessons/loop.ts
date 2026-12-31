@@ -31,7 +31,7 @@ export const lesson = () =>
           {
             say: t(
               'The four aces are the jewels you came for.',
-              'Die vier Asse sind die Juwelen, wegen denen du hier bist.',
+              'Die vier Asse sind die Juwelen, für die du gekommen bist.',
             ),
             lit: [0],
           },
@@ -65,27 +65,27 @@ export const lesson = () =>
         {
           say: t(
             'Here is the ring, and you stand on its top card. Take the four aces, then leave through the exit.',
-            'Das ist der Ring, und du stehst auf seiner obersten Karte. Hol die vier Asse und verlasse dann den Tempel durch den Ausgang.',
+            'Das ist der Ring, und du stehst auf der obersten Karte. Hol dir alle vier Asse und verlass dann den Tempel durch den Ausgang.',
           ),
         },
         {
           say: t(
-            'A real temple has 53 rooms. We raid a small one with 18. It is dark, so look around: that opens your room and the next one.',
-            'Ein echter Tempel hat 53 Räume. Unserer ist klein und hat 18. Es ist dunkel, also sieh dich um: Das öffnet deinen Raum und den nächsten.',
+            'A real temple has 53 rooms, this small one only 18. It is dark, so look around: that opens your room and the next one.',
+            'Ein echter Tempel hat 53 Räume, dieser kleine nur 18. Es ist dunkel, also sieh dich um: Das öffnet deinen Raum und den nächsten.',
           ),
           do: LOOK,
         },
         {
           say: t(
-            'An ace, right beside you! But the number you walk by decides where you end. Your 2 takes you exactly two rooms on. Walk 2.',
-            'Ein Ass, direkt neben dir! Aber wo du landest, bestimmt die Zahl, mit der du gehst. Deine 2 bringt dich genau zwei Räume weiter. Geh 2.',
+            'An ace, right beside you! But you always walk exactly as many rooms as a number says. You stand on a 2, so walk 2.',
+            'Ein Ass, direkt neben dir! Aber du gehst immer genau so viele Räume, wie eine Zahl sagt. Du stehst auf einer 2, also geh 2.',
           ),
           do: WALK_HERE,
         },
         {
           say: t(
-            'You ended in a closed room, so nothing happens. The two rooms you left now wait at the far end of the ring.',
-            'Du bist in einem verdeckten Raum gelandet, also passiert nichts. Die zwei Räume hinter dir warten jetzt am anderen Ende des Rings.',
+            'This room is still closed, so nothing happens. The two rooms you left now wait at the far end of the ring.',
+            'Dieser Raum ist noch verdeckt, also passiert nichts. Die zwei Räume, die du verlassen hast, liegen jetzt am anderen Ende des Rings.',
           ),
         },
         {
@@ -94,14 +94,14 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You stand on an ace now, but looking at it does not make it yours. You only take what you land on, and only if it is already open.',
-            'Du stehst jetzt auf einem Ass, aber vom Ansehen gehört es dir nicht. Du nimmst nur, worauf du landest, und nur, wenn es schon offen ist.',
+            'You stand on an ace now, but it is not yours yet. You only take a card if it is already open when you land on it.',
+            'Du stehst jetzt auf einem Ass, aber es gehört dir noch nicht. Du nimmst eine Karte nur, wenn sie schon offen ist, während du auf ihr landest.',
           ),
         },
         {
           say: t(
             'You may also walk by the number of the next room. Count along the row below: walk 5.',
-            'Du darfst auch mit der Zahl des nächsten Raums gehen. Zähl in der Reihe unten mit: Geh 5.',
+            'Du darfst auch mit der Zahl des nächsten Raums gehen. Zähl unten in der Reihe mit und geh 5.',
           ),
           do: WALK_NEXT,
         },
@@ -122,7 +122,7 @@ export const lesson = () =>
         {
           say: t(
             'You are almost all the way round, and the rooms from the start lie ahead, open. The 2 ends on the first ace. Take it!',
-            'Du bist fast einmal herum, und vor dir liegen offen die Räume vom Anfang. Die 2 endet auf dem ersten Ass. Hol es dir!',
+            'Du bist fast einmal herum, und vor dir liegen die offenen Räume vom Anfang. Die 2 führt zum ersten Ass. Hol es dir!',
           ),
           do: WALK_NEXT,
         },
@@ -133,19 +133,19 @@ export const lesson = () =>
           ),
         },
         {
-          say: t('The 5 ends on the exit. Try it.', 'Die 5 endet auf dem Ausgang. Probier es.'),
+          say: t('The 5 ends on the exit. Try it.', 'Die 5 führt zum Ausgang. Probier es.'),
           do: WALK_NEXT,
         },
         {
           say: t(
             'It stays shut until you carry all four aces. Landing here too early costs you nothing.',
-            'Er bleibt zu, bis du alle vier Asse hast. Zu früh hier zu landen, kostet dich nichts.',
+            'Er bleibt zu, bis du alle vier Asse hast. Zu früh hier zu landen kostet dich aber nichts.',
           ),
         },
         {
           say: t(
             'Walk 10 again. One room is gone, so now it ends on an ace.',
-            'Geh noch einmal 10. Ein Raum ist weg, also endet sie jetzt auf einem Ass.',
+            'Geh noch einmal 10. Ein Raum fehlt jetzt, also landest du diesmal auf einem Ass.',
           ),
           do: WALK_NEXT,
         },
@@ -156,15 +156,15 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Two aces. You need not walk: you can mark the number you stand on. It goes into your notes, and you step into the next room.',
-            'Zwei Asse. Du musst nicht gehen: Du kannst dir die Zahl merken, auf der du stehst. Sie kommt in deine Notizen, und du trittst in den nächsten Raum.',
+            'Two aces. Instead of walking, you can mark the number you stand on. It goes into your notes, and you step into the next room.',
+            'Zwei Asse. Statt zu gehen, kannst du dir die Zahl merken, auf der du stehst. Sie kommt in deine Notizen, und du rückst einen Raum weiter.',
           ),
           do: { type: 'mark' },
         },
         {
           say: t(
             'Your notes hold up to three numbers. And the ring is one room shorter again, which changes where every walk ends.',
-            'In deine Notizen passen drei Zahlen. Und der Ring ist wieder einen Raum kürzer. Damit endet jeder Weg woanders.',
+            'In deine Notizen passen drei Zahlen. Und der Ring ist wieder einen Raum kürzer, also endet jetzt jeder Weg woanders.',
           ),
         },
         {
@@ -193,15 +193,15 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'A Queen! Jacks, Queens and Kings are traps. Landing on an open one ends the raid. You cannot walk by her number either.',
-            'Eine Dame! Bube, Dame und König sind Fallen. Landest du auf einer offenen, ist der Raubzug vorbei. Mit ihrer Zahl kannst du auch nicht gehen.',
+            'A Queen! Jacks, Queens and Kings are traps. Landing on an open one ends the raid. And they have no number to walk by.',
+            'Eine Dame! Buben, Damen und Könige sind Fallen. Landest du auf einer offenen, ist der Raubzug vorbei. Und eine Zahl zum Gehen haben sie auch nicht.',
           ),
           look: ['[data-place="1"]'],
         },
         {
           say: t(
-            'Walking past a trap is safe. So put the 5 from your notes back on top of the temple. You stand on it at once.',
-            'An einer Falle vorbeizugehen ist sicher. Leg also die 5 aus deinen Notizen wieder oben auf den Tempel. Du stehst sofort auf ihr.',
+            'Walking past a trap is safe. So put the 5 from your notes back on top of the temple. Then you stand on it.',
+            'An einer Falle vorbeizugehen ist sicher. Leg also die 5 aus deinen Notizen wieder oben auf den Tempel. Dann stehst du auf ihr.',
           ),
           do: { type: 'return', cardId: 'spades-5' },
           look: [
@@ -220,15 +220,15 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Numbers are loot too, and all your loot counts for the score. But a number you carry away is also one way less.',
-            'Auch Zahlen sind Beute, und jede Beute zählt am Ende. Aber jede Zahl, die du mitnimmst, ist auch ein Weg weniger.',
+            'Numbers are loot too, and every card counts in the end. But with each number you take, you have one way less to walk.',
+            'Auch Zahlen sind Beute, und jede Karte zählt am Ende. Aber mit jeder Zahl, die du mitnimmst, hast du einen Weg weniger.',
           ),
         },
         { say: t('Look around.', 'Sieh dich um.'), do: LOOK },
         {
           say: t(
-            'The last ace is right beside you, but no number is a 1. Put your 2 back on top. Then every room lies one step further away.',
-            'Das letzte Ass liegt direkt neben dir, aber keine Zahl ist eine 1. Leg deine 2 wieder oben auf. Dann liegt jeder Raum einen Schritt weiter weg.',
+            'The last ace is right beside you, but there is no 1 to walk by. Put your 2 back on top, and every room lies one step further away.',
+            'Das letzte Ass liegt direkt neben dir, aber eine 1 zum Gehen gibt es nicht. Leg deine 2 wieder oben auf, dann liegt jeder Raum einen Schritt weiter weg.',
           ),
           do: { type: 'return', cardId: 'diamonds-2' },
           look: [
@@ -239,16 +239,13 @@ export const lesson = () =>
           ],
         },
         {
-          say: t(
-            'And now the 2 ends exactly on the ace.',
-            'Und jetzt endet die 2 genau auf dem Ass.',
-          ),
+          say: t('And now the 2 ends exactly on the ace.', 'Und jetzt führt die 2 genau zum Ass.'),
           do: WALK_HERE,
         },
         {
           say: t(
             'All four! That is the whole art: notes shift the ring until a walk ends where you want it to.',
-            'Alle vier! Das ist die ganze Kunst: Mit Notizen verschiebst du den Ring, bis ein Weg da endet, wo du hinwillst.',
+            'Alle vier! Das ist die ganze Kunst: Mit Notizen verschiebst du den Ring, bis ein Weg dort endet, wo du hinwillst.',
           ),
         },
       ],
@@ -274,20 +271,20 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You are out, with everything you carry. Your score is the number of cards you took.',
-            'Du bist draußen, mit allem, was du trägst. Deine Punkte sind die Karten, die du mitgenommen hast.',
+            'You are out, with all your loot. Every card you took is one point.',
+            'Du bist draußen, mit deiner ganzen Beute. Jede Karte, die du mitgenommen hast, ist ein Punkt.',
           ),
         },
         {
           say: t(
             'You are lost if no move is left: no dark room to open, no number to walk by, and no note to put back.',
-            'Du bist verloren, wenn nichts mehr geht: kein dunkler Raum zum Öffnen, keine Zahl zum Gehen und keine Notiz zum Zurücklegen.',
+            'Verloren hast du, wenn nichts mehr geht: kein dunkler Raum zum Aufdecken, keine Zahl zum Gehen und keine Notiz zum Zurücklegen.',
           ),
         },
         {
           say: t(
-            'So never use up your last numbers. Good luck in the temple.',
-            'Verbrauch also nie deine letzten Zahlen. Viel Glück im Tempel!',
+            'So always keep a few numbers. Good luck in the temple!',
+            'Heb dir also immer ein paar Zahlen auf. Viel Glück im Tempel!',
           ),
         },
       ],

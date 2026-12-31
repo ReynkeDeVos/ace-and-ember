@@ -315,7 +315,7 @@ function Moves({
             ? drawn.suit
               ? t(
                   'Lower on the same colour, higher on the other.',
-                  'Kleiner auf dieselbe Farbe, größer auf die andere: Rot oder Schwarz zählt.',
+                  'Rot auf Rot und Schwarz auf Schwarz: kleiner. Sonst: größer.',
                 )
               : t('A Joker fits on every pile.', 'Ein Joker passt auf jeden Stapel.')
             : foe

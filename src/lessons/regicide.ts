@@ -72,15 +72,15 @@ export const lesson = () =>
           },
           {
             say: t(
-              'The cards from ace to 10 are the tavern, your draw pile. Alone you take eight of them into your hand.',
-              'Die Karten von Ass bis 10 sind die Taverne, dein Nachziehstapel. Allein nimmst du acht davon auf die Hand.',
+              'The cards from ace to 10 are the tavern, your draw pile. When you play alone, you begin with eight of them in your hand.',
+              'Die Karten von Ass bis 10 sind die Taverne, dein Nachziehstapel. Spielst du allein, beginnst du mit acht davon auf der Hand.',
             ),
             lit: [1],
           },
           {
             say: t(
-              'The two Jokers are Jesters. Alone you keep both beside the table, as a way out of trouble.',
-              'Die zwei Joker sind Narren. Allein liegen beide neben dem Tisch, als Ausweg aus der Not.',
+              'The two Jokers are Jesters. When you play alone, both wait beside the table to help you out of trouble.',
+              'Die zwei Joker sind Narren. Spielst du allein, liegen beide neben dem Tisch bereit und helfen dir aus der Not.',
             ),
             lit: [2],
           },
@@ -95,22 +95,22 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Your first enemy steps out of the castle. A whole game has all twelve royals. Here we fight four: two Jacks, a Queen and a King.',
-            'Dein erster Gegner tritt aus dem Schloss. Im ganzen Spiel sind es zwölf Adlige. Hier kämpfen wir gegen vier: zwei Buben, eine Dame und einen König.',
+            'Your first enemy steps out of the castle. A whole game has twelve of them, this lesson only four: two Jacks, a Queen and a King.',
+            'Dein erster Gegner tritt aus dem Schloss. Im ganzen Spiel sind es zwölf, in dieser Lektion nur vier: zwei Buben, eine Dame und ein König.',
           ),
           look: [ENEMY()],
         },
         {
           say: t(
-            'Each turn you play a card. Its number is your attack, and its suit adds a power. Spades weaken the hits of this enemy. Play the 6.',
-            'Du spielst in jedem Zug eine Karte. Ihre Zahl ist dein Angriff, ihre Farbe gibt eine Kraft dazu. Pik schwächt die Schläge des Gegners. Spiel die 6.',
+            'Each turn you play a card. Its number is your attack, and its suit has a power. Spades weaken the enemy’s hits. Play the 6.',
+            'In jedem Zug spielst du eine Karte. Ihre Zahl ist dein Angriff, und ihre Farbe hat eine Kraft. Pik schwächt die Schläge des Gegners. Spiel die 6.',
           ),
           do: attack('S6'),
         },
         {
           say: t(
-            'The Jack still stands and hits back. He would hit for 10, but your 6 protects you. Discard cards worth 4 or more.',
-            'Der Bube steht noch und schlägt zurück. Er träfe dich mit 10, aber deine 6 schützt dich. Wirf Karten ab, die zusammen 4 oder mehr zählen.',
+            'The Jack still stands and hits back for 10. Your 6 protects you, so 4 are left. Discard cards worth 4 or more.',
+            'Der Bube steht noch und schlägt mit 10 zurück. Deine 6 schützt dich, also bleiben 4. Wirf Karten ab, die zusammen mindestens 4 zählen.',
           ),
           do: suffer('H4'),
         },
@@ -123,14 +123,14 @@ export const lesson = () =>
         },
         {
           say: t(
-            '6 and 14 make 20, exactly his health. An exact hit brings him to your side: he now lies on top of your deck, the tavern.',
-            '6 und 14 sind 20, genau sein Leben. Ein genauer Treffer holt ihn auf deine Seite: Er liegt jetzt oben auf deinem Deck, der Taverne.',
+            '6 and 14 make 20, exactly his health. An exact hit brings him to your side: he now lies on top of the tavern, your draw pile.',
+            '6 und 14 sind 20, genau so viel, wie er Leben hat. Ein genauer Treffer holt ihn auf deine Seite: Er liegt jetzt oben auf der Taverne, deinem Nachziehstapel.',
           ),
         },
         {
           say: t(
-            'Whoever defeats a royal takes no hit and plays again. Hit for more than you need, and the royal goes to the discard pile.',
-            'Wer einen Adligen besiegt, wird nicht getroffen und spielt gleich weiter. Triffst du zu hoch, kommt der Adlige auf den Ablagestapel.',
+            'Whoever defeats a royal takes no hit and plays again. If you hit harder than needed, the royal goes to the discard pile instead.',
+            'Wer einen Adligen besiegt, wird nicht getroffen und ist gleich noch einmal dran. War der Treffer höher als nötig, kommt der Adlige auf den Ablagestapel.',
           ),
         },
       ],
@@ -140,8 +140,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Your hand gets thin. Diamonds draw as many cards as their number, up to the 8 you may hold.',
-            'Deine Hand wird dünn. Karo zieht so viele Karten, wie seine Zahl sagt, bis du deine 8 hast.',
+            'You are running out of cards. A diamond draws as many as its number says, until you hold 8.',
+            'Dir gehen die Karten aus. Mit Karo ziehst du so viele nach, wie die Zahl sagt, bis du 8 auf der Hand hast.',
           ),
           do: attack('D8'),
         },
@@ -155,7 +155,7 @@ export const lesson = () =>
         {
           say: t(
             'Hearts bring discarded cards back: up to nine of them go under the tavern. If it runs dry, you can draw nothing.',
-            'Herz bringt abgelegte Karten zurück: Bis zu neun kommen unter die Taverne. Ist sie leer, kannst du nichts ziehen.',
+            'Herz holt abgelegte Karten zurück: Bis zu neun kommen unter die Taverne. Ist sie leer, kannst du nichts mehr ziehen.',
           ),
           do: attack('H9'),
         },
@@ -168,22 +168,22 @@ export const lesson = () =>
         },
         {
           say: t(
-            'He is a Jack of Clubs, so your clubs would not hit twice. No enemy minds the power of its own suit, but the damage still counts.',
-            'Er ist der Kreuz-Bube, also träfe dein Kreuz nicht doppelt. Gegen die Kraft der eigenen Farbe ist jeder Gegner immun, aber der Schaden zählt.',
+            'This is the Jack of Clubs, so your clubs do no double damage. An enemy ignores the power of its own suit, but the damage itself still counts.',
+            'Das ist der Kreuz-Bube, also macht dein Kreuz keinen doppelten Schaden. Gegen die Kraft der eigenen Farbe ist jeder Gegner immun, nur der einfache Schaden zählt.',
           ),
           look: [ENEMY()],
         },
         {
           say: t(
-            'In your hand a Jack is worth 10, a Queen 15 and a King 20. Send yours.',
-            'Auf deiner Hand zählt ein Bube 10, eine Dame 15 und ein König 20. Schick deinen los.',
+            'In your hand a Jack is worth 10, a Queen 15 and a King 20. Play your Jack.',
+            'Auf deiner Hand zählt ein Bube 10, eine Dame 15 und ein König 20. Spiel deinen Buben.',
           ),
           do: attack('D11'),
         },
         {
           say: t(
             'He fell, and with his suit your Jack drew new cards on top. On to the next one.',
-            'Er ist gefallen, und mit seiner Farbe hat dein Bube noch neue Karten gezogen. Auf zum Nächsten.',
+            'Er ist gefallen, und die Farbe deines Buben hat dir noch neue Karten gebracht. Auf zum Nächsten.',
           ),
         },
       ],
@@ -200,29 +200,29 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You can play two to four cards of the same number together, if they add up to 10 at most. Play these three 3s.',
-            'Du kannst zwei bis vier Karten mit derselben Zahl zusammen spielen, wenn sie höchstens 10 ergeben. Spiel diese drei 3en.',
+            'You can play two to four cards of the same number together, if they add up to 10 at most. Play these three Threes.',
+            'Du kannst zwei bis vier Karten mit derselben Zahl zusammen spielen, wenn sie höchstens 10 ergeben. Spiel diese drei Dreien.',
           ),
           do: attack('C3 H3 S3'),
         },
         {
           say: t(
             'Each suit worked with the whole 9: double damage, up to nine cards back, nine less for you to take. Pay the other 6.',
-            'Jede Farbe wirkte mit den ganzen 9: doppelter Schaden, bis zu neun Karten zurück, neun weniger gegen dich. Bezahl die anderen 6.',
+            'Jede Farbe wirkt mit der ganzen 9: doppelter Schaden, bis zu neun Karten zurück und 9 weniger gegen dich. Bezahl die übrigen 6.',
           ),
           do: suffer('D6'),
         },
         {
           say: t(
             'An ace is an animal companion. It joins one other card and adds 1 and its suit. Play the 5 with the ace.',
-            'Ein Ass ist ein Tiergefährte. Es begleitet eine andere Karte und gibt 1 und seine Farbe dazu. Spiel die 5 mit dem Ass.',
+            'Ein Ass ist ein Tiergefährte. Es begleitet eine andere Karte und gibt ihr 1 und seine Farbe dazu. Spiel die 5 mit dem Ass.',
           ),
           do: attack('S5 C1'),
         },
         {
           say: t(
-            '6, doubled by the club of your companion: 30 altogether, exactly. The Queen is yours.',
-            '6, verdoppelt durch das Kreuz deines Gefährten: zusammen genau 30. Die Dame gehört dir.',
+            'With the ace that is 6, doubled because your companion is a club. That makes exactly 30. The Queen is yours.',
+            'Mit dem Ass sind es 6, verdoppelt, weil dein Gefährte Kreuz ist. Zusammen genau 30. Die Dame gehört dir.',
           ),
         },
       ],
@@ -240,14 +240,14 @@ export const lesson = () =>
         {
           say: t(
             'You only have two cards. Draw three with your diamond.',
-            'Du hast nur zwei Karten. Zieh drei mit deinem Karo.',
+            'Du hast nur noch zwei Karten. Zieh mit deinem Karo drei neue.',
           ),
           do: attack('D3'),
         },
         {
           say: t(
             'You need 20, and your whole hand is worth 19! If you cannot pay, you lose. But alone you have two Jesters: tap Jester, then Use it.',
-            'Du brauchst 20, und deine ganze Hand zählt 19! Kannst du nicht zahlen, verlierst du. Aber allein hast du zwei Narren: Tippe Narr, dann Einsetzen.',
+            'Du brauchst 20, und deine ganze Hand zählt 19! Kannst du nicht zahlen, verlierst du. Aber allein hast du zwei Narren: Tippe auf Narr, dann auf Einsetzen.',
           ),
           do: { type: 'refill' },
         },
@@ -276,7 +276,7 @@ export const lesson = () =>
         {
           say: t(
             'The castle is free! Winning without a Jester is gold, with one silver, with two bronze. You can also use one before you attack.',
-            'Das Schloss ist frei! Ohne Narren ist es Gold, mit einem Silber, mit zweien Bronze. Du kannst einen Narren auch vor dem Angriff einsetzen.',
+            'Das Schloss ist frei! Ohne Narren gewinnst du Gold, mit einem Silber, mit zweien Bronze. Einen Narren darfst du auch vor dem Angriff einsetzen.',
           ),
         },
       ],
@@ -284,8 +284,8 @@ export const lesson = () =>
     {
       title: t('Together', 'Zusammen'),
       scene: t(
-        'With friends some things are different. We clear the table and invite two.',
-        'Mit Freunden ist manches anders. Wir räumen den Tisch ab und laden zwei ein.',
+        'With friends some things are different. We clear the table, and two of them sit down.',
+        'Mit Freunden ist manches anders. Wir räumen den Tisch ab, und zwei setzen sich dazu.',
       ),
       names: ['You', 'Mia', 'Ben'],
       start: table({
@@ -304,7 +304,7 @@ export const lesson = () =>
         {
           say: t(
             'Never tell each other which cards you hold. Diamonds now feed everyone: from you on, all draw in turn. Play the 5.',
-            'Verratet euch nie, welche Karten ihr habt. Karo hilft jetzt allen: Reihum zieht jeder, angefangen bei dir. Spiel die 5.',
+            'Verratet euch nie, welche Karten ihr habt. Karo hilft jetzt allen: Ihr zieht reihum, du zuerst. Spiel die 5.',
           ),
           do: attack('D5'),
         },
@@ -325,21 +325,21 @@ export const lesson = () =>
         {
           say: t(
             'You may not yield if everyone else did so on their last turn. Ben plays a Jester. With three or more players they are in the deck.',
-            'Du darfst nicht passen, wenn alle anderen gerade gepasst haben. Ben spielt einen Narren. Ab drei Leuten stecken sie im Deck.',
+            'Du darfst nicht passen, wenn alle anderen gerade gepasst haben. Ben spielt einen Narren. Zu dritt oder viert stecken sie im Deck.',
           ),
           auto: [attack('J')],
         },
         {
           say: t(
             'A Jester breaks the immunity of the enemy, and there is no hit. Then Ben chooses who goes next. You could now signal: I have a good play.',
-            'Ein Narr bricht die Immunität des Gegners, und er schlägt nicht zu. Dann wählt Ben, wer weitermacht. Du dürftest jetzt andeuten: Ich habe einen guten Zug.',
+            'Ein Narr bricht die Immunität des Gegners, und sein Schlag fällt aus. Dann bestimmt Ben, wer weitermacht. Du dürftest jetzt andeuten: Ich habe einen guten Zug.',
           ),
           auto: [{ type: 'chooseNext', player: 0 }],
         },
         {
           say: t(
             'Ben picked you. Before, your spades did nothing against the Jack of Spades. Now they work.',
-            'Ben hat dich gewählt. Vorher half dein Pik nicht gegen den Pik-Buben. Jetzt wirkt es.',
+            'Ben hat dich gewählt. Vorher war dein Pik gegen den Pik-Buben machtlos. Jetzt wirkt es.',
           ),
           do: attack('S8'),
         },

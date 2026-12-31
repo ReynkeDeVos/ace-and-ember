@@ -90,8 +90,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Then you draw a card and play it on a pile. On the same colour it has to be lower. Red on red: the 6 fits on the 7.',
-            'Dann ziehst du eine Karte und spielst sie auf einen Stapel. Rot auf Rot oder Schwarz auf Schwarz muss sie kleiner sein: Die 6 passt auf die 7.',
+            'Then you draw a card and play it on a pile. On the same colour, red or black, it has to be lower: your red 6 fits on the red 7.',
+            'Dann ziehst du eine Karte und legst sie auf einen Stapel. Rot auf Rot oder Schwarz auf Schwarz muss sie kleiner sein: Deine rote 6 passt auf die rote 7.',
           ),
           ...on(0, 'H7'),
         },
@@ -99,7 +99,7 @@ export const lesson = () =>
         {
           say: t(
             'On the other colour it has to be higher. Your black 9 goes on the red 6.',
-            'Rot auf Schwarz oder umgekehrt muss sie größer sein. Deine schwarze 9 kommt auf die rote 6.',
+            'Rot auf Schwarz oder umgekehrt muss sie größer sein. Deine schwarze 9 passt auf die rote 6.',
           ),
           ...on(8, 'H6'),
         },
@@ -125,7 +125,7 @@ export const lesson = () =>
         {
           say: t(
             'Play on the pile right beside him, and the other two attack. Against a Jack they need 10 together. 2 and 8 will do.',
-            'Spiele auf den Stapel direkt neben ihm, und die anderen beiden greifen an. Gegen einen Buben brauchen sie zusammen 10. 2 und 8 reichen.',
+            'Spiele auf den Stapel direkt neben ihm, dann greifen die anderen beiden an. Gegen einen Buben brauchen sie zusammen mindestens 10. 2 und 8 reichen.',
           ),
           ...on(1, 'C3'),
         },
@@ -150,16 +150,16 @@ export const lesson = () =>
         { say: t('On we go.', 'Weiter geht es.'), ...turn(7) },
         {
           say: t(
-            'Look at the Queen of Hearts. She needs 10 as well, and both cards have to be of her colour. The red 5 and 6 fit. Play beside her.',
-            'Schau auf die Herz-Dame. Auch sie braucht 10, und beide Karten müssen rot sein wie sie. Die rote 5 und 6 passen. Spiele neben sie.',
+            'Look at the Queen of Hearts. It takes 10 to beat her too, and both cards have to be red like her. The red 5 and 6 fit. Play beside her.',
+            'Schau auf die Herz-Dame. Auch gegen sie braucht es 10, und beide Karten müssen rot sein wie sie. Die rote 5 und die rote 6 passen. Spiele neben sie.',
           ),
           ...on(2, 'D9'),
         },
         { say: t('Strike the Queen.', 'Triff die Dame.'), ...strike(3) },
         {
           say: t(
-            'A King falls only to 10 of his own suit. For the King of Hearts, the two piles in his row must show hearts.',
-            'Ein König fällt nur durch 10 in seiner eigenen Farbe. Für den Herz-König müssen beide Stapel in seiner Reihe Herz zeigen.',
+            'A King falls only to cards of his own suit, 10 or more together. For the King of Hearts, both piles in his row must show hearts.',
+            'Ein König fällt nur durch Karten seiner eigenen Farbe, zusammen mindestens 10. Für den Herz-König müssen beide Stapel in seiner Reihe Herz zeigen.',
           ),
           look: [zombie(4)],
         },
