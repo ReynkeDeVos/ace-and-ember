@@ -9,11 +9,13 @@ import { isSolo, type TableGame } from '#/games/catalog'
 import { TABLES } from '#/games/tables'
 import { beatLength } from '#/lib/beat'
 import { saveComputer, type ComputerSave } from '#/lib/computer-save'
+import { t } from '#/lib/language'
 import { changeWaits } from '#/lib/motion'
 import { recordResult } from '#/lib/profile'
 
 import { useLocalTable } from './local-table'
 import { TableBoard } from './table-board'
+import { you } from './table-parts'
 
 const NAMES = ['Mia', 'Ben', 'Kim']
 
@@ -80,7 +82,7 @@ export function ComputerTable({
   const { me, players, level } = save
   const others = NAMES.values()
   const names = Array.from({ length: players }, (_, seat) =>
-    seat === me ? 'You' : (others.next().value ?? 'Someone'),
+    seat === me ? you() : (others.next().value ?? t('Someone', 'Jemand')),
   )
   const { state, play, board } = useLocalTable(game, save.state, me, names)
   const ask = useComputer()
@@ -142,10 +144,13 @@ export function ComputerTable({
       menu={
         !over && (
           <ConfirmButton
-            label="End this game"
-            title="End the game?"
-            description="This game is lost and does not count for your record."
-            confirm="End it"
+            label={t('End this game', 'Dieses Spiel beenden')}
+            title={t('End the game?', 'Spiel beenden?')}
+            description={t(
+              'This game is lost and does not count for your record.',
+              'Dieses Spiel ist verloren und zählt nicht für deine Rekorde.',
+            )}
+            confirm={t('End it', 'Beenden')}
             onConfirm={onLeave}
           />
         )
@@ -162,7 +167,7 @@ export function ComputerTable({
           <>
             <ToAllGames />
             <Button size="large" onClick={onAgain}>
-              Play again
+              {t('Play again', 'Noch einmal')}
             </Button>
           </>
         }

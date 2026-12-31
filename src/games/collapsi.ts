@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import {
   copyOf,
   cardSchema,
@@ -262,11 +264,16 @@ function play(
   seat: number,
   action: CollapsiAction,
 ): MoveResult<CollapsiState> {
-  if (current.phase === 'over') return refuse('This game is over.')
+  if (current.phase === 'over') return refuse(t('This game is over.', 'Dieses Spiel ist vorbei.'))
   const state = copyOf(current)
   if (action.type === 'next') {
     if (state.step !== 'scored' || state.ready[seat] !== false)
-      return refuse('Wait until everyone has seen the result.')
+      return refuse(
+        t(
+          'Wait until everyone has seen the result.',
+          'Warte, bis alle das Ergebnis gesehen haben.',
+        ),
+      )
     state.ready[seat] = true
     if (state.ready.every(Boolean)) {
       state.round += 1
@@ -275,13 +282,17 @@ function play(
     }
     return { ok: true, state }
   }
-  if (state.turn !== seat || state.step === 'scored') return refuse('It is not your turn.')
+  if (state.turn !== seat || state.step === 'scored')
+    return refuse(t('It is not your turn.', 'Du bist nicht am Zug.'))
 
   if (action.type === 'start') {
     const tile = state.tiles[action.tile]
-    if (state.step !== 'start') return refuse('Everyone has already chosen a card.')
+    if (state.step !== 'start')
+      return refuse(
+        t('Everyone has already chosen a card.', 'Alle haben schon eine Karte gewählt.'),
+      )
     if (!tile || tile.down || state.pawns.includes(action.tile))
-      return refuse('Choose a card that is free.')
+      return refuse(t('Choose a card that is free.', 'Wähle eine freie Karte.'))
     state.pawns[seat] = action.tile
     pass(state)
     if (state.pawns.every((pawn) => pawn !== null)) {
@@ -291,11 +302,20 @@ function play(
     return { ok: true, state }
   }
 
-  if (state.step !== 'move') return refuse('Choose a card to start on first.')
+  if (state.step !== 'move')
+    return refuse(t('Choose a card to start on first.', 'Wähle zuerst eine Karte zum Starten.'))
   const path = reach(state, seat).get(action.tile)
-  if (!path) return refuse('You cannot end there with exactly this number of steps.')
+  if (!path)
+    return refuse(
+      t(
+        'You cannot end there with exactly this number of steps.',
+        'Mit genau dieser Zahl von Schritten kommst du dort nicht an.',
+      ),
+    )
   if (state.options.shift !== (action.shift !== null))
-    return refuse('Choose where the row or column slides.')
+    return refuse(
+      t('Choose where the row or column slides.', 'Wähle, wohin die Reihe oder Spalte rutscht.'),
+    )
   state.tiles[path[0]!]!.down = true
   state.pawns[seat] = action.tile
   state.path = { seat, tiles: path }

@@ -1,5 +1,6 @@
 import { cardsOf, joker, range } from '#/games/cards'
 import type { DeadAction, DeadState } from '#/games/dead'
+import { t } from '#/lib/language'
 
 import { deal, ids, without } from './cards'
 import { teach } from './lesson'
@@ -27,20 +28,34 @@ const plays = (pile: number, beaten?: number): DeadAction[] => [
 /** One night, from the first zombie to the last. */
 export const lesson = teach<DeadState, DeadAction>('dead', [
   {
-    title: 'The cabin',
+    title: t('The cabin', 'Die Hütte'),
     kit: {
       groups: [
-        { name: 'Zombies', cards: cardsOf([11, 12, 13]) },
-        { name: 'Your cards', cards: [...cardsOf(range(1, 10)), joker(1), joker(2)] },
+        { name: t('Zombies', 'Zombies'), cards: cardsOf([11, 12, 13]) },
+        {
+          name: t('Your cards', 'Deine Karten'),
+          cards: [...cardsOf(range(1, 10)), joker(1), joker(2)],
+        },
       ],
       steps: [
-        { say: 'We play with one ordinary deck of 52 cards and two Jokers.' },
         {
-          say: 'The Jacks, Queens and Kings are zombies. All twelve are shuffled and stand around your cabin, face down.',
+          say: t(
+            'We play with one ordinary deck of 52 cards and two Jokers.',
+            'Wir spielen mit einem normalen Deck aus 52 Karten und zwei Jokern.',
+          ),
+        },
+        {
+          say: t(
+            'The Jacks, Queens and Kings are zombies. All twelve are shuffled and stand around your cabin, face down.',
+            'Die Buben, Damen und Könige sind Zombies. Alle zwölf werden gemischt und stehen verdeckt um deine Hütte.',
+          ),
           lit: [0],
         },
         {
-          say: 'Everything else is yours: ace to 10 and both Jokers. Nine of these 42 cards build the cabin. The other 33 are your draw pile.',
+          say: t(
+            'Everything else is yours: ace to 10 and both Jokers. Nine of these 42 cards build the cabin. The other 33 are your draw pile.',
+            'Alles andere gehört dir: Ass bis 10 und beide Joker. Neun dieser 42 Karten bilden die Hütte. Die anderen 33 sind dein Nachziehstapel.',
+          ),
           lit: [1],
         },
       ],
@@ -59,109 +74,207 @@ export const lesson = teach<DeadState, DeadAction>('dead', [
     }),
     steps: [
       {
-        say: 'Here is the cabin with its nine piles, and the draw pile is in the corner. Beat all twelve zombies before it runs out.',
+        say: t(
+          'Here is the cabin with its nine piles, and the draw pile is in the corner. Beat all twelve zombies before it runs out.',
+          'Das ist die Hütte mit ihren neun Stapeln, und in der Ecke liegt der Nachziehstapel. Besiege alle zwölf Zombies, bevor er leer ist.',
+        ),
         look: ['[data-pile=""]'],
       },
-      { say: 'Each turn begins with a zombie. Turn one over.', ...turn(1) },
       {
-        say: 'Then you draw a card and play it on a pile. On the same colour it has to be lower. Red on red: the 6 fits on the 7.',
+        say: t(
+          'Each turn begins with a zombie. Turn one over.',
+          'Jeder Zug beginnt mit einem Zombie. Decke einen auf.',
+        ),
+        ...turn(1),
+      },
+      {
+        say: t(
+          'Then you draw a card and play it on a pile. On the same colour it has to be lower. Red on red: the 6 fits on the 7.',
+          'Dann ziehst du eine Karte und spielst sie auf einen Stapel. Rot auf Rot oder Schwarz auf Schwarz muss sie kleiner sein: Die 6 passt auf die 7.',
+        ),
         ...on(0, 'H7'),
       },
-      { say: 'The next one.', ...turn(4) },
+      { say: t('The next one.', 'Der Nächste.'), ...turn(4) },
       {
-        say: 'On the other colour it has to be higher. Your black 9 goes on the red 6.',
+        say: t(
+          'On the other colour it has to be higher. Your black 9 goes on the red 6.',
+          'Rot auf Schwarz oder umgekehrt muss sie größer sein. Deine schwarze 9 kommt auf die rote 6.',
+        ),
         ...on(8, 'H6'),
       },
-      { say: 'So much for playing cards. Now we fight.' },
+      {
+        say: t(
+          'So much for playing cards. Now we fight.',
+          'So viel zum Ablegen. Jetzt wird gekämpft.',
+        ),
+      },
     ],
   },
   {
-    title: 'Striking a Jack',
+    title: t('Striking a Jack', 'Der erste Bube'),
     steps: [
-      { say: 'Turn the next one over.', ...turn(3) },
+      { say: t('Turn the next one over.', 'Decke den Nächsten auf.'), ...turn(3) },
       {
-        say: 'The Jack of Clubs stands above the middle. Look down his line: the pile beside him, then two more.',
+        say: t(
+          'The Jack of Clubs stands above the middle. Look down his line: the pile beside him, then two more.',
+          'Der Kreuz-Bube steht über der Mitte. Schau seine Linie entlang: der Stapel neben ihm, dann noch zwei.',
+        ),
         look: [zombie(1), ...ids('C3 H2 S8').map((id) => `[data-card="${id}"]`)],
       },
       {
-        say: 'Play on the pile right beside him, and the other two attack. Against a Jack they need 10 together. 2 and 8 will do.',
+        say: t(
+          'Play on the pile right beside him, and the other two attack. Against a Jack they need 10 together. 2 and 8 will do.',
+          'Spiele auf den Stapel direkt neben ihm, und die anderen beiden greifen an. Gegen einen Buben brauchen sie zusammen 10. 2 und 8 reichen.',
+        ),
         ...on(1, 'C3'),
       },
       {
-        say: 'Your 5 only opened the attack, it does not count. Strike!',
+        say: t(
+          'Your 5 only opened the attack, it does not count. Strike!',
+          'Deine 5 hat den Angriff nur ausgelöst, sie zählt nicht mit. Schlag zu!',
+        ),
         ...strike(1),
       },
-      { say: 'One down. You may also let a zombie stand, if you want to strike another time.' },
+      {
+        say: t(
+          'One down. You may also let a zombie stand, if you want to strike another time.',
+          'Einer weniger. Du darfst einen Zombie auch stehen lassen, wenn du lieber ein andermal zuschlägst.',
+        ),
+      },
     ],
   },
   {
-    title: 'Queens and Kings',
+    title: t('Queens and Kings', 'Dame und König'),
     steps: [
-      { say: 'On we go.', ...turn(7) },
+      { say: t('On we go.', 'Weiter geht es.'), ...turn(7) },
       {
-        say: 'Look at the Queen of Hearts. She needs 10 as well, and both cards have to be of her colour. The red 5 and 6 fit. Play beside her.',
+        say: t(
+          'Look at the Queen of Hearts. She needs 10 as well, and both cards have to be of her colour. The red 5 and 6 fit. Play beside her.',
+          'Schau auf die Herz-Dame. Auch sie braucht 10, und beide Karten müssen rot sein wie sie. Die rote 5 und 6 passen. Spiele neben sie.',
+        ),
         ...on(2, 'D9'),
       },
-      { say: 'Strike the Queen.', ...strike(3) },
+      { say: t('Strike the Queen.', 'Triff die Dame.'), ...strike(3) },
       {
-        say: 'A King falls only to 10 of his own suit. For the King of Hearts, the two piles in his row must show hearts.',
+        say: t(
+          'A King falls only to 10 of his own suit. For the King of Hearts, the two piles in his row must show hearts.',
+          'Ein König fällt nur durch 10 in seiner eigenen Farbe. Für den Herz-König müssen beide Stapel in seiner Reihe Herz zeigen.',
+        ),
         look: [zombie(4)],
       },
-      { say: 'First the next zombie.', ...turn(0) },
+      { say: t('First the next zombie.', 'Zuerst der nächste Zombie.'), ...turn(0) },
       {
-        say: 'A Joker! It fits everywhere, and everything fits on it. In an attack it has every suit, but it counts 0. Put it in the middle.',
+        say: t(
+          'A Joker! It fits everywhere, and everything fits on it. In an attack it has every suit, but it counts 0. Put it in the middle.',
+          'Ein Joker! Er passt überall, und auf ihn passt alles. Im Angriff hat er jede Farbe, zählt aber 0. Lege ihn in die Mitte.',
+        ),
         ...on(4, 'H2'),
       },
-      { say: 'Next one.', ...turn(9) },
-      { say: 'And here is the 10 of Hearts. Put it into his row too.', ...on(3, 'S5') },
-      { say: 'Everything is ready.', ...turn(10) },
+      { say: t('Next one.', 'Der Nächste.'), ...turn(9) },
       {
-        say: 'Now open the attack: play beside the King.',
+        say: t(
+          'And here is the 10 of Hearts. Put it into his row too.',
+          'Und hier ist die Herz 10. Lege sie auch in seine Reihe.',
+        ),
+        ...on(3, 'S5'),
+      },
+      { say: t('Everything is ready.', 'Alles ist bereit.'), ...turn(10) },
+      {
+        say: t(
+          'Now open the attack: play beside the King.',
+          'Jetzt löse den Angriff aus: Spiele neben den König.',
+        ),
         ...on(5, 'C9'),
       },
-      { say: '10 of Hearts and a Joker. Strike the King!', ...strike(4) },
+      {
+        say: t(
+          '10 of Hearts and a Joker. Strike the King!',
+          'Herz 10 und ein Joker. Triff den König!',
+        ),
+        ...strike(4),
+      },
     ],
   },
   {
-    title: 'Two at once',
+    title: t('Two at once', 'Zwei auf einmal'),
     steps: [
-      { say: 'Turn another one over.', ...turn(11) },
+      { say: t('Turn another one over.', 'Decke noch einen auf.'), ...turn(11) },
       {
-        say: 'Two Jacks stand at the top left corner. An equal number fits on both colours, so play the 6 on the 6.',
+        say: t(
+          'Two Jacks stand at the top left corner. An equal number fits on both colours, so play the 6 on the 6.',
+          'Zwei Buben stehen oben links an der Ecke. Eine gleiche Zahl passt immer, also spiele die 6 auf die 6.',
+        ),
         ...on(0, 'D6'),
       },
       {
-        say: 'Both lines are strong enough. But one card beats only one zombie, so you choose. Tap the Jack on the left and strike him.',
+        say: t(
+          'Both lines are strong enough. But one card beats only one zombie, so you choose. Tap the Jack on the left and strike him.',
+          'Beide Linien sind stark genug. Aber eine Karte besiegt nur einen Zombie, also wählst du. Tippe den linken Buben an und triff ihn.',
+        ),
         ...strike(9),
       },
-      { say: 'The other one is next.', ...turn(2) },
-      { say: 'Play on the corner again.', ...on(0, 'S6') },
-      { say: 'And strike.', ...strike(0) },
-      { say: 'Five are down. Now you know enough for the rest of the night.' },
+      { say: t('The other one is next.', 'Der andere ist als Nächster dran.'), ...turn(2) },
+      { say: t('Play on the corner again.', 'Spiele noch einmal auf die Ecke.'), ...on(0, 'S6') },
+      { say: t('And strike.', 'Und schlag zu.'), ...strike(0) },
+      {
+        say: t(
+          'Five are down. Now you know enough for the rest of the night.',
+          'Fünf sind erledigt. Jetzt weißt du genug für den Rest der Nacht.',
+        ),
+      },
     ],
   },
   {
-    title: 'The rest of the night',
+    title: t('The rest of the night', 'Bis zum Morgen'),
     steps: [
       {
-        say: 'You turn over the last ones. When all are open, you only draw and play.',
+        say: t(
+          'You turn over the last ones. When all are open, you only draw and play.',
+          'Du deckst die Letzten auf. Sind alle offen, ziehst und spielst du nur noch.',
+        ),
         auto: [reveals(5), ...plays(4), reveals(6), ...plays(6, 6), reveals(8), ...plays(8, 5)],
         fast: true,
       },
       {
-        say: 'Each card prepares the next attack. One after the other falls.',
+        say: t(
+          'Each card prepares the next attack. One after the other falls.',
+          'Jede Karte bereitet den nächsten Angriff vor. Einer nach dem anderen fällt.',
+        ),
         auto: [...plays(7, 7), ...plays(6, 11), ...plays(3, 10), ...plays(8, 8)],
         fast: true,
       },
-      { say: 'Only the Queen of Clubs is left. Play beside her.', ...on(2, 'C10') },
-      { say: 'The black 4 and 7 in her line make 11. Strike!', ...strike(2) },
       {
-        say: 'All twelve are down, and you have won. The cards you have left are your score.',
+        say: t(
+          'Only the Queen of Clubs is left. Play beside her.',
+          'Nur die Kreuz-Dame ist noch übrig. Spiele neben sie.',
+        ),
+        ...on(2, 'C10'),
       },
       {
-        say: 'You lose if a card fits on no pile, or if no card is left to draw. So keep piles of both colours open.',
+        say: t(
+          'The black 4 and 7 in her line make 11. Strike!',
+          'Die schwarze 4 und 7 in ihrer Linie machen 11. Schlag zu!',
+        ),
+        ...strike(2),
       },
-      { say: 'Harder nights have only one Joker, or none.' },
+      {
+        say: t(
+          'All twelve are down, and you have won. The cards you have left are your score.',
+          'Alle zwölf sind erledigt, und du hast gewonnen. Die Karten, die du noch hast, sind deine Punkte.',
+        ),
+      },
+      {
+        say: t(
+          'You lose if a card fits on no pile, or if no card is left to draw. So keep piles of both colours open.',
+          'Du verlierst, wenn eine Karte auf keinen Stapel passt oder keine mehr zu ziehen ist. Halte also rote und schwarze Stapel offen.',
+        ),
+      },
+      {
+        say: t(
+          'Harder nights have only one Joker, or none.',
+          'Schwerere Nächte haben nur einen Joker, oder gar keinen.',
+        ),
+      },
     ],
   },
 ])

@@ -1,13 +1,18 @@
 import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router'
 import { useEffect, type ReactNode } from 'react'
 
+import { language, t } from '#/lib/language'
 import { startMusic } from '#/lib/music'
 import { startProfileSync } from '#/lib/profile'
 import { startSound } from '#/lib/sound'
 
 import styles from '../styles.css?url'
 
-const DESCRIPTION = 'Card games for one deck and one phone. Play alone or at a table with friends.'
+const description = () =>
+  t(
+    'Card games for one deck and one phone. Play alone or at a table with friends.',
+    'Kartenspiele für ein Deck und ein Handy. Spiel allein oder mit Freunden an einem Tisch.',
+  )
 
 export const Route = createRootRoute({
   head: () => ({
@@ -18,7 +23,7 @@ export const Route = createRootRoute({
       { name: 'apple-mobile-web-app-title', content: 'Ace & Ember' },
       { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
       { title: 'Ace & Ember' },
-      { name: 'description', content: DESCRIPTION },
+      { name: 'description', content: description() },
     ],
     links: [
       { rel: 'stylesheet', href: styles },
@@ -42,7 +47,7 @@ function Shell({ children }: { children: ReactNode }) {
     }
   }, [])
   return (
-    <html lang="en">
+    <html lang={language()}>
       <head>
         <HeadContent />
       </head>

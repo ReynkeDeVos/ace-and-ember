@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import {
   cardSchema,
   cardsOf,
@@ -77,11 +79,22 @@ export const supportFor = (state: Pick<DeadState, 'cabin'>, zombie: number) =>
 export function killBlocked(zombie: Card, support: readonly Card[]): string | null {
   const real = support.filter((card) => card.suit !== null)
   if (zombie.rank === 13 && real.some((card) => card.suit !== zombie.suit))
-    return 'A King falls only to two cards of his own suit.'
+    return t(
+      'A King falls only to two cards of his own suit.',
+      'Ein König fällt nur durch zwei Karten seiner eigenen Farbe.',
+    )
   if (zombie.rank === 12 && real.some((card) => isRed(card) !== isRed(zombie)))
-    return 'A Queen falls only to two cards of her own colour.'
+    return t(
+      'A Queen falls only to two cards of her own colour.',
+      'Bei einer Dame müssen beide Karten so rot oder schwarz sein wie sie.',
+    )
   const sum = support.reduce((total, card) => total + card.rank, 0)
-  return sum < NEEDED ? `The two cards count ${sum}, you need ${NEEDED}.` : null
+  return sum < NEEDED
+    ? t(
+        `The two cards count ${sum}, you need ${NEEDED}.`,
+        `Die beiden Karten zählen ${sum}, du brauchst ${NEEDED}.`,
+      )
+    : null
 }
 
 /** Zombies that the last card can kill. */
@@ -135,22 +148,37 @@ function nextTurn(state: DeadState) {
 }
 
 export function playDead(current: DeadState, action: DeadAction): MoveResult<DeadState> {
-  if (current.phase !== 'playing') return refuse('This game is over.')
+  if (current.phase !== 'playing')
+    return refuse(t('This game is over.', 'Dieses Spiel ist vorbei.'))
   const state = structuredClone(current)
   switch (action.type) {
     case 'reveal': {
       const zombie = state.zombies[action.zombie]
-      if (state.step !== 'reveal') return refuse('You have already turned one over.')
-      if (!zombie || zombie.open) return refuse('Choose a zombie that is still face down.')
+      if (state.step !== 'reveal')
+        return refuse(t('You have already turned one over.', 'Du hast schon einen aufgedeckt.'))
+      if (!zombie || zombie.open)
+        return refuse(
+          t(
+            'Choose a zombie that is still face down.',
+            'Wähle einen Zombie, der noch verdeckt liegt.',
+          ),
+        )
       zombie.open = true
       draw(state)
       break
     }
     case 'play': {
-      if (state.step !== 'play' || !state.drawn) return refuse('Turn a zombie over first.')
+      if (state.step !== 'play' || !state.drawn)
+        return refuse(t('Turn a zombie over first.', 'Decke zuerst einen Zombie auf.'))
       const pile = state.cabin[action.pile]
-      if (!pile) return refuse('That pile is not in the cabin.')
-      if (!fits(state.drawn, topOf(pile))) return refuse('The card does not fit on that pile.')
+      if (!pile)
+        return refuse(
+          t('That pile is not in the cabin.', 'Dieser Stapel liegt nicht in der Hütte.'),
+        )
+      if (!fits(state.drawn, topOf(pile)))
+        return refuse(
+          t('The card does not fit on that pile.', 'Die Karte passt nicht auf diesen Stapel.'),
+        )
       pile.push(state.drawn)
       state.drawn = null
       state.at = action.pile
@@ -159,9 +187,10 @@ export function playDead(current: DeadState, action: DeadAction): MoveResult<Dea
       break
     }
     case 'kill': {
-      if (state.step !== 'kill') return refuse('Play a card first.')
+      if (state.step !== 'kill') return refuse(t('Play a card first.', 'Spiele zuerst eine Karte.'))
       if (action.zombie !== null) {
-        if (!victims(state).includes(action.zombie)) return refuse('This attack is too weak.')
+        if (!victims(state).includes(action.zombie))
+          return refuse(t('This attack is too weak.', 'Dieser Angriff ist zu schwach.'))
         state.zombies[action.zombie]!.dead = true
         if (killed(state) === ZOMBIES) return { ok: true, state: { ...state, phase: 'won' } }
       }

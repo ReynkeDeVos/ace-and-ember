@@ -26,6 +26,7 @@ import {
   type Helper,
 } from '#/games/emissary'
 import { useCoach } from '#/lib/coach'
+import { t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { useRounds } from '#/lib/use-rounds'
 
@@ -41,11 +42,31 @@ const RULES: SoloRules<EmissaryState, EmissaryAction> = {
 }
 
 const HELP: Record<Suit, { short: string; long: string }> = {
-  clubs: { short: 'Draw per club', long: 'Draw one card for each club in your hand.' },
-  diamonds: { short: 'Trade two', long: 'Draw two cards, then throw two away.' },
-  hearts: { short: 'Drop trumps', long: 'Throw away every trump in your hand.' },
-  spades: { short: 'Swap ruler', long: 'Swap this ruler with one you have not visited yet.' },
+  clubs: {
+    short: t('Draw per club', 'Pro Kreuz 1'),
+    long: t(
+      'Draw one card for each club in your hand.',
+      'Zieh für jedes Kreuz auf deiner Hand eine Karte.',
+    ),
+  },
+  diamonds: {
+    short: t('Trade two', '2 tauschen'),
+    long: t('Draw two cards, then throw two away.', 'Zieh zwei Karten, dann wirf zwei ab.'),
+  },
+  hearts: {
+    short: t('Drop trumps', 'Trumpf weg'),
+    long: t('Throw away every trump in your hand.', 'Wirf jeden Trumpf aus deiner Hand ab.'),
+  },
+  spades: {
+    short: t('Swap ruler', 'Hof tauschen'),
+    long: t(
+      'Swap this ruler with one you have not visited yet.',
+      'Tausche diesen Herrscher gegen einen, den du noch nicht besucht hast.',
+    ),
+  },
 }
+/** The same in German, where the plural has its own form. */
+const mal = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`
 const times = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export function EmissaryGame() {
@@ -83,7 +104,10 @@ function Journey({ onRestart }: { onRestart: () => void }) {
 
   return (
     <SoloFrame game="emissary" what="journey" over={!!end} onRestart={onRestart}>
-      <ol aria-label="Kingdoms" className="grid h-21 shrink-0 grid-cols-8 gap-1.5 px-3">
+      <ol
+        aria-label={t('Kingdoms', 'Königreiche')}
+        className="grid h-21 shrink-0 grid-cols-8 gap-1.5 px-3"
+      >
         {state.rulers.map((ruler, i) => {
           const won = state.won.includes(i)
           const spent = state.spent.includes(i)
@@ -103,7 +127,10 @@ function Journey({ onRestart }: { onRestart: () => void }) {
                 type="button"
                 disabled={!open}
                 aria-pressed={place === i}
-                aria-label={`${cardName(ruler)}, wants ${times(goalOf(i), 'win')}${won ? (spent ? ', has helped' : ', supports you') : ''}`}
+                aria-label={t(
+                  `${cardName(ruler)}, wants ${times(goalOf(i), 'win')}${won ? (spent ? ', has helped' : ', supports you') : ''}`,
+                  `${cardName(ruler)}, will ${mal(goalOf(i), 'Sieg', 'Siege')}${won ? (spent ? ', hat geholfen' : ', steht dir bei') : ''}`,
+                )}
                 onClick={() => {
                   setPlace(asked || place === i ? null : i)
                   if (won) setHelper(asked ? null : { place: i })
@@ -177,7 +204,7 @@ function Journey({ onRestart }: { onRestart: () => void }) {
                     coached && 'tight:h-1.5 tight:w-full tight:text-transparent',
                   )}
                 >
-                  Trump
+                  {t('Trump', 'Trumpf')}
                 </span>
               )}
             </CardButton>
@@ -218,10 +245,21 @@ function Court({
     return (
       <section className="mt-3 flex h-40 shrink-0 items-center px-5 short:h-28">
         <p className="flex-1 text-xl text-balance">
-          {supporter?.suit && (
-            <strong className="block">The {cardName(supporter)} supports you now.</strong>
+          {t(
+            <>
+              {supporter?.suit && (
+                <strong className="block">The {cardName(supporter)} supports you now.</strong>
+              )}
+              Look at your hand. Which court could you leave with exactly the wins it wants?
+            </>,
+            <>
+              {supporter?.suit && (
+                <strong className="block">{cardName(supporter)} steht dir jetzt bei.</strong>
+              )}{' '}
+              Schau auf deine Hand. Welchen Hof könntest du mit genau den Siegen verlassen, die er
+              will?
+            </>,
           )}
-          Look at your hand. Which court could you leave with exactly the wins it wants?
         </p>
         {dealt && <Pile game="emissary" empty={false} className="h-20 w-14" />}
       </section>
@@ -229,7 +267,10 @@ function Court({
   const goal = goalOf(at)
   const suit = ruler.suit ?? 'clubs'
   return (
-    <section aria-label="Court" className="mt-3 flex h-40 shrink-0 gap-3 px-4 short:h-28">
+    <section
+      aria-label={t('Court', 'Hof')}
+      className="mt-3 flex h-40 shrink-0 gap-3 px-4 short:h-28"
+    >
       <div className="aspect-[5/7] h-full">
         <CardFace
           key={ruler.id}
@@ -240,15 +281,34 @@ function Court({
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between">
         <p className="flex items-center gap-2 text-lg leading-tight font-bold">
-          <SuitShape suit={suit} className={cn('w-7', SUIT_GLOW[suit])} />
-          {suitName(suit)} are trump
+          {t(
+            <>
+              <SuitShape suit={suit} className={cn('w-7', SUIT_GLOW[suit])} />
+              {suitName(suit)} are trump
+            </>,
+            <>
+              <SuitShape suit={suit} className={cn('w-7', SUIT_GLOW[suit])} /> {suitName(suit)} ist
+              Trumpf
+            </>,
+          )}
         </p>
         <div>
           <p className="text-lg leading-tight">
-            <strong className="font-display text-3xl font-normal lining-nums">
-              {state.scored.length}
-            </strong>{' '}
-            of {times(goal, 'win')}
+            {t(
+              <>
+                <strong className="font-display text-3xl font-normal lining-nums">
+                  {state.scored.length}
+                </strong>{' '}
+                of {times(goal, 'win')}
+              </>,
+              <>
+                <strong className="font-display text-3xl font-normal lining-nums">
+                  {' '}
+                  {state.scored.length}{' '}
+                </strong>{' '}
+                von {mal(goal, 'Sieg', 'Siegen')}
+              </>,
+            )}
           </p>
           <span aria-hidden="true" className="mt-1 flex gap-1">
             {Array.from({ length: Math.max(goal, state.scored.length) }, (_, i) => (
@@ -263,17 +323,27 @@ function Court({
             ))}
           </span>
           <p className="mt-2 flex items-center gap-2 text-base leading-none text-paper-dim">
-            {dealt && (
-              <Pile game="emissary" empty={state.deck.length === 0} className="-my-1 h-7 w-5" />
+            {t(
+              <>
+                {dealt && (
+                  <Pile game="emissary" empty={state.deck.length === 0} className="-my-1 h-7 w-5" />
+                )}
+                {state.deck.length} in the deck
+              </>,
+              <>
+                {dealt && (
+                  <Pile game="emissary" empty={state.deck.length === 0} className="-my-1 h-7 w-5" />
+                )}{' '}
+                {state.deck.length} im Deck
+              </>,
             )}
-            {state.deck.length} in the deck
           </p>
         </div>
       </div>
       <div className="flex h-full w-20 shrink-0 flex-col items-center justify-end gap-1.5">
         {topic ? (
           <>
-            <span className="text-base leading-4">Topic</span>
+            <span className="text-base leading-4">{t('Topic', 'Thema')}</span>
             <span
               key={topic.id}
               data-card={topic.id}
@@ -291,7 +361,7 @@ function Court({
                 last.won ? 'text-light' : 'text-glow-hearts',
               )}
             >
-              {last.won ? 'Won' : 'Lost'}
+              {last.won ? t('Won', 'Gewonnen') : t('Lost', 'Verloren')}
             </span>
             <span className="relative aspect-[5/7] w-full">
               <span
@@ -329,7 +399,11 @@ function Advisors({
   // The coach explains them, and on short screens the hand needs the room.
   const coached = useCoach() !== null
   return (
-    <div role="group" aria-label="Advisors" className="mt-3 grid shrink-0 grid-cols-4 gap-2 px-3">
+    <div
+      role="group"
+      aria-label={t('Advisors', 'Berater')}
+      className="mt-3 grid shrink-0 grid-cols-4 gap-2 px-3"
+    >
       {SUITS.map((suit) => {
         const tired = state.tired.includes(suit)
         const chosen = helper !== null && 'suit' in helper && helper.suit === suit
@@ -339,7 +413,10 @@ function Advisors({
             variant={chosen ? 'glow' : 'quiet'}
             aria-pressed={chosen}
             disabled={tired || !!helpBlocked(state) || state.phase !== 'playing'}
-            aria-label={`${suitName(suit)} advisor: ${HELP[suit].long}`}
+            aria-label={t(
+              `${suitName(suit)} advisor: ${HELP[suit].long}`,
+              `Berater ${suitName(suit)}: ${HELP[suit].long}`,
+            )}
             onClick={() => onChoose({ suit })}
           >
             <span className="grid justify-items-center gap-0.5 text-sm leading-tight">
@@ -348,7 +425,7 @@ function Advisors({
                 className={cn('size-5', chosen ? SUIT_INK[suit] : SUIT_GLOW[suit])}
               />
               <span className={cn(coached && 'tight:hidden')}>
-                {tired ? 'Has helped' : HELP[suit].short}
+                {tired ? t('Has helped', 'Hat geholfen') : HELP[suit].short}
               </span>
             </span>
           </Button>
@@ -383,10 +460,16 @@ function Moves({
       <ActionPanel
         hint={
           needsRuler && !other
-            ? 'Tap the ruler above who should come here instead.'
+            ? t(
+                'Tap the ruler above who should come here instead.',
+                'Tippe oben den Herrscher an, der stattdessen hierherkommen soll.',
+              )
             : needsRuler && other
-              ? `The ${cardName(other)} takes this seat. ${suitName(other.suit ?? 'clubs')} become trump.`
-              : `${HELP[suit].long}${forGood ? ' This ruler helps only once.' : ''}`
+              ? t(
+                  `The ${cardName(other)} takes this seat. ${suitName(other.suit ?? 'clubs')} become trump.`,
+                  `${cardName(other)} nimmt diesen Platz ein. ${suitName(other.suit ?? 'clubs')} wird Trumpf.`,
+                )
+              : `${HELP[suit].long}${forGood ? t(' This ruler helps only once.', ' Dieser Herrscher hilft nur einmal.') : ''}`
         }
       >
         <Button
@@ -399,7 +482,7 @@ function Moves({
             })
           }
         >
-          Ask for help
+          {t('Ask for help', 'Um Hilfe bitten')}
         </Button>
       </ActionPanel>
     )
@@ -410,15 +493,23 @@ function Moves({
       <ActionPanel
         hint={
           ruler && place !== null
-            ? `Win exactly ${goalOf(place)} of ${state.hand.length} debates.`
-            : 'Tap a ruler above. The number is what they want.'
+            ? t(
+                `Win exactly ${goalOf(place)} of ${state.hand.length} debates.`,
+                `Gewinne genau ${goalOf(place)} von ${state.hand.length} Debatten.`,
+              )
+            : t(
+                'Tap a ruler above. The number is what they want.',
+                'Tippe oben einen Herrscher an. Die Zahl ist, was er will.',
+              )
         }
       >
         <Button
           disabled={place === null}
           onClick={() => place !== null && play({ type: 'visit', place })}
         >
-          {ruler ? `Visit the ${cardName(ruler)}` : 'Choose a court'}
+          {ruler
+            ? t(`Visit the ${cardName(ruler)}`, `${cardName(ruler)} besuchen`)
+            : t('Choose a court', 'Wähle einen Hof')}
         </Button>
       </ActionPanel>
     )
@@ -426,12 +517,19 @@ function Moves({
   if (state.discarding) {
     const need = Math.min(2, state.hand.length)
     return (
-      <ActionPanel hint="Choose two cards to throw away.">
+      <ActionPanel hint={t('Choose two cards to throw away.', 'Wähle zwei Karten zum Abwerfen.')}>
         <Button
           disabled={chosen.length !== need}
           onClick={() => play({ type: 'discard', cardIds: chosen.map((c) => c.id) })}
         >
-          Throw away {chosen.length} of {need}
+          {t(
+            <>
+              Throw away {chosen.length} of {need}
+            </>,
+            <>
+              {chosen.length} von {need} abwerfen
+            </>,
+          )}
         </Button>
       </ActionPanel>
     )
@@ -444,16 +542,27 @@ function Moves({
         hint={
           lost
             ? missing < 0
-              ? 'Too many wins. Only new cards or luck can save you.'
-              : 'Not enough debates left. Ask someone for more cards.'
+              ? t(
+                  'Too many wins. Only new cards or luck can save you.',
+                  'Zu viele Siege. Nur neue Karten oder Glück können dich retten.',
+                )
+              : t(
+                  'Not enough debates left. Ask someone for more cards.',
+                  'Zu wenige Debatten übrig. Bitte jemanden um mehr Karten.',
+                )
             : missing === 0
-              ? 'From here on, lose every debate.'
+              ? t('From here on, lose every debate.', 'Verliere ab jetzt jede Debatte.')
               : missing === state.hand.length
-                ? 'From here on, win every debate.'
-                : `${times(missing, 'more win')} with ${times(state.hand.length, 'card')}.`
+                ? t('From here on, win every debate.', 'Gewinne ab jetzt jede Debatte.')
+                : t(
+                    `${times(missing, 'more win')} with ${times(state.hand.length, 'card')}.`,
+                    `Noch ${mal(missing, 'Sieg', 'Siege')} mit ${mal(state.hand.length, 'Karte', 'Karten')}.`,
+                  )
         }
       >
-        <Button onClick={() => play({ type: 'listen' })}>Hear the next topic</Button>
+        <Button onClick={() => play({ type: 'listen' })}>
+          {t('Hear the next topic', 'Nächstes Thema hören')}
+        </Button>
       </ActionPanel>
     )
   }
@@ -462,10 +571,19 @@ function Moves({
     <ActionPanel
       hint={
         !card
-          ? `The topic is the ${cardName(topic)}. Answer with the same suit if you can.`
+          ? t(
+              `The topic is the ${cardName(topic)}. Answer with the same suit if you can.`,
+              `Das Thema ist ${cardName(topic)}. Antworte mit derselben Farbe, wenn du kannst.`,
+            )
           : !playable
-            ? `You have to answer with ${suitName(topic.suit ?? 'clubs')}.`
-            : `The ${cardName(card)} ${wins(topic, card, trumpOf(state)) ? 'wins' : 'loses'} this debate.`
+            ? t(
+                `You have to answer with ${suitName(topic.suit ?? 'clubs')}.`,
+                `Du musst mit ${suitName(topic.suit ?? 'clubs')} antworten.`,
+              )
+            : t(
+                `The ${cardName(card)} ${wins(topic, card, trumpOf(state)) ? 'wins' : 'loses'} this debate.`,
+                `${cardName(card)} ${wins(topic, card, trumpOf(state)) ? 'gewinnt' : 'verliert'} diese Debatte.`,
+              )
       }
     >
       <Button
@@ -474,9 +592,9 @@ function Moves({
       >
         {playable
           ? wins(topic, card, trumpOf(state))
-            ? 'Answer and win'
-            : 'Answer and lose'
-          : 'Choose an answer'}
+            ? t('Answer and win', 'Antworten und gewinnen')
+            : t('Answer and lose', 'Antworten und verlieren')
+          : t('Choose an answer', 'Wähle eine Antwort')}
       </Button>
     </ActionPanel>
   )
@@ -498,11 +616,18 @@ function EmissaryEnding({
       what="journey"
       onRestart={onRestart}
       won={won}
-      title={won ? 'Peace at eight courts' : 'You are sent away'}
+      title={
+        won
+          ? t('Peace at eight courts', 'Frieden an acht Höfen')
+          : t('You are sent away', 'Du wirst fortgeschickt')
+      }
       last={
         won
-          ? 'The last ruler nods.'
-          : `${times(state.scored.length, 'win')}, but the court wanted ${goal}.`
+          ? t('The last ruler nods.', 'Der letzte Herrscher nickt.')
+          : t(
+              `${times(state.scored.length, 'win')}, but the court wanted ${goal}.`,
+              `${mal(state.scored.length, 'Sieg', 'Siege')}, aber der Hof wollte ${goal}.`,
+            )
       }
       hero={
         ruler && (
@@ -514,8 +639,14 @@ function EmissaryEnding({
     >
       <p>
         {won
-          ? `Score ${scoreOf(state)} of ${KINGDOMS * 2}. Every ruler you had to ask costs one point.`
-          : `${times(state.won.length, 'kingdom')} of ${KINGDOMS} supported you.`}
+          ? t(
+              `Score ${scoreOf(state)} of ${KINGDOMS * 2}. Every ruler you had to ask costs one point.`,
+              `${scoreOf(state)} von ${KINGDOMS * 2} Punkten. Jeder Herrscher, den du bitten musstest, kostet einen Punkt.`,
+            )
+          : t(
+              `${times(state.won.length, 'kingdom')} of ${KINGDOMS} supported you.`,
+              `${state.won.length} von ${KINGDOMS} Königreichen standen dir bei.`,
+            )}
       </p>
     </SoloEnding>
   )

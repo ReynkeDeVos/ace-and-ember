@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { beatLength, isCalm } from '#/lib/beat'
 import { useCoach } from '#/lib/coach'
+import { t } from '#/lib/language'
 import { hushMusic, wakeMusic } from '#/lib/music'
 import { playCues } from '#/lib/sound'
 
@@ -148,7 +149,7 @@ export function Ending({
 export function ToAllGames() {
   return (
     <Link to="/" className={buttonVariants({ variant: 'quiet', size: 'large' })}>
-      All games
+      {t('All games', 'Alle Spiele')}
     </Link>
   )
 }

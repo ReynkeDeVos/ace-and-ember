@@ -31,6 +31,7 @@ import {
 } from '#/games/loop'
 import { beatLength, isCalm } from '#/lib/beat'
 import { useCoach, useCoachMoves } from '#/lib/coach'
+import { t } from '#/lib/language'
 import { changeWaits } from '#/lib/motion'
 import { recordResult, saveGame, useProfile, useSavedGame } from '#/lib/profile'
 import { playCues } from '#/lib/sound'
@@ -66,7 +67,8 @@ interface Walk {
   look: (typeof WALKS)[number] | typeof DEADLY
 }
 
-const nameOf = (card: Card) => (card.rank === 0 ? 'the exit' : `the ${cardName(card)}`)
+const nameOf = (card: Card) =>
+  card.rank === 0 ? t('the exit', 'der Ausgang') : t(`the ${cardName(card)}`, cardName(card))
 
 export function LoopGame() {
   const [raid, restart] = useRounds('loop')
@@ -186,10 +188,13 @@ function Raid({ onRestart }: { onRestart: () => void }) {
       menu={
         !over && (
           <ConfirmButton
-            label="Start a new raid"
-            title="Leave this temple?"
-            description="The current raid is lost and does not count for your record."
-            confirm="Start over"
+            label={t('Start a new raid', 'Neuen Raubzug beginnen')}
+            title={t('Leave this temple?', 'Diesen Tempel verlassen?')}
+            description={t(
+              'The current raid is lost and does not count for your record.',
+              'Der laufende Raubzug ist verloren und zählt nicht für deine Rekorde.',
+            )}
+            confirm={t('Start over', 'Neu beginnen')}
             onConfirm={onRestart}
           />
         )
@@ -212,7 +217,13 @@ function Raid({ onRestart }: { onRestart: () => void }) {
               place={place}
               room={dealt ? state.temple[place] : undefined}
               fresh={fresh}
-              label={place === 1 ? 'Next' : looting ? 'You loot this' : 'You are here'}
+              label={
+                place === 1
+                  ? t('Next', 'Danach')
+                  : looting
+                    ? t('You loot this', 'Das wird Beute')
+                    : t('You are here', 'Hier stehst du')
+              }
               walk={walks.find(({ from }) => from === place)}
             />
           ))}
@@ -234,30 +245,44 @@ function Raid({ onRestart }: { onRestart: () => void }) {
         <Ending
           won={state.phase === 'won'}
           title={
-            { won: 'You escaped', trapped: 'Trapped', stuck: 'Lost in the temple', playing: '' }[
-              state.phase
-            ]
+            {
+              won: t('You escaped', 'Du bist entkommen'),
+              trapped: t('Trapped', 'In der Falle'),
+              stuck: t('Lost in the temple', 'Im Tempel verirrt'),
+              playing: '',
+            }[state.phase]
           }
           last={
-            { won: 'The way out.', trapped: 'A trap!', stuck: 'No way forward.', playing: '' }[
-              state.phase
-            ]
+            {
+              won: t('The way out.', 'Der Weg hinaus.'),
+              trapped: t('A trap!', 'Eine Falle!'),
+              stuck: t('No way forward.', 'Kein Weg führt weiter.'),
+              playing: '',
+            }[state.phase]
           }
           hero={<LoopHero state={state} />}
           actions={
             <>
               <ToAllGames />
               <Button size="large" onClick={onRestart}>
-                New raid
+                {t('New raid', 'Neuer Raubzug')}
               </Button>
             </>
           }
         >
           <p>
-            {state.phase === 'won' && `You carry out ${state.loot.length} pieces of loot`}
+            {state.phase === 'won' &&
+              t(
+                `You carry out ${state.loot.length} pieces of loot`,
+                `Du trägst ${state.loot.length} Beutestücke hinaus`,
+              )}
             {state.phase === 'trapped' &&
-              `You landed on ${nameOf(state.temple[0]?.card ?? { id: '', rank: 0, suit: null })}. ${state.loot.length === 0 ? 'You had no loot yet' : `Your loot of ${state.loot.length} is gone`}`}
-            {state.phase === 'stuck' && 'There is no way forward from here'}
+              t(
+                `You landed on ${nameOf(state.temple[0]?.card ?? { id: '', rank: 0, suit: null })}. ${state.loot.length === 0 ? 'You had no loot yet' : `Your loot of ${state.loot.length} is gone`}`,
+                `Du landest auf ${nameOf(state.temple[0]?.card ?? { id: '', rank: 0, suit: null })}. ${state.loot.length === 0 ? 'Beute hattest du noch keine' : `Deine Beute aus ${state.loot.length} Karten ist weg`}`,
+              )}
+            {state.phase === 'stuck' &&
+              t('There is no way forward from here', 'Von hier führt kein Weg weiter')}
             {best !== null ? `. Your best haul is ${best}.` : '.'}
           </p>
         </Ending>
@@ -267,16 +292,26 @@ function Raid({ onRestart }: { onRestart: () => void }) {
           <ActionPanel
             hint={
               looting ? (
-                `You take ${nameOf(looting.next.loot.at(-1) ?? { id: '', rank: 0, suit: null })}.`
+                t(
+                  `You take ${nameOf(looting.next.loot.at(-1) ?? { id: '', rank: 0, suit: null })}.`,
+                  `Du nimmst ${nameOf(looting.next.loot.at(-1) ?? { id: '', rank: 0, suit: null })}.`,
+                )
               ) : (
                 <LoopHint state={state} walks={walks} />
               )
             }
           >
-            {looting && <Button disabled>Taking the loot</Button>}
+            {looting && <Button disabled>{t('Taking the loot', 'Beute wird genommen')}</Button>}
             {!looting && canLook(state) && (
               <Button disabled={busy} onClick={() => play({ type: 'look' })}>
-                <Eye /> Look around
+                {t(
+                  <>
+                    <Eye /> Look around
+                  </>,
+                  <>
+                    <Eye /> Umsehen
+                  </>,
+                )}
               </Button>
             )}
             {walks.map(({ from, steps, look }) => (
@@ -286,16 +321,23 @@ function Raid({ onRestart }: { onRestart: () => void }) {
                 disabled={busy}
                 onClick={() => play({ type: 'explore', from })}
               >
-                Walk {steps}
+                {t(<>Walk {steps}</>, <>{steps} gehen</>)}
               </Button>
             ))}
             {!looting && canMark(state) && (
               <Button variant="quiet" disabled={busy} onClick={() => play({ type: 'mark' })}>
-                <NotebookPen /> Mark
+                {t(
+                  <>
+                    <NotebookPen /> Mark
+                  </>,
+                  <>
+                    <NotebookPen /> Merken
+                  </>,
+                )}
               </Button>
             )}
             {!looting && !canLook(state) && walks.length === 0 && (
-              <Button disabled>Put a note back</Button>
+              <Button disabled>{t('Put a note back', 'Notiz zurücklegen')}</Button>
             )}
           </ActionPanel>
         </div>
@@ -332,16 +374,30 @@ function LoopHint({ state, walks }: { state: LoopState; walks: Walk[] }) {
   if (walks.length > 0)
     return walks.map(({ from, steps, lands }) => {
       const room = state.temple[lands]
-      const target = room?.open ? nameOf(room.card) : 'a closed room'
+      const target = room?.open ? nameOf(room.card) : t('a closed room', 'einem verdeckten Raum')
       return (
         <span key={from} className="block">
-          Walk {steps} lands on {target}
-          {room?.open && isTrap(room.card) && ', a trap'}
+          {t(
+            <>
+              Walk {steps} lands on {target}
+              {room?.open && isTrap(room.card) && ', a trap'}
+            </>,
+            <>
+              {steps} gehen führt zu {target} {room?.open && isTrap(room.card) && ', einer Falle'}
+            </>,
+          )}
         </span>
       )
     })
-  if (canLook(state)) return 'Your room is dark. Open it and the next one.'
-  return 'No number to walk with. Tap a note to put it back on top.'
+  if (canLook(state))
+    return t(
+      'Your room is dark. Open it and the next one.',
+      'Dein Raum ist dunkel. Decke ihn und den nächsten auf.',
+    )
+  return t(
+    'No number to walk with. Tap a note to put it back on top.',
+    'Keine Zahl zum Gehen. Tippe eine Notiz an, um sie wieder nach oben zu legen.',
+  )
 }
 
 /**
@@ -366,7 +422,7 @@ function RoomsAhead({
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       role="group"
-      aria-label="Rooms ahead"
+      aria-label={t('Rooms ahead', 'Räume vor dir')}
       onPointerMove={(event) => {
         // A finger scrolls by itself, a mouse has to pull.
         if (event.pointerType === 'mouse' && event.buttons === 1)
@@ -442,7 +498,7 @@ function Room({
           data-card={fresh ? room?.card.id : undefined}
           data-lies={fresh ? undefined : ''}
           data-closed={room?.open ? undefined : ''}
-          aria-label={room?.open ? cardName(room.card) : 'Closed room'}
+          aria-label={room?.open ? cardName(room.card) : t('Closed room', 'Verdeckter Raum')}
           role="img"
           className={cn('size-full rounded-card', walk && `outline-4 ${walk.look.line}`)}
         >
@@ -457,7 +513,7 @@ function Room({
 function SmallRoom({ room: { card, open } }: { room: TempleRoom }) {
   if (!open)
     return (
-      <span role="img" aria-label="Closed room" className="block size-full">
+      <span role="img" aria-label={t('Closed room', 'Verdeckter Raum')} className="block size-full">
         <CardBack game="loop" />
       </span>
     )
@@ -474,7 +530,7 @@ function SmallRoom({ room: { card, open } }: { room: TempleRoom }) {
 function Notes({ state, onReturn }: { state: LoopState; onReturn: (cardId: string) => void }) {
   return (
     <div className="flex min-h-0 w-24 flex-col">
-      <p className="text-base leading-5">Notes</p>
+      <p className="text-base leading-5">{t('Notes', 'Notizen')}</p>
       <div className="grid min-h-0 flex-1 grid-rows-3 gap-1">
         {Array.from({ length: MAX_NOTES }, (_, place) => {
           const card = state.notes[place]
@@ -484,7 +540,10 @@ function Notes({ state, onReturn }: { state: LoopState; onReturn: (cardId: strin
               type="button"
               data-note={place}
               disabled={state.phase !== 'playing'}
-              aria-label={`Put the ${cardName(card)} back on top`}
+              aria-label={t(
+                `Put the ${cardName(card)} back on top`,
+                `${cardName(card)} wieder nach oben legen`,
+              )}
               onClick={() => onReturn(card.id)}
               className="min-h-0"
             >
@@ -528,7 +587,7 @@ function TempleRing({ state, walks, fresh }: { state: LoopState; walks: Walk[]; 
     <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-2">
       <Drawer>
         <DrawerTrigger
-          aria-label="See every room of the temple"
+          aria-label={t('See every room of the temple', 'Alle Räume des Tempels ansehen')}
           className="ring-size relative aspect-square h-full max-h-72"
         >
           <svg
@@ -598,10 +657,10 @@ function TempleRing({ state, walks, fresh }: { state: LoopState; walks: Walk[]; 
             >
               {state.loot.length}
             </span>
-            <span className="text-[8.5cqmin] leading-tight">loot</span>
+            <span className="text-[8.5cqmin] leading-tight">{t('loot', 'Beute')}</span>
             <span
               className="mt-[2cqmin] flex gap-[2cqmin]"
-              aria-label={`${jewelsIn(state)} of 4 jewels`}
+              aria-label={t(`${jewelsIn(state)} of 4 jewels`, `${jewelsIn(state)} von 4 Juwelen`)}
             >
               {SUITS.map((suit) => {
                 const owned = state.loot.some((card) => card.rank === 1 && card.suit === suit)
@@ -626,9 +685,16 @@ function TempleRing({ state, walks, fresh }: { state: LoopState; walks: Walk[]; 
           />
         </DrawerTrigger>
         <DrawerContent
-          title="The whole temple"
-          description={`${count} rooms in walking order. You stand on the first one.`}
-          footer={<DrawerClose render={<Button>Back to the table</Button>} />}
+          title={t('The whole temple', 'Der ganze Tempel')}
+          description={t(
+            `${count} rooms in walking order. You stand on the first one.`,
+            `${count} Räume in Laufrichtung. Du stehst auf dem ersten.`,
+          )}
+          footer={
+            <DrawerClose
+              render={<Button>{t('Back to the table', 'Zurück an den Tisch')}</Button>}
+            />
+          }
         >
           <ol className="mt-4 grid grid-cols-8 gap-1.5">
             {state.temple.map((room, i) => (

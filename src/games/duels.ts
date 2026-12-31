@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import {
   cardSchema,
   cardsOf,
@@ -601,12 +603,20 @@ function canAdd(
     wild,
   }))
   const most = mostAt(fighter, slot)
-  if (added.length === 0) return refuse('Choose a card first.')
-  if (all.length > most) return refuse(`Only ${most} cards fit there.`)
-  if (!fits(need, all)) return refuse('These cards do not fit together there.')
+  if (added.length === 0) return refuse(t('Choose a card first.', 'Wähle zuerst eine Karte.'))
+  if (all.length > most)
+    return refuse(t(`Only ${most} cards fit there.`, `Dort passen nur ${most} Karten hin.`))
+  if (!fits(need, all))
+    return refuse(
+      t('These cards do not fit together there.', 'Diese Karten passen dort nicht zusammen.'),
+    )
   const works = effectAt(fighter, slot, all.length) !== null
-  if (use && !works) return refuse('It needs another number of cards.')
-  if (!use && all.length === most) return refuse('A full ability has to be used.')
+  if (use && !works)
+    return refuse(
+      t('It needs another number of cards.', 'Dafür braucht es eine andere Zahl von Karten.'),
+    )
+  if (!use && all.length === most)
+    return refuse(t('A full ability has to be used.', 'Eine volle Fähigkeit musst du einsetzen.'))
   return fine
 }
 
@@ -712,8 +722,8 @@ function movesOf(state: DuelsState): DuelsAction[] {
 }
 
 function play(current: DuelsState, seat: number, action: DuelsAction): MoveResult<DuelsState> {
-  if (current.phase === 'over') return refuse('This duel is over.')
-  if (seat !== turnOf(current)) return refuse('It is not your turn.')
+  if (current.phase === 'over') return refuse(t('This duel is over.', 'Dieses Duell ist vorbei.'))
+  if (seat !== turnOf(current)) return refuse(t('It is not your turn.', 'Du bist nicht am Zug.'))
   const state = copyOf(current)
   state.events = []
   const me: Side = seat === 1 ? 1 : 0
@@ -727,12 +737,13 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
   }
 
   if (state.step === 'pick') {
-    if (action.type !== 'pick') return refuse('Choose a hero first.')
+    if (action.type !== 'pick')
+      return refuse(t('Choose a hero first.', 'Wähle zuerst einen Helden.'))
     // Against the Nemesis you choose for both.
     const rival = state.players[other(me)]
     const who = fighter.hero && rival.nemesis ? other(me) : me
     if (state.players.some(({ hero }) => hero === action.hero))
-      return refuse('This hero is already taken.')
+      return refuse(t('This hero is already taken.', 'Dieser Held ist schon vergeben.'))
     state.players[who].hero = action.hero
     note(state, 'pick', who, 0)
     if (state.players.some(({ hero }) => !hero)) {
@@ -746,7 +757,8 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
     return { ok: true, state }
   }
   if (state.step === 'nemesis') {
-    if (action.type !== 'onward') return refuse('The Nemesis plays now.')
+    if (action.type !== 'onward')
+      return refuse(t('The Nemesis plays now.', 'Jetzt spielt die Nemesis.'))
     onward(state, me)
     return done()
   }
@@ -755,12 +767,19 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
     return ids.length === cards.length ? cards : null
   }
   if (state.step === 'defend') {
-    if (action.type !== 'defend') return refuse('Defend first, or take the damage.')
+    if (action.type !== 'defend')
+      return refuse(
+        t('Defend first, or take the damage.', 'Wehr dich zuerst, oder nimm den Schaden.'),
+      )
     const { damage } = state.threat!
     const cards = take(action.cardIds)
-    if (!cards) return refuse('You do not hold that card.')
+    if (!cards)
+      return refuse(t('You do not hold that card.', 'Diese Karte hast du nicht auf der Hand.'))
     const stopped = cards.length === 0 ? 0 : stoppedBy(wardOf(fighter)!, guardOf(fighter), cards)
-    if (stopped === null) return refuse('You cannot defend with these cards.')
+    if (stopped === null)
+      return refuse(
+        t('You cannot defend with these cards.', 'Mit diesen Karten kannst du dich nicht wehren.'),
+      )
     state.threat = null
     state.step = state.players[state.turn].nemesis ? 'nemesis' : 'act'
     ward(state, me, cards, Math.min(stopped, damage))
@@ -793,7 +812,8 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
   switch (action.type) {
     case 'add': {
       const cards = take(action.cardIds)
-      if (!cards) return refuse('You do not hold that card.')
+      if (!cards)
+        return refuse(t('You do not hold that card.', 'Diese Karte hast du nicht auf der Hand.'))
       const added = cards.map((card) => lay(card))
       const allowed = canAdd(fighter, action.slot, added, action.fire)
       if (!allowed.ok) return allowed
@@ -805,9 +825,10 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
     case 'level': {
       const cards = take(action.cardIds)
       const next = HEROES[fighter.hero!].levels[fighter.level]
-      if (!cards) return refuse('You do not hold that card.')
-      if (!next) return refuse('You have reached every level.')
-      if (cards.length === 0) return refuse('Choose a card first.')
+      if (!cards)
+        return refuse(t('You do not hold that card.', 'Diese Karte hast du nicht auf der Hand.'))
+      if (!next) return refuse(t('You have reached every level.', 'Du hast alle Stufen erreicht.'))
+      if (cards.length === 0) return refuse(t('Choose a card first.', 'Wähle zuerst eine Karte.'))
       state.actions -= 1
       leave(cards)
       fighter.saved.push(...cards)
@@ -825,15 +846,16 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
     case 'bomb': {
       const thrown = itemOf(action.cardId, 'clubs')
       const rival = state.players[other(me)]
-      if (!thrown) return refuse('A bomb needs a card of clubs.')
+      if (!thrown)
+        return refuse(t('A bomb needs a card of clubs.', 'Eine Bombe braucht eine Kreuzkarte.'))
       if (action.slot === null) {
-        if (rival.hand.length === 0) return refuse('That hand is empty.')
+        if (rival.hand.length === 0) return refuse(t('That hand is empty.', 'Diese Hand ist leer.'))
         useItem(thrown)
         spoil(state, other(me), 1)
         return done()
       }
       if (!canBomb(rival, action.slot, action.place))
-        return refuse('That card holds a run together.')
+        return refuse(t('That card holds a run together.', 'Diese Karte hält eine Folge zusammen.'))
       useItem(thrown)
       const [hit] = rival.slots[action.slot]!.splice(action.place, 1)
       rival.discard.push(hit!.card)
@@ -843,8 +865,10 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
     case 'cloak': {
       const thrown = itemOf(action.cardId, 'spades')
       const wild = action.wildId === action.cardId ? null : take([action.wildId])?.[0]
-      if (!thrown) return refuse('A cloak needs a card of spades.')
-      if (!wild) return refuse('Choose another card to hide.')
+      if (!thrown)
+        return refuse(t('A cloak needs a card of spades.', 'Ein Umhang braucht eine Pikkarte.'))
+      if (!wild)
+        return refuse(t('Choose another card to hide.', 'Wähle eine andere Karte zum Verbergen.'))
       const allowed = canAdd(fighter, action.slot, [lay(wild, true)], action.fire)
       if (!allowed.ok) return allowed
       useItem(thrown)
@@ -855,8 +879,9 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
     case 'potion': {
       const thrown = itemOf(action.cardId, 'hearts')
       const top = fighter.wounds.at(-1)
-      if (!thrown) return refuse('A potion needs a card of hearts.')
-      if (!top) return refuse('You have no wounds.')
+      if (!thrown)
+        return refuse(t('A potion needs a card of hearts.', 'Ein Trank braucht eine Herzkarte.'))
+      if (!top) return refuse(t('You have no wounds.', 'Du hast keine Wunden.'))
       if (action.slot !== null) {
         const allowed = canAdd(fighter, action.slot, [lay(top)], action.fire)
         if (!allowed.ok) return allowed
@@ -875,8 +900,12 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
     case 'crystal': {
       const thrown = itemOf(action.cardId, 'diamonds')
       const cards = action.cardIds.includes(action.cardId) ? null : take(action.cardIds)
-      if (!thrown) return refuse('A crystal needs a card of diamonds.')
-      if (!cards) return refuse('You do not hold that card.')
+      if (!thrown)
+        return refuse(
+          t('A crystal needs a card of diamonds.', 'Ein Kristall braucht eine Karokarte.'),
+        )
+      if (!cards)
+        return refuse(t('You do not hold that card.', 'Diese Karte hast du nicht auf der Hand.'))
       useItem(thrown)
       leave(cards)
       fighter.discard.push(...cards)
@@ -891,7 +920,7 @@ function play(current: DuelsState, seat: number, action: DuelsAction): MoveResul
       state.actions = 0
       return done()
     default:
-      return refuse('That is not possible now.')
+      return refuse(t('That is not possible now.', 'Das geht gerade nicht.'))
   }
 }
 

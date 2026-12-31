@@ -6,7 +6,7 @@ import { Deck, Pile } from '#/components/deck'
 import { Hero } from '#/components/ending'
 import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
-import { cardName, newSeed, type Card } from '#/games/cards'
+import { cardName, rankName, newSeed, type Card } from '#/games/cards'
 import { deadCues } from '#/games/cues'
 import {
   createDead,
@@ -24,6 +24,7 @@ import {
   type DeadState,
 } from '#/games/dead'
 import { useCoach } from '#/lib/coach'
+import { t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { getProfile, updateProfile } from '#/lib/profile'
 import { useRounds } from '#/lib/use-rounds'
@@ -80,23 +81,48 @@ function Night({ onRestart }: { onRestart: () => void }) {
     <SoloFrame game="dead" what="night" over={!!end} onRestart={onRestart}>
       <div className="relative grid min-h-0 flex-1 grid-cols-5 grid-rows-5 gap-1.5 px-3 pb-2">
         <p className="flex flex-col items-center justify-center text-center text-sm leading-tight">
-          {dealt && (
-            <Pile
-              game="dead"
-              empty={state.deck.length === 0}
-              className="mb-1.5 h-11 w-8 short:h-8 short:w-6"
-            />
+          {t(
+            <>
+              {dealt && (
+                <Pile
+                  game="dead"
+                  empty={state.deck.length === 0}
+                  className="mb-1.5 h-11 w-8 short:h-8 short:w-6"
+                />
+              )}
+              {state.deck.length} left
+            </>,
+            <>
+              {dealt && (
+                <Pile
+                  game="dead"
+                  empty={state.deck.length === 0}
+                  className="mb-1.5 h-11 w-8 short:h-8 short:w-6"
+                />
+              )}{' '}
+              noch {state.deck.length}
+            </>,
           )}
-          {state.deck.length} left
         </p>
         <p
           style={{ gridColumn: 5, gridRow: 1 }}
           className="flex flex-col items-center justify-center text-center text-sm leading-tight"
         >
-          <strong className="font-display text-3xl leading-none font-normal lining-nums">
-            {killed(state)}
-          </strong>
-          of {ZOMBIES} down
+          {t(
+            <>
+              <strong className="font-display text-3xl leading-none font-normal lining-nums">
+                {killed(state)}
+              </strong>
+              of {ZOMBIES} down
+            </>,
+            <>
+              <strong className="font-display text-3xl leading-none font-normal lining-nums">
+                {' '}
+                {killed(state)}{' '}
+              </strong>{' '}
+              von {ZOMBIES}
+            </>,
+          )}
         </p>
         {state.zombies.map(({ card, open, dead }, i) => (
           <button
@@ -106,7 +132,13 @@ function Night({ onRestart }: { onRestart: () => void }) {
             style={placeOf(i)}
             disabled={!!end || dead || (!open && state.step !== 'reveal')}
             aria-pressed={zombie === i}
-            aria-label={dead ? 'Beaten zombie' : open ? nameOf(card) : 'Zombie, face down'}
+            aria-label={
+              dead
+                ? t('Beaten zombie', 'Besiegter Zombie')
+                : open
+                  ? nameOf(card)
+                  : t('Zombie, face down', 'Zombie, verdeckt')
+            }
             onClick={() =>
               open ? setZombie(zombie === i ? null : i) : play({ type: 'reveal', zombie: i })
             }
@@ -143,7 +175,10 @@ function Night({ onRestart }: { onRestart: () => void }) {
               style={{ gridRow: Math.floor(i / 3) + 2, gridColumn: (i % 3) + 2 }}
               disabled={!!end || !fits}
               aria-pressed={pile === i}
-              aria-label={`${nameOf(card)}, pile of ${cards.length}`}
+              aria-label={t(
+                `${nameOf(card)}, pile of ${cards.length}`,
+                `${nameOf(card)}, Stapel aus ${cards.length}`,
+              )}
               onClick={() => {
                 setPile(pile === i ? null : i)
                 setZombie(null)
@@ -221,9 +256,12 @@ function Moves({
       <ActionPanel
         hint={
           fresh
-            ? 'Turn over any zombie to begin. Jokers make it easier.'
+            ? t(
+                'Turn over any zombie to begin. Jokers make it easier.',
+                'Decke zum Start einen Zombie auf. Mit Jokern ist es leichter.',
+              )
             : zombie === null
-              ? 'Turn over the next zombie.'
+              ? t('Turn over the next zombie.', 'Decke den nächsten Zombie auf.')
               : adviceFor(state, zombie)
         }
       >
@@ -239,11 +277,16 @@ function Moves({
                 onRestart()
               }}
             >
-              {jokers === 1 ? '1 Joker' : `${jokers} Jokers`}
+              {jokers === 1 ? t('1 Joker', '1 Joker') : t(`${jokers} Jokers`, `${jokers} Joker`)}
             </Button>
           ))
         ) : (
-          <Button disabled>{state.zombies.filter(({ open }) => !open).length} still hidden</Button>
+          <Button disabled>
+            {t(
+              <>{state.zombies.filter(({ open }) => !open).length} still hidden</>,
+              <>noch {state.zombies.filter(({ open }) => !open).length} verdeckt</>,
+            )}
+          </Button>
         )}
       </ActionPanel>
     )
@@ -255,15 +298,21 @@ function Moves({
       <ActionPanel
         hint={
           foe && target !== null
-            ? `${supportFor(state, target).map(nameOf).join(' and ')} strike the ${nameOf(foe)}.`
+            ? t(
+                `${supportFor(state, target).map(nameOf).join(' and ')} strike the ${nameOf(foe)}.`,
+                `${supportFor(state, target).map(nameOf).join(' und ')} schlagen zu: ${nameOf(foe)}.`,
+              )
             : ''
         }
       >
         <Button variant="quiet" onClick={() => play({ type: 'kill', zombie: null })}>
-          Let it stand
+          {t('Let it stand', 'Stehen lassen')}
         </Button>
         <Button onClick={() => play({ type: 'kill', zombie: target })}>
-          Strike the {foe && ['Jack', 'Queen', 'King'][foe.rank - 11]}
+          {t(
+            <>Strike the {foe && ['Jack', 'Queen', 'King'][foe.rank - 11]}</>,
+            <>{foe && rankName(foe.rank)} erledigen</>,
+          )}
         </Button>
       </ActionPanel>
     )
@@ -289,18 +338,23 @@ function Moves({
           ? adviceFor(state, zombie)
           : pile === null
             ? drawn.suit
-              ? 'Lower on the same colour, higher on the other.'
-              : 'A Joker fits on every pile.'
+              ? t(
+                  'Lower on the same colour, higher on the other.',
+                  'Kleiner auf dieselbe Farbe, größer auf die andere: Rot oder Schwarz zählt.',
+                )
+              : t('A Joker fits on every pile.', 'Ein Joker passt auf jeden Stapel.')
             : foe
-              ? `This strikes the ${nameOf(foe)}.`
-              : 'No zombie falls from here.'
+              ? t(`This strikes the ${nameOf(foe)}.`, `Das trifft ${nameOf(foe)}.`)
+              : t('No zombie falls from here.', 'Von hier fällt kein Zombie.')
       }
     >
       <Button
         disabled={pile === null}
         onClick={() => pile !== null && play({ type: 'play', pile })}
       >
-        {pile === null ? 'Choose a pile' : 'Play it here'}
+        {pile === null
+          ? t('Choose a pile', 'Wähle einen Stapel')
+          : t('Play it here', 'Hier ablegen')}
       </Button>
     </ActionPanel>
   )
@@ -311,7 +365,13 @@ function adviceFor(state: DeadState, zombie: number) {
   const { card } = state.zombies[zombie]!
   const blocked = killBlocked(card, supportFor(state, zombie))
   const door = topOf(state.cabin[doorOf(zombie)]!)
-  return blocked ?? `Ready to fall. Play a card on the ${nameOf(door)} beside it.`
+  return (
+    blocked ??
+    t(
+      `Ready to fall. Play a card on the ${nameOf(door)} beside it.`,
+      `Kann fallen. Spiele eine Karte auf ${nameOf(door)} daneben.`,
+    )
+  )
 }
 
 function DeadEnding({
@@ -330,13 +390,20 @@ function DeadEnding({
       what="night"
       onRestart={onRestart}
       won={won}
-      title={won ? 'You live to see dawn' : 'The cabin falls'}
+      title={
+        won
+          ? t('You live to see dawn', 'Du erlebst den Morgen')
+          : t('The cabin falls', 'Die Hütte fällt')
+      }
       last={
         won
-          ? 'The last zombie drops.'
+          ? t('The last zombie drops.', 'Der letzte Zombie sinkt zu Boden.')
           : state.end === 'empty'
-            ? 'No card is left to fight with.'
-            : `No pile takes the ${state.drawn ? nameOf(state.drawn) : 'card'}.`
+            ? t('No card is left to fight with.', 'Keine Karte ist mehr übrig zum Kämpfen.')
+            : t(
+                `No pile takes the ${state.drawn ? nameOf(state.drawn) : 'card'}.`,
+                `${state.drawn ? nameOf(state.drawn) : 'Die Karte'} passt auf keinen Stapel.`,
+              )
       }
       hero={
         <Hero won={won}>
@@ -346,8 +413,14 @@ function DeadEnding({
     >
       <p>
         {won
-          ? `${state.deck.length} cards to spare${state.jokers < 2 ? `, with ${state.jokers === 0 ? 'no Joker' : 'one Joker'}` : ''}.`
-          : `${killed(state)} of ${ZOMBIES} zombies fell.`}
+          ? t(
+              `${state.deck.length} cards to spare${state.jokers < 2 ? `, with ${state.jokers === 0 ? 'no Joker' : 'one Joker'}` : ''}.`,
+              `${state.deck.length} Karten übrig${state.jokers < 2 ? `, mit ${state.jokers === 0 ? 'keinem Joker' : 'einem Joker'}` : ''}.`,
+            )
+          : t(
+              `${killed(state)} of ${ZOMBIES} zombies fell.`,
+              `${killed(state)} von ${ZOMBIES} Zombies sind gefallen.`,
+            )}
       </p>
     </SoloEnding>
   )

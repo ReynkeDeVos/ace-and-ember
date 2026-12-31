@@ -2,48 +2,67 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 
 import { buttonVariants } from '#/components/ui/button'
+import { t } from '#/lib/language'
 import { TRACKS } from '#/lib/music'
 import { SOUND_SOURCES } from '#/lib/sound'
 
 export const Route = createFileRoute('/credits')({
-  head: () => ({ meta: [{ title: 'Credits and data | Ace & Ember' }] }),
+  head: () => ({
+    meta: [{ title: t('Credits and data | Ace & Ember', 'Quellen und Daten | Ace & Ember') }],
+  }),
   component: Credits,
 })
 
-const GAMES = [
+/** A function, because the server speaks both languages. */
+const credited = () => [
   {
     name: 'Regicide',
-    by: 'Paul Abrahams, Luke Badger and Andy Richdale, published by Badgers from Mars',
+    by: t(
+      'Paul Abrahams, Luke Badger and Andy Richdale, published by Badgers from Mars',
+      'Paul Abrahams, Luke Badger und Andy Richdale, erschienen bei Badgers from Mars',
+    ),
     url: 'https://www.badgersfrommars.com/regicide',
   },
   {
     name: 'Scoundrel',
-    by: 'Zach Gage and Kurt Bieg, 2011',
+    by: t('Zach Gage and Kurt Bieg, 2011', 'Zach Gage und Kurt Bieg, 2011'),
     url: 'http://stfj.net/art/2011/Scoundrel.pdf',
   },
   {
     name: 'Loot the Loop',
-    by: 'Wilhelm Su, from the Isaludo collection',
+    by: t('Wilhelm Su, from the Isaludo collection', 'Wilhelm Su, aus der Isaludo-Sammlung'),
     url: 'https://boardgamegeek.com/boardgame/358081/loot-the-loop',
   },
   {
     name: 'Gin Rummy',
-    by: 'Elwood T. Baker, 1909, with the rules as written down on pagat.com',
+    by: t(
+      'Elwood T. Baker, 1909, with the rules as written down on pagat.com',
+      'Elwood T. Baker, 1909, mit den Regeln von pagat.com',
+    ),
     url: 'https://www.pagat.com/rummy/ginrummy.html',
   },
   {
     name: 'Cuttle',
-    by: 'unknown players of the 1970s, with the rules of cuttle.cards',
+    by: t(
+      'unknown players of the 1970s, with the rules of cuttle.cards',
+      'unbekannten Spielern der 1970er, mit den Regeln von cuttle.cards',
+    ),
     url: 'https://www.cuttle.cards/rules',
   },
   {
     name: 'Duel 52',
-    by: 'Judd Madden and Nina Riddell, with the expansion Heroes & Bannermen',
+    by: t(
+      'Judd Madden and Nina Riddell, with the expansion Heroes & Bannermen',
+      'Judd Madden und Nina Riddell, mit der Erweiterung Heroes & Bannermen',
+    ),
     url: 'https://juddmadden.com/duel52/',
   },
   {
     name: '52 Duels',
-    by: 'Matthew Dunstan and Rory Muldoon, Postmark Games. The heroes here are our own',
+    by: t(
+      'Matthew Dunstan and Rory Muldoon, Postmark Games. The heroes here are our own',
+      'Matthew Dunstan und Rory Muldoon, Postmark Games. Die Helden hier sind unsere eigenen',
+    ),
     url: 'https://www.postmarkgames.com/52-duels',
   },
   {
@@ -63,17 +82,20 @@ const GAMES = [
   },
   {
     name: 'The Emissary',
-    by: 'Wilhelm Su, from the Isaludo collection',
+    by: t('Wilhelm Su, from the Isaludo collection', 'Wilhelm Su, aus der Isaludo-Sammlung'),
     url: 'https://boardgamegeek.com/filepage/301674/isaludo-collection',
   },
   {
     name: 'Dead Center',
-    by: 'Wilhelm Su, based on Gridcannon by Tom Francis',
+    by: t(
+      'Wilhelm Su, based on Gridcannon by Tom Francis',
+      'Wilhelm Su, nach Gridcannon von Tom Francis',
+    ),
     url: 'https://boardgamegeek.com/boardgame/385582',
   },
   {
     name: 'Collapsi',
-    by: 'Mark S. Ball of Riffle Shuffle & Roll',
+    by: t('Mark S. Ball of Riffle Shuffle & Roll', 'Mark S. Ball von Riffle Shuffle & Roll'),
     url: 'https://riffleshuffleandroll.itch.io/collapsi',
   },
 ]
@@ -86,16 +108,16 @@ function Credits() {
     <main className="mx-auto min-h-dvh max-w-lg px-5 pt-safe pb-10">
       <Link
         to="/"
-        aria-label="Back to all games"
+        aria-label={t('Back to all games', 'Zurück zu allen Spielen')}
         className={buttonVariants({ variant: 'bare', size: 'icon', className: '-ml-3' })}
       >
         <ArrowLeft className="size-6" />
       </Link>
-      <h1 className="mt-2 text-5xl">Credits and data</h1>
+      <h1 className="mt-2 text-5xl">{t('Credits and data', 'Quellen und Daten')}</h1>
 
-      <h2 className="mt-8 text-3xl">The games</h2>
+      <h2 className="mt-8 text-3xl">{t('The games', 'Die Spiele')}</h2>
       <ul className="mt-3 space-y-3 text-lg">
-        {GAMES.map((game) => (
+        {credited().map((game) => (
           <li key={game.name}>
             {game.url ? (
               <a href={game.url} className={link}>
@@ -104,44 +126,71 @@ function Credits() {
             ) : (
               <strong>{game.name}</strong>
             )}{' '}
-            is by {game.by}.
+            {t('is by', 'ist von')} {game.by}.
           </li>
         ))}
       </ul>
       <p className="mt-3 text-lg">
-        Ace & Ember is a private fan project and is not connected to the authors or publishers.
+        {t(
+          'Ace & Ember is a private fan project and is not connected to the authors or publishers.',
+          'Ace & Ember ist ein privates Fanprojekt und steht in keiner Verbindung zu den Autoren oder Verlagen.',
+        )}
       </p>
 
-      <h2 className="mt-8 text-3xl">Music and sounds</h2>
-      <p className="mt-3 text-lg">All recordings are in the public domain (CC0).</p>
+      <h2 className="mt-8 text-3xl">{t('Music and sounds', 'Musik und Geräusche')}</h2>
+      <p className="mt-3 text-lg">
+        {t(
+          'All recordings are in the public domain (CC0).',
+          'Alle Aufnahmen sind gemeinfrei (CC0).',
+        )}
+      </p>
       <ul className="mt-3 space-y-2 text-lg">
         {RECORDINGS.map((track) => (
           <li key={track.source}>
             <a href={track.source} className={link}>
               {track.title}
             </a>{' '}
-            by {track.artist}
+            {t('by', 'von')} {track.artist}
           </li>
         ))}
       </ul>
 
-      <h2 className="mt-8 text-3xl">Pictures</h2>
-      <p className="mt-3 text-lg">The illustrations were made with ChatGPT for this site.</p>
-
-      <h2 className="mt-8 text-3xl">The code</h2>
+      <h2 className="mt-8 text-3xl">{t('Pictures', 'Bilder')}</h2>
       <p className="mt-3 text-lg">
-        The site is free software under the GPL, version 3 or later. You find the{' '}
-        <a href="https://github.com/ReynkeDeVos/ace-and-ember" className={link}>
-          source code on GitHub
-        </a>
-        .
+        {t(
+          'The illustrations were made with ChatGPT for this site.',
+          'Die Illustrationen wurden mit ChatGPT für diese Seite erstellt.',
+        )}
       </p>
 
-      <h2 className="mt-8 text-3xl">Your data</h2>
+      <h2 className="mt-8 text-3xl">{t('The code', 'Der Code')}</h2>
       <p className="mt-3 text-lg">
-        Your games, records and table name are stored on this phone. A copy is kept on the server
-        under a random number in a cookie, so nothing is lost when the browser cleans up. There is
-        no account and no tracking.
+        {t(
+          <>
+            The site is free software under the GPL, version 3 or later. You find the{' '}
+            <a href="https://github.com/ReynkeDeVos/ace-and-ember" className={link}>
+              source code on GitHub
+            </a>
+            .
+          </>,
+          <>
+            Die Seite ist freie Software unter der GPL, Version 3 oder neuer. Den Quellcode findest
+            du{' '}
+            <a href="https://github.com/ReynkeDeVos/ace-and-ember" className={link}>
+              {' '}
+              auf GitHub{' '}
+            </a>{' '}
+            .
+          </>,
+        )}
+      </p>
+
+      <h2 className="mt-8 text-3xl">{t('Your data', 'Deine Daten')}</h2>
+      <p className="mt-3 text-lg">
+        {t(
+          'Your games, records and table name are stored on this phone. A copy is kept on the server under a random number in a cookie, so nothing is lost when the browser cleans up. Other cookies remember the language and the game played last. There is no account and no tracking.',
+          'Deine Spiele, Rekorde und dein Name am Tisch liegen auf diesem Handy. Eine Kopie liegt auf dem Server unter einer Zufallszahl in einem Cookie, damit nichts verloren geht, wenn der Browser aufräumt. Weitere Cookies merken sich die Sprache und das zuletzt gespielte Spiel. Es gibt kein Konto und kein Tracking.',
+        )}
       </p>
     </main>
   )

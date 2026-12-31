@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import {
   cardSchema,
   cardsOf,
@@ -60,13 +62,25 @@ export function captureBlocked(
   cards: readonly Card[],
   enemy: Card,
 ): string | null {
-  if (cards.length === 0) return 'Choose the cards you want to spend.'
+  if (cards.length === 0)
+    return t('Choose the cards you want to spend.', 'Wähle die Karten, die du ausgeben willst.')
   if (cards.some((card) => !isJoker(card) && card.suit !== enemy.suit))
-    return 'Only cards of its own suit can capture an enemy.'
+    return t(
+      'Only cards of its own suit can capture an enemy.',
+      'Nur Karten derselben Farbe fangen einen Gegner.',
+    )
   if (cards.some(isJoker) && jokerValue(hand, enemy) === 0)
-    return 'A Joker needs a card of that suit in your hand to copy.'
+    return t(
+      'A Joker needs a card of that suit in your hand to copy.',
+      'Ein Joker braucht eine Karte dieser Farbe auf deiner Hand, die er nachahmt.',
+    )
   const strength = strengthAgainst(hand, cards, enemy)
-  return strength < valueOf(enemy) ? `${strength} is not enough, you need ${valueOf(enemy)}.` : null
+  return strength < valueOf(enemy)
+    ? t(
+        `${strength} is not enough, you need ${valueOf(enemy)}.`,
+        `${strength} reicht nicht, du brauchst ${valueOf(enemy)}.`,
+      )
+    : null
 }
 
 export const royalsWon = ({ deck, hand, discard }: CaptureState) =>
@@ -127,13 +141,16 @@ export function playCapture(
   current: CaptureState,
   action: CaptureAction,
 ): MoveResult<CaptureState> {
-  if (current.phase !== 'playing') return refuse('This game is over.')
+  if (current.phase !== 'playing')
+    return refuse(t('This game is over.', 'Dieses Spiel ist vorbei.'))
   const state = structuredClone(current)
 
   if (action.type === 'draw') {
-    if (state.step !== 'discard') return refuse('You have already drawn your cards.')
+    if (state.step !== 'discard')
+      return refuse(t('You have already drawn your cards.', 'Du hast deine Karten schon gezogen.'))
     const cards = take(state, action.cardIds)
-    if (!cards) return refuse('You do not hold those cards.')
+    if (!cards)
+      return refuse(t('You do not hold those cards.', 'Diese Karten hast du nicht auf der Hand.'))
     state.discard.push(...cards)
     draw(state)
     state.step = 'act'
@@ -141,13 +158,16 @@ export function playCapture(
     return { ok: true, state }
   }
 
-  if (state.step !== 'act') return refuse('Throw cards away or draw first.')
+  if (state.step !== 'act')
+    return refuse(t('Throw cards away or draw first.', 'Wirf erst Karten ab oder ziehe.'))
   switch (action.type) {
     case 'capture': {
       const enemy = state.row.find((card) => card.id === action.enemyId)
-      if (!enemy) return refuse('That enemy is not in the row.')
+      if (!enemy)
+        return refuse(t('That enemy is not in the row.', 'Dieser Gegner liegt nicht in der Reihe.'))
       const cards = take(state, action.cardIds)
-      if (!cards) return refuse('You do not hold those cards.')
+      if (!cards)
+        return refuse(t('You do not hold those cards.', 'Diese Karten hast du nicht auf der Hand.'))
       const blocked = captureBlocked(current.hand, cards, enemy)
       if (blocked) return refuse(blocked)
       state.row = state.row.filter((card) => card !== enemy)
@@ -157,17 +177,28 @@ export function playCapture(
     case 'yield': {
       const enemy = state.row.shift()
       const cards = take(state, [action.cardId])
-      if (!cards || !enemy) return refuse('You do not hold that card.')
+      if (!cards || !enemy)
+        return refuse(t('You do not hold that card.', 'Diese Karte hast du nicht auf der Hand.'))
       state.lost.push(enemy, ...cards)
       if ([enemy, ...cards].some(isRoyal)) state.phase = 'lost'
       break
     }
     case 'sacrifice': {
       const enemy = state.row.find((card) => card.id === action.enemyId)
-      if (!enemy) return refuse('That enemy is not in the row.')
+      if (!enemy)
+        return refuse(t('That enemy is not in the row.', 'Dieser Gegner liegt nicht in der Reihe.'))
       const cards = take(state, action.cardIds)
-      if (cards?.length !== 2) return refuse('A sacrifice takes exactly two cards.')
-      if (cards.some(isRoyal)) return refuse('A royal or an ace can never be sacrificed.')
+      if (cards?.length !== 2)
+        return refuse(
+          t('A sacrifice takes exactly two cards.', 'Ein Opfer kostet genau zwei Karten.'),
+        )
+      if (cards.some(isRoyal))
+        return refuse(
+          t(
+            'A royal or an ace can never be sacrificed.',
+            'Bildkarten und Asse können nie geopfert werden.',
+          ),
+        )
       state.row = state.row.filter((card) => card !== enemy)
       state.enemies.push(enemy)
       state.lost.push(...cards)

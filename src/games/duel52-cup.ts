@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import { range, refuse, shuffle, type MoveResult } from './cards'
 import { outcome, type DuelRules } from './duel'
 import {
@@ -167,17 +169,20 @@ function movesOf(state: CupState, seat = turnOf(state)): CupAction[] {
 }
 
 function play(current: CupState, seat: number, action: CupAction): MoveResult<CupState> {
-  if (current.phase === 'over') return refuse('This tournament is over.')
-  if (!turnsOf(current).includes(seat)) return refuse('It is not your turn.')
+  if (current.phase === 'over')
+    return refuse(t('This tournament is over.', 'Dieses Turnier ist vorbei.'))
+  if (!turnsOf(current).includes(seat))
+    return refuse(t('It is not your turn.', 'Du bist nicht am Zug.'))
   const state = structuredClone(current)
   if (action.type === 'onward') {
-    if (!isPause(state)) return refuse('Finish this duel first.')
+    if (!isPause(state)) return refuse(t('Finish this duel first.', 'Beende zuerst dieses Duell.'))
     state.ready.push(seat)
     if (turnsOf(state).length === 0) begin(state)
     return { ok: true, state }
   }
   const own = duelOf(state, seat)
-  if (!own || isPause(state)) return refuse('Wait for the next duel.')
+  if (!own || isPause(state))
+    return refuse(t('Wait for the next duel.', 'Warte auf das nächste Duell.'))
   const result = duel52.play(own.duel, own.place, action)
   if (!result.ok) return result
   state.duels = state.duels.map((game) =>
@@ -256,7 +261,7 @@ export const duel52ForAll: DuelRules<
   play(state, seat, action) {
     if (isCup(state)) return play(state, seat, action)
     return action.type === 'onward'
-      ? refuse('There is no tournament.')
+      ? refuse(t('There is no tournament.', 'Es gibt kein Turnier.'))
       : duel52.play(state, seat, action)
   },
   viewFor: (state, seat) => (isCup(state) ? viewFor(state, seat) : duel52.viewFor(state, seat)),

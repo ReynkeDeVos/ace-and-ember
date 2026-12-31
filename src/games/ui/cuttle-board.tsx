@@ -8,7 +8,7 @@ import { Pile } from '#/components/deck'
 import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
-import { cardName, type Card } from '#/games/cards'
+import { cardName, rankName, type Card } from '#/games/cards'
 import {
   areFoes,
   goalFor,
@@ -22,26 +22,45 @@ import {
   type CuttleView,
 } from '#/games/cuttle'
 import { useCoach } from '#/lib/coach'
+import { t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 
-import { does, namesOf, Waiting, type BoardProps } from './table-parts'
+import { does, tut, you, namesOf, Waiting, type BoardProps } from './table-parts'
 
 /** What each card does as a spell or as a lasting card, in a few words. */
 export const SPELLS: Record<number, string> = {
-  0: 'Steals a lasting card.',
-  1: 'Spell: scraps all points on the table.',
-  2: 'Spell: scraps one lasting card. Or stops a spell.',
-  3: 'Spell: take a card from the scrap pile, but no Three.',
-  4: 'Spell: see three cards of an enemy’s hand and scrap two.',
-  5: 'Spell: throw one card away, draw three.',
-  6: 'Spell: scraps all lasting cards.',
-  7: 'Spell: play one of the next two cards.',
-  8: 'Points, or glasses that show the enemy’s hand.',
-  9: 'Spell: puts an enemy card back on the deck.',
-  10: 'Ten points, and the best card to scuttle with.',
-  11: 'Steals the points of an enemy.',
-  12: 'Protects your other cards.',
-  13: 'Lowers your goal.',
+  0: t('Steals a lasting card.', 'Stiehlt eine bleibende Karte.'),
+  1: t('Spell: scraps all points on the table.', 'Zauber: vernichtet alle Punkte auf dem Tisch.'),
+  2: t(
+    'Spell: scraps one lasting card. Or stops a spell.',
+    'Zauber: vernichtet eine bleibende Karte. Oder stoppt einen Zauber.',
+  ),
+  3: t(
+    'Spell: take a card from the scrap pile, but no Three.',
+    'Zauber: Nimm eine Karte vom Ablagestapel, aber keine Drei.',
+  ),
+  4: t(
+    'Spell: see three cards of an enemy’s hand and scrap two.',
+    'Zauber: Sieh drei Karten einer gegnerischen Hand und vernichte zwei.',
+  ),
+  5: t('Spell: throw one card away, draw three.', 'Zauber: Wirf eine Karte ab, zieh drei.'),
+  6: t('Spell: scraps all lasting cards.', 'Zauber: vernichtet alle bleibenden Karten.'),
+  7: t('Spell: play one of the next two cards.', 'Zauber: Spiele eine der nächsten beiden Karten.'),
+  8: t(
+    'Points, or glasses that show the enemy’s hand.',
+    'Punkte, oder eine Brille, die dir die gegnerische Hand zeigt.',
+  ),
+  9: t(
+    'Spell: puts an enemy card back on the deck.',
+    'Zauber: legt eine gegnerische Karte zurück aufs Deck.',
+  ),
+  10: t(
+    'Ten points, and the best card to scuttle with.',
+    'Zehn Punkte, und die beste Karte zum Versenken.',
+  ),
+  11: t('Steals the points of an enemy.', 'Stiehlt die Punkte eines Gegners.'),
+  12: t('Protects your other cards.', 'Schützt deine anderen Karten.'),
+  13: t('Lowers your goal.', 'Senkt dein Ziel.'),
 }
 const nameOfCard = (card: Card) => (card.rank === 0 ? 'Joker' : cardName(card))
 const sorted = (cards: readonly Card[]) => cards.toSorted((a, b) => a.rank - b.rank)
@@ -134,16 +153,20 @@ export function CuttleBoard({
       <div className={'flex min-h-0 flex-3 flex-col px-3'}>{realm(view.me)}</div>
 
       <section
-        aria-label={source && mine ? 'Cards to choose from' : 'Your hand'}
+        aria-label={
+          source && mine
+            ? t('Cards to choose from', 'Karten zur Auswahl')
+            : t('Your hand', 'Deine Hand')
+        }
         className={cn('flex min-h-0 flex-col px-3 pt-2', foes.length > 1 ? 'flex-4' : 'flex-5')}
       >
         {source && mine && (
           <p className="pb-1 text-base font-bold">
             {view.step === 'three'
-              ? 'The scrap pile'
+              ? t('The scrap pile', 'Der Ablagestapel')
               : view.step === 'four'
-                ? 'Their cards'
-                : 'From the deck'}
+                ? t('Their cards', 'Gegnerische Karten')
+                : t('From the deck', 'Vom Deck')}
           </p>
         )}
         <div
@@ -177,7 +200,7 @@ export function CuttleBoard({
               disabled={chosen.length !== asks}
               onClick={() => play({ type: 'choose', cardIds: chosen.map((c) => c.id) })}
             >
-              {ASK_VERB[view.step] ?? 'Choose'}
+              {ASK_VERB[view.step] ?? t('Choose', 'Wählen')}
             </Button>
           </ActionPanel>
         ) : view.step === 'counter' || view.step === 'nine' ? (
@@ -185,13 +208,13 @@ export function CuttleBoard({
         ) : !card ? (
           <ActionPanel hint={notice ?? newsOf(view, nameOf)}>
             {view.step === 'seven' ? (
-              <Button disabled>Choose one of the two</Button>
+              <Button disabled>{t('Choose one of the two', 'Wähle eine der beiden')}</Button>
             ) : (
               <Button
                 disabled={!moves.some((move) => move.type === 'draw')}
                 onClick={() => play({ type: 'draw' })}
               >
-                {view.deckCount === 0 ? 'Pass' : 'Draw a card'}
+                {view.deckCount === 0 ? t('Pass', 'Passen') : t('Draw a card', 'Karte ziehen')}
               </Button>
             )}
           </ActionPanel>
@@ -200,14 +223,24 @@ export function CuttleBoard({
             hint={
               notice ??
               (own.length === 0
-                ? `${SPELLS[card.rank]} Not possible now.`
+                ? t(
+                    `${SPELLS[card.rank]} Not possible now.`,
+                    `${SPELLS[card.rank]} Geht gerade nicht.`,
+                  )
                 : aims.size > 0 && !aim
-                  ? `${SPELLS[card.rank]} Or tap a lit card.`
+                  ? t(
+                      `${SPELLS[card.rank]} Or tap a lit card.`,
+                      `${SPELLS[card.rank]} Oder tippe eine leuchtende Karte an.`,
+                    )
                   : SPELLS[card.rank])
             }
           >
             {options.length === 0 ? (
-              <Button disabled>{aims.size > 0 ? 'Choose a target' : 'No use for it now'}</Button>
+              <Button disabled>
+                {aims.size > 0
+                  ? t('Choose a target', 'Wähle ein Ziel')
+                  : t('No use for it now', 'Gerade ohne Nutzen')}
+              </Button>
             ) : (
               options.map((move, i) => (
                 <Button
@@ -257,24 +290,30 @@ const deciderOf = (view: CuttleView) =>
       : view.turn
 
 const ASK_VERB: Partial<Record<CuttleView['step'], string>> = {
-  three: 'Take it',
-  reveal: 'Show them',
-  four: 'Scrap them',
-  five: 'Throw it away, draw three',
-  seven: 'Scrap it',
+  three: t('Take it', 'Nehmen'),
+  reveal: t('Show them', 'Zeigen'),
+  four: t('Scrap them', 'Vernichten'),
+  five: t('Throw it away, draw three', 'Abwerfen, drei ziehen'),
+  seven: t('Scrap it', 'Ablegen'),
 }
 function questionOf(view: CuttleView, asks: number) {
   switch (view.step) {
     case 'three':
-      return 'Which card do you want back?'
+      return t('Which card do you want back?', 'Welche Karte willst du zurück?')
     case 'reveal':
-      return 'Show three of your cards. Two of them will go.'
+      return t(
+        'Show three of your cards. Two of them will go.',
+        'Zeig drei deiner Karten. Zwei davon verlierst du.',
+      )
     case 'four':
-      return 'Which two cards does your enemy lose?'
+      return t('Which two cards does your enemy lose?', 'Welche zwei Karten verliert dein Gegner?')
     case 'five':
-      return 'Which card do you throw away?'
+      return t('Which card do you throw away?', 'Welche Karte wirfst du ab?')
     default:
-      return `Neither can be played. Choose ${asks === 1 ? 'one' : asks} for the scrap pile.`
+      return t(
+        `Neither can be played. Choose ${asks === 1 ? 'one' : asks} for the scrap pile.`,
+        `Keine lässt sich spielen. Wähle ${asks === 1 ? 'eine' : asks} für den Ablagestapel.`,
+      )
   }
 }
 
@@ -286,17 +325,31 @@ function labelOf(
 ): ReactNode {
   switch (move.type) {
     case 'points':
-      return `${card.rank} ${card.rank === 1 ? 'point' : 'points'}`
+      return t(
+        `${card.rank} ${card.rank === 1 ? 'point' : 'points'}`,
+        `${card.rank} ${card.rank === 1 ? 'Punkt' : 'Punkte'}`,
+      )
     case 'scuttle':
-      return 'Scuttle it'
+      return t('Scuttle it', 'Versenken')
     case 'royal':
-      return card.rank === 8 ? 'As glasses' : card.rank === 12 ? 'Play the Queen' : 'Crown the King'
+      return card.rank === 8
+        ? t('As glasses', 'Als Brille')
+        : card.rank === 12
+          ? t('Play the Queen', 'Dame spielen')
+          : t('Crown the King', 'König krönen')
     case 'steal':
       return view.seats === 4
-        ? `Give it to ${nameOf(move.seat) === 'You' ? 'me' : nameOf(move.seat)}`
-        : 'Steal it'
+        ? t(
+            `Give it to ${nameOf(move.seat) === you() ? 'me' : nameOf(move.seat)}`,
+            nameOf(move.seat) === you() ? 'Für mich' : `Für ${nameOf(move.seat)}`,
+          )
+        : t('Steal it', 'Stehlen')
     case 'oneOff':
-      return card.rank === 2 ? 'Scrap it' : card.rank === 9 ? 'Send it back' : 'Cast the spell'
+      return card.rank === 2
+        ? t('Scrap it', 'Vernichten')
+        : card.rank === 9
+          ? t('Send it back', 'Zurückschicken')
+          : t('Cast the spell', 'Zauber wirken')
     default:
       return ''
   }
@@ -314,22 +367,33 @@ function Answer({
 }) {
   const { pending } = view
   if (!pending) return null
+  const hand = view.players[view.me]?.hand ?? []
   const answers = moves.flatMap((move) =>
     move.type === 'counter' && move.cardId !== null ? [{ ...move, cardId: move.cardId }] : [],
   )
   const hint =
     pending.twos.length > 0
-      ? `${does(nameOf(pending.by), 'throw')} a Two against the ${nameOfCard(pending.twos.at(-2) ?? pending.card)}.`
-      : `${does(nameOf(view.turn), 'cast')} the ${nameOfCard(pending.card)}. ${SPELLS[pending.card.rank]}`
+      ? t(
+          `${does(nameOf(pending.by), 'throw')} a Two against the ${nameOfCard(pending.twos.at(-2) ?? pending.card)}.`,
+          `${tut(nameOf(pending.by), 'wirfst', 'wirft')} eine Zwei gegen ${nameOfCard(pending.twos.at(-2) ?? pending.card)}.`,
+        )
+      : t(
+          `${does(nameOf(view.turn), 'cast')} the ${nameOfCard(pending.card)}. ${SPELLS[pending.card.rank]}`,
+          `${tut(nameOf(view.turn), 'wirkst', 'wirkt')} ${nameOfCard(pending.card)}. ${SPELLS[pending.card.rank]}`,
+        )
   return (
     <ActionPanel hint={notice ?? hint}>
       <Button variant="quiet" onClick={() => play({ type: 'counter', cardId: null })}>
-        {answers.length === 0 ? 'You cannot stop it' : 'Let it happen'}
+        {answers.length === 0
+          ? t('You cannot stop it', 'Du kannst es nicht stoppen')
+          : t('Let it happen', 'Geschehen lassen')}
       </Button>
       {answers.map((move) => (
         <Button key={move.cardId} variant="glow" data-spot="counter" onClick={() => play(move)}>
-          {view.step === 'nine' ? 'Send it back with' : 'Stop it with'} the{' '}
-          {move.cardId.replace(/^(\w+)-(\d+).*$/, '$2 of $1')}
+          {view.step === 'nine'
+            ? t('Send it back with the', 'Zurückschicken mit')
+            : t('Stop it with the', 'Stoppen mit')}{' '}
+          {nameOfCard(hand.find((card) => card.id === move.cardId) ?? pending.card)}
         </Button>
       ))}
     </ActionPanel>
@@ -381,21 +445,25 @@ function Realm({
         )}
       >
         <strong className="min-w-0 truncate">{name}</strong>
-        {!online && <span>Offline</span>}
+        {!online && <span>{t('Offline', 'Offline')}</span>}
         {player.royals.some((place) => place.card.rank === 8) && (
-          <Glasses className="size-5" aria-label="wears glasses" />
+          <Glasses className="size-5" aria-label={t('wears glasses', 'trägt eine Brille')} />
         )}
         <span className="ml-auto flex shrink-0 items-center gap-2">
           {seat !== view.me && (
             <span>
               {player.handCount}{' '}
-              {small ? <Layers className="inline size-4" aria-label="in hand" /> : 'in hand'}
+              {small ? (
+                <Layers className="inline size-4" aria-label={t('in hand', 'auf der Hand')} />
+              ) : (
+                t('in hand', 'auf der Hand')
+              )}
             </span>
           )}
           <span className="flex items-center gap-1">
             <Trophy className="size-4" aria-hidden="true" />
             <strong className="text-lg lining-nums">{points}</strong>
-            {small ? '/' : ' of '}
+            {small ? '/' : t(' of ', ' von ')}
             {goal}
           </span>
         </span>
@@ -403,7 +471,9 @@ function Realm({
       <div className="flex min-h-0 flex-1 gap-1.5 py-1.5">
         {cards.length === 0 && !open && (
           <p className="self-center text-base text-paper-dim">
-            {small ? 'Nothing yet' : 'Nothing on the table yet'}
+            {small
+              ? t('Nothing yet', 'Noch nichts')
+              : t('Nothing on the table yet', 'Noch nichts auf dem Tisch')}
           </p>
         )}
         {cards.map((place) => (
@@ -418,7 +488,10 @@ function Realm({
           />
         ))}
         {open && (
-          <ul aria-label={`${name} holds`} className="ml-auto flex min-w-0 pl-3">
+          <ul
+            aria-label={t(`${name} holds`, `${name}: ausgelegt`)}
+            className="ml-auto flex min-w-0 pl-3"
+          >
             {sorted(player.hand ?? []).map((card) => (
               <li
                 key={card.id}
@@ -462,7 +535,14 @@ function Place({
       type="button"
       disabled={!lit}
       aria-pressed={aimed}
-      aria-label={`${nameOfCard(place.card)}${thief ? `, stolen by a ${thief.card.rank === 0 ? 'Joker' : 'Jack'}` : ''}${guarded ? ', protected' : ''}`}
+      aria-label={`${nameOfCard(place.card)}${
+        thief
+          ? t(
+              `, stolen by a ${rankName(thief.card.rank)}`,
+              `, gestohlen von: ${rankName(thief.card.rank)}`,
+            )
+          : ''
+      }${guarded ? t(', protected', ', geschützt') : ''}`}
       onClick={onAim}
       className={cn(
         'relative aspect-[5/7] h-full max-h-28 min-w-8 shrink rounded-card',
@@ -512,7 +592,14 @@ function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => 
     <div className="flex h-18 shrink-0 items-center gap-3 px-3 text-base leading-tight short:h-14">
       <Pile game="cuttle" empty={view.deckCount === 0} className="h-14 w-10 short:h-11 short:w-8" />
       <span>
-        <strong className="block lining-nums">{view.deckCount}</strong> left
+        {t(
+          <>
+            <strong className="block lining-nums">{view.deckCount}</strong> left
+          </>,
+          <>
+            noch <strong className="block lining-nums">{view.deckCount}</strong>
+          </>,
+        )}
       </span>
       <div className="flex h-full flex-1 items-center justify-center">
         {pending &&
@@ -530,18 +617,39 @@ function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => 
               <CardFace card={card} game="cuttle" />
             </span>
           ))}
-        {pending && <span className="sr-only">{nameOf(view.turn)} plays it</span>}
+        {pending && (
+          <span className="sr-only">
+            {t(
+              `${does(nameOf(view.turn), 'play')} it`,
+              `${tut(nameOf(view.turn), 'spielst', 'spielt')} das`,
+            )}
+          </span>
+        )}
       </div>
       <Drawer>
         <DrawerTrigger className="h-full text-right">
           <span className="underline decoration-paper/50 underline-offset-3">
-            <strong className="block lining-nums">{scrap.length}</strong> scrapped
+            {t(
+              <>
+                <strong className="block lining-nums">{scrap.length}</strong> scrapped
+              </>,
+              <>
+                <strong className="block lining-nums">{scrap.length}</strong> abgelegt
+              </>,
+            )}
           </span>
         </DrawerTrigger>
         <DrawerContent
-          title="The scrap pile"
-          description="A Three brings one of these cards back, but never another Three."
-          footer={<DrawerClose render={<Button>Back to the table</Button>} />}
+          title={t('The scrap pile', 'Der Ablagestapel')}
+          description={t(
+            'A Three brings one of these cards back, but never another Three.',
+            'Eine Drei holt eine dieser Karten zurück, aber nie eine andere Drei.',
+          )}
+          footer={
+            <DrawerClose
+              render={<Button>{t('Back to the table', 'Zurück an den Tisch')}</Button>}
+            />
+          }
         >
           <ul className="mt-3 grid grid-cols-6 gap-2">
             {sorted(scrap).map((card) => (
@@ -571,33 +679,53 @@ function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => 
 /** The last things that happened, in one line. */
 export function newsOf(view: CuttleView, nameOf: (seat: number) => string) {
   const line = view.events.map((event) => sentence(event, nameOf)).join(' ')
-  return line || (view.turn === view.me ? 'Your turn. Choose a card, or draw.' : 'The duel begins.')
+  return (
+    line ||
+    (view.turn === view.me
+      ? t('Your turn. Choose a card, or draw.', 'Du bist dran. Wähle eine Karte, oder zieh.')
+      : t('The duel begins.', 'Das Duell beginnt.'))
+  )
 }
 function sentence({ type, seat, card, target }: CuttleEvent, nameOf: (seat: number) => string) {
   const who = nameOf(seat)
   const [a, b] = [card && nameOfCard(card), target && nameOfCard(target)]
   switch (type) {
     case 'draw':
-      return `${does(who, 'draw')} a card.`
+      return t(`${does(who, 'draw')} a card.`, `${tut(who, 'ziehst', 'zieht')} eine Karte.`)
     case 'pass':
       return `${does(who, 'pass')}.`
     case 'points':
-      return `${does(who, 'play')} the ${a} for points.`
+      return t(
+        `${does(who, 'play')} the ${a} for points.`,
+        `${tut(who, 'spielst', 'spielt')} ${a} für Punkte.`,
+      )
     case 'scuttle':
-      return `${does(who, 'scuttle')} the ${b} with the ${a}.`
+      return t(
+        `${does(who, 'scuttle')} the ${b} with the ${a}.`,
+        `${tut(who, 'versenkst', 'versenkt')} ${b} mit ${a}.`,
+      )
     case 'royal':
-      return `${does(who, 'play')} the ${a}.`
+      return t(`${does(who, 'play')} the ${a}.`, `${tut(who, 'spielst', 'spielt')} ${a}.`)
     case 'steal':
-      return `${does(who, 'steal')} the ${b}.`
+      return t(`${does(who, 'steal')} the ${b}.`, `${tut(who, 'stiehlst', 'stiehlt')} ${b}.`)
     case 'oneOff':
-      return `${does(who, 'cast')} the ${a}${b ? ` at the ${b}` : ''}.`
+      return t(
+        `${does(who, 'cast')} the ${a}${b ? ` at the ${b}` : ''}.`,
+        `${tut(who, 'wirkst', 'wirkt')} ${a}${b ? ` auf ${b}` : ''}.`,
+      )
     case 'counter':
-      return `${does(who, 'stop')} the ${b} with a Two.`
+      return t(
+        `${does(who, 'stop')} the ${b} with a Two.`,
+        `${tut(who, 'stoppst', 'stoppt')} ${b} mit einer Zwei.`,
+      )
     case 'returned':
-      return `${does(who, 'send')} the ${b} back.`
+      return t(
+        `${does(who, 'send')} the ${b} back.`,
+        `${tut(who, 'schickst', 'schickt')} ${b} zurück.`,
+      )
     case 'resolved':
-      return `The ${a} works.`
+      return t(`The ${a} works.`, `${a} wirkt.`)
     case 'fizzled':
-      return `The ${a} is stopped.`
+      return t(`The ${a} is stopped.`, `${a} ist gestoppt.`)
   }
 }

@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import {
   cardSchema,
   cardsOf,
@@ -130,9 +132,10 @@ function closeKingdom(state: EmissaryState) {
 
 /** Why nobody can help right now, or null. */
 export function helpBlocked(state: EmissaryState): string | null {
-  if (state.at === null) return 'Choose a kingdom first.'
-  if (state.topic) return 'Help only comes between two debates.'
-  if (state.discarding) return 'Finish the trade first.'
+  if (state.at === null) return t('Choose a kingdom first.', 'Wähle zuerst ein Königreich.')
+  if (state.topic)
+    return t('Help only comes between two debates.', 'Hilfe gibt es nur zwischen zwei Debatten.')
+  if (state.discarding) return t('Finish the trade first.', 'Beende zuerst den Tausch.')
   return null
 }
 
@@ -140,21 +143,24 @@ export function playEmissary(
   current: EmissaryState,
   action: EmissaryAction,
 ): MoveResult<EmissaryState> {
-  if (current.phase !== 'playing') return refuse('This journey is over.')
+  if (current.phase !== 'playing')
+    return refuse(t('This journey is over.', 'Diese Reise ist vorbei.'))
   const state = structuredClone(current)
 
   switch (action.type) {
     case 'visit': {
-      if (state.at !== null) return refuse('You are already at a court.')
+      if (state.at !== null)
+        return refuse(t('You are already at a court.', 'Du bist schon an einem Hof.'))
       if (!state.rulers[action.place] || state.won.includes(action.place))
-        return refuse('You have already been there.')
+        return refuse(t('You have already been there.', 'Dort warst du schon.'))
       state.at = action.place
       break
     }
     case 'listen': {
-      if (state.at === null) return refuse('Choose a kingdom first.')
-      if (state.topic) return refuse('Answer the ruler first.')
-      if (state.discarding) return refuse('Finish the trade first.')
+      if (state.at === null)
+        return refuse(t('Choose a kingdom first.', 'Wähle zuerst ein Königreich.'))
+      if (state.topic) return refuse(t('Answer the ruler first.', 'Antworte zuerst dem Herrscher.'))
+      if (state.discarding) return refuse(t('Finish the trade first.', 'Beende zuerst den Tausch.'))
       state.topic = drawOne(state)
       // Every other card is in your hand or won, so this court cannot be finished any more.
       if (!state.topic) state.phase = 'lost'
@@ -163,9 +169,13 @@ export function playEmissary(
     case 'answer': {
       const { topic } = state
       const card = state.hand.find(({ id }) => id === action.cardId)
-      if (!topic) return refuse('Listen to the ruler first.')
-      if (!card) return refuse('You do not hold that card.')
-      if (!isPlayable(state, card)) return refuse('You have to answer with the same suit.')
+      if (!topic) return refuse(t('Listen to the ruler first.', 'Hör zuerst dem Herrscher zu.'))
+      if (!card)
+        return refuse(t('You do not hold that card.', 'Diese Karte hast du nicht auf der Hand.'))
+      if (!isPlayable(state, card))
+        return refuse(
+          t('You have to answer with the same suit.', 'Du musst mit derselben Farbe antworten.'),
+        )
       const won = wins(topic, card, trumpOf(state))
       state.hand = state.hand.filter((other) => other !== card)
       state.discard.push(topic)
@@ -177,9 +187,10 @@ export function playEmissary(
     }
     case 'discard': {
       const cards = state.hand.filter((card) => action.cardIds.includes(card.id))
-      if (!state.discarding) return refuse('There is nothing to trade.')
+      if (!state.discarding)
+        return refuse(t('There is nothing to trade.', 'Es gibt nichts zu tauschen.'))
       if (cards.length !== Math.min(2, state.hand.length) || cards.length !== action.cardIds.length)
-        return refuse('Choose exactly two cards.')
+        return refuse(t('Choose exactly two cards.', 'Wähle genau zwei Karten.'))
       state.hand = state.hand.filter((card) => !cards.includes(card))
       state.discard.push(...cards)
       state.discarding = false
@@ -190,13 +201,16 @@ export function playEmissary(
       if (blocked || state.at === null) return refuse(blocked ?? '')
       const { from } = action
       const suit = 'suit' in from ? from.suit : state.rulers[from.place]?.suit
-      if (!suit) return refuse('Nobody is there.')
+      if (!suit) return refuse(t('Nobody is there.', 'Dort ist niemand.'))
       if ('suit' in from) {
-        if (state.tired.includes(suit)) return refuse('This advisor has already helped here.')
+        if (state.tired.includes(suit))
+          return refuse(
+            t('This advisor has already helped here.', 'Dieser Berater hat hier schon geholfen.'),
+          )
         state.tired.push(suit)
       } else {
         if (!state.won.includes(from.place) || state.spent.includes(from.place))
-          return refuse('This ruler cannot help you.')
+          return refuse(t('This ruler cannot help you.', 'Dieser Herrscher kann dir nicht helfen.'))
         state.spent.push(from.place)
       }
       const trump = trumpOf(state)
@@ -213,9 +227,14 @@ export function playEmissary(
       if (suit === 'spades') {
         const other = action.swapWith
         if (other === undefined || other === state.at || state.won.includes(other))
-          return refuse('Choose a ruler you have not visited yet.')
+          return refuse(
+            t(
+              'Choose a ruler you have not visited yet.',
+              'Wähle einen Herrscher, den du noch nicht besucht hast.',
+            ),
+          )
         const ruler = state.rulers[other]
-        if (!ruler) return refuse('Nobody is there.')
+        if (!ruler) return refuse(t('Nobody is there.', 'Dort ist niemand.'))
         state.rulers[other] = state.rulers[state.at]!
         state.rulers[state.at] = ruler
       }

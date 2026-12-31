@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import { cardSchema, refuse, type MoveResult } from './cards'
 import { outcome, type DuelRules } from './duel'
 import {
@@ -146,18 +148,30 @@ function score(state: GinTeamsState) {
 }
 
 function play(current: GinTeamsState, seat: number, action: GinAction): MoveResult<GinTeamsState> {
-  if (current.phase === 'over') return refuse('This game is over.')
-  if (!SEATS.some((s) => s === seat)) return refuse('You do not sit at this table.')
+  if (current.phase === 'over') return refuse(t('This game is over.', 'Dieses Spiel ist vorbei.'))
+  if (!SEATS.some((s) => s === seat))
+    return refuse(t('You do not sit at this table.', 'Du sitzt nicht an diesem Tisch.'))
   const state = structuredClone(current)
   if (state.gain) {
     if (action.type !== 'next' || state.ready[seat])
-      return refuse('Wait until everyone has seen the result.')
+      return refuse(
+        t(
+          'Wait until everyone has seen the result.',
+          'Warte, bis alle das Ergebnis gesehen haben.',
+        ),
+      )
     state.ready[seat] = true
     if (state.ready.every(Boolean)) deal(state)
     return { ok: true, state }
   }
   const { hand, place, at } = handOf(state, seat)
-  if (hand.result) return refuse('Your hand is over. Your partner still plays.')
+  if (hand.result)
+    return refuse(
+      t(
+        'Your hand is over. Your partner still plays.',
+        'Deine Hand ist vorbei. Dein Partner spielt noch.',
+      ),
+    )
   const result = gin.play(hand, place, action)
   if (!result.ok) return result
   state.tables = state.tables.map((table) => (table.at === at ? { at, hand: result.state } : table))

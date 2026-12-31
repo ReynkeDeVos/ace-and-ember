@@ -1,6 +1,7 @@
 import { cardsOf, range } from '#/games/cards'
 import { gin, type GinAction, type GinState } from '#/games/gin'
 import { ginForAll, type GinTeamsState } from '#/games/gin-teams'
+import { t } from '#/lib/language'
 
 import { deal, without } from './cards'
 import { teach } from './lesson'
@@ -16,8 +17,8 @@ function hand(mine: string, theirs: string, open: string, next: string) {
     stock: [...first, ...without(cardsOf(range(1, 13)), a, b, pile, first)],
   }
 }
-const OPEN = '[aria-label^="Open card"]'
-const HIDDEN = '[aria-label^="Hidden cards"]'
+const OPEN = t('[aria-label^="Open card"]', '[aria-label^="Offene Karte"]')
+const HIDDEN = t('[aria-label^="Hidden cards"]', '[aria-label^="Verdeckte Karten"]')
 const both = [{ type: 'refuse' }, { type: 'refuse' }] as const
 
 /** Two hands beside each other, both shortly before a knock. You sit at the first one. */
@@ -56,15 +57,21 @@ function teams(): GinTeamsState | GinState {
 /** A short match over three hands, and then two tables for the variants. */
 export const lesson = teach<GinState | GinTeamsState, GinAction>('gin', [
   {
-    title: 'Sets and runs',
+    title: t('Sets and runs', 'Sätze und Folgen'),
     kit: {
-      groups: [{ name: 'The deck', cards: cardsOf(range(1, 13)) }],
+      groups: [{ name: t('The deck', 'Das Deck'), cards: cardsOf(range(1, 13)) }],
       steps: [
         {
-          say: 'We play with one ordinary deck of 52 cards, without Jokers. Every card is in the game.',
+          say: t(
+            'We play with one ordinary deck of 52 cards, without Jokers. Every card is in the game.',
+            'Wir spielen mit einem normalen Deck aus 52 Karten, ohne Joker. Jede Karte ist dabei.',
+          ),
         },
         {
-          say: 'All cards are shuffled, and each of you gets ten. One more card is turned open, and the other 31 are the hidden pile.',
+          say: t(
+            'All cards are shuffled, and each of you gets ten. One more card is turned open, and the other 31 are the hidden pile.',
+            'Alle Karten werden gemischt, und jeder bekommt zehn. Eine weitere wird aufgedeckt, die anderen 31 sind der verdeckte Stapel.',
+          ),
         },
       ],
     },
@@ -82,60 +89,105 @@ export const lesson = teach<GinState | GinTeamsState, GinAction>('gin', [
     }),
     steps: [
       {
-        say: 'Here are the hidden pile and the open card. Your ten cards are below, and Mia holds ten that you cannot see.',
+        say: t(
+          'Here are the hidden pile and the open card. Your ten cards are below, and Mia holds ten that you cannot see.',
+          'Hier sind der verdeckte Stapel und die offene Karte. Deine zehn Karten liegen unten, und Mia hat zehn, die du nicht siehst.',
+        ),
         look: [HIDDEN, OPEN],
       },
       {
-        say: 'Turn your ten cards into melds. A run is three or more in a row of one suit, like your hearts. The coloured bar marks it.',
+        say: t(
+          'Turn your ten cards into melds. A run is three or more in a row of one suit, like your hearts. The coloured bar marks it.',
+          'Mach aus deinen zehn Karten Meldungen. Eine Folge sind drei oder mehr in einer Farbe hintereinander, wie dein Herz. Der farbige Balken zeigt sie.',
+        ),
         look: ['[data-card="hearts-4"]', '[data-card="hearts-5"]', '[data-card="hearts-6"]'],
       },
       {
-        say: 'A set is three or four cards of the same number, like your Nines. A card can only be in one meld.',
+        say: t(
+          'A set is three or four cards of the same number, like your Nines. A card can only be in one meld.',
+          'Ein Satz sind drei oder vier Karten mit derselben Zahl, wie deine Neunen. Eine Karte gehört immer nur zu einer Meldung.',
+        ),
         look: ['[data-card="clubs-9"]', '[data-card="diamonds-9"]', '[data-card="spades-9"]'],
       },
       {
-        say: 'All the rest is deadwood: 22 now. An ace is always low and counts 1, court cards count 10. You want as little of it as possible.',
+        say: t(
+          'All the rest is deadwood: 22 now. An ace is always low and counts 1, court cards count 10. You want as little of it as possible.',
+          'Alles andere sind Restpunkte: jetzt 22. Ein Ass ist immer niedrig und zählt 1, Bube, Dame und König zählen 10. Davon willst du so wenig wie möglich.',
+        ),
       },
       {
-        say: 'A hand begins with one open card, and you may take it first. The 7 of Hearts makes your run longer. Take it.',
+        say: t(
+          'A hand begins with one open card, and you may take it first. The 7 of Hearts makes your run longer. Take it.',
+          'Eine Hand beginnt mit einer offenen Karte, und du darfst sie zuerst nehmen. Die Herz 7 macht deine Folge länger. Nimm sie.',
+        ),
         do: { type: 'take' },
         look: [OPEN],
       },
       {
-        say: 'Then you always throw one card away, but never the open card you just took. The Queen costs you the most.',
+        say: t(
+          'Then you always throw one card away, but never the open card you just took. The Queen costs you the most.',
+          'Danach wirfst du immer eine Karte ab, aber nie die offene, die du gerade genommen hast. Die Dame kostet dich am meisten.',
+        ),
         do: { type: 'discard', cardId: 'spades-12' },
       },
       {
-        say: 'Mia draws a hidden card and throws a King away.',
+        say: t(
+          'Mia draws a hidden card and throws a King away.',
+          'Mia zieht eine verdeckte Karte und wirft einen König ab.',
+        ),
         auto: [{ type: 'draw' }, { type: 'discard', cardId: 'clubs-13' }],
       },
       {
-        say: 'Each turn you choose: the open card or a hidden one. That King is no use to you, so draw a hidden card.',
+        say: t(
+          'Each turn you choose: the open card or a hidden one. That King is no use to you, so draw a hidden card.',
+          'In jedem Zug wählst du: die offene Karte oder eine verdeckte. Der König nützt dir nichts, also zieh eine verdeckte.',
+        ),
         do: { type: 'draw' },
         look: [HIDDEN],
       },
     ],
   },
   {
-    title: 'Knocking',
+    title: t('Knocking', 'Klopfen'),
     names,
     steps: [
       {
-        say: 'An ace, only 1 deadwood. Without the 7 of Diamonds you have 6 left. With 10 or less you may end the hand.',
+        say: t(
+          'An ace, only 1 deadwood. Without the 7 of Diamonds you have 6 left. With 10 or less you may end the hand.',
+          'Ein Ass, nur 1 Restpunkt. Ohne die Karo 7 bleiben dir 6. Mit 10 oder weniger darfst du die Hand beenden.',
+        ),
       },
       {
-        say: 'That is called knocking. Choose the 7 of Diamonds and knock with it.',
+        say: t(
+          'That is called knocking. Choose the 7 of Diamonds and knock with it.',
+          'Das heißt klopfen. Wähle die Karo 7 und klopf mit ihr.',
+        ),
         do: { type: 'knock', cardId: 'diamonds-7' },
       },
       {
-        say: 'Both hands lie open. Mia may add cards to your melds, so the 8 of Hearts joins your run and does not count.',
+        say: t(
+          'Both hands lie open. Mia may add cards to your melds, so the 8 of Hearts joins your run and does not count.',
+          'Beide Hände liegen offen. Mia darf an deine Meldungen anlegen, also kommt die Herz 8 an deine Folge und zählt nicht.',
+        ),
       },
       {
-        say: 'Mia has 21 deadwood left and you have 6. You get the difference, 15 points.',
+        say: t(
+          'Mia has 21 deadwood left and you have 6. You get the difference, 15 points.',
+          'Mia hat noch 21 Restpunkte und du 6. Du bekommst den Unterschied, 15 Punkte.',
+        ),
       },
-      { say: 'The first with 100 points wins. On to the next hand.', do: { type: 'next' } },
       {
-        say: 'New cards. Whoever won the last hand deals, and the other one begins.',
+        say: t(
+          'The first with 100 points wins. On to the next hand.',
+          'Wer zuerst 100 Punkte hat, gewinnt. Auf zur nächsten Hand.',
+        ),
+        do: { type: 'next' },
+      },
+      {
+        say: t(
+          'New cards. Whoever won the last hand deals, and the other one begins.',
+          'Neue Karten. Wer die letzte Hand gewonnen hat, gibt, und der andere beginnt.',
+        ),
         auto: [{ type: 'next' }],
         stack: (state) => ({
           ...state,
@@ -150,27 +202,48 @@ export const lesson = teach<GinState | GinTeamsState, GinAction>('gin', [
     ],
   },
   {
-    title: 'Undercut',
+    title: t('Undercut', 'Unterboten'),
     names,
     steps: [
       {
-        say: 'Mia may take the open King first, but does not want it.',
+        say: t(
+          'Mia may take the open King first, but does not want it.',
+          'Mia darf den offenen König zuerst nehmen, will ihn aber nicht.',
+        ),
         auto: [{ type: 'refuse' }],
       },
-      { say: 'It is no use to you either. Leave it.', do: { type: 'refuse' } },
       {
-        say: 'Nobody took it, so Mia has to draw a hidden card. And Mia knocks at once! That is a risk.',
+        say: t(
+          'It is no use to you either. Leave it.',
+          'Dir nützt er auch nichts. Lass ihn liegen.',
+        ),
+        do: { type: 'refuse' },
+      },
+      {
+        say: t(
+          'Nobody took it, so Mia has to draw a hidden card. And Mia knocks at once! That is a risk.',
+          'Keiner wollte ihn, also muss Mia eine verdeckte Karte ziehen. Und Mia klopft sofort! Das ist gewagt.',
+        ),
         auto: [{ type: 'draw' }, { type: 'knock', cardId: 'diamonds-13' }],
       },
       {
-        say: 'Mia knocked with 6. Your 9 of Clubs fits the run of clubs, so you may lay it there. Only 5 deadwood is left to you.',
+        say: t(
+          'Mia knocked with 6. Your 9 of Clubs fits the run of clubs, so you may lay it there. Only 5 deadwood is left to you.',
+          'Mia hat mit 6 geklopft. Deine Kreuz 9 passt an die Kreuz-Folge, also darfst du sie dort anlegen. Dir bleiben nur 5 Restpunkte.',
+        ),
       },
       {
-        say: 'You have as little as Mia or less: an undercut. You get the difference and 10 points on top.',
+        say: t(
+          'You have as little as Mia or less: an undercut. You get the difference and 10 points on top.',
+          'Du hast so wenig wie Mia oder weniger: unterboten. Du bekommst den Unterschied und 10 Punkte dazu.',
+        ),
       },
-      { say: 'You lead with 26. Next hand.', do: { type: 'next' } },
       {
-        say: 'You are dealt a wonderful hand.',
+        say: t('You lead with 26. Next hand.', 'Du führst mit 26. Nächste Hand.'),
+        do: { type: 'next' },
+      },
+      {
+        say: t('You are dealt a wonderful hand.', 'Du bekommst eine wunderbare Hand.'),
         auto: [{ type: 'next' }],
         stack: (state) => ({
           ...state,
@@ -185,34 +258,52 @@ export const lesson = teach<GinState | GinTeamsState, GinAction>('gin', [
     ],
   },
   {
-    title: 'Gin',
+    title: t('Gin', 'Gin'),
     names,
     steps: [
       {
-        say: 'Nobody wants the open card, so Mia draws and throws a Queen away.',
+        say: t(
+          'Nobody wants the open card, so Mia draws and throws a Queen away.',
+          'Keiner will die offene Karte, also zieht Mia und wirft eine Dame ab.',
+        ),
         auto: [...both, { type: 'draw' }, { type: 'discard', cardId: 'clubs-12' }],
       },
       {
-        say: 'Without the Queen you have only 3 deadwood, so knocking is close. But one more club would even finish everything. Draw.',
+        say: t(
+          'Without the Queen you have only 3 deadwood, so knocking is close. But one more club would even finish everything. Draw.',
+          'Ohne die Dame hast du nur 3 Restpunkte, du könntest also bald klopfen. Aber mit einem Kreuz mehr würde sogar alles aufgehen. Zieh.',
+        ),
         do: { type: 'draw' },
         look: [HIDDEN],
       },
       {
-        say: 'The 3 of Clubs! Without the Queen every card is in a meld. That is gin. End the hand with her.',
+        say: t(
+          'The 3 of Clubs! Without the Queen every card is in a meld. That is gin. End the hand with her.',
+          'Die Kreuz 3! Ohne die Dame steckt jede Karte in einer Meldung. Das ist Gin. Beende die Hand mit ihr.',
+        ),
         do: { type: 'knock', cardId: 'spades-12' },
       },
       {
-        say: 'For gin you get all their deadwood, here 54, and 20 points on top. Nothing can be added to your melds.',
+        say: t(
+          'For gin you get all their deadwood, here 54, and 20 points on top. Nothing can be added to your melds.',
+          'Für Gin bekommst du alle Restpunkte der anderen Seite, hier 54, und 20 Punkte dazu. An deine Meldungen darf niemand anlegen.',
+        ),
       },
       {
-        say: 'That makes 100, and you win the match. The winner gets 100 more, or 200 if the other has nothing. Each hand you won adds 20.',
+        say: t(
+          'That makes 100, and you win the match. The winner gets 100 more, or 200 if the other has nothing. Each hand you won adds 20.',
+          'Das macht 100, und du gewinnst die Partie. Dafür gibt es noch 100, oder 200, wenn die andere Seite nichts hat. Jede gewonnene Hand gibt 20.',
+        ),
       },
     ],
   },
   {
-    title: 'Oklahoma',
+    title: t('Oklahoma', 'Oklahoma'),
     names,
-    scene: 'There is a variant with a changing limit. We deal a new match for it.',
+    scene: t(
+      'There is a variant with a changing limit. We deal a new match for it.',
+      'Es gibt eine Variante mit wechselnder Grenze. Dafür geben wir eine neue Partie.',
+    ),
     start: () => ({
       ...gin.create(1, 2, { mode: 'oklahoma' }),
       dealer: 1,
@@ -223,53 +314,99 @@ export const lesson = teach<GinState | GinTeamsState, GinAction>('gin', [
     }),
     steps: [
       {
-        say: 'This is Oklahoma. The first open card sets the limit: in this hand you need 6 deadwood or less to knock.',
+        say: t(
+          'This is Oklahoma. The first open card sets the limit: in this hand you need 6 deadwood or less to knock.',
+          'Das ist Oklahoma. Die erste offene Karte setzt die Grenze: In dieser Hand darfst du nur mit 6 oder weniger Restpunkten klopfen.',
+        ),
         look: [OPEN],
       },
-      { say: 'And because that card is a spade, this hand counts double. You play to 150.' },
-      { say: 'All the rest stays the same. Leave the 6.', do: { type: 'refuse' } },
-      { say: 'Mia does not want it either.', auto: [{ type: 'refuse' }] },
       {
-        say: 'So you have to draw a hidden card, and the hand goes on as always.',
+        say: t(
+          'And because that card is a spade, this hand counts double. You play to 150.',
+          'Und weil diese Karte Pik ist, zählt die Hand doppelt. Gespielt wird bis 150.',
+        ),
+      },
+      {
+        say: t(
+          'All the rest stays the same. Leave the 6.',
+          'Alles andere bleibt gleich. Lass die 6 liegen.',
+        ),
+        do: { type: 'refuse' },
+      },
+      {
+        say: t('Mia does not want it either.', 'Mia will sie auch nicht.'),
+        auto: [{ type: 'refuse' }],
+      },
+      {
+        say: t(
+          'So you have to draw a hidden card, and the hand goes on as always.',
+          'Also musst du eine verdeckte Karte ziehen, und die Hand läuft weiter wie immer.',
+        ),
         do: { type: 'draw' },
         look: [HIDDEN],
       },
       {
-        say: 'If only two hidden cards are left and nobody has knocked, the hand does not count.',
+        say: t(
+          'If only two hidden cards are left and nobody has knocked, the hand does not count.',
+          'Sind nur noch zwei verdeckte Karten da und keiner hat geklopft, zählt die Hand nicht.',
+        ),
       },
       {
-        say: 'With three players, two play and one waits. Whoever loses the hand waits next.',
+        say: t(
+          'With three players, two play and one waits. Whoever loses the hand waits next.',
+          'Zu dritt spielen zwei, und einer wartet. Wer die Hand verliert, wartet als Nächstes.',
+        ),
       },
     ],
   },
   {
-    title: 'In teams',
+    title: t('In teams', 'In Teams'),
     names: ['You', 'Mia', 'Ben', 'Kim'],
-    scene:
+    scene: t(
       'Four can play too, in two teams. Ben and Kim sit down, and we join them in the middle of a deal.',
+      'Es geht auch zu viert, in zwei Teams. Ben und Kim setzen sich dazu, und wir steigen mitten in einer Runde ein.',
+    ),
     start: teams,
     steps: [
       {
-        say: 'Partners sit across from each other: you and Ben play against Mia and Kim. Their points and yours stand up here.',
+        say: t(
+          'Partners sit across from each other: you and Ben play against Mia and Kim. Their points and yours stand up here.',
+          'Partner sitzen sich gegenüber: Du und Ben spielt gegen Mia und Kim. Eure Punkte und ihre stehen hier oben.',
+        ),
         look: ['[data-pile="seat-0"]', '[data-pile="seat-1"]'],
       },
       {
-        say: 'Everyone plays a hand of their own, so we need two decks. You play against Mia now, and this line shows how Ben is doing against Kim.',
+        say: t(
+          'Everyone plays a hand of their own, so we need two decks. You play against Mia now, and this line shows how Ben is doing against Kim.',
+          'Jeder spielt seine eigene Hand, also brauchen wir zwei Decks. Du spielst jetzt gegen Mia, und diese Zeile zeigt, wie es bei Ben gegen Kim steht.',
+        ),
         look: ['[data-across]'],
       },
       {
-        say: 'Only the ace is left over when the King goes. Knock with him.',
+        say: t(
+          'Only the ace is left over when the King goes. Knock with him.',
+          'Wenn der König geht, bleibt nur das Ass übrig. Klopf mit ihm.',
+        ),
         do: { type: 'knock', cardId: 'hearts-13' },
       },
       {
-        say: 'Your hand is over, but the deal is not. Now Kim knocks against Ben.',
+        say: t(
+          'Your hand is over, but the deal is not. Now Kim knocks against Ben.',
+          'Deine Hand ist vorbei, die Runde aber noch nicht. Jetzt klopft Kim gegen Ben.',
+        ),
         auto: [{ type: 'knock', cardId: 'spades-12' }],
       },
       {
-        say: 'Each team has won a hand, so the better one gets the difference. If you had both won, all points would be yours.',
+        say: t(
+          'Each team has won a hand, so the better one gets the difference. If you had both won, all points would be yours.',
+          'Jedes Team hat eine Hand gewonnen, also bekommt das bessere den Unterschied. Hättet ihr beide gewonnen, wären alle Punkte eure.',
+        ),
       },
       {
-        say: 'With the next deal the opponents change: you play Kim, and Ben plays Mia. The first team with 125 points wins.',
+        say: t(
+          'With the next deal the opponents change: you play Kim, and Ben plays Mia. The first team with 125 points wins.',
+          'In der nächsten Runde wechseln die Gegner: Du spielst gegen Kim und Ben gegen Mia. Das erste Team mit 125 Punkten gewinnt.',
+        ),
       },
     ],
   },

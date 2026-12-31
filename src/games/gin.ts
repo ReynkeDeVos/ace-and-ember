@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import { cardSchema, cardsOf, range, refuse, shuffle, type Card, type MoveResult } from './cards'
 import { outcome, type DuelRules } from './duel'
 
@@ -324,20 +326,37 @@ function nextHand(state: GinState) {
 }
 
 function reasonFor(state: GinState, action: GinAction) {
-  if (action.type === 'knock') return `You may knock with ${state.limit} deadwood or less.`
-  if (action.type === 'discard') return 'You cannot throw back the card you have just taken.'
-  if (state.step === 'discard') return 'Throw a card away first.'
-  if (action.type === 'take') return 'You both refused that card. Draw from the stock.'
-  return 'That is not possible right now.'
+  if (action.type === 'knock')
+    return t(
+      `You may knock with ${state.limit} deadwood or less.`,
+      `Klopfen darfst du mit höchstens ${state.limit} Restpunkten.`,
+    )
+  if (action.type === 'discard')
+    return t(
+      'You cannot throw back the card you have just taken.',
+      'Die Karte, die du gerade genommen hast, darfst du nicht wieder abwerfen.',
+    )
+  if (state.step === 'discard') return t('Throw a card away first.', 'Wirf zuerst eine Karte ab.')
+  if (action.type === 'take')
+    return t(
+      'You both refused that card. Draw from the stock.',
+      'Ihr habt diese Karte beide abgelehnt. Zieh vom Stapel.',
+    )
+  return t('That is not possible right now.', 'Das geht gerade nicht.')
 }
 
 function play(current: GinState, seat: number, action: GinAction): MoveResult<GinState> {
-  if (current.phase === 'over') return refuse('This game is over.')
+  if (current.phase === 'over') return refuse(t('This game is over.', 'Dieses Spiel ist vorbei.'))
   if (current.step === 'scored') {
     if (action.type !== 'next' || current.ready[seat] !== false)
-      return refuse('Wait until everyone has seen the result.')
+      return refuse(
+        t(
+          'Wait until everyone has seen the result.',
+          'Warte, bis alle das Ergebnis gesehen haben.',
+        ),
+      )
   } else {
-    if (current.turn !== seat) return refuse('It is not your turn.')
+    if (current.turn !== seat) return refuse(t('It is not your turn.', 'Du bist nicht am Zug.'))
     const legal = movesOf(current).some(
       (move) =>
         move.type === action.type &&

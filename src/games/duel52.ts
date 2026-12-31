@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import {
   copyOf,
   cardSchema,
@@ -215,68 +217,189 @@ export const duel52ActionSchema = z.discriminatedUnion('type', [
 export type Duel52Action = z.infer<typeof duel52ActionSchema>
 
 export const ROLES: Record<number, { name: string; word: string; power: string }> = {
-  1: { name: 'Assassin', word: 'Action', power: 'One more action. May attack twice in this turn.' },
-  2: { name: 'Recruiter', word: 'View', power: 'Draw a card, then throw one away.' },
-  3: { name: 'Trap', word: 'Trap', power: 'Killed face down, it comes back open and healthy.' },
-  4: { name: 'Seer', word: 'Foresight', power: 'Look at any closed card.' },
-  5: { name: 'Herald', word: 'Flip', power: 'Turn over all your closed cards in this lane.' },
-  6: { name: 'Frost mage', word: 'Freeze', power: 'Enemies in this lane freeze for one turn.' },
-  7: { name: 'Life mage', word: 'Heal', power: 'Heal all your cards in every lane.' },
-  8: { name: 'Spiked soldier', word: 'Retaliate', power: 'Whoever attacks it takes one damage.' },
+  1: {
+    name: t('Assassin', 'Assassine'),
+    word: t('Action', 'Aktion'),
+    power: t(
+      'One more action. May attack twice in this turn.',
+      'Eine Aktion mehr. Darf in diesem Zug zweimal angreifen.',
+    ),
+  },
+  2: {
+    name: t('Recruiter', 'Anwerber'),
+    word: t('View', 'Auswahl'),
+    power: t('Draw a card, then throw one away.', 'Zieh eine Karte, dann wirf eine ab.'),
+  },
+  3: {
+    name: t('Trap', 'Falle'),
+    word: t('Trap', 'Falle'),
+    power: t(
+      'Killed face down, it comes back open and healthy.',
+      'Verdeckt besiegt, kommt sie offen und gesund zurück.',
+    ),
+  },
+  4: {
+    name: t('Seer', 'Seherin'),
+    word: t('Foresight', 'Voraussicht'),
+    power: t('Look at any closed card.', 'Sieh dir eine beliebige verdeckte Karte an.'),
+  },
+  5: {
+    name: t('Herald', 'Herold'),
+    word: t('Flip', 'Aufdecken'),
+    power: t(
+      'Turn over all your closed cards in this lane.',
+      'Decke alle deine verdeckten Karten in dieser Bahn auf.',
+    ),
+  },
+  6: {
+    name: t('Frost mage', 'Frostmagier'),
+    word: t('Freeze', 'Einfrieren'),
+    power: t(
+      'Enemies in this lane freeze for one turn.',
+      'Gegner in dieser Bahn frieren für einen Zug ein.',
+    ),
+  },
+  7: {
+    name: t('Life mage', 'Lebensmagierin'),
+    word: t('Heal', 'Heilen'),
+    power: t('Heal all your cards in every lane.', 'Heile alle deine Karten in jeder Bahn.'),
+  },
+  8: {
+    name: t('Spiked soldier', 'Stachelsoldat'),
+    word: t('Retaliate', 'Vergeltung'),
+    power: t('Whoever attacks it takes one damage.', 'Wer ihn angreift, nimmt einen Schaden.'),
+  },
   9: {
-    name: 'Ninja',
-    word: 'Nimble',
-    power: 'Never freezes, ignores spikes and hits a Jack twice as hard.',
+    name: t('Ninja', 'Ninja'),
+    word: t('Nimble', 'Flink'),
+    power: t(
+      'Never freezes, ignores spikes and hits a Jack twice as hard.',
+      'Friert nie ein, ignoriert Stacheln und trifft einen Buben doppelt so hart.',
+    ),
   },
-  10: { name: 'Brawler', word: 'Twinstrike', power: 'Hits two cards with one attack.' },
+  10: {
+    name: t('Brawler', 'Raufbold'),
+    word: t('Twinstrike', 'Doppelschlag'),
+    power: t('Hits two cards with one attack.', 'Trifft zwei Karten mit einem Angriff.'),
+  },
   11: {
-    name: 'Protector',
-    word: 'Taunt',
-    power: 'Three health. Must fall before others can be attacked.',
+    name: t('Protector', 'Beschützer'),
+    word: t('Taunt', 'Spott'),
+    power: t(
+      'Three health. Must fall before others can be attacked.',
+      'Drei Leben. Muss fallen, bevor andere angegriffen werden können.',
+    ),
   },
-  12: { name: 'Queen', word: 'Move', power: 'Bring one of your cards from another lane to hers.' },
+  12: {
+    name: t('Queen', 'Dame'),
+    word: t('Move', 'Bewegen'),
+    power: t(
+      'Bring one of your cards from another lane to hers.',
+      'Hol eine deiner Karten aus einer anderen Bahn zu ihr.',
+    ),
+  },
   13: {
-    name: 'King',
-    word: 'Empower',
-    power: 'Your open cards in this lane use their powers again.',
+    name: t('King', 'König'),
+    word: t('Empower', 'Stärken'),
+    power: t(
+      'Your open cards in this lane use their powers again.',
+      'Deine offenen Karten in dieser Bahn nutzen ihre Kräfte noch einmal.',
+    ),
   },
 }
 /** In the game for one player, Three and Four live from their kills. */
 export const VAMPIRE = {
-  name: 'Vampire',
-  word: 'Vampiric',
-  power: 'Heals one damage when it attacks and kills.',
+  name: t('Vampire', 'Vampir'),
+  word: t('Vampiric', 'Vampirisch'),
+  power: t(
+    'Heals one damage when it attacks and kills.',
+    'Heilt einen Schaden, wenn er angreift und besiegt.',
+  ),
 }
 /** A mage casts once in each turn while cards are left to draw. A warrior enters once. */
 export const HERO_POWERS: Record<number, string> = {
-  1: 'Enters a lane open. One more action, and may attack twice.',
-  2: 'Draw a card, then throw one away.',
-  3: 'Play a card without an action. It cannot turn over in this turn.',
-  4: 'Look at any closed card.',
-  5: 'Turn over one of your closed cards. It cannot attack in this turn.',
-  6: 'Freeze one enemy for its next turn.',
-  7: 'Heal one damage of one of your cards.',
-  8: 'Enters a lane open. Whoever attacks it takes one damage.',
-  9: 'Enters a lane open. Never freezes and hits a Jack twice as hard.',
-  10: 'Enters a lane open. Hits two cards with one attack.',
-  11: 'Enters a lane open. Three health, and must fall first.',
-  12: 'Bring one of your cards to another lane.',
-  13: 'One of your open cards uses its power again.',
+  1: t(
+    'Enters a lane open. One more action, and may attack twice.',
+    'Kommt offen in eine Bahn. Eine Aktion mehr, und darf zweimal angreifen.',
+  ),
+  2: t('Draw a card, then throw one away.', 'Zieh eine Karte, dann wirf eine ab.'),
+  3: t(
+    'Play a card without an action. It cannot turn over in this turn.',
+    'Spiele eine Karte ohne Aktion. Sie kann in diesem Zug nicht aufgedeckt werden.',
+  ),
+  4: t('Look at any closed card.', 'Sieh dir eine beliebige verdeckte Karte an.'),
+  5: t(
+    'Turn over one of your closed cards. It cannot attack in this turn.',
+    'Decke eine deiner verdeckten Karten auf. Sie kann in diesem Zug nicht angreifen.',
+  ),
+  6: t('Freeze one enemy for its next turn.', 'Friere einen Gegner für seinen nächsten Zug ein.'),
+  7: t('Heal one damage of one of your cards.', 'Heile einen Schaden bei einer deiner Karten.'),
+  8: t(
+    'Enters a lane open. Whoever attacks it takes one damage.',
+    'Kommt offen in eine Bahn. Wer ihn angreift, nimmt einen Schaden.',
+  ),
+  9: t(
+    'Enters a lane open. Never freezes and hits a Jack twice as hard.',
+    'Kommt offen in eine Bahn. Friert nie ein und trifft einen Buben doppelt so hart.',
+  ),
+  10: t(
+    'Enters a lane open. Hits two cards with one attack.',
+    'Kommt offen in eine Bahn. Trifft zwei Karten mit einem Angriff.',
+  ),
+  11: t(
+    'Enters a lane open. Three health, and must fall first.',
+    'Kommt offen in eine Bahn. Drei Leben, und muss zuerst fallen.',
+  ),
+  12: t(
+    'Bring one of your cards to another lane.',
+    'Bring eine deiner Karten in eine andere Bahn.',
+  ),
+  13: t(
+    'One of your open cards uses its power again.',
+    'Eine deiner offenen Karten nutzt ihre Kraft noch einmal.',
+  ),
 }
 export const BANNER_POWERS: Record<number, string> = {
-  1: 'Your Aces give two actions and may attack three times.',
-  2: 'Your Twos draw a card, and you throw nothing away.',
-  3: 'Your Threes blow up: two damage to whoever kills them face down.',
-  4: 'Your Fours look at two closed cards and at the enemy’s hand.',
-  5: 'Your Fives turn over all your closed cards in every lane.',
-  6: 'Your Sixes also keep new enemies out of the lane for one turn.',
-  7: 'Your Twos also heal all your cards.',
-  8: 'Your Fours also have spikes.',
-  9: 'Your Nines hit a Jack for three.',
-  10: 'Your Tens hit three cards, past any Jack.',
-  11: 'Your Jacks have four health.',
-  12: 'Your Queens bring two cards from one lane.',
-  13: 'Your Kings call the powers of every lane again.',
+  1: t(
+    'Your Aces give two actions and may attack three times.',
+    'Deine Asse geben zwei Aktionen und dürfen dreimal angreifen.',
+  ),
+  2: t(
+    'Your Twos draw a card, and you throw nothing away.',
+    'Deine Zweien ziehen eine Karte, und du wirfst nichts ab.',
+  ),
+  3: t(
+    'Your Threes blow up: two damage to whoever kills them face down.',
+    'Deine Dreien explodieren: zwei Schaden für den, der sie verdeckt besiegt.',
+  ),
+  4: t(
+    'Your Fours look at two closed cards and at the enemy’s hand.',
+    'Deine Vieren sehen sich zwei verdeckte Karten und die gegnerische Hand an.',
+  ),
+  5: t(
+    'Your Fives turn over all your closed cards in every lane.',
+    'Deine Fünfen decken alle deine verdeckten Karten in jeder Bahn auf.',
+  ),
+  6: t(
+    'Your Sixes also keep new enemies out of the lane for one turn.',
+    'Deine Sechsen halten außerdem für einen Zug neue Gegner aus der Bahn.',
+  ),
+  7: t('Your Twos also heal all your cards.', 'Deine Zweien heilen außerdem alle deine Karten.'),
+  8: t('Your Fours also have spikes.', 'Deine Vieren haben außerdem Stacheln.'),
+  9: t('Your Nines hit a Jack for three.', 'Deine Neunen treffen einen Buben für drei.'),
+  10: t(
+    'Your Tens hit three cards, past any Jack.',
+    'Deine Zehnen treffen drei Karten, an jedem Buben vorbei.',
+  ),
+  11: t('Your Jacks have four health.', 'Deine Buben haben vier Leben.'),
+  12: t(
+    'Your Queens bring two cards from one lane.',
+    'Deine Damen holen zwei Karten aus einer Bahn.',
+  ),
+  13: t(
+    'Your Kings call the powers of every lane again.',
+    'Deine Könige rufen die Kräfte aller Bahnen noch einmal.',
+  ),
 }
 export const isWarrior = (rank: number) => WARRIORS.has(rank)
 
@@ -803,19 +926,36 @@ function endTurn(state: Duel52State, tell: Tell) {
 }
 
 function reasonFor(state: Duel52State, action: Duel52Action): string {
-  if (state.step !== 'play') return 'The game has not started yet.'
-  if (state.prompts.length > 0) return 'Finish the power of your card first.'
+  if (state.step !== 'play')
+    return t('The game has not started yet.', 'Das Spiel hat noch nicht begonnen.')
+  if (state.prompts.length > 0)
+    return t('Finish the power of your card first.', 'Beende zuerst die Kraft deiner Karte.')
   if (action.type === 'attack') {
     const unit = unitOf(state, action.unit)
-    if (unit?.frozen) return 'This card is frozen for this turn.'
-    if (unit && !unit.open) return 'Turn the card over before it attacks.'
-    if (unit?.attacks === 0) return 'This card has already attacked.'
-    return 'That card cannot be attacked now.'
+    if (unit?.frozen)
+      return t('This card is frozen for this turn.', 'Diese Karte ist für diesen Zug eingefroren.')
+    if (unit && !unit.open)
+      return t('Turn the card over before it attacks.', 'Decke die Karte auf, bevor sie angreift.')
+    if (unit?.attacks === 0)
+      return t('This card has already attacked.', 'Diese Karte hat schon angegriffen.')
+    return t(
+      'That card cannot be attacked now.',
+      'Diese Karte kann jetzt nicht angegriffen werden.',
+    )
   }
-  if (action.type === 'flip') return 'This card cannot be turned over now.'
-  if (action.type === 'wait') return 'You have to use all your actions.'
-  if (action.type === 'end' && isEnraged(state)) return 'Your warrior is enraged and has to enter.'
-  return 'That is not possible right now.'
+  if (action.type === 'flip')
+    return t(
+      'This card cannot be turned over now.',
+      'Diese Karte kann jetzt nicht aufgedeckt werden.',
+    )
+  if (action.type === 'wait')
+    return t('You have to use all your actions.', 'Du musst alle deine Aktionen nutzen.')
+  if (action.type === 'end' && isEnraged(state))
+    return t(
+      'Your warrior is enraged and has to enter.',
+      'Dein Krieger ist in Rage und muss ins Spiel.',
+    )
+  return t('That is not possible right now.', 'Das geht gerade nicht.')
 }
 
 /** Key by key in the same order, so two equal moves have the same text. */
@@ -828,8 +968,8 @@ export function playDuel52(
   action: Duel52Action,
   known = false,
 ): MoveResult<Duel52State> {
-  if (current.phase === 'over') return refuse('This game is over.')
-  if (current.turn !== seat) return refuse('It is not your turn.')
+  if (current.phase === 'over') return refuse(t('This game is over.', 'Dieses Spiel ist vorbei.'))
+  if (current.turn !== seat) return refuse(t('It is not your turn.', 'Du bist nicht am Zug.'))
   if (!known) {
     const wanted = written(action)
     if (!movesOf(current).some((move) => move.type === action.type && written(move) === wanted))

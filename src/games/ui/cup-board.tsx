@@ -13,9 +13,10 @@ import {
   type CupView,
   type Fixture,
 } from '#/games/duel52-cup'
+import { t } from '#/lib/language'
 
 import { Duel52Board, newsOf } from './duel52-board'
-import { does, namesOf, type BoardProps } from './table-parts'
+import { does, tut, namesOf, type BoardProps } from './table-parts'
 
 type NameOf = (seat: number) => string
 
@@ -23,30 +24,65 @@ type NameOf = (seat: number) => string
 const SHEET = {
   single: [
     [
-      { n: 1, name: 'Duel 1', from: ['', ''] },
-      { n: 2, name: 'Duel 2', from: ['', ''] },
+      { n: 1, name: t('Duel 1', 'Duell 1'), from: ['', ''] },
+      { n: 2, name: t('Duel 2', 'Duell 2'), from: ['', ''] },
     ],
-    [{ n: 3, name: 'Final', from: ['Winner of 1', 'Winner of 2'] }],
+    [
+      {
+        n: 3,
+        name: t('Final', 'Finale'),
+        from: [t('Winner of 1', 'Sieger aus 1'), t('Winner of 2', 'Sieger aus 2')],
+      },
+    ],
   ],
   double: [
     [
-      { n: 1, name: 'Duel 1', from: ['', ''] },
-      { n: 2, name: 'Duel 2', from: ['', ''] },
+      { n: 1, name: t('Duel 1', 'Duell 1'), from: ['', ''] },
+      { n: 2, name: t('Duel 2', 'Duell 2'), from: ['', ''] },
     ],
     [
-      { n: 3, name: 'Duel 3, winners', from: ['Winner of 1', 'Winner of 2'] },
-      { n: 4, name: 'Duel 4, losers', from: ['Loser of 1', 'Loser of 2'] },
+      {
+        n: 3,
+        name: t('Duel 3, winners', 'Duell 3, Sieger'),
+        from: [t('Winner of 1', 'Sieger aus 1'), t('Winner of 2', 'Sieger aus 2')],
+      },
+      {
+        n: 4,
+        name: t('Duel 4, losers', 'Duell 4, Verlierer'),
+        from: [t('Loser of 1', 'Verlierer aus 1'), t('Loser of 2', 'Verlierer aus 2')],
+      },
     ],
-    [{ n: 5, name: 'Duel 5, losers', from: ['Loser of 3', 'Winner of 4'] }],
-    [{ n: 6, name: 'Final', from: ['Winner of 3', 'Winner of 5'] }],
-    [{ n: 7, name: 'Last duel, if this was the first loss of both', from: ['', ''] }],
+    [
+      {
+        n: 5,
+        name: t('Duel 5, losers', 'Duell 5, Verlierer'),
+        from: [t('Loser of 3', 'Verlierer aus 3'), t('Winner of 4', 'Sieger aus 4')],
+      },
+    ],
+    [
+      {
+        n: 6,
+        name: t('Final', 'Finale'),
+        from: [t('Winner of 3', 'Sieger aus 3'), t('Winner of 5', 'Sieger aus 5')],
+      },
+    ],
+    [
+      {
+        n: 7,
+        name: t(
+          'Last duel, if this was the first loss of both',
+          'Letztes Duell, falls es für beide die erste Niederlage war',
+        ),
+        from: ['', ''],
+      },
+    ],
   ],
 }
 const nameOfDuel = ({ cup }: CupView, n: number) =>
   SHEET[cup]
     .flat()
     .find((duel) => duel.n === n)
-    ?.name.split(',')[0] ?? `Duel ${n}`
+    ?.name.split(',')[0] ?? t(`Duel ${n}`, `Duell ${n}`)
 
 /** A tournament: your own duel, and the sheet between two duels. */
 export function CupBoard({
@@ -80,8 +116,10 @@ export function CupBoard({
             </span>
           </DrawerTrigger>
           <DrawerContent
-            title="The tournament"
-            footer={<DrawerClose render={<Button>Back to the duel</Button>} />}
+            title={t('The tournament', 'Das Turnier')}
+            footer={
+              <DrawerClose render={<Button>{t('Back to the duel', 'Zurück zum Duell')}</Button>} />
+            }
           >
             <div className="mt-4">
               <Sheet view={view} nameOf={nameOf} />
@@ -100,8 +138,11 @@ export function CupBoard({
               <ActionPanel hint={notice ?? newsOf(mine.view, (place) => nameOf(mine.at[place]!))}>
                 <Button onClick={() => setLeft(true)}>
                   {mine.view.winner === null
-                    ? 'A draw. Go on'
-                    : `${does(nameOf(mine.at[mine.view.winner]!), 'win')}. Go on`}
+                    ? t('A draw. Go on', 'Unentschieden. Weiter')
+                    : t(
+                        `${does(nameOf(mine.at[mine.view.winner]!), 'win')}. Go on`,
+                        `${tut(nameOf(mine.at[mine.view.winner]!), 'gewinnst', 'gewinnt')}. Weiter`,
+                      )}
                 </Button>
               </ActionPanel>
             )
@@ -126,21 +167,33 @@ export function CupBoard({
           hint={
             notice ??
             (own && rival !== undefined
-              ? `${nameOfDuel(view, own.n)}: you against ${nameOf(rival)}.`
+              ? t(
+                  `${nameOfDuel(view, own.n)}: you against ${nameOf(rival)}.`,
+                  `${nameOfDuel(view, own.n)}: du gegen ${nameOf(rival)}.`,
+                )
               : isOut(view, me)
-                ? 'You are out. Watch who wins the cup.'
-                : 'The others decide who you play next.')
+                ? t(
+                    'You are out. Watch who wins the cup.',
+                    'Du bist ausgeschieden. Sieh zu, wer den Pokal gewinnt.',
+                  )
+                : t(
+                    'The others decide who you play next.',
+                    'Die anderen entscheiden, gegen wen du als Nächstes spielst.',
+                  ))
           }
         >
           {ready && own ? (
             <Button onClick={() => onAction({ type: 'onward' })}>
-              Play {nameOfDuel(view, own.n).toLowerCase()}
+              {t(
+                <>Play {nameOfDuel(view, own.n).toLowerCase()}</>,
+                <>{nameOfDuel(view, own.n)} spielen</>,
+              )}
             </Button>
           ) : (
             <Button disabled>
               {rival === undefined || view.ready.includes(rival)
-                ? 'Waiting for the others'
-                : `Waiting for ${nameOf(rival)}`}
+                ? t('Waiting for the others', 'Warten auf die anderen')
+                : t(`Waiting for ${nameOf(rival)}`, `Warten auf ${nameOf(rival)}`)}
             </Button>
           )}
         </ActionPanel>
@@ -151,8 +204,14 @@ export function CupBoard({
 
 const newsOfDuel = ({ at, turn, won, left }: CupView['across'][number], nameOf: NameOf) =>
   turn === null
-    ? `${nameOf(at[0])} and ${nameOf(at[1])} are done`
-    : `${nameOf(at[0])} ${won[0]}:${won[1]} ${nameOf(at[1])}, ${left} cards left`
+    ? t(
+        `${nameOf(at[0])} and ${nameOf(at[1])} are done`,
+        `${nameOf(at[0])} und ${nameOf(at[1])} sind fertig`,
+      )
+    : t(
+        `${nameOf(at[0])} ${won[0]}:${won[1]} ${nameOf(at[1])}, ${left} cards left`,
+        `${nameOf(at[0])} ${won[0]}:${won[1]} ${nameOf(at[1])}, noch ${left} Karten`,
+      )
 
 /** All duels of the tournament from the first round to the final. */
 function Sheet({ view, nameOf }: { view: CupView; nameOf: NameOf }) {
@@ -197,7 +256,9 @@ function Duel({
     >
       <h3 className="flex justify-between font-sans text-sm font-medium text-paper-dim">
         {name}
-        {live && <span className="lining-nums">{live.left} left</span>}
+        {live && (
+          <span className="lining-nums">{t(<>{live.left} left</>, <>noch {live.left}</>)}</span>
+        )}
       </h3>
       {[0, 1].map((place) => {
         const seat = at?.[place]
@@ -216,10 +277,10 @@ function Duel({
             <span className="min-w-0 truncate">
               {seat === undefined ? from[place] : nameOf(seat)}
             </span>
-            {won && <Trophy className="size-4 shrink-0" aria-label="won" />}
+            {won && <Trophy className="size-4 shrink-0" aria-label={t('won', 'gewonnen')} />}
             {lanes !== undefined && (
               <span className="ml-auto lining-nums">
-                {lanes} {lanes === 1 ? 'lane' : 'lanes'}
+                {lanes} {lanes === 1 ? t('lane', 'Bahn') : t('lanes', 'Bahnen')}
               </span>
             )}
           </p>
@@ -235,8 +296,9 @@ export function Results({ view, nameOf }: { view: CupView; nameOf: NameOf }) {
     <ol className="text-base">
       {view.done.map(({ n, winner, loser }) => (
         <li key={n}>
-          {nameOfDuel(view, n)}: {does(nameOf(winner), 'beat')}{' '}
-          {loser === view.me ? 'you' : nameOf(loser)}
+          {nameOfDuel(view, n)}:{' '}
+          {t(does(nameOf(winner), 'beat'), tut(nameOf(winner), 'schlägst', 'schlägt'))}{' '}
+          {loser === view.me ? t('you', 'dich') : nameOf(loser)}
         </li>
       ))}
     </ol>

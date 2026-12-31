@@ -7,6 +7,7 @@ import type { MoveResult } from '#/games/cards'
 import type { SoloGame } from '#/games/catalog'
 import type { Cue } from '#/games/cues'
 import { useCoach, useCoachMoves } from '#/lib/coach'
+import { t } from '#/lib/language'
 import { changeWaits, withCardMotion, type Beat } from '#/lib/motion'
 import { recordResult, saveGame, useSavedGame, type Saves } from '#/lib/profile'
 import { playCues } from '#/lib/sound'
@@ -92,10 +93,13 @@ export function SoloFrame({
           <>
             {menu}
             <ConfirmButton
-              label={`Start a new ${what}`}
-              title={`Leave this ${what}?`}
-              description={`The current ${what} is lost and does not count for your record.`}
-              confirm="Start over"
+              label={t(`Start a new ${what}`, `Neues Spiel beginnen`)}
+              title={t(`Leave this ${what}?`, `Dieses Spiel verlassen?`)}
+              description={t(
+                `The current ${what} is lost and does not count for your record.`,
+                `Das laufende Spiel ist verloren und zählt nicht für deine Rekorde.`,
+              )}
+              confirm={t('Start over', 'Neu beginnen')}
               onConfirm={onRestart}
             />
           </>
@@ -119,7 +123,7 @@ export function SoloEnding({
         <>
           <ToAllGames />
           <Button size="large" onClick={onRestart}>
-            New {what}
+            {t(<>New {what}</>, <>Neues Spiel</>)}
           </Button>
         </>
       }

@@ -7,11 +7,12 @@ import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { NameField } from '#/components/name-field'
 import { PaperEdge } from '#/components/paper-edge'
 import { Button, buttonVariants } from '#/components/ui/button'
-import { GAME_INFO } from '#/games/catalog'
+import { friendsFor, GAME_INFO } from '#/games/catalog'
 import { codeSchema, type TableState } from '#/games/table-protocol'
 import { TABLES } from '#/games/tables'
 import { TableBoard } from '#/games/ui/table-board'
 import { TableSetup } from '#/games/ui/table-setup'
+import { t } from '#/lib/language'
 import { profileReady, updateProfile, useProfile } from '#/lib/profile'
 import { useTable } from '#/lib/use-table'
 
@@ -19,7 +20,11 @@ export const Route = createFileRoute('/table/$code')({
   ssr: false,
   beforeLoad: profileReady,
   params: { parse: ({ code }) => ({ code: code.trim().toUpperCase() }) },
-  head: ({ params }) => ({ meta: [{ title: `Table ${params.code} | Ace & Ember` }] }),
+  head: ({ params }) => ({
+    meta: [
+      { title: t(`Table ${params.code} | Ace & Ember`, `Tisch ${params.code} | Ace & Ember`) },
+    ],
+  }),
   component: TablePage,
 })
 
@@ -28,7 +33,15 @@ function TablePage() {
   const name = useProfile()?.name
   // A friend who opens the invitation link has no name yet.
   if (!codeSchema.safeParse(code).success)
-    return <NoTable title="No seat for you" reason="This is not a table code. Check the link." />
+    return (
+      <NoTable
+        title={t('No seat for you', 'Kein Platz für dich')}
+        reason={t(
+          'This is not a table code. Check the link.',
+          'Das ist kein Tischcode. Prüfe den Link.',
+        )}
+      />
+    )
   return name ? <Table key={code} code={code} name={name} /> : <Introduce />
 }
 
@@ -39,7 +52,7 @@ function NoTable({ title, reason }: { title: string; reason: string }) {
         <h2 className="text-5xl">{title}</h2>
         <p className="text-xl">{reason}</p>
         <Link to="/together" className={buttonVariants({ variant: 'quiet' })}>
-          Choose another table
+          {t('Choose another table', 'Anderen Tisch wählen')}
         </Link>
       </div>
     </GameFrame>
@@ -57,12 +70,12 @@ function Introduce() {
           if (name.trim()) updateProfile({ name: name.trim() })
         }}
       >
-        <h2 className="px-5 pb-5 text-5xl">Take a seat</h2>
+        <h2 className="px-5 pb-5 text-5xl">{t('Take a seat', 'Nimm Platz')}</h2>
         <PaperEdge className="text-panel" />
         <div className="grid gap-5 bg-panel px-5 pt-3 pb-safe">
           <NameField value={name} onChange={setName} />
           <Button type="submit" size="large" disabled={!name.trim()}>
-            Join the table
+            {t('Join the table', 'An den Tisch')}
           </Button>
         </div>
       </form>
@@ -73,8 +86,14 @@ function Introduce() {
 function Table({ code, name }: { code: string; name: string }) {
   const { state, online, refusal, closed, send } = useTable(code, name)
 
-  if (closed) return <NoTable title="No seat for you" reason={closed} />
-  if (!state) return <NoTable title="Finding your seat" reason={`Connecting to table ${code}.`} />
+  if (closed) return <NoTable title={t('No seat for you', 'Kein Platz für dich')} reason={closed} />
+  if (!state)
+    return (
+      <NoTable
+        title={t('Finding your seat', 'Dein Platz wird gesucht')}
+        reason={t(`Connecting to table ${code}.`, `Verbindung zu Tisch ${code} wird aufgebaut.`)}
+      />
+    )
   if (!state.game)
     return <Lobby code={code} state={state} online={online} refusal={refusal} send={send} />
   return <Playing state={state} online={online} refusal={refusal} send={send} />
@@ -91,14 +110,16 @@ function Playing({ state, online, refusal, send }: LobbyProps) {
   const [round, setRound] = useState({ over, count: 0 })
   if (round.over !== over) setRound({ over, count: round.count + (over ? 0 : 1) })
 
-  const notice = online ? refusal : 'Connection lost. Trying to get you back.'
+  const notice = online
+    ? refusal
+    : t('Connection lost. Trying to get you back.', 'Verbindung verloren. Wir holen dich zurück.')
   const onAction = (action: unknown) => send({ type: 'move', rev, action })
   const actions = (
     <>
       <Button variant="quiet" onClick={() => send({ type: 'finish', after: true })}>
-        To the lobby
+        {t('To the lobby', 'Zur Lobby')}
       </Button>
-      <Button onClick={() => send({ type: 'start' })}>Play again</Button>
+      <Button onClick={() => send({ type: 'start' })}>{t('Play again', 'Noch einmal')}</Button>
     </>
   )
   return (
@@ -107,10 +128,13 @@ function Playing({ state, online, refusal, send }: LobbyProps) {
       menu={
         !over && (
           <ConfirmButton
-            label="End this game for everyone"
-            title="End the game?"
-            description="All players return to the lobby and this game is lost."
-            confirm="End it"
+            label={t('End this game for everyone', 'Spiel für alle beenden')}
+            title={t('End the game?', 'Spiel beenden?')}
+            description={t(
+              'All players return to the lobby and this game is lost.',
+              'Alle kehren in die Lobby zurück, und dieses Spiel ist verloren.',
+            )}
+            confirm={t('End it', 'Beenden')}
             onConfirm={() => send({ type: 'finish', after: false })}
           />
         )
@@ -155,7 +179,13 @@ function Lobby({
     const url = location.href
     try {
       if (navigator.share)
-        await navigator.share({ title: `${GAME_INFO[gameId].name} at Ace & Ember`, url })
+        await navigator.share({
+          title: t(
+            `${GAME_INFO[gameId].name} at Ace & Ember`,
+            `${GAME_INFO[gameId].name} bei Ace & Ember`,
+          ),
+          url,
+        })
       else {
         await navigator.clipboard.writeText(url)
         setCopied(true)
@@ -177,13 +207,13 @@ function Lobby({
             void navigate({ to: '/together', search: { game: gameId } })
           }}
         >
-          Leave the table
+          {t('Leave the table', 'Tisch verlassen')}
         </Button>
       }
     >
       <main className="mt-auto">
         <div className="px-5 pb-5">
-          <p className="text-lg">Table code</p>
+          <p className="text-lg">{t('Table code', 'Tischcode')}</p>
           <h2 className="font-display text-7xl tracking-wider">{code}</h2>
         </div>
         <PaperEdge className="text-panel" />
@@ -204,11 +234,15 @@ function Lobby({
                     <>
                       <span className="truncate">{seat.name}</span>
                       <span className="text-base font-medium">
-                        {i === me ? 'You' : seat.online ? 'Ready' : 'Offline'}
+                        {i === me
+                          ? t('You', 'Du')
+                          : seat.online
+                            ? t('Ready', 'Bereit')
+                            : t('Offline', 'Offline')}
                       </span>
                     </>
                   ) : (
-                    'Free seat'
+                    t('Free seat', 'Freier Platz')
                   )}
                 </li>
               )
@@ -222,24 +256,33 @@ function Lobby({
           />
           <p aria-live="polite" className="min-h-6 text-center text-lg font-bold">
             {!online
-              ? 'Connection lost. Trying to get you back.'
+              ? t(
+                  'Connection lost. Trying to get you back.',
+                  'Verbindung verloren. Wir holen dich zurück.',
+                )
               : (refusal ??
                 (fits
-                  ? 'Any player can start the game.'
+                  ? t('Any player can start the game.', 'Jeder am Tisch kann das Spiel starten.')
                   : present < Math.min(...sizes)
-                    ? 'Invite at least one more player.'
-                    : `${GAME_INFO[gameId].name} is for ${GAME_INFO[gameId].players.replace('Solo or ', '')}.`))}
+                    ? t(
+                        'Invite at least one more player.',
+                        'Lade mindestens eine weitere Person ein.',
+                      )
+                    : t(
+                        `${GAME_INFO[gameId].name} is for ${friendsFor(gameId)}.`,
+                        `${GAME_INFO[gameId].name} ist für ${friendsFor(gameId)}.`,
+                      )))}
           </p>
           <div className="grid grid-cols-2 gap-3">
             <Button size="large" variant="quiet" onClick={invite}>
-              <Share2 /> {copied ? 'Link copied' : 'Invite'}
+              <Share2 /> {copied ? t('Link copied', 'Link kopiert') : t('Invite', 'Einladen')}
             </Button>
             <Button
               size="large"
               disabled={!fits || !online}
               onClick={() => send({ type: 'start' })}
             >
-              Start
+              {t('Start', 'Start')}
             </Button>
           </div>
         </div>

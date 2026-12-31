@@ -1,6 +1,7 @@
 import { Music, SkipForward, Volume2, VolumeX } from 'lucide-react'
 
 import { Button } from '#/components/ui/button'
+import { t } from '#/lib/language'
 import { nextTrack, toggleMusic, TRACKS, useTrack, type Scene } from '#/lib/music'
 import { useProfile } from '#/lib/profile'
 import { toggleSounds } from '#/lib/sound'
@@ -21,7 +22,9 @@ export function MusicButton() {
       variant="bare"
       size="icon"
       aria-pressed={on}
-      aria-label={on ? 'Turn music off' : 'Turn music on'}
+      aria-label={
+        on ? t('Turn music off', 'Musik ausschalten') : t('Turn music on', 'Musik einschalten')
+      }
       onClick={toggleMusic}
     >
       {on ? <Music className="size-6" /> : <MusicOff className="size-6" />}
@@ -37,10 +40,20 @@ export function MusicSettings({ scene }: { scene: Scene }) {
     <div className="flex gap-3">
       <Button variant="quiet" className="flex-1" onClick={toggleMusic}>
         {on ? <Music /> : <MusicOff />}
-        {on ? `Playing: ${track?.title ?? TRACKS[scene][0]?.title}` : 'Turn music on'}
+        {on
+          ? t(
+              `Playing: ${track?.title ?? TRACKS[scene][0]?.title}`,
+              `Es läuft: ${track?.title ?? TRACKS[scene][0]?.title}`,
+            )
+          : t('Turn music on', 'Musik einschalten')}
       </Button>
       {on && TRACKS[scene].length > 1 && (
-        <Button variant="quiet" size="icon" aria-label="Next track" onClick={nextTrack}>
+        <Button
+          variant="quiet"
+          size="icon"
+          aria-label={t('Next track', 'Nächstes Stück')}
+          onClick={nextTrack}
+        >
           <SkipForward />
         </Button>
       )}
@@ -53,7 +66,9 @@ export function SoundSettings() {
   return (
     <Button variant="quiet" onClick={toggleSounds}>
       {on ? <Volume2 /> : <VolumeX />}
-      {on ? 'Turn card sounds off' : 'Turn card sounds on'}
+      {on
+        ? t('Turn card sounds off', 'Kartengeräusche ausschalten')
+        : t('Turn card sounds on', 'Kartengeräusche einschalten')}
     </Button>
   )
 }

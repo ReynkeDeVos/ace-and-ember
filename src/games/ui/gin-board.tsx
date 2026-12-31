@@ -16,9 +16,10 @@ import {
   type GinSpread,
   type GinView,
 } from '#/games/gin'
+import { t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 
-import { does, namesOf, Players, Waiting, type BoardProps } from './table-parts'
+import { does, tut, namesOf, Players, Waiting, type BoardProps } from './table-parts'
 
 const MELD_INK = ['bg-glow-spades', 'bg-glow-diamonds', 'bg-glow-clubs']
 
@@ -51,9 +52,17 @@ export function GinBoard({
         >
           {(seat) => (
             <>
-              <strong className="lining-nums">{view.scores[seat]}</strong> of{' '}
-              {targetOf(view.options)}
-              {!view.pair.includes(seat) && ', waits'}
+              {t(
+                <>
+                  <strong className="lining-nums">{view.scores[seat]}</strong> of{' '}
+                  {targetOf(view.options)}
+                  {!view.pair.includes(seat) && ', waits'}
+                </>,
+                <>
+                  <strong className="lining-nums">{view.scores[seat]}</strong> von{' '}
+                  {targetOf(view.options)} {!view.pair.includes(seat) && ', wartet'}
+                </>,
+              )}
             </>
           )}
         </Players>
@@ -67,7 +76,10 @@ export function GinBoard({
             <button
               type="button"
               disabled={!can('draw')}
-              aria-label={`Hidden cards, ${view.stockCount} left`}
+              aria-label={t(
+                `Hidden cards, ${view.stockCount} left`,
+                `Verdeckte Karten, noch ${view.stockCount}`,
+              )}
               onClick={() => onAction({ type: 'draw' })}
               className={cn(
                 'relative aspect-[5/7] h-full max-h-44 max-w-full rounded-card text-light',
@@ -76,13 +88,17 @@ export function GinBoard({
             >
               <Pile game="gin" empty={view.stockCount === 0} className="size-full" />
               <span className="absolute inset-x-0 -bottom-1 mx-auto w-fit rounded-sm bg-ground/90 px-2 text-base font-bold text-paper">
-                {view.stockCount} left
+                {t(<>{view.stockCount} left</>, <>noch {view.stockCount}</>)}
               </span>
             </button>
             <button
               type="button"
               disabled={!can('take')}
-              aria-label={view.top ? `Open card, ${cardName(view.top)}` : 'No open card'}
+              aria-label={
+                view.top
+                  ? t(`Open card, ${cardName(view.top)}`, `Offene Karte, ${cardName(view.top)}`)
+                  : t('No open card', 'Keine offene Karte')
+              }
               onClick={() => onAction({ type: 'take' })}
               className={cn(
                 'relative aspect-[5/7] h-full max-h-44 max-w-full rounded-card bg-black/25 text-light',
@@ -113,7 +129,10 @@ export function GinBoard({
           </div>
           {waits ? (
             <p className="flex flex-5 items-center justify-center px-8 text-center text-xl text-balance">
-              You sit this hand out and play against the winner next.
+              {t(
+                'You sit this hand out and play against the winner next.',
+                'Du setzt diese Hand aus und spielst als Nächstes gegen den Sieger.',
+              )}
             </p>
           ) : (
             <Hand
@@ -163,13 +182,31 @@ function Hand({
     ...loose.map((card) => ({ card, meld: -1 })),
   ]
   return (
-    <section aria-label="Your hand" className="flex min-h-0 flex-5 flex-col px-3">
+    <section
+      aria-label={t('Your hand', 'Deine Hand')}
+      className="flex min-h-0 flex-5 flex-col px-3"
+    >
       <p className="flex shrink-0 justify-between pb-1.5 text-base">
         <span>
-          Deadwood <strong className="lining-nums">{totalOf(deadwood)}</strong>
+          {t(
+            <>
+              Deadwood <strong className="lining-nums">{totalOf(deadwood)}</strong>
+            </>,
+            <>
+              Restpunkte <strong className="lining-nums">{totalOf(deadwood)}</strong>
+            </>,
+          )}
         </span>
         <span>
-          Knock with {view.limit} or less{view.double && ', counts double'}
+          {t(
+            <>
+              Knock with {view.limit} or less{view.double && ', counts double'}
+            </>,
+            <>
+              Klopfen mit höchstens {view.limit}
+              {view.double && ', zählt doppelt'}
+            </>,
+          )}
         </span>
       </p>
       <ul className="grid min-h-0 flex-1 grid-cols-6 grid-rows-[repeat(2,minmax(0,auto))] content-center gap-x-1.5 gap-y-3 pb-3">
@@ -216,7 +253,9 @@ function Moves({
     return (
       <ActionPanel hint={notice ?? resultText(view, nameOf)}>
         <Button disabled={view.ready[view.me]} onClick={() => onAction({ type: 'next' })}>
-          {view.ready[view.me] ? 'Waiting for the others' : 'Next hand'}
+          {view.ready[view.me]
+            ? t('Waiting for the others', 'Warten auf die anderen')
+            : t('Next hand', 'Nächste Hand')}
         </Button>
       </ActionPanel>
     )
@@ -226,10 +265,16 @@ function Moves({
         hint={
           notice ??
           (view.step === 'discard'
-            ? `${does(nameOf(view.turn), 'draw')} a card.`
+            ? t(
+                `${does(nameOf(view.turn), 'draw')} a card.`,
+                `${tut(nameOf(view.turn), 'ziehst', 'zieht')} eine Karte.`,
+              )
             : view.step === 'offer'
-              ? `${does(nameOf(view.turn), 'look')} at the ${top}.`
-              : `The ${top} lies open.`)
+              ? t(
+                  `${does(nameOf(view.turn), 'look')} at the ${top}.`,
+                  `${tut(nameOf(view.turn), 'überlegst', 'überlegt')}: ${top}?`,
+                )
+              : t(`The ${top} lies open.`, `${top} liegt offen.`))
         }
         who={nameOf(view.turn)}
       />
@@ -237,11 +282,11 @@ function Moves({
   switch (view.step) {
     case 'offer':
       return (
-        <ActionPanel hint={notice ?? `Do you want the ${top}?`}>
+        <ActionPanel hint={notice ?? t(`Do you want the ${top}?`, `Willst du ${top}?`)}>
           <Button variant="quiet" onClick={() => onAction({ type: 'refuse' })}>
-            Leave it
+            {t('Leave it', 'Liegen lassen')}
           </Button>
-          <Button onClick={() => onAction({ type: 'take' })}>Take it</Button>
+          <Button onClick={() => onAction({ type: 'take' })}>{t('Take it', 'Nehmen')}</Button>
         </ActionPanel>
       )
     case 'draw':
@@ -250,17 +295,17 @@ function Moves({
           hint={
             notice ??
             (view.refused === 2
-              ? 'Nobody wanted that card. Draw one.'
-              : 'Draw, or take the open card.')
+              ? t('Nobody wanted that card. Draw one.', 'Niemand wollte diese Karte. Zieh eine.')
+              : t('Draw, or take the open card.', 'Zieh, oder nimm die offene Karte.'))
           }
         >
-          <Button onClick={() => onAction({ type: 'draw' })}>Draw</Button>
+          <Button onClick={() => onAction({ type: 'draw' })}>{t('Draw', 'Ziehen')}</Button>
           <Button
             variant="quiet"
             disabled={!moves.some((move) => move.type === 'take')}
             onClick={() => onAction({ type: 'take' })}
           >
-            Take the {top}
+            {t(<>Take the {top}</>, <>{top} nehmen</>)}
           </Button>
         </ActionPanel>
       )
@@ -275,16 +320,25 @@ function Moves({
             notice ??
             (!chosen
               ? any
-                ? 'You could knock. Choose the card you throw away.'
-                : 'Choose a card to throw away.'
+                ? t(
+                    'You could knock. Choose the card you throw away.',
+                    'Du könntest klopfen. Wähle die Karte, die du abwirfst.',
+                  )
+                : t('Choose a card to throw away.', 'Wähle eine Karte zum Abwerfen.')
               : left === 0
-                ? 'Every card is in a meld. That is gin.'
-                : `${left} deadwood is left without the ${cardName(chosen)}.`)
+                ? t(
+                    'Every card is in a meld. That is gin.',
+                    'Jede Karte gehört zu einer Meldung. Das ist Gin.',
+                  )
+                : t(
+                    `${left} deadwood is left without the ${cardName(chosen)}.`,
+                    `Ohne ${cardName(chosen)} bleiben ${left} Restpunkte.`,
+                  ))
           }
         >
           {knocks && (
             <Button variant="glow" onClick={() => onAction({ type: 'knock', cardId })}>
-              {left === 0 ? 'Gin!' : `Knock with ${left}`}
+              {left === 0 ? t('Gin!', 'Gin!') : t(`Knock with ${left}`, `Klopfen mit ${left}`)}
             </Button>
           )}
           <Button
@@ -292,7 +346,7 @@ function Moves({
             disabled={!chosen}
             onClick={() => onAction({ type: 'discard', cardId })}
           >
-            Throw it away
+            {t('Throw it away', 'Abwerfen')}
           </Button>
         </ActionPanel>
       )
@@ -301,16 +355,32 @@ function Moves({
 }
 
 export function resultText({ result }: GinView, nameOf: (seat: number) => string) {
-  if (!result?.knocker || result.winner === null) return 'No cards left. This hand does not count.'
-  const winner = does(nameOf(result.winner), 'get')
+  if (!result?.knocker || result.winner === null)
+    return t(
+      'No cards left. This hand does not count.',
+      'Keine Karten mehr. Diese Hand zählt nicht.',
+    )
+  const winner = t(
+    does(nameOf(result.winner), 'get'),
+    tut(nameOf(result.winner), 'bekommst', 'bekommt'),
+  )
   const knocker = nameOf(result.knocker.seat)
   switch (result.kind) {
     case 'gin':
-      return `${does(knocker, 'go').replace('gos', 'goes')} gin. ${winner} ${result.points} points.`
+      return t(
+        `${does(knocker, 'go').replace('gos', 'goes')} gin. ${winner} ${result.points} points.`,
+        `${tut(knocker, 'hast', 'hat')} Gin. ${winner} ${result.points} Punkte.`,
+      )
     case 'undercut':
-      return `Undercut! ${winner} ${result.points} points.`
+      return t(
+        `Undercut! ${winner} ${result.points} points.`,
+        `Unterboten! ${winner} ${result.points} Punkte.`,
+      )
     default:
-      return `${does(knocker, 'knock')}. ${winner} ${result.points} points.`
+      return t(
+        `${does(knocker, 'knock')}. ${winner} ${result.points} points.`,
+        `${tut(knocker, 'klopfst', 'klopft')}. ${winner} ${result.points} Punkte.`,
+      )
   }
 }
 
@@ -344,10 +414,14 @@ function Spread({ spread, title, won }: { spread: GinSpread; title: string; won:
     ...spread.melds.map((cards, i) => ({
       cards,
       ink: MELD_INK[i % MELD_INK.length],
-      what: 'Meld',
+      what: t('Meld', 'Meldung'),
     })),
-    { cards: spread.laidOff, ink: 'bg-paper', what: 'Added' },
-    { cards: spread.deadwood, ink: 'bg-danger', what: `Deadwood ${totalOf(spread.deadwood)}` },
+    { cards: spread.laidOff, ink: 'bg-paper', what: t('Added', 'Angelegt') },
+    {
+      cards: spread.deadwood,
+      ink: 'bg-danger',
+      what: t(`Deadwood ${totalOf(spread.deadwood)}`, `Restpunkte ${totalOf(spread.deadwood)}`),
+    },
   ].filter(({ cards }) => cards.length > 0)
   return (
     <section>

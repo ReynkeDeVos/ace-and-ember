@@ -1,5 +1,6 @@
 import { Input } from '#/components/ui/input'
 import { NAME_LENGTH } from '#/games/table-protocol'
+import { t } from '#/lib/language'
 
 export function NameField({
   value,
@@ -11,7 +12,7 @@ export function NameField({
   return (
     <div className="grid gap-2">
       <label htmlFor="name" className="text-lg font-bold">
-        Your name at the table
+        {t('Your name at the table', 'Dein Name am Tisch')}
       </label>
       <Input
         id="name"

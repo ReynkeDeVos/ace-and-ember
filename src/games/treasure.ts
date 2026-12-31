@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import {
   cardSchema,
   cardsOf,
@@ -220,14 +222,16 @@ export function playTreasure(
   current: TreasureState,
   action: TreasureAction,
 ): MoveResult<TreasureState> {
-  if (current.phase !== 'playing') return refuse('This dig is over.')
+  if (current.phase !== 'playing')
+    return refuse(t('This dig is over.', 'Diese Grabung ist vorbei.'))
   const state = structuredClone(current)
 
   switch (action.type) {
     case 'dig': {
       const place = state.grid[action.cell]
-      if (!place || !reachable(state).has(action.cell)) return refuse('You cannot reach that card.')
-      if (place.open) return refuse('This card is already open.')
+      if (!place || !reachable(state).has(action.cell))
+        return refuse(t('You cannot reach that card.', 'An diese Karte kommst du nicht heran.'))
+      if (place.open) return refuse(t('This card is already open.', 'Diese Karte ist schon offen.'))
       place.open = true
       if (!place.card.suit)
         return { ok: true, state: { ...state, phase: 'lost', end: 'dug', trap: action.cell } }
@@ -239,12 +243,17 @@ export function playTreasure(
     }
     case 'clear': {
       const place = state.grid[action.cell]
-      if (!place || !reachable(state).has(action.cell)) return refuse('You cannot reach that card.')
-      if (!place.open) return refuse('Turn the card over first.')
+      if (!place || !reachable(state).has(action.cell))
+        return refuse(t('You cannot reach that card.', 'An diese Karte kommst du nicht heran.'))
+      if (!place.open) return refuse(t('Turn the card over first.', 'Decke die Karte zuerst auf.'))
       const { suit } = place.card
-      if (!suit) return refuse('A trap can never be cleared.')
+      if (!suit)
+        return refuse(t('A trap can never be cleared.', 'Eine Falle lässt sich nie wegräumen.'))
       if (suit === 'hearts') {
-        if (state.spades === 0) return refuse('Clearing a rock costs a spade.')
+        if (state.spades === 0)
+          return refuse(
+            t('Clearing a rock costs a spade.', 'Einen Fels wegzuräumen kostet einen Spaten.'),
+          )
         state.spades -= 1
         // The skull comes with you and never fills a hole.
         if (isSkull(state, place.card)) state.skull = 'cleared'
@@ -256,26 +265,48 @@ export function playTreasure(
       return settle(state)
     }
     case 'probe': {
-      if (state.spades === 0) return refuse('A probe costs a spade.')
+      if (state.spades === 0)
+        return refuse(t('A probe costs a spade.', 'Eine Sondierung kostet einen Spaten.'))
       const probe = probes(state).find(
         ({ from, direction }) => from === action.from && direction === action.direction,
       )
-      if (!probe) return refuse('There is nothing new to see in that direction.')
+      if (!probe)
+        return refuse(
+          t(
+            'There is nothing new to see in that direction.',
+            'In dieser Richtung gibt es nichts Neues zu sehen.',
+          ),
+        )
       state.spades -= 1
       for (const cell of probe.cells) state.grid[cell]!.open = true
       return settle(state)
     }
     case 'fill': {
-      if (state.spades === 0) return refuse('Filling a place costs a spade.')
+      if (state.spades === 0)
+        return refuse(
+          t('Filling a place costs a spade.', 'Eine Stelle zuzuschütten kostet einen Spaten.'),
+        )
       if (action.cell === SURFACE || state.grid[action.cell])
-        return refuse('Choose a cleared place.')
+        return refuse(t('Choose a cleared place.', 'Wähle eine freigeräumte Stelle.'))
       if (!tunnelOf(state.grid, state.at).has(action.cell))
-        return refuse('You can only fill a cleared place of your tunnel.')
+        return refuse(
+          t(
+            'You can only fill a cleared place of your tunnel.',
+            'Zuschütten kannst du nur eine freigeräumte Stelle deines Gangs.',
+          ),
+        )
       const card = state.clubs.pop() ?? state.hearts.pop()
-      if (!card) return refuse('You have no soil or rock to fill it with.')
+      if (!card)
+        return refuse(
+          t(
+            'You have no soil or rock to fill it with.',
+            'Du hast weder Erde noch Fels zum Zuschütten.',
+          ),
+        )
       const sides = sidesAfterFill(state, action.cell)
       const stay = action.stay ?? sides[0]
-      if (stay === undefined || !sides.includes(stay)) return refuse('Choose the side you stay on.')
+      if (stay === undefined || !sides.includes(stay))
+        return refuse(t('Choose the side you stay on.', 'Wähle die Seite, auf der du bleibst.'))
       state.spades -= 1
       state.grid[action.cell] = { card, open: true }
       state.at = stay
@@ -284,8 +315,14 @@ export function playTreasure(
     case 'trade': {
       const cards = state.diamonds.filter((card) => action.cardIds.includes(card.id))
       if (cards.length !== action.cardIds.length || worth(cards) < 15)
-        return refuse('A spade costs diamonds worth 15 points or more.')
-      if (state.spades === SPADES) return refuse('You still have all your spades.')
+        return refuse(
+          t(
+            'A spade costs diamonds worth 15 points or more.',
+            'Ein Spaten kostet Karokarten im Wert von mindestens 15 Punkten.',
+          ),
+        )
+      if (state.spades === SPADES)
+        return refuse(t('You still have all your spades.', 'Du hast noch alle deine Spaten.'))
       state.diamonds = state.diamonds.filter((card) => !cards.includes(card))
       state.traded.push(...cards)
       state.spades += 1

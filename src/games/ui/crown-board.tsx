@@ -23,15 +23,16 @@ import {
   type Zone,
 } from '#/games/crown'
 import { useCoach } from '#/lib/coach'
+import { t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 
-import { cardsText, does, namesOf, Waiting, type BoardProps } from './table-parts'
+import { cardsText, does, tut, you, namesOf, Waiting, type BoardProps } from './table-parts'
 
 const ZONE = {
-  attack: { name: 'Attack', Icon: Sword },
-  defense: { name: 'Defence', Icon: Shield },
-  spell: { name: 'Spell', Icon: Sparkles },
-  corruption: { name: 'Corrupt', Icon: Skull },
+  attack: { name: t('Attack', 'Angriff'), Icon: Sword },
+  defense: { name: t('Defence', 'Abwehr'), Icon: Shield },
+  spell: { name: t('Spell', 'Zauber'), Icon: Sparkles },
+  corruption: { name: t('Corrupt', 'Verderben'), Icon: Skull },
 }
 const sorted = (cards: readonly Card[]) =>
   cards.toSorted((a, b) => (a.suit ?? '').localeCompare(b.suit ?? '') || a.rank - b.rank)
@@ -41,15 +42,19 @@ function effectOf({ mine }: CrownView, card: Card, zone: Zone): string {
   const { suit, rank } = card
   if (zone === 'corruption')
     return mine.corrupt
-      ? 'Closed this round'
-      : `Waits, ${mine.corruption.length + 1} of ${vitalityOf(mine)}`
+      ? t('Closed this round', 'In dieser Runde zu')
+      : t(
+          `Waits, ${mine.corruption.length + 1} of ${vitalityOf(mine)}`,
+          `Wartet, ${mine.corruption.length + 1} von ${vitalityOf(mine)}`,
+        )
   if (zone === 'spell') {
-    if (mine.placed.spell.some((other) => other.suit === suit)) return 'Cancels its twin'
+    if (mine.placed.spell.some((other) => other.suit === suit))
+      return t('Cancels its twin', 'Hebt seinen Zwilling auf')
     return {
-      clubs: 'Defence joins attack',
-      spades: 'Attack joins defence',
-      hearts: 'Draws corruption',
-      diamonds: 'Breaks equipment',
+      clubs: t('Defence joins attack', 'Abwehr hilft beim Angriff'),
+      spades: t('Attack joins defence', 'Angriff hilft bei der Abwehr'),
+      hearts: t('Draws corruption', 'Zieht Verderbnis an'),
+      diamonds: t('Breaks equipment', 'Zerbricht Ausrüstung'),
     }[suit ?? 'clubs']
   }
   const stack = zone === 'attack' ? mine.weapons : mine.armor
@@ -57,12 +62,17 @@ function effectOf({ mine }: CrownView, card: Card, zone: Zone): string {
   const twice = growStackSafe(stack, mine.placed[zone], fits).some((other) => other.rank === rank)
     ? 2
     : 1
-  if (suit === 'hearts') return `+${rank * twice} this round`
+  if (suit === 'hearts') return t(`+${rank * twice} this round`, `+${rank * twice} in dieser Runde`)
   if (suit === 'diamonds')
-    return zone === 'attack' ? `${twice} more damage if you hit` : `Draw ${twice} if you are hit`
-  if (suit !== fits) return 'No use here'
+    return zone === 'attack'
+      ? t(`${twice} more damage if you hit`, `${twice} Schaden mehr, wenn du triffst`)
+      : t(`Draw ${twice} if you are hit`, `Zieh ${twice}, wenn du getroffen wirst`)
+  if (suit !== fits) return t('No use here', 'Hier ohne Nutzen')
   const waiting = mine.placed[zone].filter((other) => other.suit === fits)
-  return `Stack counts ${stackValue(growStack(stack, [...waiting, card]))}`
+  return t(
+    `Stack counts ${stackValue(growStack(stack, [...waiting, card]))}`,
+    `Stapel zählt ${stackValue(growStack(stack, [...waiting, card]))}`,
+  )
 }
 
 export function CrownBoard({
@@ -99,7 +109,7 @@ export function CrownBoard({
         corruption={theirs.corruption}
       />
       <div
-        aria-label={`${nameOf(foe)} placed`}
+        aria-label={t(`${nameOf(foe)} placed`, `${nameOf(foe)} hat gelegt`)}
         className="grid shrink-0 grid-cols-4 gap-2 px-3 py-2"
       >
         {ZONES.map((zone) => (
@@ -151,12 +161,24 @@ export function CrownBoard({
                 </span>
                 <span className={cn('text-sm leading-tight', chosen && active && 'short:hidden')}>
                   {zone === 'attack'
-                    ? `Counts ${zoneValue(growStackSafe(mine.weapons, mine.placed.attack, 'clubs'), mine.placed.attack)}`
+                    ? t(
+                        `Counts ${zoneValue(growStackSafe(mine.weapons, mine.placed.attack, 'clubs'), mine.placed.attack)}`,
+                        `Zählt ${zoneValue(growStackSafe(mine.weapons, mine.placed.attack, 'clubs'), mine.placed.attack)}`,
+                      )
                     : zone === 'defense'
-                      ? `Counts ${zoneValue(growStackSafe(mine.armor, mine.placed.defense, 'spades'), mine.placed.defense)}`
+                      ? t(
+                          `Counts ${zoneValue(growStackSafe(mine.armor, mine.placed.defense, 'spades'), mine.placed.defense)}`,
+                          `Zählt ${zoneValue(growStackSafe(mine.armor, mine.placed.defense, 'spades'), mine.placed.defense)}`,
+                        )
                       : zone === 'corruption'
-                        ? `${mine.corruption.length} of ${vitalityOf(mine)}`
-                        : `${mine.placed.spell.length} cast`}
+                        ? t(
+                            `${mine.corruption.length} of ${vitalityOf(mine)}`,
+                            `${mine.corruption.length} von ${vitalityOf(mine)}`,
+                          )
+                        : t(
+                            `${mine.placed.spell.length} cast`,
+                            `${mine.placed.spell.length} gewirkt`,
+                          )}
                 </span>
               </button>
             )
@@ -165,7 +187,7 @@ export function CrownBoard({
       )}
       <Royal
         side={mine}
-        name="You"
+        name={you()}
         online
         active={!result && view.turn === view.me}
         jester={view.jester === view.me}
@@ -197,21 +219,31 @@ export function CrownBoard({
       {result ??
         (showsReport ? (
           <ActionPanel hint={notice ?? verdict(view, nameOf)}>
-            <Button onClick={() => setRead(view.round)}>Go on</Button>
+            <Button onClick={() => setRead(view.round)}>{t('Go on', 'Weiter')}</Button>
           </ActionPanel>
         ) : active ? (
           <ActionPanel
             hint={
               notice ??
               (chosen
-                ? `Where does the ${cardName(chosen)} go?`
-                : `Place a card. ${keepOf(mine) === 1 ? 'The last one is' : 'The last two are'} thrown away.`)
+                ? t(`Where does the ${cardName(chosen)} go?`, `Wohin mit ${cardName(chosen)}?`)
+                : t(
+                    `Place a card. ${keepOf(mine) === 1 ? 'The last one is' : 'The last two are'} thrown away.`,
+                    `Lege eine Karte. ${keepOf(mine) === 1 ? 'Die letzte wird' : 'Die letzten zwei werden'} abgeworfen.`,
+                  ))
             }
           >
-            <Button disabled>{chosen ? 'Tap one of the four places' : 'Choose a card'}</Button>
+            <Button disabled>
+              {chosen
+                ? t('Tap one of the four places', 'Tippe einen der vier Plätze an')
+                : t('Choose a card', 'Wähle eine Karte')}
+            </Button>
           </ActionPanel>
         ) : (
-          <Waiting hint={notice ?? 'Both of you place in secret.'} who={nameOf(view.turn)} />
+          <Waiting
+            hint={notice ?? t('Both of you place in secret.', 'Ihr legt beide verdeckt.')}
+            who={nameOf(view.turn)}
+          />
         ))}
     </>
   )
@@ -262,10 +294,18 @@ function Royal({
         >
           <strong className="truncate">{name}</strong>
           <span className="shrink-0">
-            {online ? `${cardsText(cards)}${jester ? ', Jester' : ''}` : 'Offline'}
+            {online
+              ? `${cardsText(cards)}${jester ? t(', Jester', ', Narr') : ''}`
+              : t('Offline', 'Offline')}
           </span>
         </p>
-        <p aria-label={`${health - side.damage} of ${health} health`} className="flex gap-1">
+        <p
+          aria-label={t(
+            `${health - side.damage} of ${health} health`,
+            `${health - side.damage} von ${health} Leben`,
+          )}
+          className="flex gap-1"
+        >
           {Array.from({ length: health }, (_, i) => (
             <Heart
               // oxlint-disable-next-line react/no-array-index-key
@@ -278,12 +318,17 @@ function Royal({
             />
           ))}
           <span className="ml-auto text-sm">
-            {side.corrupt ? 'Corrupt!' : `Corruption ${corruption} of ${health}`}
+            {side.corrupt
+              ? t('Corrupt!', 'Verdorben!')
+              : t(
+                  `Corruption ${corruption} of ${health}`,
+                  `Verderbnis ${corruption} von ${health}`,
+                )}
           </span>
         </p>
         <div className="flex gap-4">
-          <Gear Icon={Sword} stack={side.weapons} what="weapons" />
-          <Gear Icon={Shield} stack={side.armor} what="armour" />
+          <Gear Icon={Sword} stack={side.weapons} what={t('weapons', 'Waffen')} />
+          <Gear Icon={Shield} stack={side.armor} what={t('armour', 'Rüstung')} />
         </div>
       </div>
     </section>
@@ -296,7 +341,9 @@ function Gear({ Icon, stack, what }: { Icon: typeof Sword; stack: readonly Card[
       <Icon className="size-5 text-light" aria-label={what} />
       <strong className="text-lg lining-nums">{stackValue(stack)}</strong>
       <span className="text-sm text-paper-dim">
-        {stack.length === 0 ? `No ${what}` : stack.map((card) => card.rank).join(', ')}
+        {stack.length === 0
+          ? t(`No ${what}`, `Keine ${what}`)
+          : stack.map((card) => card.rank).join(', ')}
       </span>
     </span>
   )
@@ -349,12 +396,25 @@ function verdict(view: CrownView, nameOf: (seat: number) => string) {
   const report = view.report!
   const lines = ([0, 1] as const).flatMap((side) => {
     const { lost, fallen } = report[side]
-    const royal = ['Jack', 'Queen', 'King'][fallen ?? 0]
+    const royal = [t('Jack', 'Bube'), t('Queen', 'Dame'), t('King', 'König')][fallen ?? 0]
     const name = nameOf(side)
-    if (fallen !== null) return [`${name === 'You' ? 'Your' : `${name}’s`} ${royal} falls.`]
-    return lost > 0 ? [`${does(name, 'lose')} ${lost} health.`] : []
+    if (fallen !== null)
+      return [
+        t(
+          `${name === you() ? 'Your' : `${name}’s`} ${royal} falls.`,
+          `${name === you() ? 'Gefallen: dein eigener' : `Gefallen: ${name}s`} ${royal}.`,
+        ),
+      ]
+    return lost > 0
+      ? [
+          t(
+            `${does(name, 'lose')} ${lost} health.`,
+            `${tut(name, 'verlierst', 'verliert')} ${lost} Leben.`,
+          ),
+        ]
+      : []
   })
-  return lines.length === 0 ? 'Nobody got through.' : lines.join(' ')
+  return lines.length === 0 ? t('Nobody got through.', 'Niemand kam durch.') : lines.join(' ')
 }
 
 /** Both attacks of the last round side by side, each against the defence it met. */
@@ -364,13 +424,13 @@ function Report({ view, nameOf }: { view: CrownView; nameOf: (seat: number) => s
   return (
     <div className="flex min-h-0 flex-4 flex-col justify-evenly gap-2 overflow-y-auto px-3 pb-2">
       <Clash
-        title={`${nameOf(foe)} against you`}
+        title={t(`${nameOf(foe)} against you`, `${nameOf(foe)} gegen dich`)}
         attacker={report[foe]}
         defender={report[view.me]}
         bad
       />
       <Clash
-        title={`You against ${nameOf(foe)}`}
+        title={t(`You against ${nameOf(foe)}`, `Du gegen ${nameOf(foe)}`)}
         attacker={report[view.me]}
         defender={report[foe]}
       />
@@ -394,15 +454,19 @@ function Clash({
     ...attacker.placed.spell.map((card) => (
       <SpellNote key={card.id} card={card} from={attacker} against={defender} />
     )),
-    ...(defender.drew > 0 ? [`The defender draws ${defender.drew}.`] : []),
-    ...(attacker.turnedCorrupt ? ['Corruption breaks out.'] : []),
+    ...(defender.drew > 0
+      ? [t(`The defender draws ${defender.drew}.`, `Wer abwehrt, zieht ${defender.drew}.`)]
+      : []),
+    ...(attacker.turnedCorrupt ? [t('Corruption breaks out.', 'Die Verderbnis bricht aus.')] : []),
   ]
   return (
     <section className="rounded-card bg-panel px-3 py-2">
       <h3 className="flex items-baseline justify-between text-xl">
         {title}
         <span className={cn(hit ? (bad ? 'text-glow-hearts' : 'text-light') : 'text-paper-dim')}>
-          {hit ? `−${defender.lost} health` : 'Blocked'}
+          {hit
+            ? t(`−${defender.lost} health`, `−${defender.lost} Leben`)
+            : t('Blocked', 'Abgewehrt')}
         </span>
       </h3>
       <div className="mt-1 flex items-center justify-between gap-3">
@@ -411,7 +475,7 @@ function Clash({
           value={attacker.strength}
           cards={[...attacker.weapons, ...attacker.placed.attack.filter((c) => c.suit !== 'clubs')]}
         />
-        <span className="text-base">against</span>
+        <span className="text-base">{t('against', 'gegen')}</span>
         <Force
           Icon={Shield}
           value={defender.block}
@@ -462,21 +526,31 @@ function SpellNote({
   const { suit } = card
   const alone = from.placed.spell.filter((other) => other.suit === suit).length === 1
   const text = !alone
-    ? 'cancelled by its twin'
+    ? t('cancelled by its twin', 'vom Zwilling aufgehoben')
     : suit === 'hearts'
-      ? `${from.siphoned} into corruption`
+      ? t(`${from.siphoned} into corruption`, `${from.siphoned} in die Verderbnis`)
       : suit === 'diamonds'
         ? against.shattered.length === 0
-          ? 'nothing to break'
-          : `breaks ${against.shattered.map((c) => c.rank).join(' and ')}`
+          ? t('nothing to break', 'nichts zu zerbrechen')
+          : t(
+              `breaks ${against.shattered.map((c) => c.rank).join(' and ')}`,
+              `zerbricht ${against.shattered.map((c) => c.rank).join(' und ')}`,
+            )
         : from.placed.spell.some((c) => c.suit === (suit === 'clubs' ? 'spades' : 'clubs'))
-          ? 'pulls against the other black spell'
+          ? t('pulls against the other black spell', 'zieht gegen den anderen schwarzen Zauber')
           : suit === 'clubs'
-            ? 'everything into the attack'
-            : 'everything into the defence'
+            ? t('everything into the attack', 'alles in den Angriff')
+            : t('everything into the defence', 'alles in die Abwehr')
   return (
     <>
-      Spell, {suitName(suit ?? 'clubs')} {card.rank}: {text}.
+      {t(
+        <>
+          Spell, {suitName(suit ?? 'clubs')} {card.rank}: {text}.
+        </>,
+        <>
+          Zauber, {suitName(suit ?? 'clubs')} {card.rank}: {text}.
+        </>,
+      )}
     </>
   )
 }

@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import {
   cardSchema,
   cardsOf,
@@ -69,18 +71,32 @@ function checkStuck(state: LoopState): LoopState {
 }
 
 export function playLoop(state: LoopState, action: LoopAction): MoveResult<LoopState> {
-  if (state.phase !== 'playing') return refuse('This raid is over.')
+  if (state.phase !== 'playing')
+    return refuse(t('This raid is over.', 'Dieser Raubzug ist vorbei.'))
   const [top, ...rest] = state.temple
 
   switch (action.type) {
     case 'look': {
-      if (!canLook(state)) return refuse('You can only look around when your room is face down.')
+      if (!canLook(state))
+        return refuse(
+          t(
+            'You can only look around when your room is face down.',
+            'Umsehen kannst du dich nur, wenn dein Raum verdeckt ist.',
+          ),
+        )
       const temple = state.temple.map((room, i) => (i < 2 ? { ...room, open: true } : room))
       return { ok: true, state: checkStuck({ ...state, temple }) }
     }
     case 'mark': {
-      if (!top || !openTrinket(top)) return refuse('Only a number card on top can be marked.')
-      if (state.notes.length >= MAX_NOTES) return refuse('Your notes are full.')
+      if (!top || !openTrinket(top))
+        return refuse(
+          t(
+            'Only a number card on top can be marked.',
+            'Nur eine Zahlenkarte, die oben liegt, kannst du dir merken.',
+          ),
+        )
+      if (state.notes.length >= MAX_NOTES)
+        return refuse(t('Your notes are full.', 'Deine Notizen sind voll.'))
       return {
         ok: true,
         state: checkStuck({ ...state, temple: rest, notes: [...state.notes, top.card] }),
@@ -88,7 +104,10 @@ export function playLoop(state: LoopState, action: LoopAction): MoveResult<LoopS
     }
     case 'return': {
       const card = state.notes.find((c) => c.id === action.cardId)
-      if (!card) return refuse('That path is not in your notes.')
+      if (!card)
+        return refuse(
+          t('That path is not in your notes.', 'Dieser Weg steht nicht in deinen Notizen.'),
+        )
       return {
         ok: true,
         state: {
@@ -99,7 +118,13 @@ export function playLoop(state: LoopState, action: LoopAction): MoveResult<LoopS
       }
     }
     case 'explore': {
-      if (!canExplore(state, action.from)) return refuse('You need an open number card to explore.')
+      if (!canExplore(state, action.from))
+        return refuse(
+          t(
+            'You need an open number card to explore.',
+            'Zum Erkunden brauchst du eine offene Zahlenkarte.',
+          ),
+        )
       const steps = landingOf(state, action.from)
       const temple = [...state.temple.slice(steps), ...state.temple.slice(0, steps)]
       const moved = { ...state, temple }

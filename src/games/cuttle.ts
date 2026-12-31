@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import {
   copyOf,
   cardSchema,
@@ -510,15 +512,27 @@ function movesOf(state: CuttleState): CuttleAction[] {
 
 /** Why the chosen move is not possible, in words. */
 function reasonFor(state: CuttleState, action: CuttleAction): string {
-  if (state.step !== 'main' && state.step !== 'seven') return 'That is not the question right now.'
-  if (action.type === 'draw') return `You cannot hold more than ${handLimit(state.seats)} cards.`
-  if (action.type === 'scuttle') return 'Only a higher card can scuttle that one.'
+  if (state.step !== 'main' && state.step !== 'seven')
+    return t('That is not the question right now.', 'Darum geht es gerade nicht.')
+  if (action.type === 'draw')
+    return t(
+      `You cannot hold more than ${handLimit(state.seats)} cards.`,
+      `Mehr als ${handLimit(state.seats)} Karten darfst du nicht halten.`,
+    )
+  if (action.type === 'scuttle')
+    return t(
+      'Only a higher card can scuttle that one.',
+      'Nur eine höhere Karte kann diese versenken.',
+    )
   if ('targetId' in action && action.targetId) {
     const spot = find(state, action.targetId)
     if (spot && isGuarded(state.players[spot.seat]!, spot.place))
-      return 'A Queen protects that card.'
+      return t('A Queen protects that card.', 'Eine Dame schützt diese Karte.')
   }
-  return 'That card cannot be played like this now.'
+  return t(
+    'That card cannot be played like this now.',
+    'So kannst du diese Karte jetzt nicht spielen.',
+  )
 }
 
 const written = (action: CuttleAction) =>
@@ -529,8 +543,8 @@ const written = (action: CuttleAction) =>
   )
 
 function play(current: CuttleState, seat: number, action: CuttleAction): MoveResult<CuttleState> {
-  if (current.phase === 'over') return refuse('This game is over.')
-  if (turnOf(current) !== seat) return refuse('It is not your turn.')
+  if (current.phase === 'over') return refuse(t('This game is over.', 'Dieses Spiel ist vorbei.'))
+  if (turnOf(current) !== seat) return refuse(t('It is not your turn.', 'Du bist nicht am Zug.'))
   const wanted = written(action)
   if (!movesOf(current).some((move) => move.type === action.type && written(move) === wanted))
     return refuse(reasonFor(current, action))

@@ -14,6 +14,7 @@ import {
   type RegicideAction,
   type RegicideView,
 } from '#/games/regicide'
+import { t } from '#/lib/language'
 import { changeWaits, withCardMotion } from '#/lib/motion'
 import { recordResult, saveGame, useSavedGame } from '#/lib/profile'
 import { playCues } from '#/lib/sound'
@@ -21,13 +22,19 @@ import { useRounds } from '#/lib/use-rounds'
 
 import { lastWords, RegicideBoard } from './regicide-board'
 
-const MEDALS = ['Gold victory', 'Silver victory', 'Bronze victory']
+const MEDALS = [
+  t('Gold victory', 'Sieg in Gold'),
+  t('Silver victory', 'Sieg in Silber'),
+  t('Bronze victory', 'Sieg in Bronze'),
+]
 
 /** One number per game, so records compare: enemies defeated, and 12 to 14 for a medal. */
 const scoreOf = (view: RegicideView) =>
   defeatedCount(view) + (view.phase === 'won' ? 2 - view.jestersUsed : 0)
 export const describeScore = (score: number) =>
-  score >= ENEMIES ? (MEDALS[ENEMIES + 2 - score] ?? '') : `${score} of ${ENEMIES} royals defeated`
+  score >= ENEMIES
+    ? (MEDALS[ENEMIES + 2 - score] ?? '')
+    : t(`${score} of ${ENEMIES} royals defeated`, `${score} von ${ENEMIES} Adligen besiegt`)
 
 export function RegicideGame() {
   const [round, restart] = useRounds('regicide')
@@ -57,10 +64,13 @@ function Game({ onRestart }: { onRestart: () => void }) {
       menu={
         !over && (
           <ConfirmButton
-            label="Start a new game"
-            title="Leave this game?"
-            description="The current game is lost and does not count for your record."
-            confirm="Start over"
+            label={t('Start a new game', 'Neues Spiel beginnen')}
+            title={t('Leave this game?', 'Dieses Spiel verlassen?')}
+            description={t(
+              'The current game is lost and does not count for your record.',
+              'Das laufende Spiel ist verloren und zählt nicht für deine Rekorde.',
+            )}
+            confirm={t('Start over', 'Neu beginnen')}
             onConfirm={onRestart}
           />
         )
@@ -75,7 +85,9 @@ function Game({ onRestart }: { onRestart: () => void }) {
             <Ending
               won={view.phase === 'won'}
               title={
-                view.phase === 'won' ? (MEDALS[view.jestersUsed] ?? 'Victory') : 'You have fallen'
+                view.phase === 'won'
+                  ? (MEDALS[view.jestersUsed] ?? t('Victory', 'Sieg'))
+                  : t('You have fallen', 'Du bist gefallen')
               }
               last={lastWords(view)}
               hero={
@@ -87,15 +99,21 @@ function Game({ onRestart }: { onRestart: () => void }) {
                 <>
                   <ToAllGames />
                   <Button size="large" onClick={onRestart}>
-                    Play again
+                    {t('Play again', 'Noch einmal')}
                   </Button>
                 </>
               }
             >
               <p>
                 {view.phase === 'won'
-                  ? 'The last King is defeated and the realm is free.'
-                  : `The ${cardName(view.enemy)} was too strong. ${describeScore(defeatedCount(view))}.`}
+                  ? t(
+                      'The last King is defeated and the realm is free.',
+                      'Der letzte König ist besiegt und das Reich ist frei.',
+                    )
+                  : t(
+                      `The ${cardName(view.enemy)} was too strong. ${describeScore(defeatedCount(view))}.`,
+                      `${cardName(view.enemy)} war zu stark. ${describeScore(defeatedCount(view))}.`,
+                    )}
               </p>
             </Ending>
           )

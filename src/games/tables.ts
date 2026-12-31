@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { t } from '#/lib/language'
+
 import type { MoveResult } from './cards'
 import type { TableGame } from './catalog'
 import { collapsi, SIMPLE } from './collapsi'
@@ -86,7 +88,13 @@ function table<S extends object, A extends object, V extends object, O extends o
       const move = rules.actionSchema.safeParse(action).data
       return move
         ? rules.play(state(value), seat, move)
-        : { ok: false, reason: 'This phone needs the newest version. Load the page again.' }
+        : {
+            ok: false,
+            reason: t(
+              'This phone needs the newest version. Load the page again.',
+              'Dieses Handy braucht die neueste Version. Lade die Seite neu.',
+            ),
+          }
     },
     viewFor: (value, seat) => rules.viewFor(state(value), seat),
     movesOf: (value) => rules.movesOf(state(value)),
@@ -127,7 +135,7 @@ const regicide: DuelRules<
   play: (state, seat, action) =>
     state.turn === seat
       ? playRegicide(state, action)
-      : { ok: false, reason: 'It is not your turn.' },
+      : { ok: false, reason: t('It is not your turn.', 'Du bist nicht am Zug.') },
   viewFor,
   movesOf: () => [],
 }

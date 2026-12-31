@@ -10,6 +10,7 @@ import { TABLES } from '#/games/tables'
 import { ComputerTable } from '#/games/ui/computer-table'
 import { Choice, TableSetup } from '#/games/ui/table-setup'
 import { loadComputer, saveComputer, type ComputerSave } from '#/lib/computer-save'
+import { t } from '#/lib/language'
 import { changeWaits, withCardMotion } from '#/lib/motion'
 import { profileReady } from '#/lib/profile'
 
@@ -24,7 +25,10 @@ export const Route = createFileRoute('/computer/$game')({
   head: ({ params: { game } }) => ({
     meta: [
       {
-        title: `${isTableGame(game) ? GAME_INFO[game].name : 'A game'} with the computer | Ace & Ember`,
+        title: t(
+          `${isTableGame(game) ? GAME_INFO[game].name : 'A game'} with the computer | Ace & Ember`,
+          `${isTableGame(game) ? GAME_INFO[game].name : 'Ein Spiel'} mit dem Computer | Ace & Ember`,
+        ),
       },
     ],
   }),
@@ -101,7 +105,9 @@ function Setup({
       <main className="mt-auto">
         <div className="px-5 pb-5">
           <h2 className="text-5xl text-balance">
-            {together ? 'Play with the computer' : 'Play against the computer'}
+            {together
+              ? t('Play with the computer', 'Mit dem Computer spielen')
+              : t('Play against the computer', 'Gegen den Computer spielen')}
           </h2>
         </div>
         <PaperEdge className="text-panel" />
@@ -118,7 +124,7 @@ function Setup({
           />
           {seats.length > 1 && (
             <Choice
-              label="Computer players"
+              label={t('Computer players', 'Computerspieler')}
               value={save.players}
               values={seats.map((count) => [count, String(count - 1), ''])}
               onChoose={(players) => onChange({ ...save, players })}
@@ -126,17 +132,17 @@ function Setup({
           )}
           {!together && save.options['rival'] !== 'nemesis' && (
             <Choice
-              label="Strength"
+              label={t('Strength', 'Stärke')}
               value={save.level}
               values={[
-                ['easy', 'Easy', 'Makes mistakes.'],
-                ['strong', 'Strong', 'Thinks ahead.'],
+                ['easy', t('Easy', 'Leicht'), t('Makes mistakes.', 'Macht Fehler.')],
+                ['strong', t('Strong', 'Stark'), t('Thinks ahead.', 'Denkt voraus.')],
               ]}
               onChoose={(level) => onChange({ ...save, level })}
             />
           )}
           <Button size="large" onClick={onStart}>
-            Deal the cards
+            {t('Deal the cards', 'Karten austeilen')}
           </Button>
         </div>
       </main>
