@@ -23,11 +23,11 @@ export function loadComputer(game: TableGame): ComputerSave | null {
     const save = schema.safeParse(JSON.parse(localStorage.getItem(keyOf(game)) ?? 'null')).data
     const rules = TABLES[game]
     if (!save || !rules.seats.includes(save.players) || save.me >= save.players) return null
-    return {
-      ...save,
-      options: { ...rules.options(save.options) },
-      state: rules.read(save.state),
-    }
+    const state = rules.read(save.state)
+    const table = { ...save, options: { ...rules.options(save.options) }, state }
+    // A game that nobody can read any more must not wait forever on the home page.
+    if (save.state && !state) saveComputer(game, table)
+    return table
   } catch {
     return null
   }

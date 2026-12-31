@@ -49,7 +49,7 @@ export const isTableGame = (game: unknown): game is TableGame =>
 
 /** How a game can be started, the quickest way first. */
 export type Way = 'solo' | 'computer' | 'friends'
-/** The ways that fit so many players. Null is any number, and a computer player counts as one. */
+/** The ways that fit so many players. Null is any number. */
 export function waysToPlay(game: GameId, count: number | null): Way[] {
   const solo: Way[] = isSolo(game) && (count === null || count === 1) ? ['solo'] : []
   if (!isTableGame(game)) return solo

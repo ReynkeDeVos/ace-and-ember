@@ -10,7 +10,7 @@ import { t } from '#/lib/language'
 import { Part } from './rules-parts'
 
 /** The info button of a game: what it is, for somebody who has never heard of it. */
-export function AboutGame({ game, size }: { game: GameId; size: 'default' | 'large' }) {
+export function AboutGame({ game, size }: { game: GameId; size: 'default' | 'stage' }) {
   const { name, level, minutes } = GAME_INFO[game]
   return (
     <Drawer>

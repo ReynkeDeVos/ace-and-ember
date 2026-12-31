@@ -14,7 +14,6 @@ import { cardName } from '#/games/cards'
 import {
   GAME_INFO,
   GAMES,
-  isTableGame,
   levelName,
   LEVELS,
   PLAYER_COUNTS,
@@ -29,7 +28,7 @@ import { jewelsIn } from '#/games/loop'
 import { healthOf } from '#/games/regicide'
 import { DIAMONDS, found } from '#/games/treasure'
 import { describeScore } from '#/games/ui/regicide-game'
-import { computerRuns } from '#/lib/computer-runs'
+import { useComputerRuns } from '#/lib/computer-runs'
 import { t } from '#/lib/language'
 import { lastGame } from '#/lib/last-game'
 import { setScene } from '#/lib/music'
@@ -231,14 +230,11 @@ function Stage({
 }) {
   const info = GAME_INFO[game]
   const Side = SIDES[sideOf(game) ?? 'alone']
-  const status = profile && statusOf(game, profile)
-  const running = {
-    ...(profile?.saves[game] && { solo: status }),
-    ...(profile &&
-      isTableGame(game) &&
-      computerRuns(game) && { computer: t('Your game is waiting.', 'Dein Spiel wartet.') }),
-  }
-  const size = front ? 'large' : 'default'
+  const waiting = useComputerRuns(game) ? t('Your game is waiting.', 'Dein Spiel wartet.') : null
+  const solo = profile?.saves[game] ? statusOf(game, profile) : null
+  const running = { ...(solo && { solo }), ...(waiting && { computer: waiting }) }
+  const status = solo ?? waiting ?? (profile && statusOf(game, profile))
+  const size = front ? 'stage' : 'default'
   return (
     <section
       data-game={game}
@@ -285,7 +281,12 @@ function Stage({
           )}
         />
         {front && <div className="aspect-[100/92] sm:hidden" />}
-        <div className={cn('w-full px-5', front ? 'pb-7 sm:w-1/2 sm:pt-24 sm:pb-10' : 'pt-4 pb-6')}>
+        <div
+          className={cn(
+            'w-full px-5',
+            front ? 'pb-7 sm:w-3/5 sm:pt-24 sm:pb-10 md:w-1/2' : 'pt-4 pb-6',
+          )}
+        >
           <h2 className={front ? 'text-6xl' : 'max-w-[48%] text-4xl'}>{info.name}</h2>
           <p
             className={cn('mt-1 text-lg leading-snug', front ? 'min-h-6' : 'max-w-[46%] min-h-12')}
@@ -317,7 +318,7 @@ function Stage({
               </>
             )}
           </p>
-          <div className={cn('mt-3 flex flex-wrap', front ? 'gap-3 *:grow' : 'gap-2')}>
+          <div className={cn('mt-3 flex flex-wrap gap-2', front && '*:grow')}>
             <PlayButton game={game} count={count} running={running} size={size} />
             <Link
               to="/learn/$game"

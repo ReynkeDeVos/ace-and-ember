@@ -49,15 +49,23 @@ export function PlayButton({
   /** The number of players that the page is filtered by. */
   count: number | null
   /** The games that wait to be continued, and how they stand. */
-  running: Partial<Record<Way, string | null>>
-  size: 'default' | 'large'
+  running: Partial<Record<Way, string>>
+  size: 'default' | 'stage'
 }) {
-  const ways = waysToPlay(game, count)
+  const { name } = GAME_INFO[game]
+  // Nobody loses sight of a running game because of the filter.
+  const fits = waysToPlay(game, count)
+  const ways = waysToPlay(game, null).filter((way) => fits.includes(way) || way in running)
   const open = ways.find((way) => way in running)
-  const go = <span>{open ? t('Continue', 'Weiter') : t('Play', 'Spielen')}</span>
+  const go = open ? t('Continue', 'Weiter') : t('Play', 'Spielen')
   if (ways.length === 1)
     return (
-      <WayLink way={ways[0]!} game={game} className={buttonVariants({ size })}>
+      <WayLink
+        way={ways[0]!}
+        game={game}
+        label={`${go}: ${name}`}
+        className={buttonVariants({ size })}
+      >
         {go}
       </WayLink>
     )
@@ -68,19 +76,22 @@ export function PlayButton({
           <WayLink
             way={open}
             game={game}
-            className={cn(buttonVariants({ size }), 'grow rounded-r-none')}
+            label={`${go}: ${name}`}
+            className={cn(buttonVariants({ size }), 'grow rounded-r-none focus-visible:z-10')}
           >
             {go}
           </WayLink>
           <DrawerTrigger
-            aria-label={t('More ways to play', 'Anders spielen')}
+            aria-label={t(`More ways to play: ${name}`, `Anders spielen: ${name}`)}
             render={<Button size="arrow" />}
           >
             <ChevronDown />
           </DrawerTrigger>
         </div>
       ) : (
-        <DrawerTrigger render={<Button size={size} />}>{go}</DrawerTrigger>
+        <DrawerTrigger render={<Button size={size} />} aria-label={`${go}: ${name}`}>
+          {go}
+        </DrawerTrigger>
       )}
       <DrawerContent
         game={game}
@@ -91,8 +102,7 @@ export function PlayButton({
         <ul className="mt-4 grid gap-3">
           {ways.map((way) => {
             const Icon = ICONS[way]
-            const [name, line] = wayText(way, game)
-            const waits = way in running
+            const [title, line] = wayText(way, game)
             return (
               <li key={way}>
                 <WayLink
@@ -105,9 +115,14 @@ export function PlayButton({
                 >
                   <Icon className="size-7" aria-hidden="true" />
                   <span className="grow">
-                    {waits ? `${t('Continue', 'Weiter')}: ${name}` : name}
-                    <span className="block text-base leading-snug font-normal">
-                      {(waits && running[way]) || line}
+                    {running[way]
+                      ? t(
+                          `Continue: ${title}`,
+                          `Weiter: ${title[0]!.toLowerCase()}${title.slice(1)}`,
+                        )
+                      : title}
+                    <span className="block text-base leading-snug font-medium">
+                      {running[way] ?? line}
                     </span>
                   </span>
                   <ChevronRight aria-hidden="true" />
@@ -124,27 +139,30 @@ export function PlayButton({
 function WayLink({
   way,
   game,
+  label,
   className,
   children,
 }: {
   way: Way
   game: GameId
+  /** For a reader who hears many such links in a row. */
+  label?: string
   className: string
   children: ReactNode
 }) {
   if (way === 'solo' && isSolo(game))
     return (
-      <Link to={`/${game}`} className={className}>
+      <Link to={`/${game}`} className={className} aria-label={label}>
         {children}
       </Link>
     )
   if (!isTableGame(game)) return null
   return way === 'friends' ? (
-    <Link to="/together" search={{ game }} className={className}>
+    <Link to="/together" search={{ game }} className={className} aria-label={label}>
       {children}
     </Link>
   ) : (
-    <Link to="/computer/$game" params={{ game }} className={className}>
+    <Link to="/computer/$game" params={{ game }} className={className} aria-label={label}>
       {children}
     </Link>
   )
