@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { CardBack, CardFace } from '#/components/card-face'
 import { Change } from '#/components/change'
+import { Deck } from '#/components/deck'
 import { Hero } from '#/components/ending'
 import { ActionPanel } from '#/components/game-frame'
 import { SuitShape } from '#/components/suit-shape'
@@ -12,6 +13,7 @@ import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/
 import { cardName, newSeed, type Card } from '#/games/cards'
 import { treasureCues } from '#/games/cues'
 import {
+  COLS,
   createTreasure,
   DIAMONDS,
   found,
@@ -41,7 +43,7 @@ import { SoloEnding, SoloFrame, useSolo, type SoloRules } from './solo'
 const RULES: SoloRules<TreasureState, TreasureAction> = {
   create: () => createTreasure(newSeed(), getProfile().skull),
   play: playTreasure,
-  isFresh: () => false,
+  isFresh: ({ grid }) => grid.every((place, cell) => place?.open === cell < COLS),
   endOf: (state) =>
     state.phase === 'playing' ? null : { won: state.phase === 'won', score: scoreOf(state) },
   cues: treasureCues,
@@ -102,7 +104,7 @@ export function TreasureGame() {
 }
 
 function Dig({ onRestart }: { onRestart: () => void }) {
-  const { state, end, act } = useSolo('treasure', RULES)
+  const { state, dealt, end, act } = useSolo('treasure', RULES)
   const [chosen, setChosen] = useState<number | null>(null)
   const [turn, setTurn] = useState(0)
   const options = chosen === null ? null : optionsFor(state, chosen)
@@ -135,9 +137,10 @@ function Dig({ onRestart }: { onRestart: () => void }) {
       <div
         role="group"
         aria-label={t('The ground', 'Der Boden')}
-        className="mx-3 mb-2 grid min-h-0 flex-1 grid-cols-5 grid-rows-8 gap-1 bg-black/40 p-1"
+        className="relative mx-3 mb-2 grid min-h-0 flex-1 grid-cols-5 grid-rows-8 gap-1 bg-black/40 p-1"
       >
-        {state.grid.map((place, cell) => {
+        {!dealt && <Deck game="treasure" />}
+        {(dealt ? state.grid : []).map((place, cell) => {
           const lit = way?.cells.includes(cell) ?? false
           const card = place?.card
           const where = t(

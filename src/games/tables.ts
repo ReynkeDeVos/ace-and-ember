@@ -166,7 +166,7 @@ export const TABLES: Record<TableGame, TableRules> = {
   duels: table(
     duels,
     PLAIN_DUEL,
-    (_, after) => duelsCues(after),
+    duelsCues,
     duelsTalk,
     // Nobody would move for a Nemesis.
     () => PLAIN_DUEL,

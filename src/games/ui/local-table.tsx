@@ -3,7 +3,6 @@ import { useState } from 'react'
 import type { TableGame } from '#/games/catalog'
 import { isAcross, isExactKill, TABLES } from '#/games/tables'
 import { withCardMotion } from '#/lib/motion'
-import { playCues } from '#/lib/sound'
 
 import type { SeatInfo } from './table-parts'
 
@@ -39,8 +38,10 @@ export function useLocalTable(
     // A game beside this one goes on without a sound.
     if (isAcross(view, seen)) return change()
     setNotice(null)
-    playCues(rules.cues(view, seen))
-    withCardMotion(change, isExactKill(game, seen) ? 'exact' : undefined)
+    withCardMotion(change, {
+      beat: isExactKill(game, seen) ? 'exact' : undefined,
+      cues: rules.cues(view, seen),
+    })
   }
   return {
     state,

@@ -1,8 +1,25 @@
 import type { CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 
+import type { Cue } from '#/games/cues'
+
 import { beatLength, isCalm } from './beat'
 import { playCues } from './sound'
+
+/**
+ * How long a deck is shuffled, in milliseconds. This is one of the few moments that no game hurries:
+ * the halves come together when it is heard, twice.
+ */
+export const SHUFFLE_TIME = 1450
+/** The same moments as in --animate-riffle. */
+const RIFFLES = [150, 800]
+export function playShuffle() {
+  playCues(RIFFLES.map((at) => ['shuffle', at / beatLength()]))
+}
+/** Between two cards of a new hand. Each one is heard as it leaves the deck. */
+const DEAL_STEP = 140
+const DEAL_FLIGHT = 480
+const LAY_FLIGHT = 380
 
 /**
  * Marks a card, so the browser moves it from its old place to its new one.
@@ -17,6 +34,28 @@ export const travels = (cardId: string, ...kinds: string[]): CSSProperties => ({
 export type Beat = 'avoid' | 'exact'
 
 let waiting = 0
+/** The deck in the middle of the table, before it is dealt. */
+const theDeck = () => document.querySelector('[data-whole]')
+/** A new hand is on its way. Nobody else moves until everybody has it. */
+let dealt: Promise<void> | null = null
+export const isDealing = () => dealt !== null || theDeck() !== null
+export const whenDealt = async () => {
+  await dealt
+}
+
+/** The deck that lies in the middle while a table is dealt that has no such place itself. */
+let shuffling = false
+const watchers = new Set<() => void>()
+function setShuffling(next: boolean) {
+  shuffling = next
+  for (const watcher of watchers) watcher()
+}
+export const isShuffling = () => shuffling
+export function watchShuffling(watcher: () => void) {
+  watchers.add(watcher)
+  return () => watchers.delete(watcher)
+}
+
 /** The browser applies a change one frame late. A second tap before that would play on the old table. */
 export const changeWaits = () => waiting > 0
 
@@ -31,8 +70,17 @@ const pilePlaces = () =>
     ]),
   )
 
-/** Applies a change of the table while every marked card travels to its new place. */
-export function withCardMotion(change: () => void, beat?: Beat) {
+/**
+ * Applies a change of the table while every marked card travels to its new place. When it `deals` a
+ * new table, or is heard as a shuffle, the deck is shuffled first, unless it lies there already.
+ */
+export function withCardMotion(
+  change: () => void,
+  { beat, cues = [], ...given }: { beat?: Beat | undefined; cues?: Cue[]; deals?: boolean } = {},
+) {
+  const deals = given.deals || cues.some(([sound]) => sound === 'shuffle')
+  if (!deals) playCues(cues)
+  const shuffled = theDeck() !== null
   if (!document.startViewTransition || document.visibilityState === 'hidden') {
     change()
     return
@@ -42,35 +90,69 @@ export function withCardMotion(change: () => void, beat?: Beat) {
   else delete dataset['beat']
 
   const before = new Set(cardsOnTable().map((card) => card.dataset['card']))
+  const newCards = () => cardsOnTable().filter((card) => !before.has(card.dataset['card']))
   const piles = pilePlaces()
   const pace = beatLength()
   let drawn: { card: HTMLElement; kinds: string }[] = []
   let step = 0
+  /** When the last thing lies that is no card. */
+  let laid = 0
+  let lead = 0
   waiting += 1
   const transition = document.startViewTransition(() => {
-    waiting -= 1
     flushSync(change)
-    drawn = cardsOnTable()
-      .filter((card) => !before.has(card.dataset['card']))
-      .map((card) => ({ card, kinds: card.style.getPropertyValue('view-transition-class') }))
+    // A board with a place for the deck shuffles it there, see useDeal.
+    if (deals && !shuffled && !theDeck() && (newCards().length > 0 || lyingThings().length > 0)) {
+      playShuffle()
+      if (!isCalm()) {
+        lead = SHUFFLE_TIME
+        dataset['beat'] = 'shuffle'
+        flushSync(() => setShuffling(true))
+        const deck = theDeck()?.getBoundingClientRect()
+        if (deck) piles.set('', deck)
+      }
+    }
+    // Nothing can be played before the cards are there.
+    setTimeout(() => (waiting -= 1), lead)
+    drawn = newCards().map((card) => ({
+      card,
+      kinds: card.style.getPropertyValue('view-transition-class'),
+    }))
     for (const { card } of drawn) card.style.setProperty('view-transition-class', 'card drawn')
     // A large hand is dealt faster, so nobody waits for it.
-    step = Math.min(pace * 0.4, 1000 / Math.max(1, drawn.length))
-    style.setProperty('--dealing', `${Math.round(step * drawn.length)}ms`)
+    step = Math.min(Math.max(pace * 0.4, DEAL_STEP), 1600 / Math.max(1, drawn.length))
+    const dealing = step * drawn.length + (deals ? layTime(lyingThings()) : 0)
+    style.setProperty('--dealing', `${Math.round(lead + dealing)}ms`)
   })
   transition.ready
     .then(() => {
       const cards = drawn.map(({ card }) => card)
+      if (deals) laid = layTable(lead + step * cards.length, piles.get(''))
       if (isCalm()) return playCues(cards.slice(0, 1).map(() => ['slide', 0]))
-      deal(cards, piles, pace * 1.5, step)
-      return playCues(cards.map((_, i) => ['slide', (i * step) / pace]))
+      const flight = deals ? Math.max(pace * 1.5, DEAL_FLIGHT) : pace * 1.5
+      deal(cards, piles, { flight, step, lead })
+      return playCues(cards.map((_, i) => ['slide', (lead + i * step) / pace]))
     })
     // A newer move skips this transition. The cards are in their places then.
     .catch(() => undefined)
   const settle = () => {
     for (const { card, kinds } of drawn) card.style.setProperty('view-transition-class', kinds)
+    if (lead > 0) setShuffling(false)
   }
-  void transition.finished.then(settle, settle)
+  const end = transition.finished
+    .catch(() => undefined)
+    .then(
+      () =>
+        laid > performance.now() &&
+        new Promise((resolve) => setTimeout(resolve, laid - performance.now())),
+    )
+    .then(settle)
+  if (!deals) return
+  const all = end.then(() => {
+    if (dealt === all) dealt = null
+    return
+  })
+  dealt = all
 }
 
 /** Every card, and other things that lie on a table, such as the stones of Collapsi. */
@@ -120,30 +202,60 @@ export async function sweepTable(to: 'side' | 'middle' = 'side') {
   waiting -= 1
 }
 
-/** Things that no pile deals, such as stones and rooms, drop into place one after the other. */
-export function layTable() {
-  if (isCalm()) return
-  const things = [...document.querySelectorAll<HTMLElement>('[data-lies]')]
-  const step = Math.min(50, 900 / Math.max(1, things.length))
-  things.forEach((thing, i) =>
-    thing.animate([{ opacity: 0, translate: '0 -3rem', scale: '1.25' }, {}], {
-      duration: 340,
-      delay: i * step,
-      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      fill: 'backwards',
-    }),
+/** What nobody sees, such as the end of a long row, is not waited for. */
+const lyingThings = () =>
+  [...document.querySelectorAll<HTMLElement>('[data-lies]')].filter((thing) => {
+    const { left, right } = thing.getBoundingClientRect()
+    return right > 0 && left < window.innerWidth
+  })
+const layTime = (things: readonly HTMLElement[]) => Math.min(70 * things.length, 1500)
+
+/**
+ * Things that are no cards of a hand, such as stones and rooms, take their places one after the
+ * other. They come from the deck, or from above when none is there. Returns when the last one lies.
+ */
+export function layTable(lead = 0, deck?: DOMRect) {
+  if (isCalm()) return 0
+  const things = lyingThings()
+  const step = layTime(things) / Math.max(1, things.length)
+  const pace = beatLength()
+  // So many at once would only rattle, so every second or third one is heard.
+  const heard = Math.ceil(90 / step)
+  playCues(
+    things.flatMap((_, i): Cue[] => (i % heard === 0 ? [['slide', (lead + i * step) / pace]] : [])),
   )
+  things.forEach((thing, i) => {
+    const { x, y, width, height } = thing.getBoundingClientRect()
+    const from = deck
+      ? `${deck.x + (deck.width - width) / 2 - x}px ${deck.y + (deck.height - height) / 2 - y}px`
+      : '0 -3rem'
+    thing.animate(
+      [{ opacity: 0, translate: from, scale: '1.25' }, { opacity: 1, offset: 0.1 }, {}],
+      {
+        duration: LAY_FLIGHT,
+        delay: lead + i * step,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        fill: 'backwards',
+      },
+    )
+  })
+  return performance.now() + lead + things.length * step + LAY_FLIGHT
 }
 
 /**
  * Every new card leaves the pile face down, one after the other, and turns over at its place.
  * A card with `data-closed` stays face down.
  */
-function deal(cards: HTMLElement[], piles: Map<string, DOMRect>, duration: number, step: number) {
+function deal(
+  cards: HTMLElement[],
+  piles: Map<string, DOMRect>,
+  { flight, step, lead }: { flight: number; step: number; lead: number },
+) {
   cards.forEach((card, i) => {
-    // The whole deck lies in the middle before a game begins.
-    const pile = piles.get(card.dataset['from'] ?? '') ?? piles.get('')
-    if (!pile) return
+    // The whole deck lies in the middle before a game begins. Without a pile they come from above.
+    const pile =
+      (lead === 0 && piles.get(card.dataset['from'] ?? '')) ||
+      (piles.get('') ?? new DOMRect(window.innerWidth / 2 - 28, -80, 56, 80))
     const place = card.getBoundingClientRect()
     const x = pile.x + pile.width / 2 - place.x - place.width / 2
     const y = pile.y + pile.height / 2 - place.y - place.height / 2
@@ -151,8 +263,8 @@ function deal(cards: HTMLElement[], piles: Map<string, DOMRect>, duration: numbe
     const name = `card-${card.dataset['card']}`
     const animate = (part: string, frames: Keyframe[]) =>
       document.documentElement.animate(frames, {
-        duration,
-        delay: i * step,
+        duration: flight,
+        delay: lead + i * step,
         fill: 'both',
         pseudoElement: `::view-transition-${part}(${name})`,
       })

@@ -451,12 +451,12 @@ Cards travel as one object between hand, table and piles (`travels` and `withCar
 | Dead Center         | 320ms    | measured                  |
 | Collapsi            | 240ms    | quick                     |
 
-- **Travel:** one beat with `cubic-bezier(0.22, 1, 0.36, 1)`. New cards leave the pile face down and turn over at their place, one after the other at 0.4 beats per card and never more than a second for all of them.
-- **New game:** the deck lies in the middle and is shuffled twice, then the cards are dealt and the rest of the deck moves beside its number. This happens once per game, never after a reload. The moves wait until the shuffle ends, so a second tap on the start button plays nothing.
+- **Travel:** one beat with `cubic-bezier(0.22, 1, 0.36, 1)`. New cards leave the pile face down and turn over at their place, one after the other at 0.4 beats per card, 140ms at least and never more than 1.6 seconds for all of them.
+- **New game and new round:** the deck lies in the middle and is shuffled twice (1450ms in every game, `SHUFFLE_TIME`). The halves run together when the recording rustles. Then the cards, stones or rooms leave the deck one after the other, each with its own sound, and the rest of the deck moves beside its number. This never happens after a reload. Moves wait until the shuffle ends, and computer players, the coach and messages from the server wait until everybody has their cards.
 - **Events:** a beaten royal topples and its name and health change with it, a joining royal flies to the player, a potion rises, an avoided room returns to the pile, a closed room turns over.
 - **Effects:** recoil, lunge, pop, shake, flash and rise last a fixed 320 to 480ms. The beat decides when most of them begin.
 - **Changes:** the difference floats away from its number with a sign.
-- **Walking in Loot the Loop:** the footprints count every room they pass (130ms each), and the row slides along below. Then the new room flies up and turns over, and loot flies to the ring. A tap skips ahead. The row can be dragged to look further and starts at the far left again after each move.
+- **Walking in Loot the Loop:** the footprints count every room they pass (130ms each), and the row pushes along below as one piece. A room that leaves on the left comes back on the right behind the last one, never while it is still seen on the left. Then the new room flies up and turns over, and loot flies to the ring. A tap skips ahead. The row can be dragged to look further and starts at the far left again after each move.
 - **Reduced motion:** all of it lasts 1ms without a delay, and the new state is there at once.
 
 ### Sound
@@ -467,7 +467,7 @@ Collapsi has its own voice, because its stones are no cards: every step of a paw
 
 **The Cause and Effect Rule.** Motion shows what a move caused. Nothing moves to decorate or to idle, and only a finished game is celebrated or mourned.
 
-**The Never Wait Rule.** Motion never blocks a touch. State changes at once, transitions and floating numbers ignore the pointer, and no control waits for an animation to end. The shuffle of a new game is the only pause, below one second. A browser ignores touches on everything that travels, so only the card inside a button gets `travels`, never the button, and the page itself stays out of the transition.
+**The Never Wait Rule.** Motion never blocks a touch. State changes at once, transitions and floating numbers ignore the pointer, and no control waits for an animation to end. The shuffle of a new game or round is the only pause, 1450ms. A browser ignores touches on everything that travels, so only the card inside a button gets `travels`, never the button, and the page itself stays out of the transition.
 
 ## Do's and Don'ts
 

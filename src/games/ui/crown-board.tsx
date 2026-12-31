@@ -24,7 +24,7 @@ import {
 } from '#/games/crown'
 import { useCoach } from '#/lib/coach'
 import { spoken, t } from '#/lib/language'
-import { travels } from '#/lib/motion'
+import { travels, withCardMotion } from '#/lib/motion'
 
 import { cardsText, does, tut, you, namesOf, Waiting, type BoardProps } from './table-parts'
 
@@ -222,7 +222,9 @@ export function CrownBoard({
       {result ??
         (showsReport ? (
           <ActionPanel hint={notice ?? verdict(view, nameOf)}>
-            <Button onClick={() => setRead(view.round)}>{t('Go on', 'Weiter')}</Button>
+            <Button onClick={() => withCardMotion(() => setRead(view.round))}>
+              {t('Go on', 'Weiter')}
+            </Button>
           </ActionPanel>
         ) : active ? (
           <ActionPanel

@@ -7,13 +7,21 @@ import { CardBack } from './card-face'
 const place = (kinds: string) => ({ viewTransitionName: 'deck', viewTransitionClass: kinds })
 
 /** The whole deck in the middle of the table while it is shuffled. */
-export function Deck({ game }: { game: GameId }) {
+export function Deck({
+  game,
+  leaves = false,
+}: {
+  game: GameId
+  /** It lies on a table that has its own pile, and is gone when all cards are dealt. */
+  leaves?: boolean
+}) {
   return (
-    <div className="pointer-events-none absolute inset-0 grid place-items-center">
+    <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center">
       <div
         data-pile=""
-        style={place('deck whole')}
-        className="relative h-40 w-28 short:h-32 short:w-22"
+        data-whole=""
+        style={leaves ? undefined : place('deck whole')}
+        className={cn('relative h-40 w-28 short:h-32 short:w-22', leaves && 'animate-put-away')}
       >
         <CardBack game={game} className="absolute inset-0 translate-x-1 translate-y-1" />
         <CardBack game={game} className="absolute inset-0 animate-riffle [--side:-1]" />

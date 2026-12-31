@@ -52,12 +52,15 @@ export function useSolo<G extends SoloGame, A extends object>(
       saveGame(game, ended ? null : next)
       if (ended) recordResult(game, ended.won, ended.score)
     }
-    withCardMotion(() => {
-      coach?.played()
-      setState(next)
-      setRefusal(null)
-      setLast({ before: state, action, times: (last?.times ?? 0) + 1 })
-    }, beat)
+    withCardMotion(
+      () => {
+        coach?.played()
+        setState(next)
+        setRefusal(null)
+        setLast({ before: state, action, times: (last?.times ?? 0) + 1 })
+      },
+      { beat },
+    )
     return true
   }
   useCoachMoves((action) => {

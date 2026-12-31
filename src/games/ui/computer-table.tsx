@@ -15,7 +15,7 @@ import { TABLES } from '#/games/tables'
 import { beatLength } from '#/lib/beat'
 import { saveComputer, type ComputerSave } from '#/lib/computer-save'
 import { t } from '#/lib/language'
-import { changeWaits } from '#/lib/motion'
+import { changeWaits, isDealing } from '#/lib/motion'
 import { recordResult } from '#/lib/profile'
 
 import { useLocalTable } from './local-table'
@@ -149,7 +149,7 @@ export function ComputerTable({
         const heeded = heedSignals(game, state, action, (seat) => seat !== me)
         const waits = awaitsSignal(game, state, (seat) => seat !== me)
         const act = () => {
-          if (changeWaits()) timer = setTimeout(act, 60)
+          if (changeWaits() || isDealing()) timer = setTimeout(act, 60)
           else if (heeded) latest.current.move(heeded, mover)
         }
         timer = setTimeout(act, Math.max(waits ? TIME_TO_SIGNAL : 0, pause))

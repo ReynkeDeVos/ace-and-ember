@@ -1,6 +1,7 @@
 import { createContext, use, useEffect, type ReactNode } from 'react'
 
 import { beatLength } from './beat'
+import { isDealing } from './motion'
 import type { Saves } from './profile'
 
 /** What a running lesson tells the board it runs on. Outside a lesson there is no coach. */
@@ -36,10 +37,14 @@ export function useCoachMoves(play: (action: object) => void) {
   const { auto, fast } = useCoach() ?? {}
   useEffect(() => {
     if (!auto) return
-    const timer = setTimeout(
-      () => play(auto),
-      fast ? 200 + beatLength() * 0.6 : 500 + beatLength() * 1.5,
-    )
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const wait = () => {
+      timer = setTimeout(
+        () => (isDealing() ? wait() : play(auto)),
+        fast ? 200 + beatLength() * 0.6 : 500 + beatLength() * 1.5,
+      )
+    }
+    wait()
     return () => clearTimeout(timer)
     // A move plays once, when its turn comes.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps

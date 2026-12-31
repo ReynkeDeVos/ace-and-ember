@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from 'react'
 import {
   serverMessageSchema,
   type ClientMessage,
+  type ServerMessage,
   type Said,
   type TableState,
 } from '#/games/table-protocol'
 import { isAcross, isExactKill, TABLES } from '#/games/tables'
 
-import { withCardMotion } from './motion'
+import { whenDealt, withCardMotion } from './motion'
 import { getProfile } from './profile'
-import { playCues } from './sound'
 
 export interface TableConnection {
   state: TableState | null
@@ -41,6 +41,39 @@ export function useTable(code: string, name: string): TableConnection {
     let answered = true
     let latest: TableState | null = null
     let retry: ReturnType<typeof setTimeout> | undefined
+    let queue = Promise.resolve()
+
+    /** The next move waits until everybody has their cards. */
+    async function show(message: ServerMessage) {
+      await whenDealt()
+      if (done) return
+      if (message.type === 'said') setSaid(message.said)
+      else if (message.type === 'refused') setRefusal(message.reason)
+      else if (message.type === 'closed') {
+        done = true
+        setClosed(message.reason)
+      } else {
+        setOnline(true)
+        // What was said in the last game is not said again in the next one.
+        if (!message.game) setSaid(null)
+        const across =
+          latest !== null && latest.rev !== message.rev && isAcross(latest.game, message.game)
+        if (!across) setRefusal(null)
+        // Coming to a running table is not a move.
+        const moved = latest !== null && latest.rev !== message.rev && !across
+        const old = moved ? latest?.game : null
+        const begins = moved && !old && !!message.game
+        latest = message
+        // Only a move has cards to show. A friend's signal must not cut off a running animation.
+        if (moved)
+          withCardMotion(() => setState(message), {
+            beat: isExactKill(message.gameId, message.game) ? 'exact' : undefined,
+            cues: old && message.game ? TABLES[message.gameId].cues(old, message.game) : [],
+            deals: begins,
+          })
+        else setState(message)
+      }
+    }
 
     function connect() {
       clearTimeout(retry)
@@ -58,32 +91,8 @@ export function useTable(code: string, name: string): TableConnection {
         answered = true
         if (event.data === 'pong') return
         const message = serverMessageSchema.safeParse(JSON.parse(String(event.data))).data
-        if (!message) return
-        if (message.type === 'said') setSaid(message.said)
-        else if (message.type === 'refused') setRefusal(message.reason)
-        else if (message.type === 'closed') {
-          done = true
-          setClosed(message.reason)
-        } else {
-          setOnline(true)
-          // What was said in the last game is not said again in the next one.
-          if (!message.game) setSaid(null)
-          const across =
-            latest !== null && latest.rev !== message.rev && isAcross(latest.game, message.game)
-          if (!across) setRefusal(null)
-          // Coming to a running table is not a move.
-          const moved = latest !== null && latest.rev !== message.rev && !across
-          if (moved && latest?.game && message.game)
-            playCues(TABLES[message.gameId].cues(latest.game, message.game))
-          latest = message
-          // Only a move has cards to show. A friend's signal must not cut off a running animation.
-          if (moved)
-            withCardMotion(
-              () => setState(latest),
-              isExactKill(message.gameId, message.game) ? 'exact' : undefined,
-            )
-          else setState(message)
-        }
+        // One broken message must not stop the ones after it.
+        if (message) queue = queue.then(() => show(message)).catch(reportError)
       })
       ws.addEventListener('close', () => {
         if (socket.current !== ws) return
