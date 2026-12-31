@@ -78,9 +78,14 @@ export const cuttleMind: Mind<CuttleState, CuttleAction> = {
     const closed = table.players.filter(
       (_, other) => other !== seat && !(glasses && areFoes(table.seats, seat, other)),
     )
+    // A Four shows cards that are still in the hand of the other side.
+    const rival = table.step === 'four' && table.pending && table.players[table.pending.seat ?? -1]
+    const isShown = ({ id }: Card) => table.shown.some((card) => card.id === id)
+    if (rival) rival.hand = rival.hand.filter((card) => !isShown(card))
     // Without a deck the hands of two players lie open.
     if (table.seats > 2 || table.deck.length > 0)
       mix([table.deck, ...closed.map(({ hand }) => hand)], [], random)
+    if (rival) rival.hand.push(...table.shown)
     return table
   },
   rate(state, seat) {

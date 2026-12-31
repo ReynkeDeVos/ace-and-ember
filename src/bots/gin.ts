@@ -30,7 +30,7 @@ export function ginMove(state: GinState, careful: boolean, random: Random): GinA
     const now = totalOf(arrange(hand).deadwood)
     const taken = least([...hand, top], top.id)
     // The open card tells the other side something, so it has to be worth it.
-    const wins = taken < now - 4 && taken < afterDraw(hand) + 1
+    const wins = taken === 0 || (taken < now - 4 && taken < afterDraw(hand) + 1)
     return wins || (!careful && taken < now - 1) ? take : draw
   }
 

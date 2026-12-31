@@ -212,6 +212,7 @@ function LessonTable({
       <TableBoard
         {...board}
         actions={null}
+        onSignal={() => {}}
         onAction={(action) => {
           if (changeWaits() || turn !== 0 || typeof action !== 'object' || !action) return
           if (coach.allows(action)) play(action, coach.played)

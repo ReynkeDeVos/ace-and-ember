@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
-import type { Level } from '#/bots/think'
-import type { Answer, Question } from '#/bots/worker'
+import { think, type Level } from '#/bots/think'
+import { PATIENCE, type Answer, type Question } from '#/bots/worker-protocol'
 import { ToAllGames } from '#/components/ending'
 import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
@@ -17,13 +17,19 @@ import { TableBoard } from './table-board'
 
 const NAMES = ['Mia', 'Ben', 'Kim']
 
-/** Asks the computer for a move. It thinks in a worker that lives as long as the table. */
+/**
+ * Asks the computer for a move. It thinks in a worker that lives as long as the table. When the
+ * worker cannot be loaded, such as without a network, the page thinks by itself.
+ */
 function useComputer() {
   const worker = useRef<Worker | null>(null)
   const asked = useRef(0)
   useEffect(() => {
     const own = new Worker(new URL('../../bots/worker.ts', import.meta.url), { type: 'module' })
     worker.current = own
+    own.addEventListener('error', () => {
+      worker.current = null
+    })
     return () => {
       own.terminate()
       worker.current = null
@@ -34,15 +40,27 @@ function useComputer() {
     onAnswer: (action: object | null) => void,
   ): (() => void) => {
     const own = worker.current
+    const alone = () => {
+      const { game, state, level } = question
+      onAnswer(think(game, state, level, { until: performance.now() + PATIENCE }))
+    }
+    if (!own) {
+      const timer = setTimeout(alone)
+      return () => clearTimeout(timer)
+    }
     const id = (asked.current += 1)
     const listen = ({ data }: MessageEvent<Answer>) => {
       if (data.id === id) onAnswer(data.action)
     }
-    own?.addEventListener('message', listen)
+    own.addEventListener('message', listen)
+    own.addEventListener('error', alone)
     // A worker has no origin.
     // oxlint-disable-next-line unicorn/require-post-message-target-origin
-    own?.postMessage({ ...question, id })
-    return () => own?.removeEventListener('message', listen)
+    own.postMessage({ ...question, id })
+    return () => {
+      own.removeEventListener('message', listen)
+      own.removeEventListener('error', alone)
+    }
   }
 }
 
@@ -68,13 +86,17 @@ export function ComputerTable({
   const ask = useComputer()
   const over = turn === null
 
-  function move(action: object) {
-    play(action, (next) => {
-      const ended = TABLES[game].turnOf(next) === null
-      saveComputer(game, { ...save, state: ended ? null : next })
-      // The records of the other games belong to the game for one.
-      if (ended && !isSolo(game)) recordResult(game, TABLES[game].hasWon(next, me), null)
-    })
+  function move(action: object, seat?: number) {
+    play(
+      action,
+      (next) => {
+        const ended = TABLES[game].turnOf(next) === null
+        saveComputer(game, { ...save, state: ended ? null : next })
+        // The records of the other games belong to the game for one.
+        if (ended && !isSolo(game)) recordResult(game, TABLES[game].hasWon(next, me), null)
+      },
+      seat,
+    )
   }
 
   // The newest functions for a timer that was set in an earlier drawing.
@@ -119,7 +141,8 @@ export function ComputerTable({
       <TableBoard
         {...board}
         onAction={(action) => {
-          if (!changeWaits() && turn === me && typeof action === 'object' && action) move(action)
+          // The next hand can start before the others are ready, so the rules decide whose turn it is.
+          if (!changeWaits() && typeof action === 'object' && action) move(action, me)
         }}
         actions={
           <>
