@@ -189,8 +189,14 @@ export function figureFor(game: GameId, card: Card, foe = false): string | null 
       // Aces are hunted like the court.
       return foe ? null : card.rank === 1 ? allyOf(card) : courtOf(card)
     case 'cuttle':
-    case 'dead':
       return card.rank === 0 ? allyOf(card) : null
+    case 'dead':
+      // The higher the number, the better the survivor is armed.
+      return card.rank === 0
+        ? allyOf(card)
+        : card.rank <= 10
+          ? `/art/dead/survivor-${card.rank}.webp`
+          : null
     case 'emissary':
     case 'gin':
       return courtOf(card)

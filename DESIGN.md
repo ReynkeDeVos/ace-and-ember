@@ -365,7 +365,7 @@ Equal choices may both be primary, such as two walks in Loot the Loop. A button 
 
 A place where a move would land is a different thing from a chosen card. Loot the Loop marks it with a cream outline and a cream number tab.
 
-**The Picture Means Something Rule.** A number card has a picture only when it is more than a number: a character, a power, a monster, a treasure or a beast to hunt. A plain value shows its suit large instead, as in Gin Rummy, The Emissary, Dead Center and on your own numbers in Card Capture. Jack, Queen, King and Joker always have a picture.
+**The Picture Means Something Rule.** A number card has a picture only when it is more than a number: a character, a power, a weapon, a monster, a treasure or a beast to hunt. A plain value shows its suit large instead, as in Gin Rummy, The Emissary and on your own numbers in Card Capture. Jack, Queen, King and Joker always have a picture.
 
 ### Regicide figures
 
@@ -377,7 +377,7 @@ Royals are backlit: near-black silhouettes with cut-out eyes in front of one bri
 
 ### Figures of the other games
 
-The guilds and a bright court (`public/art/court`) are shared. Wherever a game has enemies, light paper means a card on the player's side and dark paper before the light means a foe. Crown Duels, Gin Rummy and The Emissary use the light court, Card Capture shows the aces and the court you have caught, and Dead Center keeps its royals dark. Duel 52 prints one role per rank and marks its powers with a small set of icons. Cuttle prints one spell picture per rank. Collapsi shows one thing of the forest per rank on its tiles, and the pawns are four animals.
+The guilds and a bright court (`public/art/court`) are shared. Wherever a game has enemies, light paper means a card on the player's side and dark paper before the light means a foe. Crown Duels, Gin Rummy and The Emissary use the light court, Card Capture shows the aces and the court you have caught, and Dead Center keeps its royals dark. Its numbers are ten survivors, armed better the higher the number, from a walking stick to a combine harvester. Duel 52 prints one role per rank and marks its powers with a small set of icons. Cuttle prints one spell picture per rank. Collapsi shows one thing of the forest per rank on its tiles, and the pawns are four animals.
 
 ### Action panel
 
