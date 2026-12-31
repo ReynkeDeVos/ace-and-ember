@@ -252,7 +252,12 @@ function Arena({
         foe
         shown={view.shown}
       />
-      <div className="grid h-24 shrink-0 grid-cols-4 gap-2 px-3 pb-2 short:h-17">
+      <div
+        className={cn(
+          'grid h-24 shrink-0 grid-cols-4 gap-2 px-3 pb-2 short:h-17',
+          coached && 'tight:wide:h-17',
+        )}
+      >
         {SLOTS.map((slot) => (
           <button
             key={slot}
@@ -352,7 +357,7 @@ function Arena({
         style={{ gridTemplateColumns: `repeat(${Math.max(5, hand.length)}, minmax(0, 1fr))` }}
         className={cn(
           'grid h-30 shrink-0 card-row gap-1.5 px-3 pt-2.5 pb-2 [--fit:6.5rem] short:h-22 wide:h-40',
-          coached && 'tight:h-22 short:h-18',
+          coached && 'tight:h-22 short:h-18 tight:wide:h-28',
         )}
       >
         {targets.length > 0

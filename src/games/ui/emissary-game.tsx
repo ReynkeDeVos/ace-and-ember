@@ -106,7 +106,7 @@ function Journey({ onRestart }: { onRestart: () => void }) {
     <SoloFrame game="emissary" what="journey" over={!!end} onRestart={onRestart}>
       <ol
         aria-label={t('Kingdoms', 'Königreiche')}
-        className="grid h-21 shrink-0 card-row grid-cols-8 gap-1.5 px-3 [--fit:4.5rem] wide:h-29 wide:gap-3"
+        className="grid h-21 shrink-0 card-row grid-cols-8 gap-1.5 px-3 [--fit:4.5rem] wide:h-29 wide:gap-3 tight:wide:h-24"
       >
         {state.rulers.map((ruler, i) => {
           const won = state.won.includes(i)
@@ -243,7 +243,7 @@ function Court({
   const supporter = state.rulers[state.won.at(-1) ?? -1]
   if (at === null || !ruler)
     return (
-      <section className="mt-3 flex h-40 shrink-0 items-center px-5 short:h-28 wide:h-46">
+      <section className="mt-3 flex h-40 shrink-0 items-center px-5 short:h-28 wide:h-46 tight:wide:h-34">
         <p className="flex-1 text-xl text-balance">
           {t(
             <>
@@ -269,7 +269,7 @@ function Court({
   return (
     <section
       aria-label={t('Court', 'Hof')}
-      className="mt-3 flex h-40 shrink-0 gap-3 px-4 short:h-28 wide:h-46"
+      className="mt-3 flex h-40 shrink-0 gap-3 px-4 short:h-28 wide:h-46 tight:wide:h-34"
     >
       <div className="aspect-[5/7] h-full">
         <CardFace
