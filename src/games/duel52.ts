@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { t } from '#/lib/language'
+import { spoken, t } from '#/lib/language'
 
 import {
   copyOf,
@@ -216,7 +216,7 @@ export const duel52ActionSchema = z.discriminatedUnion('type', [
 ])
 export type Duel52Action = z.infer<typeof duel52ActionSchema>
 
-export const ROLES: Record<number, { name: string; word: string; power: string }> = {
+export const ROLES = spoken((): Record<number, { name: string; word: string; power: string }> => ({
   1: {
     name: t('Assassin', 'Assassine'),
     word: t('Action', 'Aktion'),
@@ -306,18 +306,18 @@ export const ROLES: Record<number, { name: string; word: string; power: string }
       'Deine offenen Karten in dieser Bahn nutzen ihre Kräfte noch einmal.',
     ),
   },
-}
+}))
 /** In the game for one player, Three and Four live from their kills. */
-export const VAMPIRE = {
+export const VAMPIRE = spoken(() => ({
   name: t('Vampire', 'Vampir'),
   word: t('Vampiric', 'Vampirisch'),
   power: t(
     'Heals one damage when it attacks and kills.',
     'Heilt einen Schaden, wenn er angreift und besiegt.',
   ),
-}
+}))
 /** A mage casts once in each turn while cards are left to draw. A warrior enters once. */
-export const HERO_POWERS: Record<number, string> = {
+export const HERO_POWERS = spoken((): Record<number, string> => ({
   1: t(
     'Enters a lane open. One more action, and may attack twice.',
     'Kommt offen in eine Bahn. Eine Aktion mehr, und darf zweimal angreifen.',
@@ -358,8 +358,8 @@ export const HERO_POWERS: Record<number, string> = {
     'One of your open cards uses its power again.',
     'Eine deiner offenen Karten nutzt ihre Kraft noch einmal.',
   ),
-}
-export const BANNER_POWERS: Record<number, string> = {
+}))
+export const BANNER_POWERS = spoken((): Record<number, string> => ({
   1: t(
     'Your Aces give two actions and may attack three times.',
     'Deine Asse geben zwei Aktionen und dürfen dreimal angreifen.',
@@ -400,7 +400,7 @@ export const BANNER_POWERS: Record<number, string> = {
     'Your Kings call the powers of every lane again.',
     'Deine Könige rufen die Kräfte aller Bahnen noch einmal.',
   ),
-}
+}))
 export const isWarrior = (rank: number) => WARRIORS.has(rank)
 
 type Board = Pick<Duel52State, 'seats' | 'options' | 'banners'>

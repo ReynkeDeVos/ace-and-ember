@@ -31,7 +31,7 @@ import {
   type TreasureState,
 } from '#/games/treasure'
 import { useCoach } from '#/lib/coach'
-import { t } from '#/lib/language'
+import { spoken, t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { getProfile, updateProfile, useProfile } from '#/lib/profile'
 import { useRounds } from '#/lib/use-rounds'
@@ -543,12 +543,12 @@ function Moves({
   )
 }
 
-const LAST = {
+const LAST = spoken(() => ({
   dug: t('You dug right into a trap.', 'Du hast direkt in eine Falle gegraben.'),
   blast: t('Two holes beside the trap. It goes off.', 'Zwei Löcher neben der Falle. Sie löst aus.'),
   rock: t('Rock, and no spade left.', 'Fels, und kein Spaten mehr.'),
   stuck: t('Nothing is left to dig with.', 'Zum Graben ist nichts mehr übrig.'),
-}
+}))
 
 function TreasureEnding({
   state,
@@ -576,7 +576,7 @@ function TreasureEnding({
       last={
         won
           ? t('You climb out into the sun.', 'Du kletterst hinaus in die Sonne.')
-          : LAST[state.end ?? 'stuck']
+          : LAST()[state.end ?? 'stuck']
       }
       hero={
         hero && (

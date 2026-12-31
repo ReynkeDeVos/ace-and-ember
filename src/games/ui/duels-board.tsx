@@ -57,7 +57,7 @@ const sameIds = (a: readonly string[], b: readonly string[]) =>
 /** The cards that can still be lost. */
 export const lifeOf = ({ deckCount, discardCount }: DuelsFighter) => deckCount + discardCount
 export const heroName = ({ hero, nemesis }: Pick<DuelsFighter, 'hero' | 'nemesis'>) =>
-  hero ? `${nemesis ? t('Dark ', 'Nemesis: ') : ''}${HEROES[hero].name}` : ''
+  hero ? `${nemesis ? t('Dark ', 'Nemesis: ') : ''}${HEROES()[hero].name}` : ''
 
 export function DuelsBoard(props: BoardProps<DuelsView, DuelsAction>) {
   return props.view.step === 'pick' ? <HeroChoice {...props} /> : <Arena {...props} />
@@ -107,10 +107,10 @@ function HeroChoice({ view, moves, seats, notice, onAction }: BoardProps<DuelsVi
                   nemesis && 'bg-linear-to-b from-black/80 to-transparent pb-3',
                 )}
               >
-                {HEROES[id].name}
+                {HEROES()[id].name}
                 {!nemesis && (
                   <span className="block pt-1 font-sans text-base leading-tight short:hidden">
-                    {HEROES[id].line}
+                    {HEROES()[id].line}
                   </span>
                 )}
               </span>
@@ -129,8 +129,8 @@ function HeroChoice({ view, moves, seats, notice, onAction }: BoardProps<DuelsVi
             notice ??
             (hero
               ? nemesis
-                ? wardText(HEROES[hero].nemesis.ward)
-                : HEROES[hero].line
+                ? wardText(HEROES()[hero].nemesis.ward)
+                : HEROES()[hero].line
               : nemesis
                 ? t(
                     'And who do you fight? Choose your Nemesis.',
@@ -148,8 +148,8 @@ function HeroChoice({ view, moves, seats, notice, onAction }: BoardProps<DuelsVi
           <Button disabled={!hero} onClick={() => hero && onAction({ type: 'pick', hero })}>
             {hero
               ? t(
-                  `${nemesis ? 'Fight' : 'Play'} the ${HEROES[hero].name}`,
-                  `${HEROES[hero].name}: ${nemesis ? 'bekämpfen' : 'spielen'}`,
+                  `${nemesis ? 'Fight' : 'Play'} the ${HEROES()[hero].name}`,
+                  `${HEROES()[hero].name}: ${nemesis ? 'bekämpfen' : 'spielen'}`,
                 )
               : t('Choose one', 'Triff eine Wahl')}
           </Button>
@@ -296,7 +296,7 @@ function Arena({
               key={slot}
               type="button"
               data-spot={slot}
-              aria-label={`${name}, ${NEED[need].long}${lyingText(lying)}`}
+              aria-label={`${name}, ${NEED()[need].long}${lyingText(lying)}`}
               disabled={options.length === 0}
               onClick={() => (options.length === 1 ? onAction(options[0]!) : setSpot(slot))}
               className={cn(
@@ -312,7 +312,7 @@ function Arena({
                   lying.length > (coached ? 0 : 1) && 'short:hidden',
                 )}
               >
-                {NEED[need].short}
+                {NEED()[need].short}
               </span>
               <span className="mt-0.5 grid w-full gap-px text-base leading-tight short:text-sm">
                 {/* Cards only get more here, so a number that has been passed cannot come again. */}
@@ -434,7 +434,7 @@ function Arena({
       )
     }
     if (item) return itemPanel(item)
-    const next = mine.hero && HEROES[mine.hero].levels[mine.level]
+    const next = mine.hero && HEROES()[mine.hero].levels[mine.level]
     const single = chosen.length === 1 ? chosen[0]! : null
     const total = totalOf([...mine.saved, ...chosen])
     const kind = single?.suit && ITEM_OF[single.suit]
@@ -465,7 +465,7 @@ function Arena({
               setMode({ type: kind, cardId: single.id })
             }}
           >
-            {ITEM[kind]}
+            {ITEM()[kind]}
           </Button>
         )}
         <Button
@@ -901,8 +901,8 @@ function newsOf(view: DuelsView, nameOf: (seat: number) => string): string {
         return suit
           ? [
               t(
-                `${does(name, 'use')} a ${ITEM[ITEM_OF[suit]].toLowerCase()}.`,
-                `${tut(name, 'nutzt', 'nutzt')} einen Gegenstand: ${ITEM[ITEM_OF[suit]]}.`,
+                `${does(name, 'use')} a ${ITEM()[ITEM_OF[suit]].toLowerCase()}.`,
+                `${tut(name, 'nutzt', 'nutzt')} einen Gegenstand: ${ITEM()[ITEM_OF[suit]]}.`,
               ),
             ]
           : []

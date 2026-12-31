@@ -1,4 +1,4 @@
-import { t } from '#/lib/language'
+import { spoken, t } from '#/lib/language'
 
 import type { TableGame } from './catalog'
 import { hasWalked, type CollapsiView } from './collapsi'
@@ -181,7 +181,7 @@ export function cuttleTalk(before: CuttleView, after: CuttleView): Remark[] {
   return remarks
 }
 
-const ROYALS = [t('Jack', 'Bube'), t('Queen', 'Dame'), t('King', 'König')]
+const ROYALS = spoken(() => [t('Jack', 'Bube'), t('Queen', 'Dame'), t('King', 'König')])
 export function crownTalk(before: CrownView, after: CrownView): Remark[] {
   const { me, report } = after
   if (after.round === before.round || !report) return []
@@ -192,8 +192,8 @@ export function crownTalk(before: CrownView, after: CrownView): Remark[] {
       foe,
       3,
       t(
-        `My ${ROYALS[theirs.fallen]}! You will pay for that.`,
-        `${theirs.fallen === 1 ? 'Meine' : 'Mein'} ${ROYALS[theirs.fallen]}! Das zahlst du mir heim.`,
+        `My ${ROYALS()[theirs.fallen]}! You will pay for that.`,
+        `${theirs.fallen === 1 ? 'Meine' : 'Mein'} ${ROYALS()[theirs.fallen]}! Das zahlst du mir heim.`,
       ),
     )
   if (mine.fallen !== null) return say(foe, 3, t('Who is next?', 'Wer ist der Nächste?'))
@@ -355,10 +355,10 @@ export function duelsTalk(before: DuelsView, after: DuelsView): Remark[] {
 }
 
 /** The two things that Regicide allows after a Jester. Short, because three may speak at once. */
-export const SIGNALS = {
+export const SIGNALS = spoken(() => ({
   ready: t('I can go.', 'Ich kann.'),
   pass: t('Rather not.', 'Lieber nicht.'),
-}
+}))
 
 export const greetings = (game: TableGame): string[] =>
   game === 'regicide'

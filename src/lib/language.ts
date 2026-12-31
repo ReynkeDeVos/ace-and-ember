@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react'
+
 export const LANGUAGES = ['en', 'de'] as const
 export type Language = (typeof LANGUAGES)[number]
 
@@ -17,7 +19,10 @@ export const setLanguageSource = (source: () => Language) => {
 }
 export const language = () => current()
 
-/** The same text in both languages. It is chosen when it is called, which is once for each page. */
+/**
+ * The same text in both languages. It is chosen when it is called, so it must not be called while a
+ * file is loaded: use `spoken` there.
+ */
 export function t(en: string, de: string): string
 export function t<T>(en: T, de: T): T
 export function t<T>(en: T, de: T): T {
@@ -31,8 +36,29 @@ export function languageOf(headers: Headers): Language {
   return /^de\b/i.test(headers.get('accept-language') ?? '') ? 'de' : 'en'
 }
 
-/** Loads the page again, because texts are chosen only once. Games are saved after each move. */
+/** Texts outside a function. They are built once for each language, when somebody first reads them. */
+export function spoken<T>(build: () => T): () => T {
+  const built: Partial<Record<Language, T>> = {}
+  return () => (built[current()] ??= build())
+}
+
+const listeners = new Set<() => void>()
+
+/** Changes the language of the open page. The page draws itself again, and the music plays on. */
 export function changeLanguage(to: Language) {
   document.cookie = `${COOKIE}=${to}; path=/; max-age=${COOKIE_AGE}; samesite=lax`
-  location.reload()
+  document.documentElement.lang = to
+  for (const listener of listeners) listener()
 }
+
+export const useLanguage = () =>
+  useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    language,
+    language,
+  )

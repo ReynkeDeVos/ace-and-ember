@@ -26,7 +26,7 @@ import {
   type Helper,
 } from '#/games/emissary'
 import { useCoach } from '#/lib/coach'
-import { t } from '#/lib/language'
+import { spoken, t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { useRounds } from '#/lib/use-rounds'
 
@@ -41,7 +41,7 @@ const RULES: SoloRules<EmissaryState, EmissaryAction> = {
   cues: emissaryCues,
 }
 
-const HELP: Record<Suit, { short: string; long: string }> = {
+const HELP = spoken((): Record<Suit, { short: string; long: string }> => ({
   clubs: {
     short: t('Draw per club', 'Pro Kreuz 1'),
     long: t(
@@ -64,7 +64,7 @@ const HELP: Record<Suit, { short: string; long: string }> = {
       'Tausche diesen Herrscher gegen einen, den du noch nicht besucht hast.',
     ),
   },
-}
+}))
 /** The same in German, where the plural has its own form. */
 const mal = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`
 const times = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -414,8 +414,8 @@ function Advisors({
             aria-pressed={chosen}
             disabled={tired || !!helpBlocked(state) || state.phase !== 'playing'}
             aria-label={t(
-              `${suitName(suit)} advisor: ${HELP[suit].long}`,
-              `Berater ${suitName(suit)}: ${HELP[suit].long}`,
+              `${suitName(suit)} advisor: ${HELP()[suit].long}`,
+              `Berater ${suitName(suit)}: ${HELP()[suit].long}`,
             )}
             onClick={() => onChoose({ suit })}
           >
@@ -425,7 +425,7 @@ function Advisors({
                 className={cn('size-5', chosen ? SUIT_INK[suit] : SUIT_GLOW[suit])}
               />
               <span className={cn(coached && 'tight:hidden')}>
-                {tired ? t('Has helped', 'Hat geholfen') : HELP[suit].short}
+                {tired ? t('Has helped', 'Hat geholfen') : HELP()[suit].short}
               </span>
             </span>
           </Button>
@@ -469,7 +469,7 @@ function Moves({
                   `The ${cardName(other)} takes this seat. ${suitName(other.suit ?? 'clubs')} become trump.`,
                   `${cardName(other)} nimmt diesen Platz ein. ${suitName(other.suit ?? 'clubs')} wird Trumpf.`,
                 )
-              : `${HELP[suit].long}${forGood ? t(' This ruler helps only once.', ' Dieser Herrscher hilft nur einmal.') : ''}`
+              : `${HELP()[suit].long}${forGood ? t(' This ruler helps only once.', ' Dieser Herrscher hilft nur einmal.') : ''}`
         }
       >
         <Button

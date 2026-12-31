@@ -22,7 +22,7 @@ function vigorOf(state: DuelsState, seat: number) {
     const { damage = 0, heal = 0 } = (goal && effectAt(fighter, slot, goal)) || {}
     return sum + (0.7 * (damage + heal * 0.6) * cards.length) / (goal ?? cards.length + 1)
   }, 0)
-  const next = hero && HEROES[hero].levels[level]
+  const next = hero && HEROES()[hero].levels[level]
   // Half a level is worth less than half.
   const nearly = next && !fighter.nemesis ? 2.5 * Math.min(1, totalOf(saved) / next.sum) : 0
   return deck.length + discard.length + hand.length * 2.1 + built + level * 4 + nearly

@@ -24,11 +24,11 @@ import {
   type Need,
   type Ward,
 } from '#/games/duels-heroes'
-import { t } from '#/lib/language'
+import { spoken, t } from '#/lib/language'
 
 import { cardsText } from './table-parts'
 
-export const NEED: Record<Need, { short: string; long: string }> = {
+export const NEED = spoken((): Record<Need, { short: string; long: string }> => ({
   suit: { short: t('Suit', 'Farbe'), long: t('cards of one suit', 'Karten einer Farbe') },
   rank: { short: t('Number', 'Zahl'), long: t('cards of one number', 'Karten einer Zahl') },
   run: { short: t('In a row', 'Folge'), long: t('cards in a row', 'Karten in Folge') },
@@ -36,20 +36,20 @@ export const NEED: Record<Need, { short: string; long: string }> = {
     short: t('Full house', 'Full House'),
     long: t('three of one number and two of another', 'drei einer Zahl und zwei einer anderen'),
   },
-}
-const EFFECTS: { key: keyof Effect; Icon: LucideIcon; label: string }[] = [
+}))
+const EFFECTS = spoken((): { key: keyof Effect; Icon: LucideIcon; label: string }[] => [
   { key: 'spoil', Icon: Hand, label: t('the other one loses cards', 'der Gegner verliert Karten') },
   { key: 'heal', Icon: HeartPulse, label: t('heals', 'heilt') },
   { key: 'draw', Icon: Layers, label: t('draws', 'zieht') },
   { key: 'again', Icon: RotateCw, label: t('more actions', 'mehr Aktionen') },
   { key: 'damage', Icon: Swords, label: t('damage', 'Schaden') },
-]
+])
 
 /** What an ability does, as signs and numbers. */
 export function Effects({ effect, className }: { effect: Effect; className?: string }) {
   return (
     <span className={cn('inline-flex flex-wrap items-center gap-x-1.5 lining-nums', className)}>
-      {EFFECTS.map(({ key, Icon, label }) =>
+      {EFFECTS().map(({ key, Icon, label }) =>
         effect[key] ? (
           <span key={key} className="inline-flex items-center gap-0.5 font-extrabold">
             <Icon className="size-[1em]" aria-label={label} />
@@ -126,7 +126,7 @@ type SheetFighter = Pick<DuelsFighter, 'hero' | 'nemesis' | 'level' | 'slots' | 
 
 /** What has been collected for the next level: numbers for a hero, court cards for the Nemesis. */
 export function savingsOf({ hero, nemesis, level, saved }: SheetFighter) {
-  const goal = nemesis ? NEMESIS_LEVELS[level] : hero && HEROES[hero].levels[level]?.sum
+  const goal = nemesis ? NEMESIS_LEVELS[level] : hero && HEROES()[hero].levels[level]?.sum
   return goal ? { has: nemesis ? saved.length : totalOf(saved), goal } : null
 }
 
@@ -134,7 +134,7 @@ export function savingsOf({ hero, nemesis, level, saved }: SheetFighter) {
 export function HeroSheet({ fighter }: { fighter: SheetFighter }) {
   const { hero, nemesis, level } = fighter
   if (!hero) return null
-  const sheet = HEROES[hero]
+  const sheet = HEROES()[hero]
   const ward = wardOf(fighter)
   const levels = nemesis
     ? sheet.nemesis.gifts.map((gift, i) => ({
@@ -170,7 +170,7 @@ export function HeroSheet({ fighter }: { fighter: SheetFighter }) {
               <p className="text-base">
                 {nemesis
                   ? t(`Number of ${suitName(suit)}`, `Anzahl ${suitName(suit)}`)
-                  : t(`Needs ${NEED[need].long}`, `Braucht ${NEED[need].long}`)}
+                  : t(`Needs ${NEED()[need].long}`, `Braucht ${NEED()[need].long}`)}
               </p>
               <ul>
                 {steps.map(({ at }) => (
@@ -257,9 +257,9 @@ function Line({
   )
 }
 
-export const ITEM: Record<'bomb' | 'cloak' | 'potion' | 'crystal', string> = {
+export const ITEM = spoken((): Record<'bomb' | 'cloak' | 'potion' | 'crystal', string> => ({
   bomb: t('Bomb', 'Bombe'),
   cloak: t('Cloak', 'Umhang'),
   potion: t('Potion', 'Trank'),
   crystal: t('Crystal', 'Kristall'),
-}
+}))

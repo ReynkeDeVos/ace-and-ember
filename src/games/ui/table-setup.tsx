@@ -6,7 +6,7 @@ import { friendsFor, GAME_INFO, TABLE_GAMES, type TableGame } from '#/games/cata
 import { SIMPLE } from '#/games/collapsi'
 import { PLAIN_TABLE } from '#/games/duel52-cup'
 import { PLAIN_DUEL } from '#/games/duels'
-import { t } from '#/lib/language'
+import { spoken, t } from '#/lib/language'
 
 type Options = Record<string, unknown>
 interface Setting {
@@ -21,7 +21,7 @@ interface Setting {
   alone?: boolean
 }
 
-const CHOICES: Partial<Record<TableGame, Setting[]>> = {
+const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
   gin: [
     {
       key: 'mode',
@@ -160,7 +160,7 @@ const CHOICES: Partial<Record<TableGame, Setting[]>> = {
       note: t('Several rounds with points.', 'Mehrere Runden mit Punkten.'),
     },
   ],
-}
+}))
 const PLAINS: Partial<Record<TableGame, Options>> = {
   gin: { mode: 'classic' },
   duel52: { ...PLAIN_TABLE },
@@ -218,7 +218,7 @@ export function TableSetup({
   alone?: boolean
   onChange: (game: TableGame, options: Options) => void
 }) {
-  const choices = (CHOICES[game] ?? []).filter(
+  const choices = (CHOICES()[game] ?? []).filter(
     ({ only, alone: hidden }) => (alone || !hidden) && (only?.(players, options) ?? true),
   )
   const set = (key: string, value: unknown) => onChange(game, { ...options, [key]: value })

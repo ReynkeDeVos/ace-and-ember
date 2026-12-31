@@ -116,7 +116,7 @@ export function ComputerTable({
         if (ended) return hush()
         const signals = choosingNext(game, next)
         const answers = (signals?.turn === me ? signals.signals : []).flatMap((signal, from) =>
-          signal ? [{ seat: from, text: SIGNALS[signal] }] : [],
+          signal ? [{ seat: from, text: SIGNALS()[signal] }] : [],
         )
         if (answers.length > 0) speak(answers)
         else

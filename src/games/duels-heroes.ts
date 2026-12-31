@@ -1,4 +1,4 @@
-import { t } from '#/lib/language'
+import { spoken, t } from '#/lib/language'
 
 import type { Suit } from './cards'
 
@@ -74,7 +74,7 @@ export const NEMESIS_LEVELS = [2, 3, 3]
  * The published game sells its characters as printed sheets. These six are our own, made for the
  * same rules. Their numbers come from many games of the computer against itself.
  */
-export const HEROES: Record<HeroId, Hero> = {
+export const HEROES = spoken((): Record<HeroId, Hero> => ({
   warden: {
     name: t('Warden', 'Wächter'),
     line: t('Stands like a wall and strikes back.', 'Steht wie eine Mauer und schlägt zurück.'),
@@ -434,4 +434,4 @@ export const HEROES: Record<HeroId, Hero> = {
       ward: { by: 'diamonds', each: 1 },
     },
   },
-}
+}))

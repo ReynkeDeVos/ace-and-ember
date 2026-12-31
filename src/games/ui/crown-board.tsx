@@ -23,17 +23,17 @@ import {
   type Zone,
 } from '#/games/crown'
 import { useCoach } from '#/lib/coach'
-import { t } from '#/lib/language'
+import { spoken, t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 
 import { cardsText, does, tut, you, namesOf, Waiting, type BoardProps } from './table-parts'
 
-const ZONE = {
+const ZONE = spoken(() => ({
   attack: { name: t('Attack', 'Angriff'), Icon: Sword },
   defense: { name: t('Defence', 'Abwehr'), Icon: Shield },
   spell: { name: t('Spell', 'Zauber'), Icon: Sparkles },
   corruption: { name: t('Corrupt', 'Verderben'), Icon: Skull },
-}
+}))
 const sorted = (cards: readonly Card[]) =>
   cards.toSorted((a, b) => (a.suit ?? '').localeCompare(b.suit ?? '') || a.rank - b.rank)
 
@@ -130,7 +130,7 @@ export function CrownBoard({
       ) : (
         <div className="grid min-h-0 flex-4 grid-cols-4 gap-2 px-3 pb-2">
           {ZONES.map((zone) => {
-            const { name, Icon } = ZONE[zone]
+            const { name, Icon } = ZONE()[zone]
             const open =
               active && !!chosen && moves.some((m) => m.zone === zone && m.cardId === chosen.id)
             const stack = zone === 'attack' ? mine.weapons : zone === 'defense' ? mine.armor : []
@@ -351,7 +351,7 @@ function Gear({ Icon, stack, what }: { Icon: typeof Sword; stack: readonly Card[
 
 /** Cards that lie face down until the round ends. */
 function Backs({ count, zone, id }: { count: number; zone: Zone; id: string }) {
-  const { name, Icon } = ZONE[zone]
+  const { name, Icon } = ZONE()[zone]
   return (
     <div className="flex h-12 items-center justify-center gap-1 rounded-card bg-black/30 px-1 short:h-9">
       <Icon className="size-4 shrink-0 text-paper-dim" aria-label={name} />

@@ -1,7 +1,7 @@
 import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router'
-import { useEffect, type ReactNode } from 'react'
+import { Fragment, useEffect, type ReactNode } from 'react'
 
-import { language, t } from '#/lib/language'
+import { t, useLanguage } from '#/lib/language'
 import { startMusic } from '#/lib/music'
 import { startProfileSync } from '#/lib/profile'
 import { startSound } from '#/lib/sound'
@@ -36,6 +36,7 @@ export const Route = createRootRoute({
 })
 
 function Shell({ children }: { children: ReactNode }) {
+  const language = useLanguage()
   useEffect(() => {
     const stopSync = startProfileSync()
     const stopMusic = startMusic()
@@ -47,12 +48,13 @@ function Shell({ children }: { children: ReactNode }) {
     }
   }, [])
   return (
-    <html lang={language()}>
+    <html lang={language}>
       <head>
         <HeadContent />
       </head>
       <body>
-        {children}
+        {/* Another language draws the page anew. The music belongs to no page and plays on. */}
+        <Fragment key={language}>{children}</Fragment>
         <Scripts />
       </body>
     </html>
