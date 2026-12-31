@@ -268,6 +268,13 @@
 @utility card-face {
   container-type: size;
 }
+/* It fills its place in a grid, but never gets longer than a card is. */
+@utility card-place {
+  align-self: center;
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: 5 / 8;
+}
 /* Loot the Loop: nine rooms of the row fit between the insets of the table. */
 @utility room-width {
   width: calc((min(100vw, 32rem) - 2rem - (var(--in-view) - 1) * 0.375rem) / var(--in-view));

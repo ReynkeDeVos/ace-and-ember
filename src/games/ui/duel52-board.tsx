@@ -356,6 +356,7 @@ export function Duel52Board({
               disabled={!active}
               label={`${cardName(c)}, ${roleOf(view, c.rank).name}`}
               onClick={() => touchCard(c)}
+              className="card-place"
             >
               <PowerSign rank={c.rank} vampire={solo} />
             </CardButton>
@@ -639,7 +640,7 @@ function Troop({
     <div
       style={{
         gridTemplateColumns: `repeat(${columns}, minmax(0, ${columns === 1 ? '62%' : '1fr'}))`,
-        gridTemplateRows: `repeat(${Math.max(1, rows)}, minmax(0, 6.2rem))`,
+        gridTemplateRows: `repeat(${Math.max(1, rows)}, minmax(0, auto))`,
       }}
       className={cn(
         'grid min-h-0 flex-1 justify-center gap-1 p-0.5',
@@ -695,7 +696,7 @@ function UnitCard({
       aria-label={`${open && role ? role.name : card ? `Closed ${role?.name}` : 'Closed card'}, ${health - damage} of ${health} health${unit.frozen ? ', frozen' : ''}${asleep ? ', asleep' : ''}`}
       onClick={onTouch}
       className={cn(
-        'relative min-h-0 min-w-0 rounded-card transition-[translate] duration-200',
+        'relative card-place min-h-0 min-w-0 rounded-card transition-[translate] duration-200',
         lit && 'z-10 outline-3 outline-danger',
         pressed && 'z-10 outline-4 outline-light',
       )}

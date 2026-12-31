@@ -350,6 +350,10 @@ Equal choices may both be primary, such as two walks in Loot the Loop. A button 
 
 **The Number First Rule.** Number and suit come before art. Every picture leaves both upper corners calm, and on cards with a figure number and suit are cut out with a cream rim, in case the figure reaches behind them. Open cards never overlap sideways, so both corners stay visible.
 
+**The Card Shape Rule.** A card may get shorter where the screen is low, but never longer than 5:8 (`card-place`). On a tall screen the room around it grows, not the card.
+
+In Collapsi only the number and the pawns count. So the pictures and suits of its stones stay in the background, at 60% opacity.
+
 ### Card states
 
 | State             | Look                                                                             |

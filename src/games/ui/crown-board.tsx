@@ -188,6 +188,7 @@ export function CrownBoard({
               chosen={card === chosen}
               disabled={!active}
               onClick={() => setChosenId(card === chosen ? null : card.id)}
+              className="card-place"
             />
           ))}
         </div>

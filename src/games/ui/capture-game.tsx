@@ -100,7 +100,10 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
         {[0, 1, 2, 3].map((place) => {
           const card = dealt ? state.row[place] : undefined
           return (
-            <li key={card?.id ?? place} className="flex min-h-0 min-w-0 flex-col">
+            <li
+              key={card?.id ?? place}
+              className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)]"
+            >
               <span
                 className={cn(
                   'text-center text-sm leading-5',
@@ -120,10 +123,10 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
                   label={`${cardName(card)}, strength ${valueOf(card)}${place === 0 ? ', in front' : ''}`}
                   disabled={!!end || throwing}
                   onClick={() => setEnemyId(card.id === enemyId ? null : card.id)}
-                  className="flex-1"
+                  className="card-place self-start"
                 />
               ) : (
-                <span className="flex-1 rounded-card bg-black/25" />
+                <span className="card-place self-start rounded-card bg-black/25" />
               )}
             </li>
           )
@@ -144,6 +147,7 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
             label={nameOf(card)}
             disabled={!!end}
             onClick={() => toggle(card)}
+            className="card-place"
           />
         ))}
       </div>

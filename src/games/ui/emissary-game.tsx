@@ -95,7 +95,7 @@ function Journey({ onRestart }: { onRestart: () => void }) {
             // A ruler who was asked can be tapped again to think better of it.
             (asked || (swaps ? !won && !here : state.at === null ? !won : helps))
           return (
-            <li key={ruler.id} className="flex min-w-0 flex-col">
+            <li key={ruler.id} className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)]">
               <span className="text-center text-base leading-5 font-extrabold lining-nums">
                 {goalOf(i)}
               </span>
@@ -109,7 +109,7 @@ function Journey({ onRestart }: { onRestart: () => void }) {
                   if (won) setHelper(asked ? null : { place: i })
                 }}
                 className={cn(
-                  'relative min-h-0 flex-1 rounded-sm outline-light transition-[translate,opacity] duration-200',
+                  'relative card-place min-h-0 self-start rounded-sm outline-light transition-[translate,opacity] duration-200',
                   (place === i || asked || here) && 'translate-y-1 outline-3',
                   spent && 'opacity-40',
                 )}
@@ -150,8 +150,8 @@ function Journey({ onRestart }: { onRestart: () => void }) {
           '--all': Math.max(4, state.hand.length),
         }}
         className={cn(
-          'relative grid min-h-0 flex-1 auto-rows-fr grid-cols-[repeat(var(--half),minmax(0,1fr))] gap-2 px-3 pt-4 pb-3',
-          // Below the coach there is only room for one row on a short screen.
+          'relative grid min-h-0 flex-1 auto-rows-fr grid-cols-[repeat(var(--half),minmax(0,1fr))] gap-2 px-3 pt-4 pb-3 short:grid-cols-[repeat(var(--all),minmax(0,1fr))] short:gap-1',
+          // Below the coach there is only room for one row on a taller screen too.
           coached && 'tight:grid-cols-[repeat(var(--all),minmax(0,1fr))] tight:gap-1',
         )}
       >
@@ -167,9 +167,16 @@ function Journey({ onRestart }: { onRestart: () => void }) {
               dim={!!topic && !isPlayable(state, card)}
               disabled={!!end || (!topic && !state.discarding)}
               onClick={() => toggle(card)}
+              className="card-place"
             >
               {card.suit === trump && (
-                <span className="absolute inset-x-0 -bottom-1.5 mx-auto w-fit rounded-sm bg-light px-1 text-xs leading-4 font-extrabold text-ink">
+                // In a single row the word is wider than a card, so there it is only a bar.
+                <span
+                  className={cn(
+                    'absolute inset-x-0 -bottom-1.5 mx-auto w-fit overflow-hidden rounded-sm bg-light px-1 text-xs leading-4 font-extrabold text-ink short:h-1.5 short:w-full short:text-transparent',
+                    coached && 'tight:h-1.5 tight:w-full tight:text-transparent',
+                  )}
+                >
                   Trump
                 </span>
               )}
