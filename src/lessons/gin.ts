@@ -1,5 +1,6 @@
 import { cardsOf, range } from '#/games/cards'
 import { gin, type GinAction, type GinState } from '#/games/gin'
+import { ginForAll, type GinTeamsState } from '#/games/gin-teams'
 
 import { deal, without } from './cards'
 import { teach } from './lesson'
@@ -19,8 +20,41 @@ const OPEN = '[aria-label^="Open card"]'
 const HIDDEN = '[aria-label^="Hidden cards"]'
 const both = [{ type: 'refuse' }, { type: 'refuse' }] as const
 
-/** A short match over three hands, and then one table for the variants. */
-export const lesson = teach<GinState, GinAction>('gin', [
+/** Two hands beside each other, both shortly before a knock. You sit at the first one. */
+function teams(): GinTeamsState | GinState {
+  const state = ginForAll.create(1, 4, { mode: 'classic' })
+  if (!('teams' in state)) return state
+  const near = (turn: number, cards: ReturnType<typeof hand>): GinState => ({
+    ...gin.create(1, 2, { mode: 'classic' }),
+    dealer: 1 - turn,
+    turn,
+    step: 'discard',
+    ...cards,
+  })
+  return {
+    ...state,
+    scores: [61, 74],
+    tables: [
+      {
+        at: [0, 1],
+        hand: near(
+          0,
+          hand('H4 H5 H6 C9 D9 S9 C2 D2 S2 S1 H13', 'D10 D11 D12 C4 D4 S4 S13 C6 H8 C13', 'D7', ''),
+        ),
+      },
+      {
+        at: [2, 3],
+        hand: near(
+          1,
+          hand('S8 S9 S10 C2 D2 H2 D5 S5 H1 C1', 'C5 C6 C7 D3 H3 S3 H10 H11 H12 D1 S12', 'D13', ''),
+        ),
+      },
+    ],
+  }
+}
+
+/** A short match over three hands, and then two tables for the variants. */
+export const lesson = teach<GinState | GinTeamsState, GinAction>('gin', [
   {
     title: 'Sets and runs',
     kit: {
@@ -205,6 +239,37 @@ export const lesson = teach<GinState, GinAction>('gin', [
       },
       {
         say: 'With three players, two play and one waits. Whoever loses the hand waits next.',
+      },
+    ],
+  },
+  {
+    title: 'In teams',
+    names: ['You', 'Mia', 'Ben', 'Kim'],
+    scene:
+      'Four can play too, in two teams. Ben and Kim sit down, and we join them in the middle of a deal.',
+    start: teams,
+    steps: [
+      {
+        say: 'Partners sit across from each other: you and Ben play against Mia and Kim. Their points and yours stand up here.',
+        look: ['[data-pile="seat-0"]', '[data-pile="seat-1"]'],
+      },
+      {
+        say: 'Everyone plays a hand of their own, so we need two decks. You play against Mia now, and this line shows how Ben is doing against Kim.',
+        look: ['[data-across]'],
+      },
+      {
+        say: 'Only the ace is left over when the King goes. Knock with him.',
+        do: { type: 'knock', cardId: 'hearts-13' },
+      },
+      {
+        say: 'Your hand is over, but the deal is not. Now Kim knocks against Ben.',
+        auto: [{ type: 'knock', cardId: 'spades-12' }],
+      },
+      {
+        say: 'Each team has won a hand, so the better one gets the difference. If you had both won, all points would be yours.',
+      },
+      {
+        say: 'With the next deal the opponents change: you play Kim, and Ben plays Mia. The first team with 125 points wins.',
       },
     ],
   },

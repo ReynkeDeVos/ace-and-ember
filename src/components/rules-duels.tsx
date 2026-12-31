@@ -76,6 +76,17 @@ export function Duel52Rules() {
           may look at cards that lie face down, not even at their own.
         </p>
       </Part>
+      <Part title="Tournament">
+        <p>
+          Four players can also play a cup of normal duels for two. Two duels run at the same time,
+          and then the winners meet in the final. A draw is played again.
+        </p>
+        <p>
+          <strong>Long cup:</strong> only a second loss puts you out. The losers play on among
+          themselves, and the best of them comes back into the final. If the other one loses there
+          for the first time, one last duel decides.
+        </p>
+      </Part>
       <Part title="Heroes">
         <p>
           Each side has an open hero beside the lanes. Mages cast once per turn, without an action,
@@ -309,6 +320,17 @@ export function GinRules() {
       </Part>
       <Part title="Three players">
         <p>Two play, one waits and deals. Whoever loses the hand has to wait next.</p>
+      </Part>
+      <Part title="Four players">
+        <p>
+          Two teams, and partners sit across from each other. Everyone plays a hand of their own
+          against one of the other team, both hands at the same time. The opponents change with
+          every deal.
+        </p>
+        <p>
+          If both partners win, their team gets the points of both. If each team wins a hand, the
+          better one gets the difference. The first team with 125 points wins.
+        </p>
       </Part>
       <Part title="Origin">
         <p>Gin Rummy goes back to Elwood T. Baker, New York, 1909. Rules after pagat.com.</p>

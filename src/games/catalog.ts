@@ -79,7 +79,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
   gin: {
     name: 'Gin Rummy',
     line: 'Ten cards, a warm evening. Draw, throw, knock.',
-    players: '2 or 3 players',
+    players: '2 to 4 players',
     level: 1,
     minutes: 25,
   },

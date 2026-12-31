@@ -24,8 +24,10 @@ test.each(GAMES)('%s: the lesson is one game of legal moves', async (game) => {
     if (part === 0) expect(start, 'the lesson has a first table').toBeDefined()
     if (start) {
       state = start()
-      const cards = cardsOn(state)
-      expect(new Set(cards).size, `${title} has every card once`).toBe(cards.length)
+      // Games beside each other have a deck of their own.
+      const decks = 'tables' in state && Array.isArray(state.tables) ? state.tables : [state]
+      for (const cards of decks.map(cardsOn))
+        expect(new Set(cards).size, `${title} has every card once`).toBe(cards.length)
       if (part > 0) expect(scene ?? kit, `${title} says why the table is cleared`).toBeTruthy()
     }
     if (part === 0) expect(kit, 'the lesson begins with the cards').toBeDefined()

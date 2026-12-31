@@ -4,8 +4,10 @@ import type { CrownView } from './crown'
 import type { CuttleView } from './cuttle'
 import type { DeadAction, DeadState } from './dead'
 import type { Duel52View } from './duel52'
+import type { CupView } from './duel52-cup'
 import type { EmissaryAction, EmissaryState } from './emissary'
 import type { GinView } from './gin'
+import type { GinTeamsView } from './gin-teams'
 import type { LoopAction, LoopState } from './loop'
 import type { RegicideView } from './regicide'
 import { kindOf, type ScoundrelAction, type ScoundrelState } from './scoundrel'
@@ -178,7 +180,15 @@ export function collapsiCues(before: CollapsiView, after: CollapsiView): Cue[] {
   return cues
 }
 
-export function ginCues(before: GinView, after: GinView): Cue[] {
+export function ginCues(before: GinView | GinTeamsView, after: GinView | GinTeamsView): Cue[] {
+  if ('teams' in before || 'teams' in after) {
+    if (!('teams' in before && 'teams' in after)) return []
+    if (after.round !== before.round) return [['shuffle', 0]]
+    // The last hand of a deal ends beside mine.
+    return after.gain && !before.gain && before.hand.result
+      ? [['coins', 0]]
+      : ginCues(before.hand, after.hand)
+  }
   if (after.step === 'scored' && before.step !== 'scored')
     return [
       ['block', 0],
@@ -246,6 +256,16 @@ const DUEL_SOUNDS: Partial<Record<Duel52View['events'][number]['type'], Sound>> 
   fort: 'block',
   lane: 'coins',
 }
+/** A move in another duel of a tournament makes no sound here. */
+export function cupCues(before: CupView | Duel52View, after: CupView | Duel52View): Cue[] {
+  if (!('cup' in after)) return duel52Cues(after)
+  const old = 'cup' in before ? before.mine : null
+  if (!after.mine || JSON.stringify(old) === JSON.stringify(after.mine)) return []
+  return old?.n === after.mine.n && old.view.phase !== 'over'
+    ? duel52Cues(after.mine.view)
+    : [['shuffle', 0]]
+}
+
 export function duel52Cues({ events }: Pick<Duel52View, 'events'>): Cue[] {
   return events.flatMap(({ type }, i): Cue[] => {
     const sound = DUEL_SOUNDS[type]

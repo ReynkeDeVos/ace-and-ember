@@ -471,6 +471,9 @@ export const lesson = teach<Duel52State, Duel52Action>('duel52', [
         say: 'Closed cards stay closed for everybody here, even your own. So remember where you put what.',
       },
       {
+        say: 'Four can also play a cup of duels for two. Whoever loses is out, in the long cup only after a second loss. A draw is played again.',
+      },
+      {
         say: 'Three players fight for themselves in four lanes. You hold a lane while you are alone in it, and with an empty draw pile two lanes win at once.',
       },
       {

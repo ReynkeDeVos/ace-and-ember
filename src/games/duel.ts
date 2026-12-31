@@ -24,8 +24,14 @@ export interface DuelRules<State, Action, View, Options = object> {
   play: (state: State, seat: number, action: Action) => MoveResult<State>
   /** Everything this seat may know. */
   viewFor: (state: State, seat: number) => View
-  /** Every legal move of the seat that has to decide. */
-  movesOf: (state: State) => Action[]
+  /** Every legal move of the seat that has to decide, or of a seat from `turnsOf`. */
+  movesOf: (state: State, seat?: number) => Action[]
+  /** Everyone who may decide now, for games that run beside each other. Null for a single game. */
+  turnsOf?: (state: State) => number[] | null
+  /** Does a move of the one seat change the table of the other? Without it, always. */
+  sharesTable?: (state: State, a: number, b: number) => boolean
+  /** Has this seat lost for good while the others play on? */
+  isOut?: (state: State, seat: number) => boolean
 }
 
 /** For games in which one side beats the other. */

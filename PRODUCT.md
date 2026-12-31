@@ -32,7 +32,7 @@ Portrait phone screens, touch input, intermittent mobile connections, screens th
 - Scoundrel: solo only. Original rules by Zach Gage and Kurt Bieg (2011). A used weapon only hits strictly lower monsters than its last kill (user decision).
 - Loot the Loop, The Emissary, Dead Center: solo only. Rules by Wilhelm Su.
 - Card Capture (Lucas Gentry) and Treasure, in Spades (D. Teuber): solo only.
-- Gin Rummy: 2 or 3 players. Oklahoma is an option.
+- Gin Rummy: 2 or 3 players, or 4 in two teams with two hands at the same time. Oklahoma is an option for 2 and 3.
 - Cuttle: 2 to 4 players, rules of cuttle.cards.
 - Duel 52: solo, or 2 to 4 players, with its official variants and the Heroes & Bannermen expansion.
 - Regicide: Crown Duels: 2 players. Rules by Badgers from Mars.

@@ -7,16 +7,16 @@ import { crown } from './crown'
 import {
   collapsiCues,
   crownCues,
+  cupCues,
   cuttleCues,
-  duel52Cues,
   ginCues,
   regicideCues,
   type Cue,
 } from './cues'
 import { cuttle } from './cuttle'
 import type { DuelRules } from './duel'
-import { duel52, duel52OptionsSchema, PLAIN } from './duel52'
-import { gin } from './gin'
+import { duel52ForAll, PLAIN_TABLE } from './duel52-cup'
+import { ginForAll } from './gin-teams'
 import {
   createRegicide,
   playRegicide,
@@ -40,9 +40,18 @@ export interface TableRules {
   read: (state: unknown) => object | null
   /** The seat that has to decide. Null when the game is over. */
   turnOf: (state: unknown) => number | null
+  /** Everyone who may decide now. More than one where games run beside each other. */
+  turnsOf: (state: unknown) => number[]
   play: (state: unknown, seat: number, action: unknown) => MoveResult<object>
   viewFor: (state: unknown, seat: number) => object
+  /** The moves of the seat that has to decide. */
   movesOf: (state: unknown) => object[]
+  /** What this seat can do now. */
+  movesFor: (state: unknown, seat: number) => object[]
+  /** Does a move of the one seat change the table of the other? */
+  sharesTable: (state: unknown, a: number, b: number) => boolean
+  /** Nothing is left to play for this seat, although the others may go on. */
+  isDone: (state: unknown, seat: number) => boolean
   /** Only for a game that is over. */
   hasWon: (state: unknown, seat: number) => boolean
   /** What a move sounds like for everyone at the table. */
@@ -56,12 +65,17 @@ function table<S extends object, A extends object, V extends object, O extends o
 ): TableRules {
   const state = (value: unknown) => rules.stateSchema.parse(value)
   const options = (value: unknown) => rules.optionsSchema.safeParse(value).data ?? plain
+  const turnsOf = (now: S) => {
+    const turn = rules.turnOf(now)
+    return rules.turnsOf?.(now) ?? (turn === null ? [] : [turn])
+  }
   return {
     seats: rules.seats,
     options,
     create: (seed, seats, value) => rules.create(seed, seats, options(value)),
     read: (value) => rules.stateSchema.safeParse(value).data ?? null,
     turnOf: (value) => rules.turnOf(state(value)),
+    turnsOf: (value) => turnsOf(state(value)),
     play(value, seat, action) {
       const move = rules.actionSchema.safeParse(action).data
       return move
@@ -70,6 +84,15 @@ function table<S extends object, A extends object, V extends object, O extends o
     },
     viewFor: (value, seat) => rules.viewFor(state(value), seat),
     movesOf: (value) => rules.movesOf(state(value)),
+    movesFor(value, seat) {
+      const now = state(value)
+      return turnsOf(now).includes(seat) ? rules.movesOf(now, seat) : []
+    },
+    sharesTable: (value, a, b) => rules.sharesTable?.(state(value), a, b) ?? true,
+    isDone(value, seat) {
+      const now = state(value)
+      return rules.turnOf(now) === null || (rules.isOut?.(now, seat) ?? false)
+    },
     hasWon: (value, seat) => rules.outcomeFor(state(value), seat) === 'won',
     cues(before, after) {
       const [a, b] = [
@@ -103,20 +126,22 @@ const regicide: DuelRules<
   movesOf: () => [],
 }
 
-/** The game for one shows both hands, so a table with others never plays it. */
-const duel52Together: typeof duel52 = {
-  ...duel52,
-  optionsSchema: duel52OptionsSchema.transform((options) => ({ ...options, solo: false })),
-}
-
 export const TABLES: Record<TableGame, TableRules> = {
   regicide: table(regicide, {}, (_, after) => regicideCues(after)),
-  gin: table(gin, { mode: 'classic' as const }, ginCues),
+  gin: table(ginForAll, { mode: 'classic' as const }, ginCues),
   cuttle: table(cuttle, {}, (_, after) => cuttleCues(after)),
-  duel52: table(duel52Together, PLAIN, (_, after) => duel52Cues(after)),
+  duel52: table(duel52ForAll, PLAIN_TABLE, cupCues),
   crown: table(crown, {}, crownCues),
   collapsi: table(collapsi, SIMPLE, collapsiCues),
 }
+
+/**
+ * Has only a game beside your own moved on? Views keep all they show of others under `across`. Your
+ * cards lie still then, and nothing has to be animated.
+ */
+export const isAcross = (before: unknown, after: unknown) => ownPart(before) === ownPart(after)
+const ownPart = (view: unknown) =>
+  JSON.stringify(view, (key, value: unknown) => (key === 'across' ? undefined : value))
 
 /** An exact kill moves the royal to your side, which looks different from a fall. */
 export const isExactKill = (game: TableGame, view: unknown) =>

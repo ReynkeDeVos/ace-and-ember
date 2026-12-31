@@ -8,14 +8,24 @@ import { collapsiActionSchema, collapsiViewSchema } from '#/games/collapsi'
 import { crownActionSchema, crownViewSchema, royalCard } from '#/games/crown'
 import { cuttleActionSchema, cuttleViewSchema, goalFor, pointsOf } from '#/games/cuttle'
 import { outcome, type Outcome } from '#/games/duel'
-import { duel52ActionSchema, duel52ViewSchema, sideOf } from '#/games/duel52'
-import { finalScore, ginActionSchema, ginViewSchema } from '#/games/gin'
+import { sideOf, type Duel52View } from '#/games/duel52'
+import {
+  cupActionSchema,
+  duel52ForAll,
+  isOut,
+  type CupAction,
+  type CupView,
+} from '#/games/duel52-cup'
+import { finalScore, ginActionSchema, type GinAction, type GinView } from '#/games/gin'
+import { ginForAll, teamOf, type GinTeamsView } from '#/games/gin-teams'
 
 import { CollapsiBoard } from './collapsi-board'
 import { CrownBoard } from './crown-board'
+import { CupBoard, Results } from './cup-board'
 import { CuttleBoard, newsOf as cuttleNews } from './cuttle-board'
 import { Duel52Board, newsOf as duel52News } from './duel52-board'
 import { GinBoard, resultText } from './gin-board'
+import { GinTeamsBoard, teamName } from './gin-teams-board'
 import { does, DuelEnding, namesOf, type BoardProps, type SeatInfo } from './table-parts'
 
 /** A board as the table page sees it. It reads the view and the moves with the schemas of its game. */
@@ -25,6 +35,8 @@ export interface DuelTableProps {
   seats: SeatInfo[]
   notice?: string | null
   onAction: (action: unknown) => void
+  /** Only computers play on once you are out of a tournament, so nobody has to wait for them. */
+  alone?: boolean
   /** The buttons of the last scene. */
   actions: ReactNode
 }
@@ -44,16 +56,16 @@ function duelTable<View extends { me: number }, Action>({
 }: {
   viewSchema: z.ZodType<View>
   actionSchema: z.ZodType<Action>
-  outcomeOf: (view: View) => Outcome | null
+  outcomeOf: (view: View, alone: boolean) => Outcome | null
   Board: (props: BoardProps<View, Action>) => ReactNode
   End: (props: EndProps<View>) => ReactNode
 }) {
-  return function DuelTable({ actions, ...props }: DuelTableProps) {
+  return function DuelTable({ actions, alone = false, ...props }: DuelTableProps) {
     const view = viewSchema.safeParse(props.view).data
     const moves = actionSchema.array().safeParse(props.moves).data
     if (!view || !moves)
       return <p className="m-auto px-8 text-xl">There is a newer version. Load the page again.</p>
-    const ended = outcomeOf(view)
+    const ended = outcomeOf(view, alone)
     return (
       <Board
         {...props}
@@ -107,44 +119,71 @@ export const DUEL_TABLES: Record<
     ),
   }),
   gin: duelTable({
-    viewSchema: ginViewSchema,
+    viewSchema: ginForAll.viewSchema,
     actionSchema: ginActionSchema,
-    outcomeOf: (view) => outcome(view.phase === 'over', view.winner, view.me),
-    Board: GinBoard,
-    End: ({ view, nameOf, ...end }) => (
-      <DuelEnding
-        {...end}
-        last={resultText(view, nameOf)}
-        hero={<CardFace card={view.top ?? card(1, 'spades')} game="gin" className="shadow-lift" />}
-      >
-        <table className="mx-auto text-left text-lg">
-          <thead>
-            <tr className="text-base">
-              {['', 'Hands', 'Game', 'Boxes', 'Total'].map((head) => (
-                <th key={head} className="px-2.5 font-medium">
-                  {head}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {view.scores.map((_, seat) => {
-              const sum = finalScore(view, seat)
-              return (
-                // oxlint-disable-next-line react/no-array-index-key
-                <tr key={seat} className="lining-nums tabular-nums">
-                  <th className="max-w-28 truncate px-2.5">{nameOf(seat)}</th>
-                  <td className="px-2.5">{sum.hands}</td>
-                  <td className="px-2.5">{sum.game}</td>
-                  <td className="px-2.5">{sum.box}</td>
-                  <td className="px-2.5 font-extrabold">{sum.total}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </DuelEnding>
-    ),
+    outcomeOf: (view) =>
+      outcome(view.phase === 'over', view.winner, 'teams' in view ? teamOf(view.me) : view.me),
+    Board: ({ view, ...props }: BoardProps<GinView | GinTeamsView, GinAction>) =>
+      'teams' in view ? (
+        <GinTeamsBoard {...props} view={view} />
+      ) : (
+        <GinBoard {...props} view={view} />
+      ),
+    End: ({ view, nameOf, ...end }) =>
+      'teams' in view ? (
+        <DuelEnding
+          {...end}
+          last={`${teamName(view.winner ?? 0, view.me, nameOf)} reach ${view.scores[view.winner ?? 0]} points.`}
+          hero={
+            <CardFace
+              card={view.hand.top ?? card(1, 'spades')}
+              game="gin"
+              className="shadow-lift"
+            />
+          }
+        >
+          {[teamOf(view.me), 1 - teamOf(view.me)].map((team) => (
+            <p key={team} className="lining-nums">
+              {teamName(team, view.me, nameOf)}: <strong>{view.scores[team]}</strong>
+            </p>
+          ))}
+        </DuelEnding>
+      ) : (
+        <DuelEnding
+          {...end}
+          last={resultText(view, nameOf)}
+          hero={
+            <CardFace card={view.top ?? card(1, 'spades')} game="gin" className="shadow-lift" />
+          }
+        >
+          <table className="mx-auto text-left text-lg">
+            <thead>
+              <tr className="text-base">
+                {['', 'Hands', 'Game', 'Boxes', 'Total'].map((head) => (
+                  <th key={head} className="px-2.5 font-medium">
+                    {head}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {view.scores.map((_, seat) => {
+                const sum = finalScore(view, seat)
+                return (
+                  // oxlint-disable-next-line react/no-array-index-key
+                  <tr key={seat} className="lining-nums tabular-nums">
+                    <th className="max-w-28 truncate px-2.5">{nameOf(seat)}</th>
+                    <td className="px-2.5">{sum.hands}</td>
+                    <td className="px-2.5">{sum.game}</td>
+                    <td className="px-2.5">{sum.box}</td>
+                    <td className="px-2.5 font-extrabold">{sum.total}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </DuelEnding>
+      ),
   }),
   cuttle: duelTable({
     viewSchema: cuttleViewSchema,
@@ -208,16 +247,50 @@ export const DUEL_TABLES: Record<
     ),
   }),
   duel52: duelTable({
-    viewSchema: duel52ViewSchema,
-    actionSchema: duel52ActionSchema,
-    outcomeOf: (view) =>
-      outcome(
-        view.phase === 'over',
-        view.winner,
-        view.options.solo ? (view.bet ?? 0) : sideOf(view, view.me),
+    viewSchema: duel52ForAll.viewSchema,
+    actionSchema: cupActionSchema,
+    outcomeOf: (view, alone) =>
+      'cup' in view
+        ? view.phase !== 'over' && alone && isOut(view, view.me)
+          ? 'lost'
+          : outcome(view.phase === 'over', view.winner, view.me)
+        : outcome(
+            view.phase === 'over',
+            view.winner,
+            view.options.solo ? (view.bet ?? 0) : sideOf(view, view.me),
+          ),
+    Board: ({ view, ...props }: BoardProps<Duel52View | CupView, CupAction>) =>
+      'cup' in view ? (
+        <CupBoard {...props} view={view} />
+      ) : (
+        <Duel52Board
+          {...props}
+          view={view}
+          moves={props.moves.filter((move) => move.type !== 'onward')}
+        />
       ),
-    Board: Duel52Board,
     End: ({ view, nameOf, ...end }) => {
+      if ('cup' in view)
+        return (
+          <DuelEnding
+            {...end}
+            title={
+              end.outcome === 'won'
+                ? 'You win the cup'
+                : view.phase === 'over'
+                  ? undefined
+                  : 'You are out'
+            }
+            last={
+              view.phase === 'over'
+                ? `${does(nameOf(view.winner!), 'win')} the tournament.`
+                : 'The others play for the cup without you.'
+            }
+            hero={<CardFace card={card(13, 'spades')} game="duel52" className="shadow-lift" />}
+          >
+            <Results view={view} nameOf={nameOf} />
+          </DuelEnding>
+        )
       const units = view.winner === null ? [] : view.lanes.flatMap((sides) => sides[view.winner!]!)
       const best = units.find((unit) => unit.open && unit.card)?.card
       return (
