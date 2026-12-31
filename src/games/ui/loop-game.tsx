@@ -23,6 +23,7 @@ import {
   isTrinket,
   jewelsIn,
   landingOf,
+  landingOfNote,
   MAX_NOTES,
   playLoop,
   type LoopAction,
@@ -182,6 +183,10 @@ function Raid({ onRestart }: { onRestart: () => void }) {
     // Two equal numbers are the same walk.
     .filter(({ steps }, i, all) => all.findIndex((other) => other.steps === steps) === i)
 
+  /** The notes that would end in a room. They wait while cards are on their way. */
+  const notesTo = (place: number) =>
+    over || busy ? [] : state.notes.filter((note) => landingOfNote(state, note) === place)
+
   return (
     <GameFrame
       game="loop"
@@ -227,6 +232,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
                     : t('You are here', 'Hier stehst du')
               }
               walk={walks.find(({ from }) => from === place)}
+              notes={notesTo(place)}
               onLook={over || !canLook(state) ? undefined : () => play({ type: 'look' })}
               onWalk={() => play({ type: 'explore', from: place })}
             />
@@ -234,7 +240,12 @@ function Raid({ onRestart }: { onRestart: () => void }) {
           <Notes state={state} onReturn={(cardId) => play({ type: 'return', cardId })} />
         </div>
 
-        <RoomsAhead temple={dealt ? state.temple : []} walks={walks} fresh={fresh} />
+        <RoomsAhead
+          temple={dealt ? state.temple : []}
+          walks={walks}
+          notesTo={notesTo}
+          fresh={fresh}
+        />
 
         <span
           data-walker=""
@@ -401,10 +412,12 @@ function LoopHint({ state, walks }: { state: LoopState; walks: Walk[] }) {
 function RoomsAhead({
   temple,
   walks,
+  notesTo,
   fresh,
 }: {
   temple: TempleRoom[]
   walks: Walk[]
+  notesTo: (place: number) => Card[]
   fresh: boolean
 }) {
   const row = useRef<HTMLDivElement>(null)
@@ -459,6 +472,7 @@ function RoomsAhead({
                 )}
               >
                 <SmallRoom room={room} />
+                <NoteMark notes={notesTo(place)} />
               </span>
             </li>
           )
@@ -468,11 +482,30 @@ function RoomsAhead({
   )
 }
 
+/** A quiet sign on the room where a note would end, if it were put back on top. */
+function NoteMark({ notes }: { notes: Card[] }) {
+  const [note] = notes
+  if (!note) return null
+  return (
+    <span
+      role="img"
+      aria-label={t(
+        `Your note ${note.rank} would end here`,
+        `Deine Notiz ${note.rank} würde hier enden`,
+      )}
+      className="absolute inset-x-0 bottom-1 mx-auto w-fit rounded-sm bg-panel px-1.5 text-sm leading-4 font-bold text-paper lining-nums tabular-nums"
+    >
+      {note.rank}
+    </span>
+  )
+}
+
 function Room({
   place,
   room,
   label,
   walk,
+  notes,
   onLook,
   onWalk,
 }: {
@@ -481,6 +514,7 @@ function Room({
   label: string
   /** The walk that this card allows. */
   walk: Walk | undefined
+  notes: Card[]
   /** Present while a dark room can be opened. */
   onLook: (() => void) | undefined
   onWalk: () => void
@@ -501,10 +535,14 @@ function Room({
           data-place={place}
           data-lies=""
           data-closed={room?.open ? undefined : ''}
-          className={cn('block size-full rounded-card', walk && `outline-4 ${walk.look.line}`)}
+          className={cn(
+            'relative block size-full rounded-card',
+            walk && `outline-4 ${walk.look.line}`,
+          )}
         >
           {room &&
             (room.open ? <CardFace card={room.card} game="loop" /> : <CardBack game="loop" />)}
+          <NoteMark notes={notes} />
         </span>
       </button>
     </div>
