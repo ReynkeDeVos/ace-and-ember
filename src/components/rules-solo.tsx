@@ -59,7 +59,7 @@ export function CaptureRules() {
           )}
         </p>
       </Part>
-      <Part title={t('Yield', 'Aufgeben')}>
+      <Part title={t('Yield', 'Ziehen lassen')}>
         <p>
           {t(
             'Give one card from your hand to the beast in front. Both are lost for good. If either is an ace or a court card, you lose the game.',
@@ -213,7 +213,7 @@ export function TreasureRules() {
           )}
         </p>
         <SuitRule suit="clubs">
-          {t('soil. Clearing it is free.', 'Erde. Wegräumen ist frei.')}
+          {t('soil. Clearing it is free.', 'Erde. Wegräumen kostet nichts.')}
         </SuitRule>
         <SuitRule suit="hearts">
           {t('rock. Clearing it costs a spade.', 'Fels. Wegräumen kostet einen Spaten.')}
@@ -221,7 +221,7 @@ export function TreasureRules() {
         <SuitRule suit="diamonds">
           {t(
             'treasure. Taking it is free. 10 and court cards are worth 10 points, all others 5.',
-            'Schätze. Nehmen ist frei. Die 10 und die Bildkarten sind 10 Punkte wert, alle anderen 5.',
+            'Schätze. Nehmen kostet nichts. Die 10 und die Bildkarten sind 10 Punkte wert, alle anderen 5.',
           )}
         </SuitRule>
         <p>
@@ -285,8 +285,8 @@ export function TreasureRules() {
               cleared place. If that cuts your tunnel, you choose the side you stay on.
             </>,
             <>
-              <strong>Zuschütten</strong> für einen Spaten: Lege Erde, oder Fels, wenn du keine Erde
-              hast, zurück an eine freie Stelle. Trennt das deinen Gang, wählst du die Seite, auf
+              <strong>Zuschütten</strong> für einen Spaten: Lege Erde zurück an eine freie Stelle,
+              oder Fels, wenn du keine Erde hast. Trennt das deinen Gang, wählst du die Seite, auf
               der du bleibst.
             </>,
           )}

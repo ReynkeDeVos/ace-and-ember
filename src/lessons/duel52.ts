@@ -89,8 +89,8 @@ export const lesson = () =>
           },
           {
             say: t(
-              'All cards are shuffled. Each of you gets five, and one more sleeps face down on your side of every lane.',
-              'Alle Karten werden gemischt. Jeder bekommt fünf, und auf deiner Seite schläft in jeder Bahn noch eine, verdeckt.',
+              'All cards are shuffled. Each of you gets five, and in every lane one more sleeps face down on each side.',
+              'Alle Karten werden gemischt. Jeder bekommt fünf auf die Hand, und in jeder Bahn schläft auf beiden Seiten noch eine verdeckte.',
             ),
           },
           {
@@ -125,8 +125,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'In your turn you draw a card and use three actions. Playing a card is one. Put the 9 into lane 1.',
-            'In deinem Zug ziehst du eine Karte und hast drei Aktionen. Eine Karte zu spielen ist eine davon. Leg die 9 in Bahn 1.',
+            'In your turn you draw a card and use three actions. Playing a card costs one. Put the 9 into lane 1.',
+            'In deinem Zug ziehst du eine Karte und hast drei Aktionen. Eine Karte auszuspielen kostet eine davon. Leg die 9 in Bahn 1.',
           ),
           do: { type: 'play', cardId: 'spades-9', lane: 0 },
           look: [lane(1)],
@@ -482,8 +482,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'One fell. The other one is for your pair.',
-            'Einer ist gefallen. Der andere ist für dein Paar.',
+            'One fell. Your pair takes care of the other.',
+            'Einer ist gefallen. Den anderen erledigt dein Paar.',
           ),
           do: { type: 'attack', unit: 60, targets: [1] },
           look: [card(60), card(1)],
@@ -498,8 +498,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'A Queen! She brings one of your cards from another lane to hers. Fetch the 10, it has done its work.',
-            'Eine Dame! Sie holt eine deiner Karten aus einer anderen Bahn zu sich. Hol die 10, dort ist sie fertig.',
+            'A Queen! She brings one of your cards from another lane to hers. Fetch the 10, lane 1 no longer needs it.',
+            'Eine Dame! Sie holt eine deiner Karten aus einer anderen Bahn zu sich. Hol die 10, in Bahn 1 wird sie nicht mehr gebraucht.',
           ),
           do: { type: 'move', unit: 61 },
           look: [card(61)],
@@ -524,12 +524,15 @@ export const lesson = () =>
           look: [card(61), card(71), card(3)],
         },
         {
-          say: t('The 7 can fight too. Take the King.', 'Die 7 kann auch kämpfen. Nimm den König.'),
+          say: t(
+            'The 7 can fight too. Attack the King.',
+            'Die 7 kann auch kämpfen. Greif den König an.',
+          ),
           do: { type: 'attack', unit: 68, targets: [71] },
           look: [card(68), card(71)],
         },
         {
-          say: t('And the 5 takes the last one.', 'Und die 5 holt den letzten.'),
+          say: t('And the 5 finishes the last one.', 'Und die 5 erledigt den letzten.'),
           do: { type: 'attack', unit: 67, targets: [3] },
           look: [card(67), card(3)],
         },
@@ -653,14 +656,14 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Three players fight for themselves in four lanes. You hold a lane while you are alone in it, and with an empty draw pile two lanes win at once.',
-            'Zu dritt spielt jeder für sich, in vier Bahnen. Du hältst eine Bahn, solange du dort allein bist. Ist der Stapel leer, gewinnen zwei Bahnen sofort.',
+            'Three players fight for themselves in four lanes. You hold a lane while you are alone in it, and once the draw pile is empty, two lanes win at once.',
+            'Zu dritt spielt jeder für sich, in vier Bahnen. Du hältst eine Bahn, solange du dort allein bist. Ist der Stapel leer, gewinnt sofort, wer zwei Bahnen hält.',
           ),
         },
         {
           say: t(
             'Alone you bet on one side and then play both as well as you can. There, Threes and Fours are vampires: a kill heals them.',
-            'Allein setzt du auf eine Seite und spielst dann beide, so gut du kannst. Dreien und Vieren sind dort Vampire: Töten heilt sie.',
+            'Allein setzt du auf eine Seite und spielst dann beide, so gut du kannst. Dreien und Vieren sind dort Vampire: Besiegen sie eine Karte, werden sie geheilt.',
           ),
         },
       ],

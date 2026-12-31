@@ -54,7 +54,7 @@ function RegicideRules() {
         <p>
           {t(
             'An enemy ignores the power of its own suit. The damage still counts.',
-            'Ein Gegner ignoriert die Kraft seiner eigenen Farbe. Der Schaden zählt trotzdem.',
+            'Die Kraft seiner eigenen Farbe wirkt gegen einen Gegner nicht. Der Schaden zählt trotzdem.',
           )}
         </p>
         <p>
@@ -102,7 +102,7 @@ function RegicideRules() {
         <p>
           {t(
             'You hold 8 cards and two Jesters. A Jester discards your hand and refills it to 8, before you play or before you take a hit. You cannot yield. Winning without a Jester is gold, with one silver, with two bronze.',
-            'Du hältst 8 Karten und hast zwei Narren. Ein Narr legt deine Hand ab und füllt sie wieder auf 8 auf, bevor du spielst oder bevor du einen Treffer nimmst. Passen kannst du nicht. Ein Sieg ohne Narren ist Gold, mit einem Silber, mit zweien Bronze.',
+            'Du hast 8 Karten auf der Hand und zwei Narren. Ein Narr legt deine Hand ab und gibt dir 8 neue Karten, bevor du spielst oder bevor du einen Treffer bezahlst. Passen kannst du nicht. Ein Sieg ohne Narren ist Gold, mit einem Silber, mit zweien Bronze.',
           )}
         </p>
       </Part>
@@ -110,7 +110,7 @@ function RegicideRules() {
         <p>
           {t(
             'Two players hold 7 cards, three hold 6 and four hold 5. You may yield: skip your attack and only take the hit, unless everyone else yielded on their last turn.',
-            'Zu zweit hält jeder 7 Karten, zu dritt 6 und zu viert 5. Du darfst passen: Du lässt den Angriff aus und nimmst nur den Treffer, außer alle anderen haben in ihrem letzten Zug gepasst.',
+            'Zu zweit hat jeder 7 Karten auf der Hand, zu dritt 6 und zu viert 5. Du darfst passen: Dann greifst du nicht an und bezahlst nur den Treffer. Das geht nicht, wenn alle anderen in ihrem letzten Zug gepasst haben.',
           )}
         </p>
         <p>
@@ -122,7 +122,7 @@ function RegicideRules() {
         <p>
           {t(
             'Do not tell each other which cards you hold.',
-            'Verratet euch nicht, welche Karten ihr haltet.',
+            'Verratet euch nicht, welche Karten ihr habt.',
           )}
         </p>
       </Part>
@@ -159,7 +159,7 @@ function ScoundrelRules() {
         <p>
           {t(
             'You may avoid a whole room before you touch it, but never two in a row.',
-            'Du darfst einen ganzen Raum meiden, bevor du ihn berührst, aber nie zwei hintereinander.',
+            'Du darfst einen ganzen Raum auslassen, solange du dich noch keiner Karte gestellt hast, aber nie zwei hintereinander.',
           )}
         </p>
       </Part>
@@ -190,8 +190,8 @@ function ScoundrelRules() {
         </p>
         <p>
           {t(
-            'With a weapon: you lose only what the monster has more than the weapon.',
-            'Mit einer Waffe verlierst du nur, was das Monster stärker ist als die Waffe.',
+            'With a weapon: it blocks as much as its number, and you only lose what is left.',
+            'Mit einer Waffe: Sie fängt so viel ab, wie ihre Zahl sagt. Nur den Rest verlierst du.',
           )}
         </p>
         <p>
@@ -227,8 +227,8 @@ function LoopRules() {
       <Part title={t('Goal', 'Ziel')}>
         <p>
           {t(
-            'The deck is a temple in the shape of a ring. You stand on its top card. Loot all four aces, then land on the exit. Your score is all the loot you carry out.',
-            'Das Deck ist ein Tempel in Form eines Rings. Du stehst auf der obersten Karte. Erbeute alle vier Asse, dann lande auf dem Ausgang. Deine Punkte sind die ganze Beute, die du hinausträgst.',
+            'The deck is a temple in the shape of a ring. You stand on its top card. Loot all four aces, then land on the exit. Every card you carry out is one point.',
+            'Das Deck ist ein Tempel in Form eines Rings. Du stehst auf der obersten Karte. Hol dir alle vier Asse und lande dann auf dem Ausgang. Jede Karte, die du hinausträgst, ist ein Punkt.',
           )}
         </p>
       </Part>

@@ -293,10 +293,10 @@ function play(
     const tile = state.tiles[action.tile]
     if (state.step !== 'start')
       return refuse(
-        t('Everyone has already chosen a card.', 'Alle haben schon eine Karte gewählt.'),
+        t('Everyone has already chosen a stone.', 'Alle haben schon einen Stein gewählt.'),
       )
     if (!tile || tile.down || state.pawns.includes(action.tile))
-      return refuse(t('Choose a card that is free.', 'Wähle eine freie Karte.'))
+      return refuse(t('Choose a stone that is free.', 'Wähle einen freien Stein.'))
     state.pawns[seat] = action.tile
     pass(state)
     if (state.pawns.every((pawn) => pawn !== null)) {
@@ -307,13 +307,13 @@ function play(
   }
 
   if (state.step !== 'move')
-    return refuse(t('Choose a card to start on first.', 'Wähle zuerst eine Karte zum Starten.'))
+    return refuse(t('Choose a stone to start on first.', 'Wähle zuerst einen Stein zum Starten.'))
   const path = reach(state, seat).get(action.tile)
   if (!path)
     return refuse(
       t(
         'You cannot end there with exactly this number of steps.',
-        'Mit genau dieser Zahl von Schritten kommst du dort nicht an.',
+        'Mit genau so vielen Schritten kommst du dort nicht an.',
       ),
     )
   if (state.options.shift !== (action.shift !== null))

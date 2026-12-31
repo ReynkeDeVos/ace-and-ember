@@ -570,7 +570,7 @@ function effects({ damage, draw, heal, shield, blocked, value }: AttackPreview):
     draw > 0 && t(`draw up to ${draw}`, `bis zu ${draw} ziehen`),
     shield > 0 && t(`block ${shield}`, `${shield} abwehren`),
     ...blocked.map((suit) =>
-      t(`no power from ${suitName(suit)}`, `keine Kraft von ${suitName(suit)}`),
+      t(`${suitName(suit)} have no power here`, `${suitName(suit)} wirkt hier nicht`),
     ),
   ].filter((part) => part !== false)
   const text = parts.join(', ')

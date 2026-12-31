@@ -53,10 +53,10 @@ export function Duel52Rules() {
         <p>
           {t(
             <>
-              <strong>Turn over</strong> one of your cards. Its power happens.
+              <strong>Turn over</strong> one of your cards. Its power works at once.
             </>,
             <>
-              <strong>Aufdecken:</strong> eine deiner Karten. Ihre Kraft tritt ein.
+              <strong>Aufdecken:</strong> eine deiner Karten. Ihre Kraft wirkt sofort.
             </>,
           )}
         </p>
@@ -211,8 +211,8 @@ export function CuttleRules() {
       <Part title={t('Goal', 'Ziel')}>
         <p>
           {t(
-            'Have cards worth 21 points in front of you. The first to do it wins at once.',
-            'Habe Karten im Wert von 21 Punkten vor dir liegen. Wer das zuerst schafft, gewinnt sofort.',
+            'Collect cards worth 21 points in front of you. Whoever gets there first wins at once.',
+            'Sammle vor dir Karten im Wert von 21 Punkten. Wer das zuerst schafft, gewinnt sofort.',
           )}
         </p>
         <p>
@@ -446,8 +446,8 @@ export function CrownRules() {
       <Part title={t('A round', 'Eine Runde')}>
         <p>
           {t(
-            'Whoever holds more cards places one, face down. With equal hands you take turns, and the Jester shows who begins. You keep one card, and it is thrown away.',
-            'Wer mehr Karten hält, legt eine verdeckt aus. Bei gleich vielen wechselt ihr euch ab, und der Narr zeigt, wer beginnt. Eine Karte behältst du, und sie wird abgeworfen.',
+            'Whoever holds more cards places one, face down. With equal hands you take turns, and the Jester shows who begins. One card is left over, and it is thrown away.',
+            'Wer mehr Karten hält, legt eine verdeckt aus. Bei gleich vielen wechselt ihr euch ab, und der Narr zeigt, wer beginnt. Bei jedem bleibt eine Karte übrig, und die wird abgeworfen.',
           )}
         </p>
         <p>
@@ -546,8 +546,8 @@ export function GinRules() {
       <Part title={t('Goal', 'Ziel')}>
         <p>
           {t(
-            'Turn your ten cards into melds. What is left over is deadwood, and you want as little as possible.',
-            'Mach aus deinen zehn Karten Meldungen. Was übrig bleibt, sind Restpunkte, und davon willst du so wenige wie möglich.',
+            'Collect melds, cards that belong together. What is left over is deadwood, and you want as little as possible.',
+            'Sammle Kombinationen, also Karten, die zusammengehören. Was übrig bleibt, zählt Restpunkte, und davon willst du so wenige wie möglich.',
           )}
         </p>
         <p>
@@ -581,7 +581,7 @@ export function GinRules() {
         <p>
           {t(
             'With 10 or less deadwood you may knock when you throw a card away. Ace counts 1, court cards 10. The other player may add cards to your melds.',
-            'Mit höchstens 10 Restpunkten darfst du klopfen, wenn du eine Karte abwirfst. Das Ass zählt 1, Bildkarten 10. Der andere darf Karten an deine Meldungen anlegen.',
+            'Mit höchstens 10 Restpunkten darfst du klopfen, wenn du eine Karte abwirfst. Das Ass zählt 1, Bildkarten 10. Die andere Seite darf Karten an deine Kombinationen anlegen.',
           )}
         </p>
         <p>
@@ -601,8 +601,8 @@ export function GinRules() {
               can be added.
             </>,
             <>
-              <strong>Gin:</strong> gar keine Restpunkte. Du bekommst alle vom anderen plus 20, und
-              nichts darf angelegt werden.
+              <strong>Gin:</strong> gar keine Restpunkte. Du bekommst alle von der anderen Seite
+              plus 20, und nichts darf angelegt werden.
             </>,
           )}
         </p>
@@ -613,15 +613,15 @@ export function GinRules() {
               plus 10.
             </>,
             <>
-              <strong>Unterboten:</strong> Der andere hat höchstens so viele wie du. Er bekommt die
-              Differenz plus 10.
+              <strong>Unterboten:</strong> Die andere Seite hat höchstens so viele wie du. Sie
+              bekommt die Differenz plus 10.
             </>,
           )}
         </p>
         <p>
           {t(
             'With two hidden cards left and no knock, the hand does not count.',
-            'Sind nur noch zwei verdeckte Karten da und niemand hat geklopft, zählt die Hand nicht.',
+            'Sind nur noch zwei verdeckte Karten da und niemand hat geklopft, zählt die Runde nicht.',
           )}
         </p>
       </Part>
@@ -629,7 +629,7 @@ export function GinRules() {
         <p>
           {t(
             'The game ends at 100 points. The winner gets 100 more, or 200 if the others have nothing. Each hand you won adds 20.',
-            'Das Spiel endet bei 100 Punkten. Der Sieger bekommt 100 dazu, oder 200, wenn die anderen gar nichts haben. Jede gewonnene Hand bringt 20 dazu.',
+            'Das Spiel endet bei 100 Punkten. Der Sieger bekommt 100 dazu, oder 200, wenn die anderen gar nichts haben. Jede gewonnene Runde bringt 20 dazu.',
           )}
         </p>
       </Part>
@@ -637,7 +637,7 @@ export function GinRules() {
         <p>
           {t(
             'The first open card sets the limit for knocking. If it is a spade, the hand counts double. You play to 150.',
-            'Die erste offene Karte setzt die Grenze zum Klopfen. Ist sie Pik, zählt die Hand doppelt. Gespielt wird bis 150.',
+            'Die erste offene Karte setzt die Grenze zum Klopfen. Ist sie Pik, zählt die Runde doppelt. Gespielt wird bis 150.',
           )}
         </p>
       </Part>
@@ -645,7 +645,7 @@ export function GinRules() {
         <p>
           {t(
             'Two play, one waits and deals. Whoever loses the hand has to wait next.',
-            'Zwei spielen, einer wartet und gibt. Wer die Hand verliert, wartet als Nächstes.',
+            'Zwei spielen, einer wartet und gibt. Wer die Runde verliert, setzt als Nächstes aus.',
           )}
         </p>
       </Part>
@@ -653,7 +653,7 @@ export function GinRules() {
         <p>
           {t(
             'Two teams, and partners sit across from each other. Everyone plays a hand of their own against one of the other team, both hands at the same time. The opponents change with every deal.',
-            'Zwei Teams, Partner sitzen sich gegenüber. Jeder spielt eine eigene Hand gegen jemanden aus dem anderen Team, beide Hände gleichzeitig. Die Gegner wechseln mit jedem Geben.',
+            'Zwei Teams, Partner sitzen sich gegenüber. Jeder spielt eine eigene Hand gegen jemanden aus dem anderen Team, beide Hände gleichzeitig. Die Gegner wechseln mit jeder Runde.',
           )}
         </p>
         <p>
@@ -844,9 +844,9 @@ export function DuelsRules() {
               the game, and what you get lasts for the whole duel.
             </>,
             <>
-              <strong>Für eine Stufe sparen:</strong> Leg beliebige Karten daneben, in einer Aktion
-              oder in mehreren. Ergeben sie zusammen die Zahl auf deinem Bogen, erreichst du sie.
-              Die Karten verlassen das Spiel, und was du bekommst, gilt für das ganze Duell.
+              <strong>Für eine Stufe sparen:</strong> Leg beliebige Karten zur Seite, in einer
+              Aktion oder in mehreren. Ergeben sie zusammen die Zahl auf deinem Bogen, erreichst du
+              sie. Die Karten verlassen das Spiel, und was du bekommst, gilt für das ganze Duell.
             </>,
           )}
         </p>

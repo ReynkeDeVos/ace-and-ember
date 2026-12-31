@@ -70,10 +70,10 @@ export function avoidBlocked(state: ScoundrelState): string | null {
   if (state.avoidedLast)
     return t(
       'You cannot avoid two rooms in a row.',
-      'Zwei Räume hintereinander kannst du nicht meiden.',
+      'Zwei Räume hintereinander darfst du nicht auslassen.',
     )
   if (state.room.some((card) => card === null))
-    return t('The last room cannot be avoided.', 'Den letzten Raum kannst du nicht meiden.')
+    return t('The last room cannot be avoided.', 'Den letzten Raum darfst du nicht auslassen.')
   return null
 }
 

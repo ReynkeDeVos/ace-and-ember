@@ -123,7 +123,7 @@ export function GinBoard({
             <p className="flex flex-5 items-center justify-center px-8 text-center text-xl text-balance">
               {t(
                 'You sit this hand out and play against the winner next.',
-                'Du setzt diese Hand aus und spielst als Nächstes gegen den Sieger.',
+                'Du setzt diese Runde aus und spielst als Nächstes gegen den Sieger.',
               )}
             </p>
           ) : (
@@ -240,7 +240,7 @@ function Moves({
         <Button disabled={view.ready[view.me]} onClick={() => onAction({ type: 'next' })}>
           {view.ready[view.me]
             ? t('Waiting for the others', 'Warten auf die anderen')
-            : t('Next hand', 'Nächste Hand')}
+            : t('Next hand', 'Nächste Runde')}
         </Button>
       </ActionPanel>
     )
@@ -313,7 +313,7 @@ function Moves({
               : left === 0
                 ? t(
                     'Every card is in a meld. That is gin.',
-                    'Jede Karte gehört zu einer Meldung. Das ist Gin.',
+                    'Jede Karte gehört zu einer Kombination. Das ist Gin.',
                   )
                 : t(
                     `${left} deadwood is left without the ${cardName(chosen)}.`,
@@ -343,7 +343,7 @@ export function resultText({ result }: GinView, nameOf: (seat: number) => string
   if (!result?.knocker || result.winner === null)
     return t(
       'No cards left. This hand does not count.',
-      'Keine Karten mehr. Diese Hand zählt nicht.',
+      'Keine Karten mehr. Diese Runde zählt nicht.',
     )
   const winner = t(
     does(nameOf(result.winner), 'get'),
@@ -399,7 +399,7 @@ function Spread({ spread, title, won }: { spread: GinSpread; title: string; won:
     ...spread.melds.map((cards, i) => ({
       cards,
       ink: MELD_INK[i % MELD_INK.length],
-      what: t('Meld', 'Meldung'),
+      what: t('Meld', 'Kombination'),
     })),
     { cards: spread.laidOff, ink: 'bg-paper', what: t('Added', 'Angelegt') },
     {

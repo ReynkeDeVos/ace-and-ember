@@ -140,7 +140,7 @@ export function GinTeamsBoard({
               <Button onClick={() => onAction({ type: 'next' })}>
                 {t(
                   <>Next hand against {nameOf((rival + 2) % 4)}</>,
-                  <>Nächste Hand gegen {nameOf((rival + 2) % 4)}</>,
+                  <>Nächste Runde gegen {nameOf((rival + 2) % 4)}</>,
                 )}
               </Button>
             ) : (

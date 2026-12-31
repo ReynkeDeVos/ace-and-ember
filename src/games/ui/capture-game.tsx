@@ -331,7 +331,7 @@ function Moves({
         />
       ) : (
         <ConfirmButton
-          label={t('Yield', 'Aufgeben')}
+          label={t('Yield', 'Ziehen lassen')}
           disabled={chosen.length !== 1 || !front}
           title={
             fatal

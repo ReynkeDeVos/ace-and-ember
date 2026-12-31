@@ -237,7 +237,7 @@ function WeaponRack({ state: { weapon } }: { state: ScoundrelState }) {
         </>
       ) : (
         <p className="text-lg text-paper-dim">
-          {t('No weapon yet. Diamonds are weapons.', 'Noch keine Waffe. Karo sind Waffen.')}
+          {t('No weapon yet. Diamonds are weapons.', 'Noch keine Waffe. Karokarten sind Waffen.')}
         </p>
       )}
     </div>
@@ -268,7 +268,7 @@ function Moves({
         }
       >
         <Button variant="quiet" disabled={!!blocked} onClick={() => play({ type: 'avoid' })}>
-          {t('Avoid this room', 'Diesen Raum meiden')}
+          {t('Avoid this room', 'Diesen Raum auslassen')}
         </Button>
       </ActionPanel>
     )
@@ -309,7 +309,7 @@ function Moves({
             state.potionUsed
               ? t(
                   'Only one potion heals per room. This one is wasted.',
-                  'Nur ein Trank pro Raum heilt. Dieser ist verschwendet.',
+                  'Nur ein Trank pro Raum heilt. Dieser wirkt nicht mehr.',
                 )
               : t(`Your health stops at ${MAX_HEALTH}.`, `Mehr als ${MAX_HEALTH} Leben geht nicht.`)
           }
