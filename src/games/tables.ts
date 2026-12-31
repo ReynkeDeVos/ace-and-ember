@@ -166,7 +166,7 @@ export const TABLES: Record<TableGame, TableRules> = {
   duels: table(
     duels,
     PLAIN_DUEL,
-    (_, after) => duelsCues(after),
+    duelsCues,
     duelsTalk,
     // Nobody would move for a Nemesis.
     () => PLAIN_DUEL,
@@ -181,6 +181,11 @@ export const TABLES: Record<TableGame, TableRules> = {
 export const isAcross = (before: unknown, after: unknown) => ownPart(before) === ownPart(after)
 const ownPart = (view: unknown) =>
   JSON.stringify(view, (key, value: unknown) => (key === 'across' ? undefined : value))
+
+const stageSchema = z.object({ phase: z.string() })
+/** Whether the game that a player sees has ended. */
+export const isOver = (view: unknown) =>
+  ['won', 'lost', 'over'].includes(stageSchema.safeParse(view).data?.phase ?? '')
 
 /** An exact kill moves the royal to your side, which looks different from a fall. */
 export const isExactKill = (game: TableGame, view: unknown) =>

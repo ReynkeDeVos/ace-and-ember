@@ -3,7 +3,8 @@ import { existsSync } from 'node:fs'
 import { expect, test } from 'vitest'
 
 import { collapsi, SIMPLE } from '#/games/collapsi'
-import { collapsiCues, loopCues, regicideCues, scoundrelCues } from '#/games/cues'
+import { collapsiCues, duelsCues, loopCues, regicideCues, scoundrelCues } from '#/games/cues'
+import { duels, PLAIN_DUEL } from '#/games/duels'
 import { canExplore, createLoop, landingOf, playLoop } from '#/games/loop'
 import { createScoundrel, playScoundrel } from '#/games/scoundrel'
 import { FILES } from '#/lib/sound'
@@ -68,4 +69,15 @@ test('a pawn climbs with every step, and the stone it leaves sinks', () => {
   // Somebody is ready for the next round. The views come from the network, so nothing is the same object.
   const after = collapsi.viewFor(result.state, 0)
   expect(collapsiCues(after, structuredClone(after))).toEqual([])
+})
+
+test('new stones and new hands are shuffled once', () => {
+  const stones = collapsi.viewFor(collapsi.create(5, 2, SIMPLE), 0)
+  expect(collapsiCues({ ...stones, step: 'scored' }, stones)).toEqual([['shuffle', 0]])
+  expect(collapsiCues(stones, stones)).toEqual([])
+
+  const heroes = duels.viewFor(duels.create(5, 2, PLAIN_DUEL), 0)
+  expect(heroes.step).toBe('pick')
+  expect(duelsCues(heroes, { ...heroes, step: 'act' })).toEqual([['shuffle', 0]])
+  expect(duelsCues(heroes, heroes)).toEqual([])
 })

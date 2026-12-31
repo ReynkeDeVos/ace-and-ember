@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 
-import { beatLength, isCalm } from './beat'
+import { isCalm } from './beat'
 import { useCoach } from './coach'
-import { withCardMotion } from './motion'
-import { playCues } from './sound'
+import { holdShuffle, playShuffle, SHUFFLE_TIME, withCardMotion } from './motion'
 
 /** A new game begins with the shuffled deck on the table. Shortly after, its cards are dealt. */
 export function useDeal(fresh: boolean): boolean {
@@ -15,8 +14,12 @@ export function useDeal(fresh: boolean): boolean {
   const waits = fresh && !dealt
   useEffect(() => {
     if (!waits) return
-    playCues([['shuffle', 0.5]])
-    const timer = setTimeout(() => withCardMotion(() => setDealt(true)), 540 + beatLength() * 0.8)
+    playShuffle()
+    holdShuffle()
+    const timer = setTimeout(
+      () => withCardMotion(() => setDealt(true), { deals: true }),
+      SHUFFLE_TIME,
+    )
     return () => clearTimeout(timer)
   }, [waits])
   return !waits

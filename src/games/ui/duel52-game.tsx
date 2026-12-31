@@ -1,3 +1,4 @@
+import { Deck } from '#/components/deck'
 import { ToAllGames } from '#/components/ending'
 import { Button } from '#/components/ui/button'
 import { newSeed } from '#/games/cards'
@@ -13,7 +14,7 @@ import { SoloFrame, useSolo, type SoloRules } from './solo'
 const RULES: SoloRules<Duel52State, Duel52Action> = {
   create: () => duel52.create(newSeed(), 2, { ...PLAIN, solo: true }),
   play: (state, action) => duel52.play(state, state.turn, action),
-  isFresh: () => false,
+  isFresh: ({ step }) => step === 'bet',
   endOf(state) {
     const outcome = duel52.outcomeFor(state, 0)
     return outcome && { won: outcome === 'won', score: null }
@@ -28,7 +29,15 @@ export function Duel52Game() {
 }
 
 function Battle({ onRestart }: { onRestart: () => void }) {
-  const { state, end, refusal, act } = useSolo('duel52', RULES)
+  const { state, dealt, end, refusal, act } = useSolo('duel52', RULES)
+  if (!dealt)
+    return (
+      <SoloFrame game="duel52" what="battle" over={false} onRestart={onRestart}>
+        <div className="relative min-h-0 flex-1">
+          <Deck game="duel52" />
+        </div>
+      </SoloFrame>
+    )
   return (
     <SoloFrame game="duel52" what="battle" over={!!end} onRestart={onRestart}>
       <Table

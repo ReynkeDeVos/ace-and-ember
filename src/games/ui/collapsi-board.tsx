@@ -114,7 +114,8 @@ export function CollapsiBoard({
             const step = path.indexOf(i)
             return (
               <button
-                key={stone.card.id}
+                // A new round lays new stones. They do not slide over from the last one.
+                key={`${view.round}-${stone.card.id}`}
                 data-lies=""
                 type="button"
                 style={place(stone)}

@@ -13,9 +13,8 @@ import { tableAt } from '#/lessons/play'
 import { isCalm } from '#/lib/beat'
 import { CoachContext, useCoach, useCoachMoves } from '#/lib/coach'
 import { t } from '#/lib/language'
-import { changeWaits, layTable, sweepTable, withCardMotion } from '#/lib/motion'
+import { changeWaits, playShuffle, SHUFFLE_TIME, sweepTable, withCardMotion } from '#/lib/motion'
 import { getProfile, savesOf, updateProfile, useProfile } from '#/lib/profile'
-import { playCues } from '#/lib/sound'
 
 import { CaptureGame } from './capture-game'
 import { DeadGame } from './dead-game'
@@ -71,20 +70,14 @@ export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number })
 
   useEffect(() => {
     if (!clear || !chapter || kit) return
-    playCues([['shuffle', 0.5]])
+    playShuffle()
     const timer = setTimeout(
-      () =>
-        withCardMotion(() => {
-          setClear(false)
-          queueMicrotask(layTable)
-        }),
+      () => withCardMotion(() => setClear(false), { deals: true }),
       isCalm() && (chapter.kit || table.number === 0)
         ? 0
-        : chapter.kit
-          ? 1400
-          : table.number > 0
-            ? TALK
-            : 900,
+        : table.number > 0 && !chapter.kit
+          ? TALK
+          : SHUFFLE_TIME,
     )
     return () => clearTimeout(timer)
   }, [clear, chapter, kit, table.number])

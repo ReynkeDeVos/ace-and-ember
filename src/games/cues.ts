@@ -210,6 +210,7 @@ export function deadCues(_before: DeadState, action: DeadAction, after: DeadStat
 const LADDER = [0, 2, 4, 7]
 
 export function collapsiCues(before: CollapsiView, after: CollapsiView): Cue[] {
+  if (before.step === 'scored' && after.step !== 'scored') return [['shuffle', 0]]
   const steps = after.path && hasWalked(before, after) ? after.path.tiles.length - 1 : 0
   const cues: Cue[] = Array.from({ length: steps }, (_, i) => [
     'step',
@@ -303,11 +304,14 @@ const DUELS_SOUNDS: Partial<Record<DuelsView['events'][number]['type'], Sound>> 
   reveal: 'turn',
   mend: 'drink',
 }
-export const duelsCues = ({ events }: Pick<DuelsView, 'events'>): Cue[] =>
-  events.flatMap(({ type }, i): Cue[] => {
+export function duelsCues(before: Pick<DuelsView, 'step'>, after: DuelsView): Cue[] {
+  // Both have a hero, so the hands are dealt.
+  if (before.step === 'pick' && after.step !== 'pick') return [['shuffle', 0]]
+  return after.events.flatMap(({ type }, i): Cue[] => {
     const sound = DUELS_SOUNDS[type]
     return sound ? [[sound, i * 0.7]] : []
   })
+}
 
 const DUEL_SOUNDS: Partial<Record<Duel52View['events'][number]['type'], Sound>> = {
   draw: 'slide',

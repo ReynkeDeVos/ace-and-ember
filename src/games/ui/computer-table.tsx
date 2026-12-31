@@ -15,7 +15,7 @@ import { TABLES } from '#/games/tables'
 import { beatLength } from '#/lib/beat'
 import { saveComputer, type ComputerSave } from '#/lib/computer-save'
 import { t } from '#/lib/language'
-import { changeWaits } from '#/lib/motion'
+import { changeWaits, isDealing } from '#/lib/motion'
 import { recordResult } from '#/lib/profile'
 
 import { useLocalTable } from './local-table'
@@ -119,7 +119,7 @@ export function ComputerTable({
         const answers = (signals?.signals ?? []).flatMap((signal, from) =>
           signal ? [{ seat: from, text: pick(SIGNALS()[signal], Math.random) }] : [],
         )
-        if (answers.length > 0) speak(answers)
+        if (answers.length > 0) void speak(answers)
         else
           hear(TABLES[game].talk(TABLES[game].viewFor(state, me), TABLES[game].viewFor(next, me)))
       },
@@ -148,9 +148,16 @@ export function ComputerTable({
         const pause = (beside ? 120 : 350 + beatLength() * 1.5) - (performance.now() - start)
         const heeded = heedSignals(game, state, action, (seat) => seat !== me)
         const waits = awaitsSignal(game, state, (seat) => seat !== me)
+        let dealing = false
         const act = () => {
-          if (changeWaits()) timer = setTimeout(act, 60)
-          else if (heeded) latest.current.move(heeded, mover)
+          if (changeWaits() || isDealing()) {
+            dealing ||= isDealing()
+            timer = setTimeout(act, 60)
+          } else if (dealing) {
+            // A short look at the new cards.
+            dealing = false
+            timer = setTimeout(act, 500)
+          } else if (heeded) latest.current.move(heeded, mover)
         }
         timer = setTimeout(act, Math.max(waits ? TIME_TO_SIGNAL : 0, pause))
       },

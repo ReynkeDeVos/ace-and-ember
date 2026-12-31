@@ -22,7 +22,7 @@ function rowsOf(cards: readonly Card[]) {
  * into the piles that the game makes of it.
  */
 export function LessonKit({ kit: { groups }, lit }: { kit: Kit; lit: readonly number[] }) {
-  useLayoutEffect(layTable, [])
+  useLayoutEffect(() => void layTable(), [])
   return (
     <div className="mx-auto flex min-h-0 w-fit flex-1 flex-wrap content-center gap-x-[calc(var(--mini)*0.5)] gap-y-5 px-4 [--mini:calc((min(100vw,32rem)-2rem)/14.1)] short:gap-y-2.5">
       {groups.map(({ name, cards, out }, i) => (

@@ -834,7 +834,7 @@ function UnitCard({
           ))}
         </span>
       )}
-      <span className="absolute right-0.5 bottom-4 flex flex-col gap-0.5">
+      <span className="absolute right-0.5 bottom-4 flex after-deal flex-col gap-0.5">
         {asleep && <State Icon={Moon} label={t('asleep', 'schläft')} />}
         {unit.frozen && <State Icon={Snowflake} label={t('frozen', 'eingefroren')} cold />}
         {unit.rushed && (
@@ -866,7 +866,7 @@ function PowerSign({ rank, vampire = false }: { rank: number; vampire?: boolean 
   const Icon = vampire && (rank === 3 || rank === 4) ? Droplet : POWER_ICON[rank]
   return (
     Icon && (
-      <span className="absolute bottom-1 left-1 flex size-5.5 items-center justify-center rounded-full bg-ink text-light">
+      <span className="absolute bottom-1 left-1 flex size-5.5 after-deal items-center justify-center rounded-full bg-ink text-light">
         <Icon className="size-4" aria-hidden="true" />
       </span>
     )

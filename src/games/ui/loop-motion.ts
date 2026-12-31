@@ -6,6 +6,8 @@ import { isCalm } from '#/lib/beat'
  */
 const EASE = 'cubic-bezier(0.45, 0, 0.25, 1)'
 const HOP = 130
+/** After this part of a move the two large rooms are out of sight. They hurry ahead of the row. */
+const GONE = 0.3
 
 /** One movement of the whole row. A positive shift brings later rooms closer. */
 export interface Move {
@@ -56,16 +58,45 @@ async function finish(table: HTMLElement, animations: Animation[]) {
   window.removeEventListener('pointerdown', skip)
 }
 
-/** Lets a copy of a card fly over the table, because the row cuts off what leaves it. */
-function fly(card: HTMLElement, to: Box, options: KeyframeAnimationOptions, fade = false) {
-  const from = card.getBoundingClientRect()
+/** The same card once more, for a moment and only for the eye. */
+function copyOf(card: HTMLElement) {
   const copy = card.cloneNode(true)
   if (!(copy instanceof HTMLElement)) return null
+  copy.style.visibility = ''
   for (const part of [copy, ...copy.querySelectorAll<HTMLElement>('*')]) {
     part.style.removeProperty('view-transition-name')
     for (const name of ['data-place', 'data-card', 'data-lies']) part.removeAttribute(name)
   }
   copy.setAttribute('aria-hidden', 'true')
+  return copy
+}
+
+/** Gone after this part of the movement. */
+const goes = (by: number): Keyframe[] => [
+  { opacity: 1 },
+  { opacity: 1, offset: by / 2 },
+  { opacity: 0, offset: by },
+  { opacity: 0 },
+]
+/** Not there before this part of the movement. */
+const comes = (from: number): Keyframe[] => [
+  { opacity: 0 },
+  { opacity: 0, offset: from },
+  { opacity: 1, offset: Math.min(1, from + 0.15) },
+  { opacity: 1 },
+]
+/** When the row has moved this part of its way. EASE is close to a smooth step. */
+const timeOf = (way: number) => 0.5 - Math.sin(Math.asin(1 - 2 * Math.min(1, way)) / 3)
+
+/** Lets a copy of a card fly over the table, because the row cuts off what leaves it. */
+function fly(
+  card: HTMLElement,
+  to: Box,
+  options: KeyframeAnimationOptions,
+  { from = card.getBoundingClientRect(), sight }: { from?: Box; sight?: Keyframe[] } = {},
+) {
+  const copy = copyOf(card)
+  if (!copy) return null
   copy.className = 'pointer-events-none fixed z-30 block'
   card.closest('[data-game]')?.insertAdjacentElement('beforeend', copy)
   card.style.visibility = 'hidden'
@@ -79,7 +110,7 @@ function fly(card: HTMLElement, to: Box, options: KeyframeAnimationOptions, fade
   const lift = Math.abs(from.top - to.top) > 8 ? 14 : 0
   const animation = copy.animate(
     [
-      { ...box(from), opacity: 1 },
+      box(from),
       {
         offset: 0.5,
         ...box({
@@ -88,14 +119,14 @@ function fly(card: HTMLElement, to: Box, options: KeyframeAnimationOptions, fade
           width: (from.width + to.width) / 2,
           height: (from.height + to.height) / 2,
         }),
-        opacity: 1,
       },
-      { ...box(to), opacity: fade ? 0 : 1 },
+      box(to),
     ],
     { fill: 'both', easing: EASE, ...options },
   )
+  const seen = sight && copy.animate(sight, { fill: 'both', ...options })
   return {
-    animation,
+    animations: seen ? [animation, seen] : [animation],
     clear: () => {
       copy.remove()
       card.style.visibility = ''
@@ -177,11 +208,14 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
     return
   }
   const cells = row.querySelectorAll<HTMLElement>('li')
-  const [first, second] = [cells[0], cells[1]]
-  // Rooms where a walk ends are drawn larger, so their place in the layout counts.
-  const cell = first && second ? second.offsetLeft - first.offsetLeft : here.width / 4
+  const first = cells[0]
+  // Rooms where a walk ends are drawn larger, so their width in the layout counts.
+  const cell = first
+    ? first.offsetWidth + Number.parseFloat(getComputedStyle(belt).columnGap)
+    : here.width / 4
   const edge = row.getBoundingClientRect()
   const options = { duration: move.chosen === undefined ? 700 : 780 + shift * 45 }
+  const ahead = { duration: options.duration * GONE }
   const flights: ReturnType<typeof fly>[] = []
   /** The far left end of the row, where passed rooms go. */
   const behind = (slot: number): Box => ({
@@ -192,9 +226,45 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
   })
 
   const target = move.leaves && find(table, move.leaves)?.getBoundingClientRect()
-  if (target) flights.push(fly(a, target, options, move.leaves === '[data-loot]'))
-  else if (shift > 0) flights.push(fly(a, behind(0), options, true))
-  if (shift > 1 && b) flights.push(fly(b, behind(1), options, true))
+  if (target)
+    flights.push(fly(a, target, options, move.leaves === '[data-loot]' ? { sight: goes(1) } : {}))
+  else if (shift > 0) flights.push(fly(a, behind(0), ahead, { sight: goes(1) }))
+  if (shift > 1 && b) flights.push(fly(b, behind(1), ahead, { sight: goes(1) }))
+  // The temple is a ring: every room that is passed comes back at the end of the row. It is gone on
+  // the left before it shows on the right, so no card is ever there twice.
+  const rooms = 2 + cells.length
+  const returning: HTMLElement[] = []
+  const arrivals: Animation[] = []
+  const small = first?.querySelector('[data-place]')?.getBoundingClientRect()
+  for (let i = 0; move.chosen !== undefined && i < shift; i++) {
+    const room = roomAt(table, i)
+    if (!room) break
+    const sight = comes(i < 2 ? GONE : Math.max(GONE, timeOf((i - 1) / shift)))
+    const place = rooms + i - shift
+    if (!first || !small) {
+      // Only the two large rooms are left, so there is no row to come from.
+      const from = { left: edge.right, top: next.top, width: next.width, height: next.height }
+      flights.push(fly(room, place === 0 ? here : next, options, { from, sight }))
+      continue
+    }
+    const copy = copyOf(first)
+    const face = copyOf(room)
+    if (!copy || !face) break
+    copy.className = 'room-width flex flex-col'
+    copy.firstElementChild!.textContent = ''
+    copy.firstElementChild!.className = 'h-4'
+    copy.lastElementChild!.className = 'relative block min-h-0 flex-1 rounded-b-sm'
+    copy.lastElementChild!.replaceChildren(...face.childNodes)
+    belt.insertAdjacentElement('beforeend', copy)
+    returning.push(copy)
+    if (place < 2) {
+      // It goes on to one of the two large places. In the row it only leaves its gap.
+      copy.style.visibility = 'hidden'
+      const { top, width, height } = small
+      const from = { left: small.left + (rooms - 2 + i) * cell, top, width, height }
+      flights.push(fly(room, place === 0 ? here : next, options, { from, sight }))
+    } else arrivals.push(copy.animate(sight, { fill: 'both', ...options }))
+  }
   if (shift > 0)
     for (const [slot, box] of [here, next].entries()) {
       const room = roomAt(table, shift + slot)
@@ -204,14 +274,14 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
     const back = move.enters && find(table, move.enters)
     if (back) flights.push(fly(back, here, options))
     flights.push(fly(a, next, options))
-    const ahead = first?.querySelector('[data-place]')?.getBoundingClientRect()
-    if (b && ahead) flights.push(fly(b, ahead, options))
+    if (b && small) flights.push(fly(b, small, options))
   }
   const ring = table.querySelector('[data-ring]')
   // Loot and notes leave the ring, so only a walk turns it.
   const turn = move.leaves ? 0 : (360 * shift) / Number(ring?.getAttribute('data-ring') ?? 1)
   const moving = [
-    ...flights.flatMap((flight) => (flight ? [flight.animation] : [])),
+    ...flights.flatMap((flight) => flight?.animations ?? []),
+    ...arrivals,
     belt.animate([{ translate: '0 0' }, { translate: `${-shift * cell}px 0` }], {
       fill: 'both',
       easing: EASE,
@@ -230,6 +300,7 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
   await finish(table, moving)
   commit()
   for (const flight of flights) flight?.clear()
+  for (const copy of returning) copy.remove()
   for (const animation of moving) animation.cancel()
 }
 

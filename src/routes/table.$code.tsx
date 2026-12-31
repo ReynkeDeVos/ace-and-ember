@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Bot, Share2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { z } from 'zod'
 
 import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { NameField } from '#/components/name-field'
@@ -9,11 +8,12 @@ import { PaperEdge } from '#/components/paper-edge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { friendsFor, GAME_INFO } from '#/games/catalog'
 import { codeSchema, type TableState } from '#/games/table-protocol'
-import { TABLES } from '#/games/tables'
+import { isOver, TABLES } from '#/games/tables'
 import { Speeches, useSpeech } from '#/games/ui/speech'
 import { TableBoard } from '#/games/ui/table-board'
 import { ComputerLevel, Choice, TableSetup } from '#/games/ui/table-setup'
 import { t } from '#/lib/language'
+import { changeWaits } from '#/lib/motion'
 import { profileReady, updateProfile, useProfile } from '#/lib/profile'
 import { useTable, type TableConnection } from '#/lib/use-table'
 
@@ -101,7 +101,6 @@ function Table({ code, name }: { code: string; name: string }) {
 }
 
 /** Every game says in its view whether it is over. */
-const stageSchema = z.object({ phase: z.string() })
 
 function Playing({
   state,
@@ -111,8 +110,7 @@ function Playing({
   send,
 }: LobbyProps & Pick<TableConnection, 'said'>) {
   const { game, gameId, moves, seats, rev } = state
-  const phase = stageSchema.safeParse(game).data?.phase
-  const over = phase === 'won' || phase === 'lost' || phase === 'over'
+  const over = isOver(game)
   // "Play again" deals a new game on the same table. Its numbers did not change, they start over.
   const [round, setRound] = useState({ over, count: 0 })
   if (round.over !== over) setRound({ over, count: round.count + (over ? 0 : 1) })
@@ -121,7 +119,7 @@ function Playing({
   const latest = useRef(hush)
   const heard = useRef<typeof words>(null)
   useEffect(() => {
-    if (words && words !== heard.current) speak(words)
+    if (words && words !== heard.current) void speak(words)
     heard.current = words
     latest.current = hush
   })
@@ -133,7 +131,10 @@ function Playing({
   const notice = online
     ? refusal
     : t('Connection lost. Trying to get you back.', 'Verbindung verloren. Wir holen dich zurück.')
-  const onAction = (action: unknown) => send({ type: 'move', rev, action })
+  const onAction = (action: unknown) => {
+    // The second tap on "Start" must not play a card that is still in the deck.
+    if (!changeWaits()) send({ type: 'move', rev, action })
+  }
   const actions = (
     <>
       <Button variant="quiet" onClick={() => send({ type: 'finish', after: true })}>

@@ -55,7 +55,7 @@ function Game({ onRestart }: { onRestart: () => void }) {
     const ended = next.phase === 'won' || next.phase === 'lost'
     saveGame('regicide', ended ? null : next)
     if (ended) recordResult('regicide', next.phase === 'won', scoreOf(viewFor(next, 0)))
-    withCardMotion(() => setState(next), royalJoins(next.events) ? 'exact' : undefined)
+    withCardMotion(() => setState(next), { beat: royalJoins(next.events) ? 'exact' : undefined })
   }
 
   return (

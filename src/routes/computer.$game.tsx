@@ -57,10 +57,13 @@ function ComputerGame({ game }: { game: TableGame }) {
   function change(next: ComputerSave) {
     if (changeWaits()) return
     saveComputer(game, next)
-    withCardMotion(() => {
-      setSave(next)
-      setRound(round + 1)
-    })
+    withCardMotion(
+      () => {
+        setSave(next)
+        setRound(round + 1)
+      },
+      { deals: next.state !== null },
+    )
   }
   function start() {
     const { players, options } = save
