@@ -1,0 +1,64 @@
+import { cardsOf, range, type Card } from '#/games/cards'
+import { arrange, deadwoodWithout, gin, totalOf, type GinAction, type GinState } from '#/games/gin'
+
+import { pick, type Random } from './search'
+
+const DECK = cardsOf(range(1, 13))
+const least = (hand: readonly Card[], not?: string | null) =>
+  Math.min(...hand.filter(({ id }) => id !== not).map((card) => deadwoodWithout(hand, card)))
+
+/**
+ * Gin Rummy is about one's own hand, so counting does better than playing on in the head: which
+ * card leaves the least deadwood, today and after the next card?
+ */
+export function ginMove(state: GinState, careful: boolean, random: Random): GinAction | null {
+  const moves = gin.movesOf(state)
+  const seat = gin.turnOf(state)
+  if (seat === null || moves.length <= 1) return moves[0] ?? null
+  const view = gin.viewFor(state, seat)
+  const { hand, top } = view
+  // Everything that ever lay open on the pile is known to an attentive player.
+  const seen = new Set([...hand, ...state.pile].map(({ id }) => id))
+  const unseen = DECK.filter(({ id }) => !seen.has(id))
+  const afterDraw = (cards: readonly Card[]) =>
+    unseen.reduce((sum, card) => sum + least([...cards, card]), 0) / unseen.length
+
+  const draw = moves.find(({ type }) => type === 'draw' || type === 'refuse')
+  if (draw) {
+    const take = moves.find(({ type }) => type === 'take')
+    if (!take || !top) return draw
+    const now = totalOf(arrange(hand).deadwood)
+    const taken = least([...hand, top], top.id)
+    // The open card tells the other side something, so it has to be worth it.
+    const wins = taken < now - 4 && taken < afterDraw(hand) + 1
+    return wins || (!careful && taken < now - 1) ? take : draw
+  }
+
+  const discards = moves.flatMap((move) => {
+    const card = 'cardId' in move && hand.find(({ id }) => id === move.cardId)
+    if (move.type !== 'discard' || !card) return []
+    const rest = hand.filter((c) => c !== card)
+    const deadwood = totalOf(arrange(rest).deadwood)
+    return [{ move, card, rest, deadwood }]
+  })
+  const best = Math.min(...discards.map(({ deadwood }) => deadwood))
+  const knock = moves.find(
+    (move) =>
+      move.type === 'knock' &&
+      discards.some(({ card, deadwood }) => card.id === move.cardId && deadwood === best),
+  )
+  // Early on the others still hold a lot. Later a high knock is easily undercut.
+  if (knock && (best <= 4 || state.stock.length > 12 || !careful)) return knock
+  if (!careful) {
+    const fine = discards.filter(({ deadwood }) => deadwood <= best + 5)
+    return pick(fine, random).move
+  }
+  const worth = ({ rest, deadwood }: (typeof discards)[number]) => deadwood * 0.4 + afterDraw(rest)
+  const [first, ...others] = discards.filter(({ deadwood }) => deadwood <= best + 6)
+  let [chosen, value] = [first!, worth(first!)]
+  for (const option of others) {
+    const next = worth(option)
+    if (next < value) [chosen, value] = [option, next]
+  }
+  return chosen.move
+}

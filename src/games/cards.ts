@@ -66,6 +66,20 @@ export function shuffle<T>(items: readonly T[], rng: number): [items: T[], rng: 
 
 export const newSeed = () => crypto.getRandomValues(new Int32Array(1))[0] ?? 1
 
+/**
+ * A deep copy of a game, which is plain data. A computer player copies thousands of tables for each
+ * move, and `structuredClone` takes several times as long. Cards never change, so they are shared.
+ */
+export function copyOf<T>(value: T): T
+export function copyOf(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map((part) => copyOf(part))
+  if (typeof value !== 'object' || value === null || ('suit' in value && 'id' in value))
+    return value
+  const copy: Record<string, unknown> = {}
+  for (const [key, part] of Object.entries(value)) copy[key] = copyOf(part)
+  return copy
+}
+
 /** Every engine answers a move with a new state, or with the reason it is not allowed. */
 export type MoveResult<S> = { ok: true; state: S } | { ok: false; reason: string }
 export const refuse = (reason: string) => ({ ok: false, reason }) as const

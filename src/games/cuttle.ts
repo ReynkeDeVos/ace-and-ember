@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import {
+  copyOf,
   cardSchema,
   cardsOf,
   joker,
@@ -533,7 +534,7 @@ function play(current: CuttleState, seat: number, action: CuttleAction): MoveRes
   const wanted = written(action)
   if (!movesOf(current).some((move) => move.type === action.type && written(move) === wanted))
     return refuse(reasonFor(current, action))
-  const state = structuredClone(current)
+  const state = copyOf(current)
   apply(state, seat, action)
   return { ok: true, state }
 }

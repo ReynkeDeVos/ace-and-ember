@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import {
+  copyOf,
   card,
   cardSchema,
   cardsOf,
@@ -352,7 +353,7 @@ function resolveRound(state: CrownState) {
 function play(current: CrownState, side: number, action: CrownAction): MoveResult<CrownState> {
   if (current.phase === 'over') return refuse('This duel is over.')
   if (current.turn !== side) return refuse('It is not your turn.')
-  const state = structuredClone(current)
+  const state = copyOf(current)
   const player = state.players[state.turn]
   const chosen = player.hand.find(({ id }) => id === action.cardId)
   if (!chosen) return refuse('You do not hold that card.')

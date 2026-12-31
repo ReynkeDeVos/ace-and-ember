@@ -167,6 +167,11 @@ function Stage({
                 {running ? 'Continue' : isTableGame(game) ? 'Play solo' : 'Play'}
               </Link>
             )}
+            {!isSolo(game) && isTableGame(game) && (
+              <Link to="/computer/$game" params={{ game }} className={buttonVariants({ size })}>
+                Play
+              </Link>
+            )}
             {isTableGame(game) && (
               <Link
                 to="/together"

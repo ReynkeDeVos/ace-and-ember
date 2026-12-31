@@ -1,6 +1,15 @@
 import { z } from 'zod'
 
-import { cardSchema, range, refuse, shuffle, SUITS, type Card, type MoveResult } from './cards'
+import {
+  copyOf,
+  cardSchema,
+  range,
+  refuse,
+  shuffle,
+  SUITS,
+  type Card,
+  type MoveResult,
+} from './cards'
 import { outcome, type DuelRules } from './duel'
 
 /** Two players play until one of them has this many points. */
@@ -254,7 +263,7 @@ function play(
   action: CollapsiAction,
 ): MoveResult<CollapsiState> {
   if (current.phase === 'over') return refuse('This game is over.')
-  const state = structuredClone(current)
+  const state = copyOf(current)
   if (action.type === 'next') {
     if (state.step !== 'scored' || state.ready[seat] !== false)
       return refuse('Wait until everyone has seen the result.')

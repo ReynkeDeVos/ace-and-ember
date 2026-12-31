@@ -1,11 +1,12 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { Bot } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { z } from 'zod'
 
 import { GameFrame } from '#/components/game-frame'
 import { NameField } from '#/components/name-field'
 import { PaperEdge } from '#/components/paper-edge'
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { GAME_INFO, isTableGame, type TableGame } from '#/games/catalog'
 import { CODE_LENGTH, codeSchema } from '#/games/table-protocol'
@@ -99,6 +100,14 @@ function Together() {
               </Button>
             </div>
           </form>
+          <Link
+            to="/computer/$game"
+            params={{ game }}
+            className={buttonVariants({ variant: 'quiet' })}
+          >
+            <Bot />
+            {game === 'regicide' ? 'Play with the computer' : 'Play against the computer'}
+          </Link>
           <p role="alert" className="min-h-6 text-lg font-bold text-light">
             {error}
           </p>

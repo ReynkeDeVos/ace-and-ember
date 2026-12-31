@@ -1,6 +1,15 @@
 import { z } from 'zod'
 
-import { cardSchema, cardsOf, range, refuse, shuffle, type Card, type MoveResult } from './cards'
+import {
+  copyOf,
+  cardSchema,
+  cardsOf,
+  range,
+  refuse,
+  shuffle,
+  type Card,
+  type MoveResult,
+} from './cards'
 import { outcome, type DuelRules } from './duel'
 
 const HAND = 10
@@ -336,7 +345,7 @@ function play(current: GinState, seat: number, action: GinAction): MoveResult<Gi
     )
     if (!legal) return refuse(reasonFor(current, action))
   }
-  const state = structuredClone(current)
+  const state = copyOf(current)
   apply(state, seat, action)
   return { ok: true, state }
 }

@@ -365,7 +365,8 @@ function Moves({
     />
   )
 
-  if (view.phase === 'chooseNext') {
+  // A computer does not read signals.
+  if (view.phase === 'chooseNext' && (myTurn || onSignal)) {
     if (myTurn)
       return (
         <ActionPanel hint={notice ?? 'Immunity is broken. Who goes next?'}>

@@ -1,6 +1,15 @@
 import { z } from 'zod'
 
-import { cardSchema, cardsOf, range, refuse, shuffle, type Card, type MoveResult } from './cards'
+import {
+  copyOf,
+  cardSchema,
+  cardsOf,
+  range,
+  refuse,
+  shuffle,
+  type Card,
+  type MoveResult,
+} from './cards'
 import { outcome, type DuelRules } from './duel'
 
 export const ACTIONS = 3
@@ -810,15 +819,24 @@ function reasonFor(state: Duel52State, action: Duel52Action): string {
 }
 
 /** Key by key in the same order, so two equal moves have the same text. */
-const written = (action: Duel52Action) => JSON.stringify(duel52ActionSchema.parse(action))
+const written = (action: Duel52Action) => JSON.stringify(action, Object.keys(action).toSorted())
 
-function play(current: Duel52State, seat: number, action: Duel52Action): MoveResult<Duel52State> {
+/** A move that comes from `movesOf` is `known`, so nobody has to look for it again. */
+export function playDuel52(
+  current: Duel52State,
+  seat: number,
+  action: Duel52Action,
+  known = false,
+): MoveResult<Duel52State> {
   if (current.phase === 'over') return refuse('This game is over.')
   if (current.turn !== seat) return refuse('It is not your turn.')
   const wanted = written(action)
-  if (!movesOf(current).some((move) => written(move) === wanted))
+  if (
+    !known &&
+    !movesOf(current).some((move) => move.type === action.type && written(move) === wanted)
+  )
     return refuse(reasonFor(current, action))
-  const state = structuredClone(current)
+  const state = copyOf(current)
   apply(state, action)
   return { ok: true, state }
 }
@@ -1081,7 +1099,7 @@ export const duel52: DuelRules<Duel52State, Duel52Action, Duel52View, Duel52Opti
   create,
   turnOf,
   outcomeFor,
-  play,
+  play: playDuel52,
   viewFor,
   movesOf,
 }
