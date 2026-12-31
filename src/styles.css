@@ -692,6 +692,8 @@
   ::view-transition-new(*) {
     animation-duration: 1ms !important;
     animation-delay: 0s !important;
+    /* A glow without end would flicker. */
+    animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
 }

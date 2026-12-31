@@ -107,7 +107,7 @@ export const lesson = teach<CrownState, CrownAction>('crown', [
       },
       { say: 'All cards are turned over.', auto: [place('diamonds-10', 'defense')] },
       {
-        say: '21 against 6, and two health lost. Mia had put a diamond in defence: whoever is hit then draws a card for it.',
+        say: '21 against 6, and two health lost. Mia had put a diamond in defence: whoever is hit draws a card for it, or two if the number lies in the stack.',
       },
       {
         say: 'And look at Mia’s weapons: 4 and 9 count 10, the highest card plus one for each card below it.',
@@ -159,12 +159,14 @@ export const lesson = teach<CrownState, CrownAction>('crown', [
         say: 'Your attack grew from 9 to 14 and got through. But Mia’s 9 met no defence at all, so both of you lost one health.',
       },
       {
-        say: 'Your diamond broke the 6 for its number, and the 5 because it was the lowest that was left. Spells work after the fight.',
+        say: 'Your diamond broke the 6 for its number, and the 5 because it was the lowest that was left. Red spells work after the fight.',
       },
       {
-        say: 'Spades do the opposite of clubs: your attack joins your defence. Hearts draw a card from the deck into your corruption.',
+        say: 'Spades do the opposite of clubs. Hearts draw a card into your corruption, and one more for each enemy stack with their number.',
       },
-      { say: 'If you cast two spells of one suit in a round, they cancel each other.' },
+      {
+        say: 'Two spells of one suit in a round cancel each other. So do a club and a spade.',
+      },
     ],
   },
   {

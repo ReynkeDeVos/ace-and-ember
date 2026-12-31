@@ -44,7 +44,7 @@ export const lesson = teach<GinState, GinAction>('gin', [
         look: ['[data-card="clubs-9"]', '[data-card="diamonds-9"]', '[data-card="spades-9"]'],
       },
       {
-        say: 'All the rest is deadwood: 22 now. An ace counts 1, court cards 10. You want as little of it as possible.',
+        say: 'All the rest is deadwood: 22 now. An ace is always low and counts 1, court cards count 10. You want as little of it as possible.',
       },
       {
         say: 'Each turn you take one card and throw one away. The open 7 of Hearts makes your run longer. Take it.',
@@ -52,7 +52,7 @@ export const lesson = teach<GinState, GinAction>('gin', [
         look: [OPEN],
       },
       {
-        say: 'Now throw one away. The Queen costs you the most.',
+        say: 'Now throw one away, but never the open card you just took. The Queen costs you the most.',
         do: { type: 'discard', cardId: 'spades-12' },
       },
       {

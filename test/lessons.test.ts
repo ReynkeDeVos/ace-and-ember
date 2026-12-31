@@ -42,6 +42,7 @@ test.each(GAMES)('%s: every step of the lesson is a legal move', async (game) =>
     steps.forEach((step, i) => {
       const where = `${title}, step ${i + 1}: ${step.say}`
       expect(step.say.length, where).toBeLessThanOrEqual(175)
+      expect(step.do && step.auto, `${where} has one move`).toBeFalsy()
       for (const move of step.do ? [step.do] : (step.auto ?? [])) {
         const solo = SOLO[game]
         if (isTableGame(game) && !solo) {

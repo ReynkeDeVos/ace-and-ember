@@ -323,7 +323,7 @@ function Answer({
         {answers.length === 0 ? 'You cannot stop it' : 'Let it happen'}
       </Button>
       {answers.map((move) => (
-        <Button key={move.cardId} variant="glow" onClick={() => play(move)}>
+        <Button key={move.cardId} variant="glow" data-spot="counter" onClick={() => play(move)}>
           {view.step === 'nine' ? 'Send it back with' : 'Stop it with'} the{' '}
           {move.cardId.replace(/^(\w+)-(\d+).*$/, '$2 of $1')}
         </Button>

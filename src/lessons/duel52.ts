@@ -119,7 +119,7 @@ export const lesson = teach<Duel52State, Duel52Action>('duel52', [
         look: [card(60)],
       },
       {
-        say: 'Now attack. A card can only hit cards in its own lane. Tap your 9, then the card on the left.',
+        say: 'Now attack. A card can only hit cards in its own lane. Tap your 9, then the lit card.',
         do: { type: 'attack', unit: 60, targets: [62] },
         look: [card(60), card(62)],
       },
@@ -288,7 +288,7 @@ export const lesson = teach<Duel52State, Duel52Action>('duel52', [
         look: [card(20), card(30)],
       },
       {
-        say: 'A Nine does not care about spikes, never freezes, and a Ten cannot aim at it. Finish the Eight.',
+        say: 'A Nine ignores spikes and never freezes. A Ten can only hit it alone, not together with another card. Finish the Eight.',
         do: { type: 'attack', unit: 21, targets: [30] },
         look: [card(21), card(30)],
       },
@@ -370,7 +370,7 @@ export const lesson = teach<Duel52State, Duel52Action>('duel52', [
         look: ['[aria-label^="Your hero"]', card(30)],
       },
       {
-        say: 'Warriors, such as Mia’s Jack, enter a lane once instead. When the draw pile is empty, they have to.',
+        say: 'Mages only cast while there are cards to draw. Warriors, such as Mia’s Jack, enter a lane once instead. With an empty draw pile they have to.',
       },
       {
         say: 'Banners make all your cards of one number stronger. You choose two before the game. Yours are for Tens and Aces.',

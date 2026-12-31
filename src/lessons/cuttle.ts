@@ -90,7 +90,7 @@ export const lesson = teach<CuttleState, CuttleAction>('cuttle', [
         auto: [lets, { type: 'draw' }],
       },
       {
-        say: 'A Three brings back any card from the scrap pile.',
+        say: 'A Three brings back any card from the scrap pile, except another Three.',
         do: { type: 'oneOff', cardId: 'clubs-3' },
       },
       { say: 'Mia lets it happen again.', auto: [lets] },
@@ -103,8 +103,9 @@ export const lesson = teach<CuttleState, CuttleAction>('cuttle', [
         auto: [{ type: 'oneOff', cardId: 'clubs-4', seat: 0 }],
       },
       {
-        say: 'But you hold a Two. Stop it.',
+        say: 'But you hold a Two. Use the button below to stop it.',
         do: { type: 'counter', cardId: 'diamonds-2' },
+        look: ['[data-spot="counter"]'],
       },
       {
         say: 'Another Two could have stopped yours. Mia has none, so the Four is lost without any effect.',
@@ -193,6 +194,9 @@ export const lesson = teach<CuttleState, CuttleAction>('cuttle', [
     steps: [
       {
         say: 'Mia has a King, a Queen and glasses. The Queen stops every card that aims at one of the others, but she cannot protect herself.',
+      },
+      {
+        say: 'Two Queens guard each other. And while you have a Queen on the table, no Two can stop your spells.',
       },
       {
         say: 'As a spell, a Two scraps one lasting card. Aim it at the Queen.',

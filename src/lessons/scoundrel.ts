@@ -71,7 +71,7 @@ export const lesson = teach<ScoundrelState, ScoundrelAction>('scoundrel', [
     }),
     steps: [
       {
-        say: 'Your axe has killed a 9. From now on it only hits monsters weaker than 9. An equal one is too strong as well.',
+        say: 'Your axe has killed a 9. From now on it only hits weaker monsters, not even another 9. To spare it, you may always fight with bare hands.',
       },
       {
         say: 'The 4 is weaker, and the axe takes 6 off. Kill it without a scratch.',
@@ -106,7 +106,7 @@ export const lesson = teach<ScoundrelState, ScoundrelAction>('scoundrel', [
         do: take('hearts-5'),
       },
       {
-        say: 'Use your dagger on the rats. The 10 of Hearts is worth more later, so let it wait.',
+        say: 'Use your axe on the rats. The 10 of Hearts is worth more later, so let it wait.',
         do: take('spades-3'),
       },
       {
