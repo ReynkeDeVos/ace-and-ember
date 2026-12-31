@@ -173,8 +173,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Hearts add their number for this round only. If a card with the same number already lies there, they count twice.',
-            'Herz zählt mit seiner Zahl nur in dieser Runde dazu. Liegt dort schon eine Karte mit derselben Zahl, zählt es doppelt.',
+            'Hearts add their number for this round only. If a weapon or armour there has the same number, they count twice.',
+            'Herz zählt mit seiner Zahl nur in dieser Runde dazu. Hat dort eine Waffe oder Rüstung dieselbe Zahl, zählt es doppelt.',
           ),
           ...put('hearts-7', 'attack'),
         },
@@ -184,8 +184,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Diamonds in attack hurt more: one more damage if you hit, two if the same number already lies there.',
-            'Karo im Angriff tut mehr weh: ein Schaden mehr, wenn du triffst, und zwei, wenn dieselbe Zahl schon dort liegt.',
+            'Diamonds in attack hurt more: one more damage if you hit, two if a weapon there has the same number.',
+            'Karo im Angriff tut mehr weh: ein Schaden mehr, wenn du triffst, und zwei, wenn dort eine Waffe dieselbe Zahl hat.',
           ),
           ...put('diamonds-3', 'attack'),
           stack: hands('C9 S3 S2', 'C5 S8 S9 H1 S1'),
@@ -204,8 +204,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia also had a diamond in defence. Whoever is hit draws a card for it, or two if the same number already lies there.',
-            'Mia hatte auch ein Karo in der Abwehr. Wer getroffen wird, zieht dafür eine Karte, oder zwei, wenn dieselbe Zahl schon dort liegt.',
+            'Mia also had a diamond in defence. Whoever is hit draws a card for it, or two if the armour there has the same number.',
+            'Mia hatte auch ein Karo in der Abwehr. Wer getroffen wird, zieht dafür eine Karte, oder zwei, wenn dort eine Rüstung dieselbe Zahl hat.',
           ),
         },
         {

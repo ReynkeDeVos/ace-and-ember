@@ -113,8 +113,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Cards run from the ace, which is a 1, to the 8. Nothing beats this 8, and you have to follow with a heart. Give the 3.',
-            'Die Karten gehen vom Ass, das ist eine 1, bis zur 8. Diese 8 ist nicht zu schlagen, und du musst mit Herz antworten. Gib die 3.',
+            'Cards run from the ace, which is a 1, to the 8. You have to follow with a heart, and no heart beats this 8. Give the 3.',
+            'Die Karten gehen vom Ass, das ist eine 1, bis zur 8. Du musst mit Herz antworten, und kein Herz schlägt diese 8. Gib die 3.',
           ),
           do: answer('H3'),
         },

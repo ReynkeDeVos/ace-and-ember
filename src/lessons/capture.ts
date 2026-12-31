@@ -137,7 +137,7 @@ export const lesson = () =>
         },
         {
           say: t(
-            'A Joker counts as much as the best card you play it with. Beside your 4 it is another 4, and that makes 8.',
+            'A Joker counts as much as your best card of that suit in hand. Beside your 4 it is another 4, and that makes 8.',
             'Ein Joker zählt so viel wie deine beste Handkarte in der Farbe des Wesens. Neben deiner 4 ist er noch eine 4, und das macht 8.',
           ),
           do: capture('D8', 'D4 J'),

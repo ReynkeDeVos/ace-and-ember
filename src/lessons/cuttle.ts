@@ -293,8 +293,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia plays her at once. She protects all other cards of her side, so you can no longer aim at the King.',
-            'Mia spielt sie sofort. Sie schützt alle anderen Karten ihrer Seite, also kannst du nicht mehr auf den König zielen.',
+            'Mia plays her at once. The Queen protects all other cards of her side, so you can no longer aim at the King.',
+            'Mia spielt sie sofort. Die Dame schützt alle anderen Karten ihrer Seite, also kannst du nicht mehr auf den König zielen.',
           ),
           auto: [{ type: 'royal', cardId: 'diamonds-12' }],
         },
@@ -458,8 +458,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'With three or four players two Jokers join. A Joker steals a lasting card, as a Jack steals points. You keep up to seven cards.',
-            'Zu dritt oder viert kommen zwei Joker dazu. Ein Joker stiehlt eine bleibende Karte, so wie ein Bube Punkte stiehlt. Behalten darfst du bis zu sieben Karten.',
+            'With three or four players two Jokers join. A Joker steals a card that stays, as a Jack steals points. You keep up to seven cards.',
+            'Zu dritt oder viert kommen zwei Joker dazu. Ein Joker stiehlt eine Karte, die liegen bleibt, so wie ein Bube Punkte. Behalten darfst du bis zu sieben Karten.',
           ),
         },
         {
@@ -476,8 +476,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'At a table of four, a Nine can also answer a lasting card and send it straight back to its owner’s hand.',
-            'Zu viert kann eine Neun auch auf eine bleibende Karte antworten und sie sofort auf die Hand zurückschicken.',
+            'At a table of four, a Nine can also answer a card that stays and send it straight back to its owner’s hand.',
+            'Zu viert kann eine Neun auch auf eine Karte antworten, die liegen bleibt, und sie sofort auf die Hand zurückschicken.',
           ),
         },
       ],

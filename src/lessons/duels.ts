@@ -129,7 +129,7 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Six cards went from Mia’s deck to her wounds. Once somebody needs a card and has none left, the duel is lost.',
+            'Six cards went from Mia’s deck to the wounds. Once somebody needs a card and has none left, the duel is lost.',
             'Sechs Karten gingen aus Mias Deck zu den Wunden. Wer eine Karte braucht und keine mehr hat, verliert das Duell.',
           ),
           look: [MIA()],
@@ -277,13 +277,13 @@ export const lesson = () =>
         {
           say: t(
             'Diamonds are crystals. Throw away what you do not need and draw up to five cards. Tap the Jack, then Crystal. Keep the rest and only draw.',
-            'Karokarten sind Kristalle. Wirf ab, was du nicht brauchst, und zieh wieder auf fünf Karten. Tippe auf den Buben, dann Kristall. Behalte den Rest und zieh nur.',
+            'Karokarten sind Kristalle. Wirf ab, was du nicht brauchst, und zieh nach, bis du fünf Karten hast. Tippe auf den Buben, dann Kristall. Behalte den Rest und zieh nur.',
           ),
           do: { type: 'crystal', cardId: ids('D11')[0]!, cardIds: [] },
         },
         {
           say: t(
-            'Mia hits with two 7s again. Level 1 made her Knives sharper.',
+            'Mia hits with two 7s again. Level 1 made the Knives sharper.',
             'Mia trifft wieder mit zwei Siebenen. Stufe 1 hat die Messer geschärft.',
           ),
           auto: [{ type: 'add', slot: 1, cardIds: theirs('H7 C7'), fire: true }],
@@ -315,7 +315,7 @@ export const lesson = () =>
         {
           say: t(
             'Spades are cloaks. They hide another card, which then counts as whatever you need. Tap the 4, Cloak, the Queen and March, and use it now.',
-            'Pikkarten sind Umhänge. Sie verdecken eine andere Karte, die dann zählt, was du brauchst. Tippe auf die 4, Umhang, die Dame und Marsch, und setz ihn ein.',
+            'Pikkarten sind Umhänge. Sie verdecken eine andere Karte, die dann als das zählt, was du brauchst. Tippe auf die 4, Umhang, die Dame und Marsch, und setz ihn ein.',
           ),
           do: { type: 'cloak', cardId: ids('S4')[0]!, wildId: ids('C12')[0]!, slot: 2, fire: true },
           look: [MARCH],
@@ -359,7 +359,7 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Nine damage, and one of your wounds is healed. Mia’s deck ran out on the way, so the cards she has used became a new one. Wounds do not come back.',
+            'Nine damage, and one of your wounds is healed. Mia’s deck ran out on the way, so the used cards became a new one. Wounds do not come back.',
             'Neun Schaden, und eine deiner Wunden ist geheilt. Mias Deck wurde dabei leer, also wurden die benutzten Karten zum neuen Deck. Wunden kommen nicht zurück.',
           ),
           look: [MIA()],

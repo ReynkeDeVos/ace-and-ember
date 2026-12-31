@@ -663,7 +663,7 @@ export const lesson = () =>
         {
           say: t(
             'Alone you bet on one side and then play both as well as you can. There, Threes and Fours are vampires: a kill heals them.',
-            'Allein setzt du auf eine Seite und spielst dann beide, so gut du kannst. Dreien und Vieren sind dort Vampire: Jeder Sieg heilt sie.',
+            'Allein setzt du auf eine Seite und spielst dann beide, so gut du kannst. Dreien und Vieren sind dort Vampire: Besiegen sie eine Karte, werden sie geheilt.',
           ),
         },
       ],

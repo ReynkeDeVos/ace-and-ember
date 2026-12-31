@@ -265,8 +265,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'If you run low, diamonds buy spades: 10 and above are worth 10 points, the others 5. Try it once: 15 points buy one spade.',
-            'Werden die Spaten knapp, kannst du mit Karo neue kaufen. Karten ab der 10 sind 10 Punkte wert, die anderen 5. Probier es: 15 Punkte für einen Spaten.',
+            'If you run low, diamonds buy spades: the 10 and court cards are worth 10 points, the others 5. Try it once: 15 points buy one spade.',
+            'Werden die Spaten knapp, kannst du mit Karo neue kaufen. Die 10 und die Bildkarten sind 10 Punkte wert, die anderen 5. Probier es: 15 Punkte für einen Spaten.',
           ),
           do: { type: 'trade', cardIds: ['diamonds-10', 'diamonds-3'] },
           look: [

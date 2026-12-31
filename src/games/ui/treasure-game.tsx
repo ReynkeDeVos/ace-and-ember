@@ -153,7 +153,7 @@ function Dig({ onRestart }: { onRestart: () => void }) {
               disabled={!!end}
               data-lies=""
               aria-pressed={cell === chosen}
-              aria-label={`${!place ? (tunnel.has(cell) ? 'Tunnel' : t('Cut off tunnel', 'Abgeschnittener Gang')) : place.open ? groundName(state, place.card) : t('Closed', 'Verdeckt')}, ${where}`}
+              aria-label={`${!place ? (tunnel.has(cell) ? t('Tunnel', 'Gang') : t('Cut off tunnel', 'Abgeschnittener Gang')) : place.open ? groundName(state, place.card) : t('Closed', 'Verdeckt')}, ${where}`}
               onClick={() => choose(cell)}
               className={cn(
                 'relative min-h-0 min-w-0 rounded-sm transition-[filter] duration-200',

@@ -169,7 +169,7 @@ export const lesson = () =>
         {
           say: t(
             'This is the Jack of Clubs, so your clubs do no double damage. An enemy ignores the power of its own suit, but the damage itself still counts.',
-            'Das ist der Kreuz-Bube, also macht dein Kreuz keinen doppelten Schaden. Gegen die Kraft der eigenen Farbe ist jeder Gegner immun, nur der einfache Schaden zählt.',
+            'Das ist der Kreuz-Bube, also macht dein Kreuz keinen doppelten Schaden. Gegen die Kraft der eigenen Farbe ist jeder Gegner immun, der Schaden zählt aber trotzdem.',
           ),
           look: [ENEMY()],
         },

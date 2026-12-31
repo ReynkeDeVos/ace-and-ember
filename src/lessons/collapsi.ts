@@ -166,8 +166,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'One round can be the whole game. In a match you also get a point for each stone that still stands, here 7, and the first with 16 wins.',
-            'Eine Runde kann das ganze Spiel sein. In einer Partie gibt dir auch jeder Stein, der noch steht, einen Punkt, hier 7. Wer zuerst 16 hat, gewinnt.',
+            'One round can be the whole game. In a match you get a point for each stone that still stands, here 7, and the first with 16 wins.',
+            'Eine Runde kann das ganze Spiel sein. In einer Partie gibt dir jeder Stein, der noch steht, einen Punkt, hier 7. Wer zuerst 16 hat, gewinnt.',
           ),
         },
       ],

@@ -190,8 +190,8 @@ function ScoundrelRules() {
         </p>
         <p>
           {t(
-            'With a weapon: you lose only the difference between the monster and the weapon.',
-            'Mit einer Waffe verlierst du nur den Unterschied zwischen Monster und Waffe.',
+            'With a weapon: it blocks as much as its number, and you only lose what is left.',
+            'Mit einer Waffe: Sie fängt so viel ab, wie ihre Zahl sagt. Nur den Rest verlierst du.',
           )}
         </p>
         <p>

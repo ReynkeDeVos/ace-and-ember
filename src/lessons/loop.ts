@@ -95,7 +95,7 @@ export const lesson = () =>
         {
           say: t(
             'You stand on an ace now, but it is not yours yet. You only take a card if it is already open when you land on it.',
-            'Du stehst jetzt auf einem Ass, aber es gehört dir noch nicht. Du nimmst eine Karte nur, wenn sie schon offen ist, während du auf ihr landest.',
+            'Du stehst jetzt auf einem Ass, aber es gehört dir noch nicht. Du nimmst eine Karte nur, wenn sie schon offen liegt, bevor du auf ihr landest.',
           ),
         },
         {
@@ -228,7 +228,7 @@ export const lesson = () =>
         {
           say: t(
             'The last ace is right beside you, but there is no 1 to walk by. Put your 2 back on top, and every room lies one step further away.',
-            'Das letzte Ass liegt direkt neben dir, aber eine 1 zum Gehen gibt es nicht. Leg deine 2 wieder oben auf, dann liegt jeder Raum einen Schritt weiter weg.',
+            'Das letzte Ass liegt direkt neben dir, aber eine 1 zum Gehen gibt es nicht. Leg deine 2 wieder nach oben, dann liegt jeder Raum einen Schritt weiter weg.',
           ),
           do: { type: 'return', cardId: 'diamonds-2' },
           look: [

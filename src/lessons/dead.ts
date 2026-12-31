@@ -158,8 +158,8 @@ export const lesson = () =>
         { say: t('Strike the Queen.', 'Triff die Dame.'), ...strike(3) },
         {
           say: t(
-            'A King falls only to cards of his own suit, 10 or more together. For the King of Hearts, both piles in his row must show hearts.',
-            'Ein König fällt nur durch Karten seiner eigenen Farbe, zusammen mindestens 10. Für den Herz-König müssen beide Stapel in seiner Reihe Herz zeigen.',
+            'A King falls only to cards of his own suit, 10 or more together. For the King of Hearts, the other two piles in his row must show hearts.',
+            'Ein König fällt nur durch Karten seiner eigenen Farbe, zusammen mindestens 10. Für den Herz-König müssen die anderen beiden Stapel in seiner Reihe Herz zeigen.',
           ),
           look: [zombie(4)],
         },

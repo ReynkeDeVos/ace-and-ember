@@ -447,7 +447,7 @@ export function CrownRules() {
         <p>
           {t(
             'Whoever holds more cards places one, face down. With equal hands you take turns, and the Jester shows who begins. One card is left over, and it is thrown away.',
-            'Wer mehr Karten hält, legt eine verdeckt aus. Bei gleich vielen wechselt ihr euch ab, und der Narr zeigt, wer beginnt. Eine Karte bleibt dir übrig und wird abgeworfen.',
+            'Wer mehr Karten hält, legt eine verdeckt aus. Bei gleich vielen wechselt ihr euch ab, und der Narr zeigt, wer beginnt. Bei jedem bleibt eine Karte übrig, und die wird abgeworfen.',
           )}
         </p>
         <p>

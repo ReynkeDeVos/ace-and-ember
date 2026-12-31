@@ -273,8 +273,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'The 3 of Clubs! Without the Queen every card is in a meld. That is gin. Throw her away and end the hand.',
-            'Die Kreuz 3! Ohne die Dame gehört jede Karte zu einer Kombination. Das ist Gin. Wirf sie ab und beende die Runde.',
+            'The 3 of Clubs! Without the Queen every card is in a meld. That is gin. Choose the Queen and tap Gin!',
+            'Die Kreuz 3! Ohne die Dame gehört jede Karte zu einer Kombination. Das ist Gin. Wähle die Dame und tippe auf Gin!',
           ),
           do: { type: 'knock', cardId: 'spades-12' },
         },
@@ -383,8 +383,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Without the King, only the ace is left over. Throw him away and knock.',
-            'Ohne den König bleibt nur das Ass übrig. Wirf ihn ab und klopf.',
+            'Without the King, only the ace is left over. Choose the King and knock.',
+            'Ohne den König bleibt nur das Ass übrig. Wähle den König und tippe auf Klopfen.',
           ),
           do: { type: 'knock', cardId: 'hearts-13' },
         },
