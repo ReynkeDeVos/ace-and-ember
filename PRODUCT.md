@@ -8,19 +8,19 @@ web
 
 ## Stack
 
-TanStack Start, React with React Compiler, TypeScript, Tailwind, shadcn/ui, Zod, TanStack Query where it earns its place. Hosted entirely on Cloudflare: Workers for the app, Durable Objects with SQLite for Regicide rooms. Tooling: oxlint, oxfmt, tsrs, Node LTS, aube.
+TanStack Start, React with React Compiler, TypeScript, Tailwind, shadcn/ui, Zod, TanStack Query where it earns its place. Hosted entirely on Cloudflare: Workers for the app, Durable Objects with SQLite for shared tables. Tooling: oxlint, oxfmt, tsrs, Node LTS, aube.
 
 ## Users
 
-Primarily the owner, playing on a smartphone, one-handed, often in the evening. Occasionally friends who join a Regicide table, each on their own phone. No account is ever needed to play.
+Primarily the owner, playing on a smartphone, one-handed, often in the evening. Occasionally friends who join a table, each on their own phone. No account is ever needed to play.
 
 ## Product Purpose
 
-A portal of card games that are played with a standard deck. It opens fast on a phone, remembers an unfinished game, and lets friends join a co-op table with a link or a short code. Success is picking the phone up and being mid-game within seconds.
+A portal of card games that are played with a standard deck. It opens fast on a phone, remembers an unfinished game, and lets friends join a table with a link or a short code. Success is picking the phone up and being mid-game within seconds.
 
 ## Positioning
 
-The real rules of modern standard-deck games, enforced and explained at the table, with solo play that needs no login and co-op across several phones.
+The real rules of modern standard-deck games, enforced and explained at the table, with solo play that needs no login and tables shared across several phones.
 
 ## Operating Context
 
@@ -30,12 +30,18 @@ Portrait phone screens, touch input, intermittent mobile connections, screens th
 
 - Regicide: solo, or co-op for 2 to 4 players on separate phones. Official rules by Badgers from Mars.
 - Scoundrel: solo only. Original rules by Zach Gage and Kurt Bieg (2011). A used weapon only hits strictly lower monsters than its last kill (user decision).
-- Loot the Loop: solo only. Rules by Wilhelm Su.
+- Loot the Loop, The Emissary, Dead Center: solo only. Rules by Wilhelm Su.
+- Card Capture (Lucas Gentry) and Treasure, in Spades (D. Teuber): solo only.
+- Gin Rummy: 2 or 3 players. Oklahoma is an option.
+- Cuttle: 2 to 4 players, rules of cuttle.cards.
+- Duel 52: solo, or 2 to 4 players, with its official variants and the Heroes & Bannermen expansion.
+- Regicide: Crown Duels: 2 players. Rules by Badgers from Mars.
+- Collapsi: 2 to 4 players. Rules by Mark S. Ball.
+- Only official variants. House rules are a later topic (user decision).
 - Unfinished games are saved. Best scores are kept. No login.
 - Every game has its own background music that can be switched on and off.
-- Music and motion keep the pace of the game: Regicide is slow and leaves room to think, Scoundrel is brisk, Loot the Loop is very fast. Motion shows what a move caused and never blocks the next touch.
+- Music and motion keep the pace of the game: Regicide is slow and leaves room to think, Scoundrel is brisk, Loot the Loop is very fast, and every other game has its own beat. Motion shows what a move caused and never blocks the next touch.
 - All interface text is English.
-- More games will be added later.
 
 ## Brand Commitments
 
@@ -43,7 +49,7 @@ Name: Ace & Ember (user decision). Illustrations are generated with ChatGPT for 
 
 ## Evidence on Hand
 
-Official rule PDFs for Regicide and Scoundrel, RulesPal transcription for Loot the Loop. No testimonials, player counts or press exist; do not invent any.
+Official rule PDFs for Regicide and Scoundrel, RulesPal transcriptions for Loot the Loop and Dead Center, the rule pages of the other games' authors. No testimonials, player counts or press exist; do not invent any.
 
 ## Product Principles
 

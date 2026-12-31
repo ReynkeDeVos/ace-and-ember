@@ -1,0 +1,115 @@
+import { useState, type ReactNode } from 'react'
+
+import { Ending, ToAllGames } from '#/components/ending'
+import { ConfirmButton, GameFrame } from '#/components/game-frame'
+import { Button } from '#/components/ui/button'
+import type { MoveResult } from '#/games/cards'
+import type { SoloGame } from '#/games/catalog'
+import type { Cue } from '#/games/cues'
+import { changeWaits, withCardMotion, type Beat } from '#/lib/motion'
+import { recordResult, saveGame, useSavedGame, type Saves } from '#/lib/profile'
+import { playCues } from '#/lib/sound'
+import { useDeal } from '#/lib/use-deal'
+
+type State<G extends SoloGame> = NonNullable<Saves[G]>
+
+export interface SoloRules<S, A> {
+  create: () => S
+  play: (state: S, action: A) => MoveResult<S>
+  /** Nobody has moved yet, so the cards are dealt in front of the player. */
+  isFresh: (state: S) => boolean
+  /** Null while the game runs. */
+  endOf: (state: S) => { won: boolean; score: number | null } | null
+  cues: (before: S, action: A, after: S) => Cue[]
+}
+
+/** Everything a game for one player shares: saving, dealing, sounds, motion and the record. */
+export function useSolo<G extends SoloGame, A>(game: G, rules: SoloRules<State<G>, A>) {
+  const [state, setState] = useSavedGame(game, rules.create)
+  const [last, setLast] = useState<{ before: State<G>; action: A; times: number } | null>(null)
+  const [refusal, setRefusal] = useState<string | null>(null)
+  const dealt = useDeal(rules.isFresh(state))
+  const end = rules.endOf(state)
+
+  /** Plays a move and tells whether the rules allowed it. */
+  function act(action: A, beat?: Beat): boolean {
+    if (changeWaits() || end) return false
+    const result = rules.play(state, action)
+    if (!result.ok) {
+      setRefusal(result.reason)
+      return false
+    }
+    const next = result.state
+    const ended = rules.endOf(next)
+    playCues(rules.cues(state, action, next))
+    saveGame(game, ended ? null : next)
+    if (ended) recordResult(game, ended.won, ended.score)
+    withCardMotion(() => {
+      setState(next)
+      setRefusal(null)
+      setLast({ before: state, action, times: (last?.times ?? 0) + 1 })
+    }, beat)
+    return true
+  }
+  return { state, last, dealt, end, refusal, act }
+}
+
+/** The table of a game for one, with the way to start over in its menu. */
+export function SoloFrame({
+  game,
+  /** What one game is called, such as a run or a dig. */
+  what,
+  over,
+  menu,
+  onRestart,
+  children,
+}: {
+  game: SoloGame
+  what: string
+  over: boolean
+  menu?: ReactNode
+  onRestart: () => void
+  children: ReactNode
+}) {
+  return (
+    <GameFrame
+      game={game}
+      menu={
+        !over && (
+          <>
+            {menu}
+            <ConfirmButton
+              label={`Start a new ${what}`}
+              title={`Leave this ${what}?`}
+              description={`The current ${what} is lost and does not count for your record.`}
+              confirm="Start over"
+              onConfirm={onRestart}
+            />
+          </>
+        )
+      }
+    >
+      {children}
+    </GameFrame>
+  )
+}
+
+export function SoloEnding({
+  what,
+  onRestart,
+  ...ending
+}: Omit<Parameters<typeof Ending>[0], 'actions'> & { what: string; onRestart: () => void }) {
+  return (
+    <Ending
+      {...ending}
+      actions={
+        <>
+          <ToAllGames />
+          <Button size="large" onClick={onRestart}>
+            New {what}
+          </Button>
+        </>
+      }
+    />
+  )
+}

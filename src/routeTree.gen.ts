@@ -10,11 +10,16 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CaptureRouteImport } from './routes/capture'
 import { Route as CreditsRouteImport } from './routes/credits'
+import { Route as DeadRouteImport } from './routes/dead'
+import { Route as Duel52RouteImport } from './routes/duel52'
+import { Route as EmissaryRouteImport } from './routes/emissary'
 import { Route as LoopRouteImport } from './routes/loop'
 import { Route as RegicideRouteImport } from './routes/regicide'
 import { Route as ScoundrelRouteImport } from './routes/scoundrel'
 import { Route as TogetherRouteImport } from './routes/together'
+import { Route as TreasureRouteImport } from './routes/treasure'
 import { Route as TableCodeRouteImport } from './routes/table.$code'
 
 const IndexRoute = IndexRouteImport.update({
@@ -22,9 +27,29 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CaptureRoute = CaptureRouteImport.update({
+  id: '/capture',
+  path: '/capture',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CreditsRoute = CreditsRouteImport.update({
   id: '/credits',
   path: '/credits',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeadRoute = DeadRouteImport.update({
+  id: '/dead',
+  path: '/dead',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Duel52Route = Duel52RouteImport.update({
+  id: '/duel52',
+  path: '/duel52',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmissaryRoute = EmissaryRouteImport.update({
+  id: '/emissary',
+  path: '/emissary',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoopRoute = LoopRouteImport.update({
@@ -47,6 +72,11 @@ const TogetherRoute = TogetherRouteImport.update({
   path: '/together',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TreasureRoute = TreasureRouteImport.update({
+  id: '/treasure',
+  path: '/treasure',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TableCodeRoute = TableCodeRouteImport.update({
   id: '/table/$code',
   path: '/table/$code',
@@ -55,69 +85,104 @@ const TableCodeRoute = TableCodeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/capture': typeof CaptureRoute
   '/credits': typeof CreditsRoute
+  '/dead': typeof DeadRoute
+  '/duel52': typeof Duel52Route
+  '/emissary': typeof EmissaryRoute
   '/loop': typeof LoopRoute
   '/regicide': typeof RegicideRoute
   '/scoundrel': typeof ScoundrelRoute
   '/together': typeof TogetherRoute
+  '/treasure': typeof TreasureRoute
   '/table/$code': typeof TableCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/capture': typeof CaptureRoute
   '/credits': typeof CreditsRoute
+  '/dead': typeof DeadRoute
+  '/duel52': typeof Duel52Route
+  '/emissary': typeof EmissaryRoute
   '/loop': typeof LoopRoute
   '/regicide': typeof RegicideRoute
   '/scoundrel': typeof ScoundrelRoute
   '/together': typeof TogetherRoute
+  '/treasure': typeof TreasureRoute
   '/table/$code': typeof TableCodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/capture': typeof CaptureRoute
   '/credits': typeof CreditsRoute
+  '/dead': typeof DeadRoute
+  '/duel52': typeof Duel52Route
+  '/emissary': typeof EmissaryRoute
   '/loop': typeof LoopRoute
   '/regicide': typeof RegicideRoute
   '/scoundrel': typeof ScoundrelRoute
   '/together': typeof TogetherRoute
+  '/treasure': typeof TreasureRoute
   '/table/$code': typeof TableCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/capture'
     | '/credits'
+    | '/dead'
+    | '/duel52'
+    | '/emissary'
     | '/loop'
     | '/regicide'
     | '/scoundrel'
     | '/together'
+    | '/treasure'
     | '/table/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/capture'
     | '/credits'
+    | '/dead'
+    | '/duel52'
+    | '/emissary'
     | '/loop'
     | '/regicide'
     | '/scoundrel'
     | '/together'
+    | '/treasure'
     | '/table/$code'
   id:
     | '__root__'
     | '/'
+    | '/capture'
     | '/credits'
+    | '/dead'
+    | '/duel52'
+    | '/emissary'
     | '/loop'
     | '/regicide'
     | '/scoundrel'
     | '/together'
+    | '/treasure'
     | '/table/$code'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CaptureRoute: typeof CaptureRoute
   CreditsRoute: typeof CreditsRoute
+  DeadRoute: typeof DeadRoute
+  Duel52Route: typeof Duel52Route
+  EmissaryRoute: typeof EmissaryRoute
   LoopRoute: typeof LoopRoute
   RegicideRoute: typeof RegicideRoute
   ScoundrelRoute: typeof ScoundrelRoute
   TogetherRoute: typeof TogetherRoute
+  TreasureRoute: typeof TreasureRoute
   TableCodeRoute: typeof TableCodeRoute
 }
 
@@ -130,11 +195,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/capture': {
+      id: '/capture'
+      path: '/capture'
+      fullPath: '/capture'
+      preLoaderRoute: typeof CaptureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/credits': {
       id: '/credits'
       path: '/credits'
       fullPath: '/credits'
       preLoaderRoute: typeof CreditsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dead': {
+      id: '/dead'
+      path: '/dead'
+      fullPath: '/dead'
+      preLoaderRoute: typeof DeadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/duel52': {
+      id: '/duel52'
+      path: '/duel52'
+      fullPath: '/duel52'
+      preLoaderRoute: typeof Duel52RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/emissary': {
+      id: '/emissary'
+      path: '/emissary'
+      fullPath: '/emissary'
+      preLoaderRoute: typeof EmissaryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/loop': {
@@ -165,6 +258,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TogetherRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/treasure': {
+      id: '/treasure'
+      path: '/treasure'
+      fullPath: '/treasure'
+      preLoaderRoute: typeof TreasureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/table/$code': {
       id: '/table/$code'
       path: '/table/$code'
@@ -177,11 +277,16 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CaptureRoute: CaptureRoute,
   CreditsRoute: CreditsRoute,
+  DeadRoute: DeadRoute,
+  Duel52Route: Duel52Route,
+  EmissaryRoute: EmissaryRoute,
   LoopRoute: LoopRoute,
   RegicideRoute: RegicideRoute,
   ScoundrelRoute: ScoundrelRoute,
   TogetherRoute: TogetherRoute,
+  TreasureRoute: TreasureRoute,
   TableCodeRoute: TableCodeRoute,
 }
 export const routeTree = rootRouteImport

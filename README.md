@@ -2,17 +2,26 @@
 
 Card games for one deck and one phone. Open the site and play, no account needed.
 
-![Ace & Ember with Regicide on the front stage](docs/screens.webp)
+![The start page and seven of the twelve games on a phone](docs/screens.webp)
 
-| Game          | Players                                     | Design                                    |
-| ------------- | ------------------------------------------- | ----------------------------------------- |
-| Regicide      | Solo, or 2 to 4 players on their own phones | Paul Abrahams, Luke Badger, Andy Richdale |
-| Scoundrel     | Solo                                        | Zach Gage, Kurt Bieg                      |
-| Loot the Loop | Solo                                        | Wilhelm Su                                |
+| Game                  | Players                                     | Design                                    |
+| --------------------- | ------------------------------------------- | ----------------------------------------- |
+| Regicide              | Solo, or 2 to 4 players on their own phones | Paul Abrahams, Luke Badger, Andy Richdale |
+| Scoundrel             | Solo                                        | Zach Gage, Kurt Bieg                      |
+| Loot the Loop         | Solo                                        | Wilhelm Su                                |
+| Gin Rummy             | 2 or 3 players                              | Elwood T. Baker                           |
+| Cuttle                | 2 to 4 players                              | Traditional, rules of cuttle.cards        |
+| Duel 52               | Solo, or 2 to 4 players                     | Judd Madden, Nina Riddell                 |
+| Regicide: Crown Duels | 2 players                                   | Badgers from Mars                         |
+| Treasure, in Spades   | Solo                                        | D. Teuber                                 |
+| Card Capture          | Solo                                        | Lucas Gentry                              |
+| The Emissary          | Solo                                        | Wilhelm Su                                |
+| Dead Center           | Solo                                        | Wilhelm Su, after Tom Francis             |
+| Collapsi              | 2 to 4 players                              | Mark S. Ball                              |
 
-- The original rules are enforced, and the table explains every move.
+- The original rules are enforced, and the table explains every move. Official variants, such as Heroes & Bannermen for Duel 52, are chosen in the lobby.
 - Unfinished games and records are saved on the phone, with an anonymous copy on the server.
-- A Regicide table is shared with a link or a five-letter code. Phones can lock or lose their connection and come back to the same hand.
+- A table with friends is shared with a link or a five-letter code. Phones can lock or lose their connection and come back to the same hand.
 - Every game has music and motion at its own pace, calm in Regicide and fast in Loot the Loop. Short card sounds tell what just happened. Music and sounds can be switched off separately.
 
 ## Development
@@ -29,7 +38,7 @@ To try a table with real phones in your network, run `aube run dev --host`.
 
 ## Deployment
 
-Everything runs on Cloudflare: one Worker for the site and two SQLite Durable Object classes, `RegicideTable` for running tables and `Vault` for saved profiles.
+Everything runs on Cloudflare: one Worker for the site and two SQLite Durable Object classes, `RegicideTable` for running tables of every game and `Vault` for saved profiles.
 
 ```sh
 aube exec cf auth login
@@ -39,7 +48,7 @@ aube run deploy
 ## How it is built
 
 - `src/games/*.ts` holds the rules as pure functions. The phone and the server use the same code.
-- `src/games/ui` holds the three tables.
+- `src/games/ui` holds the tables. `src/games/tables.ts` and `duel-tables.tsx` list the games that friends can play together.
 - `src/server` holds the API and the Durable Objects. A player only ever receives their own hand.
 - `test` checks the rules, including thousands of random moves.
 

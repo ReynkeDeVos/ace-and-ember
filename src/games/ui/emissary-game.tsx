@@ -1,0 +1,510 @@
+import { cn } from 'cn'
+import { Check } from 'lucide-react'
+import { useState } from 'react'
+
+import { CardButton } from '#/components/card-button'
+import { CardFace } from '#/components/card-face'
+import { Deck, Pile } from '#/components/deck'
+import { Hero } from '#/components/ending'
+import { ActionPanel } from '#/components/game-frame'
+import { SUIT_GLOW, SUIT_INK, SuitShape } from '#/components/suit-shape'
+import { Button } from '#/components/ui/button'
+import { cardName, newSeed, rankLabel, SUITS, suitName, type Card, type Suit } from '#/games/cards'
+import { emissaryCues } from '#/games/cues'
+import {
+  createEmissary,
+  goalOf,
+  helpBlocked,
+  isPlayable,
+  KINGDOMS,
+  playEmissary,
+  scoreOf,
+  trumpOf,
+  wins,
+  type EmissaryAction,
+  type EmissaryState,
+  type Helper,
+} from '#/games/emissary'
+import { travels } from '#/lib/motion'
+import { useRounds } from '#/lib/use-rounds'
+
+import { SoloEnding, SoloFrame, useSolo, type SoloRules } from './solo'
+
+const RULES: SoloRules<EmissaryState, EmissaryAction> = {
+  create: () => createEmissary(newSeed()),
+  play: playEmissary,
+  isFresh: ({ at, won, deck }) => at === null && won.length === 0 && deck.length === 24,
+  endOf: (state) =>
+    state.phase === 'playing' ? null : { won: state.phase === 'won', score: scoreOf(state) },
+  cues: emissaryCues,
+}
+
+const HELP: Record<Suit, { short: string; long: string }> = {
+  clubs: { short: 'Draw per club', long: 'Draw one card for each club in your hand.' },
+  diamonds: { short: 'Trade two', long: 'Draw two cards, then throw two away.' },
+  hearts: { short: 'Drop trumps', long: 'Throw away every trump in your hand.' },
+  spades: { short: 'Swap ruler', long: 'Swap this ruler with one you have not visited yet.' },
+}
+const times = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+export function EmissaryGame() {
+  const [round, restart] = useRounds('emissary')
+  return <Journey key={round} onRestart={restart} />
+}
+
+function Journey({ onRestart }: { onRestart: () => void }) {
+  const { state, last, dealt, end, act } = useSolo('emissary', RULES)
+  const [ids, setIds] = useState<string[]>([])
+  const [place, setPlace] = useState<number | null>(null)
+  /** Spades: the helper waits until another ruler is chosen. */
+  const [helper, setHelper] = useState<Helper | null>(null)
+  const chosen = state.hand.filter((card) => ids.includes(card.id))
+  const { topic } = state
+  const trump = trumpOf(state)
+  const swaps = helper !== null && suitOf(state, helper) === 'spades'
+
+  function play(action: EmissaryAction) {
+    if (!act(action)) return
+    setIds([])
+    setPlace(null)
+    setHelper(null)
+  }
+  function toggle(card: Card) {
+    const next = chosen.includes(card)
+      ? ids.filter((id) => id !== card.id)
+      : state.discarding
+        ? [...chosen.slice(-1).map((c) => c.id), card.id]
+        : [card.id]
+    setIds(next)
+  }
+
+  return (
+    <SoloFrame game="emissary" what="journey" over={!!end} onRestart={onRestart}>
+      <ol aria-label="Kingdoms" className="grid h-21 shrink-0 grid-cols-8 gap-1.5 px-3">
+        {state.rulers.map((ruler, i) => {
+          const won = state.won.includes(i)
+          const spent = state.spent.includes(i)
+          const here = state.at === i
+          const open = !end && (swaps ? !won && !here : state.at === null ? !won : won && !spent)
+          return (
+            <li key={ruler.id} className="flex min-w-0 flex-col">
+              <span className="text-center text-base leading-5 font-extrabold lining-nums">
+                {goalOf(i)}
+              </span>
+              <button
+                type="button"
+                disabled={!open}
+                aria-pressed={place === i}
+                aria-label={`${cardName(ruler)}, wants ${times(goalOf(i), 'win')}${won ? (spent ? ', has helped' : ', supports you') : ''}`}
+                onClick={() => {
+                  setPlace(place === i ? null : i)
+                  if (won) setHelper(place === i ? null : { place: i })
+                }}
+                className={cn(
+                  'relative min-h-0 flex-1 rounded-sm outline-light transition-[translate,opacity] duration-200',
+                  (place === i || here) && 'translate-y-1 outline-3',
+                  spent && 'opacity-40',
+                )}
+              >
+                <span
+                  style={travels(ruler.id)}
+                  className={cn(
+                    'flex size-full flex-col items-center justify-center rounded-sm shadow-paper',
+                    won ? 'bg-mid text-paper' : 'bg-paper text-ink',
+                  )}
+                >
+                  <span className="font-display text-xl leading-5">{rankLabel(ruler)}</span>
+                  {ruler.suit && (
+                    <SuitShape
+                      suit={ruler.suit}
+                      className={cn('w-4.5', (won ? SUIT_GLOW : SUIT_INK)[ruler.suit])}
+                    />
+                  )}
+                </span>
+                {won && (
+                  <Check
+                    aria-hidden="true"
+                    className="absolute -right-1 -bottom-1 size-4.5 rounded-full bg-light p-0.5 text-ink"
+                  />
+                )}
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+
+      <Court state={state} place={place} answered={last?.action.type === 'answer'} dealt={dealt} />
+
+      <Advisors
+        state={state}
+        helper={helper}
+        onChoose={(from) => {
+          setHelper(
+            helper && suitOf(state, helper) === suitOf(state, from) && !('place' in helper)
+              ? null
+              : from,
+          )
+          setPlace(null)
+        }}
+      />
+
+      <div
+        style={{
+          gridTemplateColumns: `repeat(${Math.max(4, Math.ceil(state.hand.length / 2))}, minmax(0, 1fr))`,
+        }}
+        className="relative grid min-h-0 flex-1 auto-rows-fr gap-2 px-3 pt-4 pb-3"
+      >
+        {!dealt && <Deck game="emissary" />}
+        {(dealt ? state.hand : [])
+          .toSorted((a, b) => (a.suit ?? '').localeCompare(b.suit ?? '') || a.rank - b.rank)
+          .map((card) => (
+            <CardButton
+              key={card.id}
+              card={card}
+              game="emissary"
+              chosen={chosen.includes(card)}
+              dim={!!topic && !isPlayable(state, card)}
+              disabled={!!end || (!topic && !state.discarding)}
+              onClick={() => toggle(card)}
+            >
+              {card.suit === trump && (
+                <span className="absolute -top-1.5 right-1.5 rounded-sm bg-light px-1 text-xs leading-4 font-extrabold text-ink">
+                  Trump
+                </span>
+              )}
+            </CardButton>
+          ))}
+      </div>
+
+      {end ? (
+        <EmissaryEnding state={state} won={end.won} onRestart={onRestart} />
+      ) : (
+        <div inert={!dealt} className="contents">
+          <Moves state={state} chosen={chosen} place={place} helper={helper} play={play} />
+        </div>
+      )}
+    </SoloFrame>
+  )
+}
+
+const suitOf = (state: EmissaryState, helper: Helper) =>
+  'suit' in helper ? helper.suit : state.rulers[helper.place]?.suit
+
+/** The ruler you talk to, what is still to win here, and the last debate. */
+function Court({
+  state,
+  place,
+  answered,
+  dealt,
+}: {
+  state: EmissaryState
+  place: number | null
+  answered: boolean
+  dealt: boolean
+}) {
+  const at = state.at ?? (place !== null && !state.won.includes(place) ? place : null)
+  const ruler = at === null ? null : state.rulers[at]
+  const { topic, last } = state
+  const supporter = state.rulers[state.won.at(-1) ?? -1]
+  if (at === null || !ruler)
+    return (
+      <section className="mt-3 flex h-40 shrink-0 items-center px-5 short:h-32">
+        <p className="flex-1 text-xl text-balance">
+          {supporter?.suit && (
+            <strong className="block">The {cardName(supporter)} supports you now.</strong>
+          )}
+          Look at your hand. Which court could you leave with exactly the wins it wants?
+        </p>
+        {dealt && <Pile game="emissary" empty={false} className="h-20 w-14" />}
+      </section>
+    )
+  const goal = goalOf(at)
+  const suit = ruler.suit ?? 'clubs'
+  return (
+    <section aria-label="Court" className="mt-3 flex h-40 shrink-0 gap-3 px-4 short:h-32">
+      <div className="aspect-[5/7] h-full">
+        <CardFace
+          key={ruler.id}
+          card={ruler}
+          game="emissary"
+          className="animate-lift-up shadow-lift"
+        />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col justify-between">
+        <p className="flex items-center gap-2 text-lg leading-tight font-bold">
+          <SuitShape suit={suit} className={cn('w-7', SUIT_GLOW[suit])} />
+          {suitName(suit)} are trump
+        </p>
+        <div>
+          <p className="text-lg leading-tight">
+            <strong className="font-display text-3xl font-normal lining-nums">
+              {state.scored.length}
+            </strong>{' '}
+            of {times(goal, 'win')}
+          </p>
+          <span aria-hidden="true" className="mt-1 flex gap-1">
+            {Array.from({ length: Math.max(goal, state.scored.length) }, (_, i) => (
+              <span
+                // oxlint-disable-next-line react/no-array-index-key
+                key={i}
+                className={cn(
+                  'h-2.5 min-w-1 flex-1 rounded-xs',
+                  i >= goal ? 'bg-danger' : i < state.scored.length ? 'bg-light' : 'bg-black/50',
+                )}
+              />
+            ))}
+          </span>
+          <p className="mt-2 flex items-center gap-2 text-base leading-none text-paper-dim">
+            {dealt && (
+              <Pile game="emissary" empty={state.deck.length === 0} className="-my-1 h-7 w-5" />
+            )}
+            {state.deck.length} in the deck
+          </p>
+        </div>
+      </div>
+      <div className="flex h-full w-20 shrink-0 flex-col items-center justify-end gap-1.5">
+        {topic ? (
+          <>
+            <span className="text-base leading-4">Topic</span>
+            <span
+              key={topic.id}
+              data-card={topic.id}
+              style={travels(topic.id)}
+              className="aspect-[5/7] w-full"
+            >
+              <CardFace card={topic} game="emissary" className="shadow-lift" />
+            </span>
+          </>
+        ) : last && answered ? (
+          <>
+            <span
+              className={cn(
+                'text-base leading-4 font-extrabold',
+                last.won ? 'text-light' : 'text-glow-hearts',
+              )}
+            >
+              {last.won ? 'Won' : 'Lost'}
+            </span>
+            <span className="relative aspect-[5/7] w-full">
+              <span
+                style={travels(last.topic.id)}
+                className="absolute inset-0 origin-bottom-left -rotate-8"
+              >
+                <CardFace card={last.topic} game="emissary" />
+              </span>
+              <span
+                style={travels(last.answer.id)}
+                className={cn(
+                  'absolute inset-0 translate-x-2 rotate-6',
+                  !last.won && 'brightness-60',
+                )}
+              >
+                <CardFace card={last.answer} game="emissary" className="shadow-lift" />
+              </span>
+            </span>
+          </>
+        ) : null}
+      </div>
+    </section>
+  )
+}
+
+function Advisors({
+  state,
+  helper,
+  onChoose,
+}: {
+  state: EmissaryState
+  helper: Helper | null
+  onChoose: (helper: Helper) => void
+}) {
+  return (
+    <div role="group" aria-label="Advisors" className="mt-3 grid shrink-0 grid-cols-4 gap-2 px-3">
+      {SUITS.map((suit) => {
+        const tired = state.tired.includes(suit)
+        const chosen = helper !== null && 'suit' in helper && helper.suit === suit
+        return (
+          <Button
+            key={suit}
+            variant={chosen ? 'glow' : 'quiet'}
+            aria-pressed={chosen}
+            disabled={tired || !!helpBlocked(state) || state.phase !== 'playing'}
+            aria-label={`${suitName(suit)} advisor: ${HELP[suit].long}`}
+            onClick={() => onChoose({ suit })}
+          >
+            <span className="grid justify-items-center gap-0.5 text-sm leading-tight">
+              <SuitShape
+                suit={suit}
+                className={cn('size-5', chosen ? SUIT_INK[suit] : SUIT_GLOW[suit])}
+              />
+              {tired ? 'Has helped' : HELP[suit].short}
+            </span>
+          </Button>
+        )
+      })}
+    </div>
+  )
+}
+
+function Moves({
+  state,
+  chosen,
+  place,
+  helper,
+  play,
+}: {
+  state: EmissaryState
+  chosen: Card[]
+  place: number | null
+  helper: Helper | null
+  play: (action: EmissaryAction) => void
+}) {
+  const { topic } = state
+  const [card] = chosen
+  if (helper && !helpBlocked(state)) {
+    const suit = suitOf(state, helper) ?? 'clubs'
+    const needsRuler = suit === 'spades'
+    const target = place !== null && !state.won.includes(place) ? place : null
+    const other = target === null ? null : state.rulers[target]
+    const forGood = 'place' in helper
+    return (
+      <ActionPanel
+        hint={
+          needsRuler && !other
+            ? 'Tap the ruler above who should come here instead.'
+            : needsRuler && other
+              ? `The ${cardName(other)} takes this seat. ${suitName(other.suit ?? 'clubs')} become trump.`
+              : `${HELP[suit].long}${forGood ? ' This ruler helps only once.' : ''}`
+        }
+      >
+        <Button
+          disabled={needsRuler && target === null}
+          onClick={() =>
+            play({
+              type: 'help',
+              from: helper,
+              ...(target === null ? {} : { swapWith: target }),
+            })
+          }
+        >
+          Ask for help
+        </Button>
+      </ActionPanel>
+    )
+  }
+  if (state.at === null) {
+    const ruler = place === null ? null : state.rulers[place]
+    return (
+      <ActionPanel
+        hint={
+          ruler && place !== null
+            ? `Win exactly ${goalOf(place)} of ${state.hand.length} debates.`
+            : 'Tap a ruler above. The number is what they want.'
+        }
+      >
+        <Button
+          disabled={place === null}
+          onClick={() => place !== null && play({ type: 'visit', place })}
+        >
+          {ruler ? `Visit the ${cardName(ruler)}` : 'Choose a court'}
+        </Button>
+      </ActionPanel>
+    )
+  }
+  if (state.discarding) {
+    const need = Math.min(2, state.hand.length)
+    return (
+      <ActionPanel hint="Choose two cards to throw away.">
+        <Button
+          disabled={chosen.length !== need}
+          onClick={() => play({ type: 'discard', cardIds: chosen.map((c) => c.id) })}
+        >
+          Throw away {chosen.length} of {need}
+        </Button>
+      </ActionPanel>
+    )
+  }
+  if (!topic) {
+    const missing = goalOf(state.at) - state.scored.length
+    const lost = missing < 0 || missing > state.hand.length
+    return (
+      <ActionPanel
+        hint={
+          lost
+            ? missing < 0
+              ? 'Too many wins. Only new cards or luck can save you.'
+              : 'Not enough debates left. Ask someone for more cards.'
+            : missing === 0
+              ? 'From here on, lose every debate.'
+              : missing === state.hand.length
+                ? 'From here on, win every debate.'
+                : `${times(missing, 'more win')} with ${times(state.hand.length, 'card')}.`
+        }
+      >
+        <Button onClick={() => play({ type: 'listen' })}>Hear the next topic</Button>
+      </ActionPanel>
+    )
+  }
+  const playable = card && isPlayable(state, card)
+  return (
+    <ActionPanel
+      hint={
+        !card
+          ? `The topic is the ${cardName(topic)}. Answer with the same suit if you can.`
+          : !playable
+            ? `You have to answer with ${suitName(topic.suit ?? 'clubs')}.`
+            : `The ${cardName(card)} ${wins(topic, card, trumpOf(state)) ? 'wins' : 'loses'} this debate.`
+      }
+    >
+      <Button
+        disabled={!playable}
+        onClick={() => card && play({ type: 'answer', cardId: card.id })}
+      >
+        {playable
+          ? wins(topic, card, trumpOf(state))
+            ? 'Answer and win'
+            : 'Answer and lose'
+          : 'Choose an answer'}
+      </Button>
+    </ActionPanel>
+  )
+}
+
+function EmissaryEnding({
+  state,
+  won,
+  onRestart,
+}: {
+  state: EmissaryState
+  won: boolean
+  onRestart: () => void
+}) {
+  const ruler = state.rulers[state.at ?? 0]
+  const goal = goalOf(state.at ?? 0)
+  return (
+    <SoloEnding
+      what="journey"
+      onRestart={onRestart}
+      won={won}
+      title={won ? 'Peace at eight courts' : 'You are sent away'}
+      last={
+        won
+          ? 'The last ruler nods.'
+          : `${times(state.scored.length, 'win')}, but the court wanted ${goal}.`
+      }
+      hero={
+        ruler && (
+          <Hero won={won}>
+            <CardFace card={ruler} game="emissary" className="shadow-lift" />
+          </Hero>
+        )
+      }
+    >
+      <p>
+        {won
+          ? `Score ${scoreOf(state)} of ${KINGDOMS * 2}. Every ruler you had to ask costs one point.`
+          : `${times(state.won.length, 'kingdom')} of ${KINGDOMS} supported you.`}
+      </p>
+    </SoloEnding>
+  )
+}

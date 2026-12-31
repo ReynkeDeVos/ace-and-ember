@@ -194,7 +194,7 @@ function Health({
           </span>
           <span className="flex items-center gap-2">
             {dealt ? (
-              <Pile empty={state.dungeon.length === 0} className="-my-1 h-7 w-5" />
+              <Pile game="scoundrel" empty={state.dungeon.length === 0} className="-my-1 h-7 w-5" />
             ) : (
               <span className="-my-1 h-7 w-5" />
             )}

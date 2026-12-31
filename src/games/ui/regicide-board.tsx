@@ -251,7 +251,7 @@ function Seats({ view, seats }: { view: RegicideView; seats: SeatInfo[] }) {
                 ? 'Good play'
                 : view.signals[i] === 'pass'
                   ? 'Rather not'
-                  : `${view.handCounts[i]} cards`}
+                  : `${view.handCounts[i]} ${view.handCounts[i] === 1 ? 'card' : 'cards'}`}
           </span>
         </li>
       ))}
@@ -285,7 +285,11 @@ function Played({ view, dealt }: { view: RegicideView; dealt: boolean }) {
         <DrawerTrigger className="min-h-11 shrink-0 text-right text-base leading-tight">
           <span className="grid grid-cols-[auto_auto] items-center gap-x-2.5">
             {dealt ? (
-              <Pile empty={view.tavernCount === 0} className="row-span-2 h-10 w-7" />
+              <Pile
+                game="regicide"
+                empty={view.tavernCount === 0}
+                className="row-span-2 h-10 w-7"
+              />
             ) : (
               <span className="row-span-2 h-10 w-7" />
             )}

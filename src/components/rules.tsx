@@ -1,27 +1,10 @@
 import type { ReactNode } from 'react'
 
-import { SuitShape, SUIT_GLOW } from '#/components/suit-shape'
-import { suitName, type Suit } from '#/games/cards'
 import type { GameId } from '#/games/catalog'
 
-function Part({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mt-6">
-      <h3 className="text-2xl">{title}</h3>
-      <div className="mt-2 space-y-2 text-lg">{children}</div>
-    </section>
-  )
-}
-function SuitRule({ suit, children }: { suit: Suit; children: ReactNode }) {
-  return (
-    <p className="flex gap-3">
-      <SuitShape suit={suit} className={`mt-0.5 size-6 ${SUIT_GLOW[suit]}`} />
-      <span>
-        <strong>{suitName(suit)}:</strong> {children}
-      </span>
-    </p>
-  )
-}
+import { CollapsiRules, CrownRules, CuttleRules, Duel52Rules, GinRules } from './rules-duels'
+import { Part, SuitRule } from './rules-parts'
+import { CaptureRules, DeadRules, EmissaryRules, TreasureRules } from './rules-solo'
 
 function RegicideRules() {
   return (
@@ -165,6 +148,15 @@ const RULES: Record<GameId, () => ReactNode> = {
   regicide: RegicideRules,
   scoundrel: ScoundrelRules,
   loop: LoopRules,
+  gin: GinRules,
+  cuttle: CuttleRules,
+  duel52: Duel52Rules,
+  crown: CrownRules,
+  treasure: TreasureRules,
+  capture: CaptureRules,
+  emissary: EmissaryRules,
+  dead: DeadRules,
+  collapsi: CollapsiRules,
 }
 export function Rules({ game }: { game: GameId }) {
   const Text = RULES[game]

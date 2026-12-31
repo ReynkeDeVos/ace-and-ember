@@ -1,0 +1,50 @@
+import { ToAllGames } from '#/components/ending'
+import { Button } from '#/components/ui/button'
+import { newSeed } from '#/games/cards'
+import { duel52Cues } from '#/games/cues'
+import { duel52, PLAIN, type Duel52Action, type Duel52State } from '#/games/duel52'
+import { useRounds } from '#/lib/use-rounds'
+
+import { DUEL_TABLES } from './duel-tables'
+import { SoloFrame, useSolo, type SoloRules } from './solo'
+
+/** Alone you play both sides after a bet. The board never turns around, side 1 stays at the bottom. */
+const RULES: SoloRules<Duel52State, Duel52Action> = {
+  create: () => duel52.create(newSeed(), 2, { ...PLAIN, solo: true }),
+  play: (state, action) => duel52.play(state, state.turn, action),
+  isFresh: () => false,
+  endOf(state) {
+    const outcome = duel52.outcomeFor(state, 0)
+    return outcome && { won: outcome === 'won', score: null }
+  },
+  cues: (_, __, after) => duel52Cues(after),
+}
+const Table = DUEL_TABLES.duel52
+
+export function Duel52Game() {
+  const [round, restart] = useRounds('duel52')
+  return <Battle key={round} onRestart={restart} />
+}
+
+function Battle({ onRestart }: { onRestart: () => void }) {
+  const { state, end, refusal, act } = useSolo('duel52', RULES)
+  return (
+    <SoloFrame game="duel52" what="battle" over={!!end} onRestart={onRestart}>
+      <Table
+        view={duel52.viewFor(state, 0)}
+        moves={duel52.movesOf(state)}
+        seats={[]}
+        notice={refusal}
+        onAction={(action) => act(duel52.actionSchema.parse(action))}
+        actions={
+          <>
+            <ToAllGames />
+            <Button size="large" onClick={onRestart}>
+              New battle
+            </Button>
+          </>
+        }
+      />
+    </SoloFrame>
+  )
+}

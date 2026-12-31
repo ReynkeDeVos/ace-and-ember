@@ -55,7 +55,10 @@ export function GameFrame({
           >
             <ArrowLeft className="size-6" />
           </Link>
-          <h1 className="min-w-0 flex-1 truncate pt-1 text-2xl">{GAME_INFO[game].name}</h1>
+          <h1 className="min-w-0 flex-1 truncate pt-1 text-2xl">
+            {/* Beside three buttons there is no room for the name of the series. */}
+            {GAME_INFO[game].name.replace('Regicide: ', '')}
+          </h1>
           <MusicButton />
           <Drawer>
             <DrawerTrigger
@@ -85,11 +88,21 @@ export function GameFrame({
 }
 
 /** The front paper layer: one line that explains the moment, and the moves below it. */
-export function ActionPanel({ hint, children }: { hint: ReactNode; children: ReactNode }) {
+export function ActionPanel({
+  hint,
+  aside,
+  children,
+}: {
+  hint: ReactNode
+  /** A card that stands in front of the panel, on its left. */
+  aside?: ReactNode
+  children: ReactNode
+}) {
   return (
     <section className="relative z-10 mt-auto shrink-0">
       <PaperEdge className="text-panel" />
-      <div className="bg-panel px-4 pt-1 pb-safe">
+      {aside && <div className="absolute bottom-3 left-4 z-10 h-34 w-24">{aside}</div>}
+      <div className={cn('bg-panel pt-1 pr-4 pb-safe', aside ? 'pl-32' : 'pl-4')}>
         <p
           aria-live="polite"
           className="flex min-h-12 items-center justify-center text-center text-lg leading-tight font-bold text-balance"
