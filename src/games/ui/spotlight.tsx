@@ -32,14 +32,12 @@ export function Spotlight({
 }) {
   const [title, detail] =
     game === 'regicide' ? regicideCaption(before, after, nameOf) : cuttleCaption(after, nameOf)
+  const told = [title, shown.cards.map(cardName).join(', '), detail].filter(Boolean).join('. ')
   return (
     <button
       type="button"
       data-shown=""
-      aria-label={t(
-        `${title} ${shown.cards.map(cardName).join(', ')}. Go on`,
-        `${title} ${shown.cards.map(cardName).join(', ')}. Weiter`,
-      )}
+      aria-label={t(`${told}. Go on`, `${told}. Weiter`)}
       onClick={onSkip}
       style={{ viewTransitionName: 'shown', viewTransitionClass: 'shown' }}
       className="fixed top-[56%] left-1/2 z-30 w-max max-w-[min(94vw,30rem)] -translate-x-1/2 -translate-y-1/2 rounded-card bg-night/92 px-4 pt-4 pb-3 text-center text-paper shadow-lift outline-2 outline-mid"

@@ -15,10 +15,10 @@ import { think } from '#/bots/think'
 import { newSeed } from '#/games/cards'
 import type { TableGame } from '#/games/catalog'
 import { chooseRemark, greetings, SIGNALS, type Remark, type Talked } from '#/games/chatter'
-import { shownOf, timeToFollow, timeToShow } from '#/games/follow'
+import { DEAL_TIME, shownOf, timeToFollow, timeToShow } from '#/games/follow'
 import { regicideSchema } from '#/games/regicide'
 import { clientMessageSchema, type ClientMessage, type ServerMessage } from '#/games/table-protocol'
-import { TABLES } from '#/games/tables'
+import { isAcross, TABLES } from '#/games/tables'
 import { LANGUAGES, languageOf, t, type Language } from '#/lib/language'
 
 import { speaking } from './language'
@@ -82,8 +82,8 @@ export class RegicideTable extends DurableObject<Env> {
   /** What the computers say with the next broadcast. */
   #words: { seat: number; hearers: number[]; text: Record<Language, string> }[] = []
 
-  /** How long the people need to follow the move that was just played. */
-  #follow = 0
+  /** Until then the people follow the last move at their table. Somebody who comes back changes nothing. */
+  #followed = 0
 
   #load = () => this.ctx.storage.kv.get<Table>('table')
 
@@ -97,8 +97,7 @@ export class RegicideTable extends DurableObject<Env> {
       ? TIME_TO_SIGNAL
       : next.beside
         ? PAUSE_BESIDE
-        : Math.max(PAUSE, this.#follow)
-    this.#follow = 0
+        : Math.max(PAUSE, this.#followed - Date.now())
     return this.ctx.storage.setAlarm(Date.now() + pause)
   }
 
@@ -267,6 +266,7 @@ export class RegicideTable extends DurableObject<Env> {
         table.game = rules.create(newSeed(), count, table.options)
         table.rev += 1
         delete table.since
+        this.#followed = Date.now() + DEAL_TIME
         this.#greet(table)
         return null
       }
@@ -307,7 +307,7 @@ export class RegicideTable extends DurableObject<Env> {
     table.game = withSignals(gameOf(table), result.state, isComputerAt(table))
     if (before) {
       this.#comment(table, [before, table.game], seat)
-      this.#follow = timeFor(table, [before, table.game], seat)
+      this.#followed = Math.max(this.#followed, Date.now() + timeFor(table, [before, table.game]))
     }
     table.rev += 1
     table.since = since.map((old, i) =>
@@ -410,15 +410,16 @@ export class RegicideTable extends DurableObject<Env> {
   }
 }
 
-/** The people see the cards of a move first, unless they played it, and then what it does. */
-function timeFor(table: Table, [before, after]: [before: object, after: object], mover: number) {
+/** The people at the table of a move see its cards first, and then what it does. */
+function timeFor(table: Table, [before, after]: [before: object, after: object]) {
   const game = gameOf(table)
   const { viewFor } = TABLES[game]
   const times = [...table.seats.keys()]
     .filter((seat) => !isComputerAt(table)(seat))
     .map((seat) => {
       const views = [viewFor(before, seat), viewFor(after, seat)] as const
-      const shown = seat === mover ? null : shownOf(game, ...views)
+      if (isAcross(...views)) return 0
+      const shown = shownOf(game, ...views)
       return (shown ? timeToShow(shown) : 0) + timeToFollow(game, ...views)
     })
   return Math.max(0, ...times)

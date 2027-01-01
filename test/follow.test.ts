@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
+import type { Card } from '#/games/cards'
 import { TABLE_GAMES } from '#/games/catalog'
+import { cuttle, type CuttleState } from '#/games/cuttle'
 import { BEATS, shownOf, timeToFollow, timeToShow } from '#/games/follow'
 import { createRegicide, playRegicide, viewFor, type RegicideState } from '#/games/regicide'
 
@@ -32,6 +34,9 @@ describe('following the others', () => {
     const card = start.hands[start.turn]!.find(({ rank, suit }) => rank > 1 && suit !== 'spades')
     const attack = seen(start, { type: 'attack', cardIds: [card!.id] })
     expect(shownOf('regicide', ...attack.views)).toEqual({ seat: attack.mover, cards: [card] })
+    // Whoever played it knows it.
+    const own = [viewFor(start, attack.mover), viewFor(attack.next, attack.mover)] as const
+    expect(shownOf('regicide', ...own)).toBeNull()
     expect(attack.next.phase).toBe('suffer')
 
     const hand = attack.next.hands[attack.next.turn]!
@@ -55,5 +60,26 @@ describe('following the others', () => {
     expect(timeToShow({ seat: 0, cards: [card, card] })).toBeGreaterThan(
       timeToShow({ seat: 0, cards: [card] }),
     )
+  })
+
+  it('shows a spell of Cuttle only when nobody can stop it', () => {
+    const ace = { id: 'clubs-1', rank: 1, suit: 'clubs' } as const
+    const two = { id: 'hearts-2', rank: 2, suit: 'hearts' } as const
+    const deal = (hand: Card[]): CuttleState => ({
+      ...cuttle.create(1, 2, {}),
+      turn: 0,
+      players: [
+        { hand: [ace], points: [], royals: [] },
+        { hand, points: [], royals: [] },
+      ],
+    })
+    const shown = (hand: Card[]) => {
+      const before = deal(hand)
+      const result = cuttle.play(before, 0, { type: 'oneOff', cardId: ace.id })
+      if (!result.ok) throw new Error(result.reason)
+      return shownOf('cuttle', cuttle.viewFor(before, 1), cuttle.viewFor(result.state, 1))
+    }
+    expect(shown([two])).toBeNull()
+    expect(shown([])).toEqual({ seat: 0, cards: [ace] })
   })
 })

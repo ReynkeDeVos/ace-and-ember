@@ -96,8 +96,11 @@
 :root {
   /* How wide a table gets. */
   --stage: 32rem;
+  /* From a royal to the tavern beside the table. */
+  --to-tavern: 38vw;
   @variant wide {
     --stage: 60rem;
+    --to-tavern: 44.5rem;
   }
 }
 /* A square or upright ground stays compact. */
@@ -553,11 +556,6 @@
 :root:has([data-fallen])::view-transition-old(.royal-text):only-child {
   animation-delay: calc(var(--beat) * 1.8);
 }
-@media (min-width: 900px) and (min-height: 600px) and (min-aspect-ratio: 5 / 4) {
-  :root {
-    --to-tavern: 44.5rem;
-  }
-}
 /* Scoundrel: a monster is struck down, a potion is drunk, an avoided room returns to the pile. */
 ::view-transition-old(.monster):only-child {
   animation: topple var(--beat) ease-in both;
@@ -676,7 +674,7 @@
   to {
     opacity: 0;
     /* Where the tavern lies. */
-    translate: var(--to-tavern, 38vw) 12rem;
+    translate: var(--to-tavern) 12rem;
     rotate: 14deg;
     scale: 0.25;
   }

@@ -132,14 +132,9 @@ export function RegicideBoard(props: RegicideProps) {
       <div
         className={cn(
           'relative grid min-h-0 flex-1 card-row gap-2 px-3 pt-4 pb-3 [--fit:8.5rem]',
-          places > 4
-            ? 'grid-cols-4 grid-rows-[repeat(2,minmax(0,auto))] content-center'
-            : 'grid-cols-4 grid-rows-1',
+          'grid-cols-4 grid-rows-[repeat(2,minmax(0,auto))] content-center',
           // With a coach and other players there is only room for one row on a short screen.
-          coached &&
-            places > 4 &&
-            seats.length > 0 &&
-            'tight:grid-cols-7 tight:grid-rows-1 tight:gap-1',
+          coached && seats.length > 0 && 'tight:grid-cols-7 tight:grid-rows-1 tight:gap-1',
         )}
       >
         {!dealt && <Deck game="regicide" />}
@@ -283,7 +278,8 @@ function Enemy({
         )}
         <div
           className={cn('relative h-full', view.phase === 'won' && fallen && 'invisible')}
-          style={travels(enemy.id, 'royal')}
+          // The last royal lies on the table in two halves already.
+          style={view.phase === 'won' && fallen ? undefined : travels(enemy.id, 'royal')}
         >
           {struck && !fallen && <Blow key={damage} suits={suitsIn(view)} damage={blow.damage} />}
           <div
@@ -509,29 +505,39 @@ function Played({
       <Drawer>
         <DrawerTrigger className="min-h-11 shrink-0 text-right text-base leading-tight">
           <span className="grid grid-cols-[auto_auto] items-center gap-x-2.5">
-            <span key={moment} className="relative row-span-2 h-10 w-7">
+            <span className="relative row-span-2 h-10 w-7">
               {dealt && (
                 <Pile game="regicide" empty={view.tavernCount === 0} className="size-full" />
               )}
               {blow && blow.healed > 0 && (
-                <PassOn count={blow.healed} suit="hearts" from="6rem 2rem" to="0 0" />
+                <PassOn
+                  key={`back ${moment}`}
+                  count={blow.healed}
+                  suit="hearts"
+                  from="6rem 2rem"
+                  to="0 0"
+                />
               )}
               {blow && blow.drawn > 0 && blow.player !== view.me && (
-                <PassOn count={blow.drawn} suit="diamonds" from="0 0" to="-5rem -3.5rem" />
+                <PassOn
+                  key={`drawn ${moment}`}
+                  count={blow.drawn}
+                  suit="diamonds"
+                  from="0 0"
+                  to="-5rem -3.5rem"
+                />
               )}
             </span>
             <span className="relative block">
               <Change value={view.tavernCount} className="-top-2 right-full mr-1" />
               <strong className="lining-nums tabular-nums">{view.tavernCount}</strong>
-              {next && next.healed !== next.drawn && (
-                <After value={view.tavernCount + next.healed - next.drawn} />
-              )}{' '}
+              {next && next.tavern !== view.tavernCount && <After value={next.tavern} />}{' '}
               {t('in the tavern', 'in der Taverne')}
             </span>
             <span className="relative block underline decoration-paper/50 underline-offset-3">
               <Change value={view.discard.length} className="-top-1 right-full mr-1" />
               <strong className="lining-nums tabular-nums">{view.discard.length}</strong>
-              {next && next.healed > 0 && <After value={view.discard.length - next.healed} />}{' '}
+              {next && next.discard !== view.discard.length && <After value={next.discard} />}{' '}
               {t('discarded', 'abgelegt')}
             </span>
           </span>

@@ -279,7 +279,7 @@ test('random games always end and never lose a card', () => {
   }
 })
 
-test('the piles promise the same cards that an attack brings back and draws', () => {
+test('the preview of the piles is what an attack leaves behind', () => {
   const pair = [card(2, 'hearts'), card(2, 'diamonds')]
   const start = createRegicide(4, 3)
   const rest = [...start.hands.flat(), ...start.tavern].filter(
@@ -289,19 +289,25 @@ test('the piles promise the same cards that an attack brings back and draws', ()
     [0, 6],
     [2, 3],
     [20, 1],
-  ] as const) {
-    const state = table(
-      {
-        enemy: card(13, 'clubs'),
-        hands: [pair, rest.slice(0, others), rest.slice(6, 6 + others)],
-        discard: rest.slice(12, 12 + thrown),
-        tavern: rest.slice(33),
-      },
-      3,
-    )
-    const view = viewFor(state, 0)
-    expect(attack(state, ...pair).events[0]).toMatchObject(
-      previewPiles(view, pair, previewAttack(view, pair)),
-    )
-  }
+  ] as const)
+    // The king stays, is hit exactly, or falls.
+    for (const damage of [0, 36, 38]) {
+      const state = table(
+        {
+          enemy: card(13, 'clubs'),
+          damage,
+          played: [{ player: 1, cards: [card(9, 'spades')] }],
+          hands: [pair, rest.slice(0, others), rest.slice(6, 6 + others)],
+          discard: rest.slice(12, 12 + thrown),
+          tavern: rest.slice(33),
+        },
+        3,
+      )
+      const view = viewFor(state, 0)
+      const after = attack(state, ...pair)
+      expect(previewPiles(view, pair, previewAttack(view, pair))).toEqual({
+        tavern: after.tavern.length,
+        discard: after.discard.length,
+      })
+    }
 })

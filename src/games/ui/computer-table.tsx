@@ -12,7 +12,7 @@ import { isSolo, type TableGame } from '#/games/catalog'
 import { greetings, patience, SIGNALS } from '#/games/chatter'
 import { shownOf, timeToFollow, timeToShow } from '#/games/follow'
 import type { Said } from '#/games/table-protocol'
-import { TABLES } from '#/games/tables'
+import { isAcross, TABLES } from '#/games/tables'
 import { saveComputer, type ComputerSave } from '#/lib/computer-save'
 import { t } from '#/lib/language'
 import { changeWaits, isDealing, withCardMotion } from '#/lib/motion'
@@ -118,11 +118,9 @@ export function ComputerTable({
       action,
       (next) => {
         const ended = TABLES[game].isDone(next, me)
-        follow.current = timeToFollow(
-          game,
-          TABLES[game].viewFor(state, me),
-          TABLES[game].viewFor(next, me),
-        )
+        // A move at the table beside this one needs no look.
+        const views = [TABLES[game].viewFor(state, me), TABLES[game].viewFor(next, me)] as const
+        if (!isAcross(...views)) follow.current = timeToFollow(game, ...views)
         saveComputer(game, { ...save, state: ended ? null : next })
         // The records of the other games belong to the game for one.
         if (ended && !isSolo(game)) recordResult(game, TABLES[game].hasWon(next, me), null)
@@ -182,7 +180,10 @@ export function ComputerTable({
             dealing = false
             timer = setTimeout(act, 500)
           } else if (heeded) {
+            let gone = false
             const go = () => {
+              if (gone) return
+              gone = true
               clearTimeout(timer)
               latest.current.move(heeded, mover)
             }

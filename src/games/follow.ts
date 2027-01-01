@@ -33,7 +33,7 @@ export function shownOf(game: TableGame, before: unknown, after: unknown): Shown
   if (game === 'regicide') {
     const view = regicideViewSchema.safeParse(after).data
     const event = view?.events[0]
-    if (!view || !event) return null
+    if (!view || !event || event.player === view.me) return null
     const cards =
       event.type === 'jester'
         ? view.played.at(-1)?.cards
@@ -43,9 +43,13 @@ export function shownOf(game: TableGame, before: unknown, after: unknown): Shown
     return cards ? { seat: event.player, cards } : null
   }
   if (game === 'cuttle') {
-    const event = cuttleViewSchema.safeParse(after).data?.events[0]
-    // A spell waits in the middle of the table by itself.
-    if (!event?.card || !['points', 'scuttle', 'royal', 'steal'].includes(event.type)) return null
+    const view = cuttleViewSchema.safeParse(after).data
+    const event = view?.events[0]
+    if (!event?.card) return null
+    // A spell that others may still stop waits in the middle of the table by itself.
+    const plays = ['points', 'scuttle', 'royal', 'steal']
+    if (!view?.pending) plays.push('oneOff', 'counter', 'returned')
+    if (!plays.includes(event.type)) return null
     // Whoever wears glasses has seen the card in the hand, and it flies from there.
     const open = cuttleViewSchema.safeParse(before).data?.players[event.seat]?.hand
     return open ? null : { seat: event.seat, cards: [event.card] }
@@ -78,8 +82,13 @@ function newsIn(game: TableGame, after: unknown): number {
   return events.length + (events.some(({ type }) => type === 'oneOff') ? 2 : 0)
 }
 
+/** A deck is shuffled, and everybody gets their cards. The phones wait for the real end themselves. */
+export const DEAL_TIME = 4000
+
 /** From the change of the table until somebody else may move: its motion, and a look at the result. */
 export function timeToFollow(game: TableGame, before: unknown, after: unknown): number {
-  const last = Math.max(0, ...TABLES[game].cues(before, after).map(([, beat]) => beat))
+  const cues = TABLES[game].cues(before, after)
+  if (cues.some(([sound]) => sound === 'shuffle')) return DEAL_TIME
+  const last = Math.max(0, ...cues.map(([, beat]) => beat))
   return (last + 1) * BEATS[game] + 600 + 350 * Math.min(newsIn(game, after), 4)
 }
