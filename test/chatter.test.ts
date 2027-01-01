@@ -20,7 +20,7 @@ const TABLE: [TableGame, number, object][] = [
   ['crown', 2, { standAside: true }],
   ['duel52', 2, {}],
   ['duel52', 4, { cup: 'single' }],
-  ['duels', 2, { rival: 'nemesis' }],
+  ['duels', 2, { rival: 'hero', start: 0 }],
   ['collapsi', 2, {}],
   ['collapsi', 4, { board: 'big' }],
 ]

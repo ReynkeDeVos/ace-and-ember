@@ -1,5 +1,5 @@
 import { cardsOf, range } from '#/games/cards'
-import { gin, type GinAction, type GinState } from '#/games/gin'
+import { gin, PLAIN_GIN, type GinAction, type GinState } from '#/games/gin'
 import { spoken, t } from '#/lib/language'
 
 import { deal, without } from './cards'
@@ -38,7 +38,7 @@ export const lesson = () =>
         ],
       },
       start: () => ({
-        ...gin.create(1, 2, { mode: 'classic' }),
+        ...gin.create(1, 2, PLAIN_GIN),
         dealer: 1,
         turn: 0,
         ...hand(

@@ -28,19 +28,32 @@ export function ginMove(state: GinState, careful: boolean, random: Random): GinA
     const take = moves.find(({ type }) => type === 'take')
     if (!take || !top) return draw
     const now = totalOf(arrange(hand).deadwood)
+    // It may only be taken to knock. With much deadwood that is easily undercut.
+    if (state.onlyKnock) {
+      const knock = least([...hand, top], state.options.putBack ? null : top.id)
+      return knock <= Math.min(state.limit, careful ? 6 : state.limit) ? take : draw
+    }
     const taken = least([...hand, top], top.id)
     // The open card tells the other side something, so it has to be worth it.
     const wins = taken === 0 || (taken < now - 4 && taken < afterDraw(hand) + 1)
     return wins || (!careful && taken < now - 1) ? take : draw
   }
 
+  const worthOf = (move: GinAction) => {
+    const card = 'cardId' in move && hand.find(({ id }) => id === move.cardId)
+    return card ? deadwoodWithout(hand, card) : Infinity
+  }
   const discards = moves.flatMap((move) => {
     const card = 'cardId' in move && hand.find(({ id }) => id === move.cardId)
-    if (move.type !== 'discard' || !card) return []
+    // To throw back what you just took is allowed in a variant, but it wastes the turn.
+    if (move.type !== 'discard' || !card || card.id === state.taken) return []
     const rest = hand.filter((c) => c !== card)
     const deadwood = totalOf(arrange(rest).deadwood)
     return [{ move, card, rest, deadwood }]
   })
+  // The open card was taken to knock, so nothing else is left to do.
+  if (discards.length === 0)
+    return moves.reduce((low, move) => (worthOf(move) < worthOf(low) ? move : low))
   const best = Math.min(...discards.map(({ deadwood }) => deadwood))
   const knock = moves.find(
     (move) =>

@@ -22,6 +22,8 @@ export const GAMES: [game: TableGame, players: number, options: object][] = [
   ['inferno', 3, {}],
   ['gin', 2, { mode: 'classic' }],
   ['gin', 3, { mode: 'oklahoma' }],
+  ['gin', 2, { eleven: true, putBack: true, lastChance: true, dealer: 'turns' }],
+  ['gin', 2, { mode: 'oklahoma', aceGin: true, moreBoxes: true, lastChance: true }],
   ['gin', 4, {}],
   ['cuttle', 2, {}],
   ['cuttle', 2, { jokers: true }],

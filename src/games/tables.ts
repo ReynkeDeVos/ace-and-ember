@@ -36,6 +36,7 @@ import type { DuelRules } from './duel'
 import type { Duel52View } from './duel52'
 import { duel52ForAll, PLAIN_TABLE } from './duel52-cup'
 import { duels, PLAIN_DUEL } from './duels'
+import { PLAIN_GIN } from './gin'
 import { ginForAll } from './gin-teams'
 import { inferno, infernoViewSchema, newsOf, royalJoins as infernoRoyalJoins } from './inferno'
 import {
@@ -167,7 +168,7 @@ const regicide: DuelRules<
 export const TABLES: Record<TableGame, TableRules> = {
   regicide: table(regicide, {}, (_, after) => regicideCues(after), regicideTalk),
   inferno: table(inferno, {}, infernoCues, infernoTalk),
-  gin: table(ginForAll, { mode: 'classic' as const }, ginCues, ginTalk),
+  gin: table(ginForAll, PLAIN_GIN, ginCues, ginTalk),
   cuttle: table(cuttleForAll, PLAIN_CUTTLE, cupCues<CuttleView>(cuttleCues), cupTalk(cuttleTalk)),
   duel52: table(duel52ForAll, PLAIN_TABLE, cupCues<Duel52View>(duel52Cues), cupTalk(duel52Talk)),
   crown: table(crown, PLAIN_CROWN, crownCues, crownTalk),

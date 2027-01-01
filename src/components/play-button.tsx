@@ -31,7 +31,13 @@ const ICONS: Record<Way, LucideIcon> = { solo: User, computer: Bot, friends: Use
 /** What a way is called, and what it means. */
 function wayText(way: Way, game: GameId): [name: string, line: string] {
   if (way === 'solo')
-    return [t('Solo', 'Allein'), t('Just you and the cards.', 'Nur du und die Karten.')]
+    return [
+      t('Solo', 'Allein'),
+      // Here the same game is also played by two.
+      game === 'duel52'
+        ? t('You play both sides.', 'Du spielst beide Seiten.')
+        : t('Just you and the cards.', 'Nur du und die Karten.'),
+    ]
   if (way === 'friends')
     return [
       t('Play together', 'Zusammen spielen'),
@@ -41,7 +47,12 @@ function wayText(way: Way, game: GameId): [name: string, line: string] {
     sideOf(game) === 'team'
       ? t('With the computer', 'Mit dem Computer')
       : t('Against the computer', 'Gegen den Computer'),
-    t('On this device.', 'Auf diesem Gerät.'),
+    game === 'duels'
+      ? t(
+          'It thinks for itself. Or face the Nemesis, an automaton.',
+          'Er überlegt selbst. Oder nimm die Nemesis, einen Automaten.',
+        )
+      : t('It thinks about its moves itself.', 'Er überlegt seine Züge selbst.'),
   ]
 }
 

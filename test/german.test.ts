@@ -14,14 +14,17 @@ test('a text outside a function follows the language', () => {
   expect(word()).toBe('card')
 })
 
-test.each(GAMES)('%s: the German lesson is translated and fits beside the table', async (game) => {
-  const { chapters } = await LESSONS[game]()
-  for (const { kit, steps } of chapters)
-    for (const { say } of [...(kit?.steps ?? []), ...steps]) {
-      expect(say.length, say).toBeLessThanOrEqual(175)
-      expect(say).not.toMatch(/\b(?:the|you|your|and|card)\b/i)
-    }
-})
+test.each([...GAMES, 'nemesis'] as const)(
+  '%s: the German lesson is translated and fits beside the table',
+  async (game) => {
+    const { chapters } = await LESSONS[game]()
+    for (const { kit, steps } of chapters)
+      for (const { say } of [...(kit?.steps ?? []), ...steps]) {
+        expect(say.length, say).toBeLessThanOrEqual(175)
+        expect(say).not.toMatch(/\b(?:the|you|your|and|card)\b/i)
+      }
+  },
+)
 
 test('cards have German names', () => {
   expect(cardName(card(12, 'hearts'))).toBe('Herz-Dame')

@@ -60,6 +60,9 @@ export const lifeOf = ({ deckCount, discardCount }: DuelsFighter) => deckCount +
 export const heroName = ({ hero, nemesis }: Pick<DuelsFighter, 'hero' | 'nemesis'>) =>
   hero ? `${nemesis ? t('Dark ', 'Nemesis: ') : ''}${HEROES()[hero].name}` : ''
 
+/** Beside the name of a player, who is called Nemesis then. */
+const plainName = ({ hero }: Pick<DuelsFighter, 'hero'>) => (hero ? HEROES()[hero].name : '')
+
 export function DuelsBoard(props: BoardProps<DuelsView, DuelsAction>) {
   return props.view.step === 'pick' ? <HeroChoice {...props} /> : <Arena {...props} />
 }
@@ -78,6 +81,11 @@ function HeroChoice({
   // Against the Nemesis the first choice is your own, the second one is what you fight.
   const nemesis = view.theirs.nemesis && view.mine.hero !== null
   const hero = seen && open.has(seen) ? seen : null
+  const abilities = (
+    <Button size="small" variant="quiet" disabled={!hero}>
+      {t('Abilities', 'Fähigkeiten')}
+    </Button>
+  )
   return (
     <>
       <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-2 px-3 pb-2 wide:my-auto wide:max-h-104 wide:grid-cols-6 wide:grid-rows-1">
@@ -146,16 +154,7 @@ function HeroChoice({
                 : t('Choose your hero.', 'Wähle deine Figur.'))
           }
         >
-          {hero && (
-            <SheetDrawer
-              fighter={newcomer(hero, nemesis)}
-              trigger={
-                <Button size="small" variant="quiet">
-                  {t('Abilities', 'Fähigkeiten')}
-                </Button>
-              }
-            />
-          )}
+          {hero ? <SheetDrawer fighter={newcomer(hero, nemesis)} trigger={abilities} /> : abilities}
           <Button
             size="small"
             disabled={!hero}
@@ -412,6 +411,14 @@ function Arena({
       {result ??
         (active ? (
           panel()
+        ) : theirs.nemesis ? (
+          <ActionPanel
+            hint={
+              notice ?? (newsOf(view, nameOf) || t('The duel goes on.', 'Das Duell geht weiter.'))
+            }
+          >
+            <Button disabled>{t('The Nemesis plays', 'Die Nemesis ist am Zug')}</Button>
+          </ActionPanel>
         ) : (
           <Waiting
             hint={
@@ -783,8 +790,8 @@ function FighterBar({
           data-draws={`seat-${seat}`}
           data-voice={name}
           aria-label={t(
-            `${name}: ${heroName(fighter)}, ${life} life. Show abilities`,
-            `${name}: ${heroName(fighter)}, ${life} Leben. Fähigkeiten zeigen`,
+            `${name}: ${plainName(fighter)}, ${life} life. Show abilities`,
+            `${name}: ${plainName(fighter)}, ${life} Leben. Fähigkeiten zeigen`,
           )}
           className={cn(
             'relative mx-3 mb-2 flex h-17 shrink-0 items-stretch gap-2.5 rounded-card pr-2 text-left short:h-11 short:gap-1.5',
@@ -816,7 +823,7 @@ function FighterBar({
               <strong className="truncate">{online ? name : `${name}, offline`}</strong>
               <span className="truncate text-sm">
                 <span className="short:hidden">
-                  {heroName(fighter)}
+                  {plainName(fighter)}
                   {level > 0 && ', '}
                 </span>
                 {level > 0 && t(`level ${level}`, `Stufe ${level}`)}
@@ -988,6 +995,8 @@ const quietNews =
           ),
         ]
       case 'pick':
+        // The Nemesis does not choose, you do.
+        if (sheet.nemesis) return []
         return [t(`${does(name, 'choose')} a hero.`, `${tut(name, 'wählst', 'wählt')} eine Figur.`)]
       default:
         return []

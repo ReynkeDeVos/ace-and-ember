@@ -10,6 +10,7 @@ import { cardName, cardsOf, range, type Card } from '#/games/cards'
 import {
   arrange,
   deadwoodWithout,
+  isOpening,
   targetOf,
   totalOf,
   type GinAction,
@@ -135,7 +136,7 @@ export function GinBoard({
               melds={melds}
               deadwood={deadwood}
               chosen={chosen}
-              active={can('discard')}
+              playable={result ? [] : moves.flatMap((m) => ('cardId' in m ? m.cardId : []))}
               onChoose={(card) => setChosenId(card.id === chosenId ? null : card.id)}
             />
           )}
@@ -161,14 +162,15 @@ function Hand({
   melds,
   deadwood,
   chosen,
-  active,
+  playable,
   onChoose,
 }: {
   view: GinView
   melds: Card[][]
   deadwood: Card[]
   chosen: Card | null
-  active: boolean
+  /** The cards that may leave the hand now. */
+  playable: readonly string[]
   onChoose: (card: Card) => void
 }) {
   const loose = deadwood.toSorted((a, b) => a.rank - b.rank)
@@ -186,7 +188,9 @@ function Hand({
           {t('Deadwood', 'Restpunkte')} <strong className="lining-nums">{totalOf(deadwood)}</strong>
         </span>
         <span className="text-right">
-          {t(`Knock at ${view.limit} or less`, `Klopfen bis ${view.limit}`)}
+          {view.limit === 0
+            ? t('Only gin ends this hand', 'Hier zählt nur Gin')
+            : t(`Knock at ${view.limit} or less`, `Klopfen bis ${view.limit}`)}
           {view.double && t(' · 2× points', ' · doppelte Punkte')}
         </span>
       </p>
@@ -197,8 +201,8 @@ function Hand({
               card={card}
               game="gin"
               chosen={card === chosen}
-              dim={active && card.id === view.taken}
-              disabled={!active || card.id === view.taken}
+              dim={playable.length > 0 && !playable.includes(card.id)}
+              disabled={!playable.includes(card.id)}
               onClick={() => onChoose(card)}
               className="size-full"
             />
@@ -254,16 +258,40 @@ function Moves({
         </ActionPanel>
       )
     case 'draw':
+      if (view.onlyKnock === 'last')
+        return (
+          <ActionPanel
+            hint={
+              notice ??
+              t(
+                `The deck is used up. You can take the ${top} and knock with it.`,
+                `Der Stapel ist verbraucht. Mit ${top} kannst du noch klopfen.`,
+              )
+            }
+          >
+            <Button variant="quiet" onClick={() => onAction({ type: 'refuse' })}>
+              {t('Leave it', 'Liegen lassen')}
+            </Button>
+            <Button onClick={() => onAction({ type: 'take' })}>
+              {t('Take and knock', 'Nehmen und klopfen')}
+            </Button>
+          </ActionPanel>
+        )
       return (
         <ActionPanel
           hint={
             notice ??
             (view.refused === 2
               ? t('Both passed. Draw from the deck.', 'Beide passen. Zieh vom Stapel.')
-              : t(
-                  `${does(rival, 'discard')} the ${top}.`,
-                  `${tut(rival, 'wirfst', 'wirft')} ${top} ab.`,
-                ))
+              : view.onlyKnock === 'back'
+                ? t(
+                    `${does(rival, 'throw')} your card back. You may only take it to knock.`,
+                    `${tut(rival, 'wirfst', 'wirft')} deine Karte zurück. Nehmen darfst du sie nur zum Klopfen.`,
+                  )
+                : t(
+                    `${does(rival, 'discard')} the ${top}.`,
+                    `${tut(rival, 'wirfst', 'wirft')} ${top} ab.`,
+                  ))
           }
         >
           <Button onClick={() => onAction({ type: 'draw' })}>{t('Draw', 'Ziehen')}</Button>
@@ -281,17 +309,29 @@ function Moves({
       const cardId = chosen?.id ?? ''
       const knocks = moves.some((move) => move.type === 'knock' && move.cardId === cardId)
       const any = moves.some((move) => move.type === 'knock')
+      const discards = moves.some((move) => move.type === 'discard')
+      const opening = isOpening(view, view.stockCount, view.top !== null)
       return (
         <ActionPanel
           hint={
             notice ??
             (!chosen
-              ? any
+              ? opening
                 ? t(
-                    'You can knock. Choose a discard.',
-                    'Du kannst klopfen. Wähle eine Karte zum Abwerfen.',
+                    'You begin with eleven cards. Choose one to discard.',
+                    'Du beginnst mit elf Karten. Wähle eine zum Abwerfen.',
                   )
-                : t('Choose a card to discard.', 'Wähle eine Karte zum Abwerfen.')
+                : !discards
+                  ? t(
+                      'Now you have to knock. Choose a discard.',
+                      'Jetzt musst du klopfen. Wähle eine Karte zum Abwerfen.',
+                    )
+                  : any
+                    ? t(
+                        'You can knock. Choose a discard.',
+                        'Du kannst klopfen. Wähle eine Karte zum Abwerfen.',
+                      )
+                    : t('Choose a card to discard.', 'Wähle eine Karte zum Abwerfen.')
               : left === 0
                 ? t(
                     'Every card is in a meld. That is gin.',
@@ -308,13 +348,15 @@ function Moves({
               {left === 0 ? 'Gin!' : t(`Knock with ${left}`, `Klopfen mit ${left}`)}
             </Button>
           )}
-          <Button
-            variant={knocks ? 'quiet' : 'primary'}
-            disabled={!chosen}
-            onClick={() => onAction({ type: 'discard', cardId })}
-          >
-            {t('Discard', 'Abwerfen')}
-          </Button>
+          {(discards || !knocks) && (
+            <Button
+              variant={knocks ? 'quiet' : 'primary'}
+              disabled={!chosen || !discards}
+              onClick={() => onAction({ type: 'discard', cardId })}
+            >
+              {discards ? t('Discard', 'Abwerfen') : t('Knock', 'Klopfen')}
+            </Button>
+          )}
         </ActionPanel>
       )
     }
@@ -336,6 +378,11 @@ export function newsOf(
     if (before.step === 'offer')
       return t(`${does(who, 'leave')} the ${top}.`, `${tut(who, 'willst', 'will')} ${top} nicht.`)
   }
+  if (isOpening(view, view.stockCount, view.top !== null))
+    return t(
+      `${does(nameOf(view.turn), 'begin')} with eleven cards.`,
+      `${tut(nameOf(view.turn), 'beginnst', 'beginnt')} mit elf Karten.`,
+    )
   /** Everybody saw which open card was taken. */
   const taken = cardsOf(range(1, 13)).find(({ id }) => id === view.taken)
   return view.step === 'discard'

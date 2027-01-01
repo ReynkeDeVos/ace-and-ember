@@ -1033,7 +1033,7 @@ function fateOfRest(
   if (heal > 0 || look > 1) return null
   const cards = [...(view.forming?.cards ?? []), ...chosen]
   const left = healthOf(view.enemy) - view.damage - damage
-  const others = [...view.zone, ...view.played.filter((play) => !hasMage(play))]
+  const others = [...view.zone, ...view.played.filter((play) => !play.as && !hasMage(play))]
   if (left <= 0) return left === 0 && others.length === 0 ? 'later' : null
   const after = { ...view, played: [...view.played, { player: view.me, cards }] }
   return look === 0 && incomingDamage(after) === 0 ? 'fed' : 'later'

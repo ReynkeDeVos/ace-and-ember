@@ -15,63 +15,72 @@ const isOver = (state: object) =>
     String(state.phase),
   )
 
-test.each(GAMES)('%s: the lesson is one game of legal moves', async (game) => {
-  const lesson = await LESSONS[game]()
-  expect(lesson.game).toBe(game)
-  let state: object = {}
-  for (const [part, { title, kit, start, scene, steps }] of lesson.chapters.entries()) {
-    if (part === 0) expect(start, 'the lesson has a first table').toBeDefined()
-    if (start) {
-      state = start()
-      // Games beside each other have a deck of their own.
-      const decks = 'tables' in state && Array.isArray(state.tables) ? state.tables : [state]
-      for (const cards of decks.map(cardsOn))
-        expect(new Set(cards).size, `${title} has every card once`).toBe(cards.length)
-      if (part > 0) expect(scene ?? kit, `${title} says why the table is cleared`).toBeTruthy()
-    }
-    if (part === 0) expect(kit, 'the lesson begins with the cards').toBeDefined()
-    if (kit) {
-      const names = kit.groups.flatMap(({ cards }) => cards.map(({ id }) => id))
-      expect(new Set(names).size, `${title} shows every card once`).toBe(names.length)
-      for (const { say } of kit.steps) expect(say.length, say).toBeLessThanOrEqual(175)
-      // Whoever knows how the table is laid also knows what can lie where.
-      const setup = kit.steps.map(({ say }) => say).join(' ')
-      if (part === 0) expect(setup, `${title} tells how the cards are laid out`).toMatch(/shuffle/)
-      if (part === 0) {
-        const used = kit.groups.flatMap(({ cards, out }) => (out ? [] : cards.map(({ id }) => id)))
-        expect(used, `${title} plays with the cards it has shown`).toEqual(
-          expect.arrayContaining(cardsOn(state)),
-        )
+test.each([...GAMES, 'nemesis'] as const)(
+  '%s: the lesson is one game of legal moves',
+  async (name) => {
+    const lesson = await LESSONS[name]()
+    const { game } = lesson
+    expect(lesson.about ?? game).toBe(name)
+    let state: object = {}
+    for (const [part, { title, kit, start, scene, steps }] of lesson.chapters.entries()) {
+      if (part === 0) expect(start, 'the lesson has a first table').toBeDefined()
+      if (start) {
+        state = start()
+        // Games beside each other have a deck of their own.
+        const decks = 'tables' in state && Array.isArray(state.tables) ? state.tables : [state]
+        for (const cards of decks.map(cardsOn))
+          expect(new Set(cards).size, `${title} has every card once`).toBe(cards.length)
+        if (part > 0) expect(scene ?? kit, `${title} says why the table is cleared`).toBeTruthy()
       }
-    }
-    // Whoever opens this part from the menu sees the same table.
-    expect(tableAt(lesson, part), title).toEqual(state)
-    if (ALONE[game])
-      expect(savesOf(game, state)[game], `${title} begins with a real table`).toBeTruthy()
-    expect(isOver(state), `${title} begins while the game runs`).toBe(false)
-    // The last move has to be seen before its table is cleared.
-    if (lesson.chapters[part + 1]?.start || part === lesson.chapters.length - 1)
-      expect(steps.at(-1)?.do, `${title} ends with words`).toBeUndefined()
-    steps.forEach((step, i) => {
-      const where = `${title}, step ${i + 1}: ${step.say}`
-      expect(step.say.length, where).toBeLessThanOrEqual(175)
-      expect(step.do && step.auto, `${where} has one move`).toBeFalsy()
-      for (const move of step.do ? [step.do] : (step.auto ?? [])) {
-        if (isTableGame(game) && !ALONE[game]) {
-          const seat = TABLES[game].turnOf(state)
-          expect(seat, where).not.toBeNull()
-          if (step.do) expect(seat, where).toBe(0)
+      if (part === 0) expect(kit, 'the lesson begins with the cards').toBeDefined()
+      if (kit) {
+        const names = kit.groups.flatMap(({ cards }) => cards.map(({ id }) => id))
+        expect(new Set(names).size, `${title} shows every card once`).toBe(names.length)
+        for (const { say } of kit.steps) expect(say.length, say).toBeLessThanOrEqual(175)
+        // Whoever knows how the table is laid also knows what can lie where.
+        const setup = kit.steps.map(({ say }) => say).join(' ')
+        if (part === 0)
+          expect(setup, `${title} tells how the cards are laid out`).toMatch(/shuffle/)
+        if (part === 0) {
+          const used = kit.groups.flatMap(({ cards, out }) =>
+            out ? [] : cards.map(({ id }) => id),
+          )
+          expect(used, `${title} plays with the cards it has shown`).toEqual(
+            expect.arrayContaining(cardsOn(state)),
+          )
         }
-        const result = playMove(game, state, move)
-        expect(result, where).toMatchObject({ ok: true })
-        if (!result.ok) return
-        ;({ state } = result)
       }
-      if (step.stack) {
-        const before = cardsOn(state)
-        state = step.stack(state)
-        expect(sorted(cardsOn(state)), `${where} only puts cards in order`).toEqual(sorted(before))
-      }
-    })
-  }
-})
+      // Whoever opens this part from the menu sees the same table.
+      expect(tableAt(lesson, part), title).toEqual(state)
+      if (ALONE[game])
+        expect(savesOf(game, state)[game], `${title} begins with a real table`).toBeTruthy()
+      expect(isOver(state), `${title} begins while the game runs`).toBe(false)
+      // The last move has to be seen before its table is cleared.
+      if (lesson.chapters[part + 1]?.start || part === lesson.chapters.length - 1)
+        expect(steps.at(-1)?.do, `${title} ends with words`).toBeUndefined()
+      steps.forEach((step, i) => {
+        const where = `${title}, step ${i + 1}: ${step.say}`
+        expect(step.say.length, where).toBeLessThanOrEqual(175)
+        expect(step.do && step.auto, `${where} has one move`).toBeFalsy()
+        for (const move of step.do ? [step.do] : (step.auto ?? [])) {
+          if (isTableGame(game) && !ALONE[game]) {
+            const seat = TABLES[game].turnOf(state)
+            expect(seat, where).not.toBeNull()
+            if (step.do) expect(seat, where).toBe(0)
+          }
+          const result = playMove(game, state, move)
+          expect(result, where).toMatchObject({ ok: true })
+          if (!result.ok) return
+          ;({ state } = result)
+        }
+        if (step.stack) {
+          const before = cardsOn(state)
+          state = step.stack(state)
+          expect(sorted(cardsOn(state)), `${where} only puts cards in order`).toEqual(
+            sorted(before),
+          )
+        }
+      })
+    }
+  },
+)

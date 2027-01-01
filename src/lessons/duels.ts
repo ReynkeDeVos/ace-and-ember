@@ -7,7 +7,8 @@ import { teach } from './lesson'
 
 const DECK = cardsOf(range(1, 13))
 /** The second deck lies on the same table, so its cards have names of their own. */
-const rival = (cards: readonly Card[]) => cards.map((card) => ({ ...card, id: `rival-${card.id}` }))
+export const rival = (cards: readonly Card[]) =>
+  cards.map((card) => ({ ...card, id: `rival-${card.id}` }))
 const theirs = (line: string) => ids(line).map((id) => `rival-${id}`)
 
 /** A hand and the cards that come after it. The lesson plays with a few cards less. */
@@ -438,26 +439,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'In solo play you can face a Nemesis, the dark side of another hero. Against it you always start with two actions.',
-            'Allein kannst du gegen eine Nemesis spielen, die dunkle Seite eines anderen Helden. Gegen sie beginnst du immer mit zwei Aktionen.',
-          ),
-        },
-        {
-          say: t(
-            'The Nemesis shows its hand to defend. It takes the lowest cards that fit its defence and stops as soon as it blocks the hit.',
-            'Zur Abwehr zeigt die Nemesis ihre Hand. Sie nimmt die niedrigsten passenden Karten und hört auf, sobald der Treffer abgewehrt ist.',
-          ),
-        },
-        {
-          say: t(
-            'On its turn it sorts its whole hand by suit. Each suit feeds one ability. From left to right, each ability with enough cards goes off once.',
-            'In ihrem Zug sortiert sie alle Handkarten nach Farben. Jede Farbe gehört zu einer Fähigkeit. Von links nach rechts wirkt jede einmal, wenn genug Karten dort liegen.',
-          ),
-        },
-        {
-          say: t(
-            'Face cards go toward levels first. Level 1 needs two, then each new level needs three more. A stronger Nemesis starts with two, five or eight.',
-            'Bildkarten zählen zuerst für die Stufen. Stufe 1 braucht zwei, jede weitere drei neue Bildkarten. Eine stärkere Nemesis startet mit zwei, fünf oder acht.',
+            'On your own you can duel the computer, which plays like Mia. Or take the Nemesis, an automaton with fixed steps. It has a lesson of its own.',
+            'Allein kannst du dich mit dem Computer duellieren, der wie Mia spielt. Oder mit der Nemesis, einem Automaten mit festem Ablauf. Sie hat eine eigene Lektion.',
           ),
         },
       ],

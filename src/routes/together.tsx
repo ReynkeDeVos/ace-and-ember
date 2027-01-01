@@ -121,14 +121,14 @@ function Together() {
               <p
                 id="table-error"
                 role="alert"
-                className="mt-2 text-lg font-bold text-light empty:mt-0"
+                className="mt-1 min-h-[1lh] text-base font-bold text-light"
               >
                 {error === 'code' &&
                   t('Check the code in your invitation.', 'Prüfe den Code in deiner Einladung.')}
                 {error === 'open' &&
                   t(
-                    'Couldn’t open the table. Check your connection and try again.',
-                    'Der Tisch ließ sich nicht öffnen. Prüfe deine Verbindung und versuch es erneut.',
+                    'No connection. Please try again.',
+                    'Keine Verbindung. Versuch es noch einmal.',
                   )}
               </p>
             </div>
