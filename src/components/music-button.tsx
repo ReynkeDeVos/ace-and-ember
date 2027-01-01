@@ -42,17 +42,20 @@ export function MusicSettings({ scene }: { scene: Scene }) {
     <div className="flex gap-3">
       <Button variant="quiet" data-music="" className="flex-1" onClick={toggleMusic}>
         {on ? <Music /> : <MusicOff />}
-        {on
-          ? t(
-              `Turn music off: ${track?.title ?? TRACKS[scene][0]?.title}`,
-              `Musik aus: ${track?.title ?? TRACKS[scene][0]?.title}`,
-            )
-          : t('Turn music on', 'Musik einschalten')}
+        <span>
+          {on ? t('Turn music off', 'Musik ausschalten') : t('Turn music on', 'Musik einschalten')}
+          {on && (
+            <span className="block text-base font-medium">
+              {track?.title ?? TRACKS[scene][0]?.title}
+            </span>
+          )}
+        </span>
       </Button>
       {on && TRACKS[scene].length > 1 && (
         <Button
           variant="quiet"
           size="icon"
+          className="h-auto"
           aria-label={t('Next track', 'Nächstes Stück')}
           onClick={nextTrack}
         >
