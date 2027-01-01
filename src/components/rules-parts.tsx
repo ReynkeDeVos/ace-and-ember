@@ -6,8 +6,8 @@ import { suitName, type AnySuit } from '#/games/cards'
 export function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-6">
-      <h3 className="text-2xl">{title}</h3>
-      <div className="mt-2 space-y-2 text-lg">{children}</div>
+      <h3 className="text-2xl text-light">{title}</h3>
+      <div className="mt-1.5 space-y-2 text-lg text-pretty">{children}</div>
     </section>
   )
 }
@@ -28,7 +28,7 @@ export function CardRules({
   rules: readonly (readonly [card: string, rule: string])[]
 }) {
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+    <dl className="grid grid-cols-[fit-content(35%)_1fr] gap-x-3 gap-y-2">
       {rules.map(([card, rule]) => (
         <div key={card} className="contents">
           <dt className="font-extrabold">{card}</dt>
