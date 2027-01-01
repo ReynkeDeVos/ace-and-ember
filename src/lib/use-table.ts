@@ -19,7 +19,7 @@ export interface TableConnection {
   online: boolean
   /** The cards that somebody else plays, before their move takes effect. */
   spot: Spot | null
-  /** Does not look at them any longer. */
+  /** Does not look at them any longer. Without it they stay until the next move arrives. */
   onSkip: () => void
   /** What the computer players said last. A new list each time. */
   said: Said[] | null
@@ -52,6 +52,9 @@ export function useTable(code: string, name: string): TableConnection {
     let latest: TableState | null = null
     let retry: ReturnType<typeof setTimeout> | undefined
     let queue = Promise.resolve()
+    /** The last move that has arrived, and what to do once there is a newer one. */
+    let newest = 0
+    let onNewer = () => {}
 
     /** The next move of somebody else waits until everybody has their cards. */
     async function show(message: Exclude<ServerMessage, { type: 'closed' | 'said' }>) {
@@ -63,7 +66,6 @@ export function useTable(code: string, name: string): TableConnection {
         setRefusal(message.reason)
       } else {
         acted.current = false
-        setOnline(true)
         // What was said in the last game is not said again in the next one.
         if (!message.game) setSaid(null)
         const across =
@@ -88,11 +90,12 @@ export function useTable(code: string, name: string): TableConnection {
         if (shown) {
           withCardMotion(() => setSpot({ shown, before: old, after: message.game }))
           await new Promise<void>((resolve) => {
-            const timer = setTimeout(resolve, timeToShow(shown))
-            skip.current = () => {
-              clearTimeout(timer)
-              resolve()
-            }
+            skip.current = resolve
+            // Nobody falls behind the others at the table.
+            setTimeout(() => {
+              if (newest > message.rev) resolve()
+              else onNewer = resolve
+            }, timeToShow(shown))
           })
           if (done) return
         }
@@ -135,9 +138,16 @@ export function useTable(code: string, name: string): TableConnection {
         } else if (message?.type === 'said')
           // Words hold up no move.
           void queue.then(whenDealt).then(() => !done && latest?.game && setSaid(message.said))
-        else if (message)
+        else if (message) {
+          // Also while cards wait for a tap.
+          if (message.type === 'state') setOnline(true)
+          if (message.type === 'state' && message.rev > newest) {
+            newest = message.rev
+            onNewer()
+          }
           // One broken message must not stop the ones after it.
           queue = queue.then(() => show(message)).catch(reportError)
+        }
       })
       ws.addEventListener('close', () => {
         if (socket.current !== ws) return
