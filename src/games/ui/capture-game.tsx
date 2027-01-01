@@ -208,9 +208,12 @@ function Piles({ state, dealt }: { state: CaptureState; dealt: boolean }) {
               {state.lost.length} {t('lost for good', 'verloren')}
             </span>
           </span>
-          <span className="h-full w-11.5 shrink-0 rounded-card bg-black/25 short:w-9">
+          <span
+            data-pile="discard"
+            className="h-full w-11.5 shrink-0 rounded-card bg-black/25 short:w-9"
+          >
             {top && (
-              <span key={top.id} style={travels(top.id)} className="block size-full">
+              <span key={top.id} style={travels(top.id, 'still')} className="block size-full">
                 <CardFace card={top} game="capture" />
               </span>
             )}

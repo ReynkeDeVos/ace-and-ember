@@ -446,6 +446,7 @@ function Realm({
       <button
         type="button"
         data-pile={seatId}
+        data-holds={seat === view.me || player.hand ? undefined : player.handCount}
         data-voice={name}
         disabled={!aims.has(seatId)}
         aria-pressed={aim === seatId}
@@ -513,6 +514,7 @@ function Realm({
               >
                 <span
                   // Cards that a Four has turned up already lie below.
+                  data-card={view.shown.length > 0 ? undefined : card.id}
                   style={view.shown.length > 0 ? undefined : travels(card.id)}
                   className="block aspect-[5/7] h-full"
                 >
@@ -566,6 +568,8 @@ function Place({
       <span
         data-card={place.card.id}
         data-from={from}
+        // Whatever is not scrapped goes back to the hand of its owner.
+        data-to={`seat-${place.owner}`}
         style={travels(place.card.id, 'monster')}
         className="block size-full"
       >
@@ -663,12 +667,15 @@ function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => 
           </ul>
         </DrawerContent>
       </Drawer>
-      <span className="h-14 w-10 shrink-0 rounded-card bg-black/25 short:h-11 short:w-8">
+      <span
+        data-pile="discard"
+        className="h-14 w-10 shrink-0 rounded-card bg-black/25 short:h-11 short:w-8"
+      >
         {top && (
           <span
             key={top.id}
             // A Three spreads the whole pile out below, with this card in it.
-            style={view.step === 'three' ? undefined : travels(top.id)}
+            style={view.step === 'three' ? undefined : travels(top.id, 'still')}
             className="block size-full"
           >
             <CardFace card={top} game="cuttle" />

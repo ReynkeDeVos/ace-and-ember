@@ -264,7 +264,11 @@ function Purse({
               <span className="flex items-center gap-2 text-left text-base leading-tight">
                 <span className="h-9 w-6.5 shrink-0 rounded-sm bg-black/30">
                   {jewel && (
-                    <span key={jewel.id} style={travels(jewel.id)} className="block size-full">
+                    <span
+                      key={jewel.id}
+                      style={travels(jewel.id, 'still')}
+                      className="block size-full"
+                    >
                       <CardFace card={jewel} game="treasure" />
                     </span>
                   )}
@@ -288,7 +292,7 @@ function Purse({
         </span>
         <span className="h-9 w-6.5 rounded-sm bg-black/30" data-spot="fill">
           {filling && (
-            <span key={filling.id} style={travels(filling.id)} className="block size-full">
+            <span key={filling.id} style={travels(filling.id, 'still')} className="block size-full">
               <CardFace card={filling} game="treasure" />
             </span>
           )}

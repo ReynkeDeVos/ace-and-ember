@@ -17,6 +17,7 @@ export function CardButton({
   disabled,
   label,
   from,
+  to,
   kinds,
   className,
   children,
@@ -32,6 +33,8 @@ export function CardButton({
   label?: string
   /** The name of the pile it is drawn from. */
   from?: string
+  /** The name of the pile it goes to, if not the discard pile. */
+  to?: string
   /** How it enters and leaves, see motion.ts. */
   kinds?: string[]
   className?: string
@@ -55,6 +58,7 @@ export function CardButton({
       <span
         data-card={card.id}
         data-from={from}
+        data-to={to}
         style={travels(card.id, ...(kinds ?? []))}
         className={cn('block size-full transition-opacity duration-200', dim && 'opacity-50')}
       >

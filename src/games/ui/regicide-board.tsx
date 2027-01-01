@@ -115,7 +115,13 @@ export function RegicideBoard(props: RegicideProps) {
         <div className="h-46 shrink-0 short:h-38 wide:h-56" />
       )}
       {seats.length > 0 && (
-        <Players seats={seats} me={view.me} turn={view.turn} className="mt-2 px-4 pb-0">
+        <Players
+          seats={seats}
+          me={view.me}
+          turn={view.turn}
+          holds={view.handCounts}
+          className="mt-2 px-4 pb-0"
+        >
           {(seat) =>
             view.signals[seat] === 'ready'
               ? t('Good play', 'Guter Zug da')
@@ -358,16 +364,6 @@ function Played({
                   to="0 0"
                 />
               )}
-              {blow && blow.drawn > 0 && blow.player !== view.me && (
-                <PassOn
-                  game="regicide"
-                  key={`drawn ${moment}`}
-                  count={blow.drawn}
-                  suit="diamonds"
-                  from="0 0"
-                  to="-5rem -3.5rem"
-                />
-              )}
             </span>
             <span className="relative block">
               <Change value={view.tavernCount} className="-top-2 right-full mr-1" />
@@ -375,7 +371,10 @@ function Played({
               {next && next.tavern !== view.tavernCount && <After value={next.tavern} />}{' '}
               {t('in the tavern', 'in der Taverne')}
             </span>
-            <span className="relative block underline decoration-paper/50 underline-offset-3">
+            <span
+              data-pile="discard"
+              className="relative block underline decoration-paper/50 underline-offset-3"
+            >
               <Change value={view.discard.length} className="-top-1 right-full mr-1" />
               <strong className="lining-nums tabular-nums">{view.discard.length}</strong>
               {next && next.discard !== view.discard.length && <After value={next.discard} />}{' '}

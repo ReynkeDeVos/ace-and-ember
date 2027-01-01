@@ -248,6 +248,7 @@ export function Duel52Board({
         }
         me={solo ? -1 : view.me}
         turn={result ? null : view.turn}
+        holds={solo ? undefined : view.handCounts}
       >
         {(seat) => (
           <span className="flex items-center gap-1.5">
@@ -363,7 +364,13 @@ export function Duel52Board({
               pick?.kind === 'hero' && '-translate-y-1.5 outline-4 outline-light',
             )}
           >
-            <CardFace card={hero.card} game="duel52" />
+            <span
+              data-card={hero.card.id}
+              style={travels(hero.card.id)}
+              className="block size-full"
+            >
+              <CardFace card={hero.card} game="duel52" />
+            </span>
             <PowerSign rank={hero.card.rank} />
           </button>
         )}
@@ -817,6 +824,8 @@ function UnitCard({
         // Each attack leans again, also when the same card strikes twice in a row.
         key={attacks ? `${view.turns} ${view.actions}` : 'rests'}
         data-card={`u${unit.uid}`}
+        // The same card had its own name in the hand.
+        data-twin={card?.id}
         data-from={`seat-${unit.owner}`}
         data-closed={open ? undefined : ''}
         style={{

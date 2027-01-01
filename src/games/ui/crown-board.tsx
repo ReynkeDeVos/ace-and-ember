@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react'
 import { CardButton } from '#/components/card-button'
 import { CardBack, CardFace, TurnedCard } from '#/components/card-face'
 import { HitFlash } from '#/components/change'
+import { Pile } from '#/components/deck'
 import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { cardName, suitName, type Card } from '#/games/cards'
@@ -113,6 +114,7 @@ export function CrownBoard({
     <>
       <Royal
         side={theirs}
+        seat={foe}
         name={nameOf(foe)}
         online={seats[foe]?.online ?? true}
         foe
@@ -131,6 +133,7 @@ export function CrownBoard({
             count={zone === 'corruption' ? theirs.corruption : theirs.placed[zone]}
             zone={zone}
             id={`foe-${zone}`}
+            seat={foe}
           />
         ))}
       </div>
@@ -163,14 +166,21 @@ export function CrownBoard({
                 <span className="flex flex-col items-center gap-0.5 text-sm leading-tight font-extrabold">
                   <Icon className="size-4 shrink-0 short:hidden" aria-hidden="true" /> {name}
                 </span>
-                <span className="flex min-h-0 w-full flex-1 flex-col items-center justify-end">
-                  {chosen && active ? (
-                    <span className="my-auto text-base leading-tight font-bold text-balance text-light short:text-sm short:leading-[1.15]">
+                <span className="relative flex min-h-0 w-full flex-1 flex-col items-center justify-end">
+                  {chosen && active && (
+                    <span className="absolute inset-0 grid place-items-center text-base leading-tight font-bold text-balance text-light short:text-sm short:leading-[1.15]">
                       {effectOf(view, chosen, zone)}
                     </span>
-                  ) : (
-                    <Stack cards={[...stack, ...cards]} fresh={stack.length} />
                   )}
+                  {/* The cards stay where they are, so a new one can join them from the hand. */}
+                  <span
+                    className={cn(
+                      'flex size-full flex-col items-center justify-end',
+                      chosen && active && 'opacity-0',
+                    )}
+                  >
+                    <Stack cards={[...stack, ...cards]} fresh={stack.length} />
+                  </span>
                 </span>
                 <span className={cn('text-sm leading-tight', chosen && active && 'short:hidden')}>
                   {zone === 'attack'
@@ -200,6 +210,7 @@ export function CrownBoard({
       )}
       <Royal
         side={mine}
+        seat={view.me}
         name={you()}
         online
         active={!result && view.turn === view.me}
@@ -209,23 +220,36 @@ export function CrownBoard({
       />
       {/* The new cards are dealt once the report was read. */}
       {!showsReport && (
-        <div
-          style={{
-            gridTemplateColumns: `repeat(${Math.max(5, mine.hand.length)}, minmax(0, 1fr))`,
-          }}
-          className="grid min-h-0 flex-3 card-row gap-1.5 px-3 pt-3 pb-3 [--fit:6.5rem]"
-        >
-          {sorted(mine.hand).map((card) => (
-            <CardButton
-              key={card.id}
-              card={card}
+        <div className="flex min-h-0 flex-3 items-stretch gap-2 px-3 pt-3 pb-3">
+          <div
+            style={{
+              gridTemplateColumns: `repeat(${Math.max(5, mine.hand.length)}, minmax(0, 1fr))`,
+            }}
+            className="grid min-h-0 min-w-0 flex-1 card-row gap-1.5 [--fit:6.5rem]"
+          >
+            {sorted(mine.hand).map((card) => (
+              <CardButton
+                key={card.id}
+                card={card}
+                game="crown"
+                chosen={card === chosen}
+                disabled={!active}
+                onClick={() => setChosenId(card === chosen ? null : card.id)}
+                className="card-place"
+              />
+            ))}
+          </div>
+          <span className="flex shrink-0 flex-col items-center justify-center text-sm leading-tight">
+            <Pile
               game="crown"
-              chosen={card === chosen}
-              disabled={!active}
-              onClick={() => setChosenId(card === chosen ? null : card.id)}
-              className="card-place"
+              empty={view.deckCount === 0}
+              className="mb-1 h-12 w-8.5 short:h-9 short:w-6.5"
             />
-          ))}
+            {t(`${view.deckCount} left`, `noch ${view.deckCount}`)}
+            <span data-pile="discard" className="text-paper-dim">
+              {t(`${view.discardCount} out`, `${view.discardCount} weg`)}
+            </span>
+          </span>
         </div>
       )}
 
@@ -272,6 +296,7 @@ function growStackSafe(stack: readonly Card[], placed: readonly Card[], suit: Ca
 
 function Royal({
   side,
+  seat,
   name,
   online,
   foe = false,
@@ -281,6 +306,7 @@ function Royal({
   corruption,
 }: {
   side: Pick<CrownView['theirs'], 'suit' | 'royal' | 'damage' | 'weapons' | 'armor' | 'corrupt'>
+  seat: number
   name: string
   online: boolean
   foe?: boolean
@@ -303,6 +329,8 @@ function Royal({
       <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5 text-base leading-tight">
         <p
           data-voice={name}
+          data-pile={`seat-${seat}`}
+          data-holds={foe ? cards : undefined}
           className={cn(
             'flex justify-between gap-2 rounded-sm px-2 py-0.5',
             active ? 'bg-paper text-ink' : 'bg-panel',
@@ -365,7 +393,7 @@ function Gear({ Icon, stack, what }: { Icon: typeof Sword; stack: readonly Card[
 }
 
 /** Cards that lie face down until the round ends. */
-function Backs({ count, zone, id }: { count: number; zone: Zone; id: string }) {
+function Backs({ count, zone, id, seat }: { count: number; zone: Zone; id: string; seat: number }) {
   const { name, Icon } = ZONE()[zone]
   return (
     <div className="flex h-12 items-center justify-center gap-1 rounded-card bg-black/30 px-1 short:h-9">
@@ -376,6 +404,9 @@ function Backs({ count, zone, id }: { count: number; zone: Zone; id: string }) {
             // Closed cards have no name, only a number.
             // oxlint-disable-next-line react/no-array-index-key
             key={i}
+            data-card={`${id}-${i}`}
+            data-from={`seat-${seat}`}
+            data-closed=""
             style={travels(`${id}-${i}`)}
             className={cn('aspect-[5/7] h-full', i > 0 && '-ml-4')}
           >
@@ -394,6 +425,7 @@ function Stack({ cards, fresh }: { cards: (Card | null)[]; fresh: number }) {
       {cards.map((card, i) => (
         <span
           key={card?.id ?? `secret-${i}`}
+          data-card={card?.id}
           style={card ? travels(card.id) : undefined}
           className={cn(
             'aspect-[5/7] min-h-0 w-full shrink short:max-h-full short:max-w-12 short:min-w-0 short:flex-1 wide:h-full wide:max-w-none wide:flex-initial wide:max-h-22 wide:w-auto wide:min-w-0',
@@ -478,11 +510,13 @@ function Report({ view, nameOf }: { view: CrownView; nameOf: (seat: number) => s
         attacker={report[foe]}
         defender={report[view.me]}
         bad
+        closed="attack"
       />
       <Clash
         title={t(`You against ${nameOf(foe)}`, `Du gegen ${nameOf(foe)}`)}
         attacker={report[view.me]}
         defender={report[foe]}
+        closed="defense"
       />
     </div>
   )
@@ -493,11 +527,14 @@ function Clash({
   attacker,
   defender,
   bad = false,
+  closed,
 }: {
   title: string
   attacker: CrownReport
   defender: CrownReport
   bad?: boolean
+  /** Where the cards of the other side lay face down. */
+  closed: 'attack' | 'defense'
 }) {
   const hit = attacker.strength > defender.block
   const notes: ReactNode[] = [
@@ -524,6 +561,7 @@ function Clash({
           Icon={Sword}
           value={attacker.strength}
           placed={attacker.placed.attack}
+          lay={closed === 'attack' ? 'foe-attack' : undefined}
           cards={[...attacker.weapons, ...attacker.placed.attack.filter((c) => c.suit !== 'clubs')]}
         />
         <span className="text-base">{t('against', 'gegen')}</span>
@@ -531,6 +569,7 @@ function Clash({
           Icon={Shield}
           value={defender.block}
           placed={defender.placed.defense}
+          lay={closed === 'defense' ? 'foe-defense' : undefined}
           cards={[...defender.armor, ...defender.placed.defense.filter((c) => c.suit !== 'spades')]}
         />
       </div>
@@ -550,10 +589,13 @@ function Force({
   Icon,
   value,
   placed,
+  lay,
   cards,
 }: {
   Icon: typeof Sword
   value: number
+  /** The place they come from, if it was the other side that placed them. */
+  lay?: string | undefined
   /** These lay face down until now. The others were open already. */
   placed: Card[]
   cards: Card[]
@@ -570,6 +612,9 @@ function Force({
             key={card.id}
             role="img"
             aria-label={cardName(card)}
+            data-card={card.id}
+            data-twin={lay && `${lay}-${placed.findIndex(({ id }) => id === card.id)}`}
+            style={travels(card.id, ...(placed.some(({ id }) => id === card.id) ? ['turned'] : []))}
             className="h-12 w-8 min-w-0 short:h-9 short:w-6"
           >
             <TurnedCard game="crown" turns={!isCalm() && placed.some(({ id }) => id === card.id)}>

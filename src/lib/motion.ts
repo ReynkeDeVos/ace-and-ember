@@ -120,7 +120,25 @@ export function ignoreTaps(ms = 350) {
 
 /** Cards with `data-card` come from the pile when they are new. */
 const cardsOnTable = () => [...document.querySelectorAll<HTMLElement>('[data-card]')]
+const travellers = () => [
+  ...document.querySelectorAll<HTMLElement>('[style*="view-transition-name: card-"]'),
+]
 const nameOf = (card: HTMLElement) => card.style.getPropertyValue('view-transition-name')
+const kindsOf = (card: HTMLElement) => card.style.getPropertyValue('view-transition-class')
+/** The id of a card, its id in another place, and the pile it goes to when it leaves. */
+type Marks = Partial<Record<'card' | 'twin' | 'to', string | undefined>>
+/** A card that goes by another name in a different place, such as a closed card in a lane. */
+const isTwin = (a: Marks, b: Marks) =>
+  (a['twin'] !== undefined && a['twin'] === b['card']) ||
+  (b['twin'] !== undefined && b['twin'] === a['card'])
+/** What everybody holds that nobody else sees. */
+const heldCards = () =>
+  new Map(
+    [...document.querySelectorAll<HTMLElement>('[data-holds]')].map((pile) => [
+      pile.dataset['pile'] ?? '',
+      Number(pile.dataset['holds']),
+    ]),
+  )
 /** Where each pile lies. A card with `data-from` comes from the pile of that name. */
 const pilePlaces = () =>
   new Map(
@@ -151,17 +169,27 @@ export function withCardMotion(
   else delete dataset['beat']
 
   // All cards of a new table come from the deck, also those that lay on the old one.
-  const old = deals
-    ? [...document.querySelectorAll<HTMLElement>('[style*="view-transition-name: card-"]')].map(
-        (card) => [card, nameOf(card)] as const,
-      )
-    : []
+  const old = deals ? travellers().map((card) => [card, nameOf(card)] as const) : []
+  /** How every card lay, and the pile it goes to if it leaves the table. */
+  const lain = new Map(
+    (deals ? [] : travellers()).map((card) => [
+      nameOf(card),
+      {
+        box: card.getBoundingClientRect(),
+        kinds: kindsOf(card),
+        // The element may show another card by the time this is read.
+        data: { card: card.dataset['card'], twin: card.dataset['twin'], to: card.dataset['to'] },
+      },
+    ]),
+  )
   for (const [card] of old) card.style.setProperty('view-transition-name', 'none')
   const before = new Set(deals ? [] : cardsOnTable().map((card) => card.dataset['card']))
   const newCards = () => cardsOnTable().filter((card) => !before.has(card.dataset['card']))
   const piles = pilePlaces()
+  const held = heldCards()
   const pace = beatLength()
   let drawn: { card: HTMLElement; kinds: string }[] = []
+  let twins: { card: HTMLElement; name: string }[] = []
   let step = 0
   /** When the last thing lies that is no card. */
   let laid = 0
@@ -204,10 +232,22 @@ export function withCardMotion(
     }
     // Nothing can be played before the cards are there.
     setTimeout(letTap, lead)
-    drawn = newCards().map((card) => ({
-      card,
-      kinds: card.style.getPropertyValue('view-transition-class'),
-    }))
+    // A pile that only comes with this change lies where it lies now.
+    for (const [name, place] of pilePlaces()) if (!piles.has(name)) piles.set(name, place)
+    for (const card of travellers()) lain.delete(nameOf(card))
+    const fresh = newCards()
+    // The same card moves on, although it has another name here.
+    twins = fresh.flatMap((card) => {
+      const twin = [...lain].find(([, { data }]) => isTwin(data, card.dataset))
+      if (!twin) return []
+      lain.delete(twin[0])
+      const name = nameOf(card)
+      card.style.setProperty('view-transition-name', twin[0])
+      return [{ card, name }]
+    })
+    drawn = fresh
+      .filter((card) => !twins.some((twin) => twin.card === card))
+      .map((card) => ({ card, kinds: kindsOf(card) }))
     for (const { card } of drawn) card.style.setProperty('view-transition-class', 'card drawn')
     // A large hand is dealt faster, so nobody waits for it.
     step = Math.min(Math.max(pace * 0.4, DEAL_STEP), 2100 / Math.max(1, drawn.length))
@@ -226,12 +266,20 @@ export function withCardMotion(
       if (isCalm()) return playCues(cards.slice(0, 1).map(() => ['slide', 0]))
       const flight = deals ? Math.max(pace * 1.5, DEAL_FLIGHT) : pace * 1.5
       deal(cards, piles, { flight, step, lead })
+      if (deals) return playCues(cards.map((_, i) => ['slide', (lead + i * step) / pace]))
+      // So many cards more than before are in the hands that nobody sees.
+      const gains = new Map(
+        [...heldCards()].map(([name, count]) => [name, count - (held.get(name) ?? count)]),
+      )
+      clear(lain, { beat, piles: new Map([...piles, ...pilePlaces()]), gains, pace })
+      drawUnseen(gains, pace, cards.length + lain.size > 0 ? pace * 0.8 : 0)
       return playCues(cards.map((_, i) => ['slide', (lead + i * step) / pace]))
     })
     // A newer move skips this transition. The cards are in their places then.
     .catch(() => undefined)
   const settle = () => {
     for (const { card, kinds } of drawn) card.style.setProperty('view-transition-class', kinds)
+    for (const { card, name } of twins) card.style.setProperty('view-transition-name', name)
     if (dealer === transition) endDeal()
   }
   const still = transition.finished
@@ -354,6 +402,99 @@ export function layTable(lead = 0, deck?: DOMRect) {
   return performance.now() + lead + things.length * step + LAY_FLIGHT
 }
 
+/** How much smaller a card is on its pile. The name of a player is wide but low. */
+const sizeOn = (pile: DOMRect, card: DOMRect) =>
+  Math.min(1, pile.width / card.width, (1.3 * pile.height) / card.height).toFixed(3)
+const SLIDE = 'cubic-bezier(0.3, 0.7, 0.3, 1)'
+/** They leave in a way of their own, see styles.css. */
+const OWN_WAY = /monster|potion|royal|still/
+/**
+ * Cards that leave the table slide to the discard pile, or to the one named in `data-to`. If that is
+ * somebody's hand, it has to hold more cards than before. Without any pile they are pushed aside.
+ */
+function clear(
+  leaving: Map<string, { box: DOMRect; kinds: string; data: Marks }>,
+  {
+    beat,
+    piles,
+    gains,
+    pace,
+  }: {
+    beat: Beat | undefined
+    piles: Map<string, DOMRect>
+    gains: Map<string, number>
+    pace: number
+  },
+) {
+  for (const [name, { box, kinds, data }] of leaving) {
+    const gain = gains.get(data['to'] ?? '')
+    const goesTo = gain === undefined || gain > 0 ? (data['to'] ?? null) : null
+    if (goesTo !== null && gain) gains.set(goesTo, gain - 1)
+    if (goesTo === null && beat !== 'avoid' && OWN_WAY.test(kinds)) continue
+    const pile =
+      piles.get(goesTo ?? (beat === 'avoid' ? '' : 'discard')) ??
+      new DOMRect(window.innerWidth + 20, box.y, box.width, box.height)
+    const x = pile.x + pile.width / 2 - box.x - box.width / 2
+    const y = pile.y + pile.height / 2 - box.y - box.height / 2
+    const scale = sizeOn(pile, box)
+    document.documentElement.animate(
+      [
+        { opacity: 1, rotate: '0deg', filter: 'none' },
+        { offset: 0.8, opacity: 1 },
+        { opacity: 0, translate: `${x}px ${y}px`, rotate: '0deg', scale, filter: 'none' },
+      ],
+      {
+        duration: pace,
+        easing: SLIDE,
+        fill: 'both',
+        pseudoElement: `::view-transition-old(${name})`,
+      },
+    )
+  }
+}
+
+/** Somebody else draws: the backs of their cards glide from the deck to them. */
+function drawUnseen(gains: Map<string, number>, pace: number, delay: number) {
+  for (const place of document.querySelectorAll<HTMLElement>('[data-holds]')) {
+    const count = Math.min(gains.get(place.dataset['pile'] ?? '') ?? 0, 5)
+    const back = [
+      ...document.querySelectorAll<HTMLElement>(
+        `[data-pile="${place.dataset['draws'] ?? ''}"] [data-back]`,
+      ),
+    ].at(-1)
+    if (!back || count <= 0) continue
+    const from = back.getBoundingClientRect()
+    const to = place.getBoundingClientRect()
+    for (let i = 0; i < count; i++) {
+      const card = back.cloneNode(true)
+      if (!(card instanceof HTMLElement)) break
+      Object.assign(card.style, {
+        position: 'fixed',
+        inset: `${from.y}px auto auto ${from.x}px`,
+        width: `${from.width}px`,
+        height: `${from.height}px`,
+        zIndex: '30',
+        pointerEvents: 'none',
+      })
+      ;(back.closest<HTMLElement>('[data-game]') ?? document.body).insertAdjacentElement(
+        'beforeend',
+        card,
+      )
+      const translate = `${to.x + to.width / 2 - from.x - from.width / 2}px ${to.y + to.height / 2 - from.y - from.height / 2}px`
+      const flight = card.animate(
+        [
+          { opacity: 1, rotate: '0deg' },
+          { offset: 0.8, opacity: 1 },
+          { opacity: 0, translate, rotate: '-10deg' },
+        ],
+        { duration: pace * 1.5, delay: delay + i * pace * 0.4, easing: SLIDE, fill: 'backwards' },
+      )
+      const remove = () => card.remove()
+      flight.finished.then(remove, remove)
+    }
+  }
+}
+
 /**
  * Every new card leaves the pile face down, one after the other, and turns over at its place.
  * A card with `data-closed` stays face down.
@@ -371,7 +512,7 @@ function deal(
     const place = card.getBoundingClientRect()
     const x = pile.x + pile.width / 2 - place.x - place.width / 2
     const y = pile.y + pile.height / 2 - place.y - place.height / 2
-    const small = Math.min(1, pile.width / place.width).toFixed(3)
+    const small = sizeOn(pile, place)
     const name = `card-${card.dataset['card']}`
     const animate = (part: string, frames: Keyframe[]) =>
       document.documentElement.animate(frames, {
@@ -380,7 +521,7 @@ function deal(
         fill: 'both',
         pseudoElement: `::view-transition-${part}(${name})`,
       })
-    const easing = 'cubic-bezier(0.3, 0.7, 0.3, 1)'
+    const easing = SLIDE
     const start = { translate: `${x}px ${y}px`, rotate: '-10deg', scale: small, easing }
     if (card.dataset['closed'] !== undefined) {
       animate('image-pair', [
