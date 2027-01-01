@@ -43,7 +43,7 @@ import {
   type RegicideState,
 } from '#/games/regicide'
 
-import { handsFilled, needsCards, thirst } from './hands'
+import { drawnBy, handsFilled, needsCards, thirst } from './hands'
 import { anySeed, mix, shuffled } from './mix'
 import { pick, type Mind } from './search'
 
@@ -252,13 +252,17 @@ export const regicideMind: Mind<RegicideState, RegicideAction> = {
         })
         const fewest = Math.min(...exact.map(({ cardIds }) => cardIds.length))
         if (exact.length === 0 && needsCards(state.hands, maxHand(state.hands.length))) {
-          // Somebody has hardly a card left. Unless the royal falls now, everybody should draw.
-          const helps = attacks.filter((move) => {
+          // Somebody has hardly a card left. If everybody can draw now, only a kill or a Jester is as good.
+          const draws = attacks.filter((move) => {
             const cards = cardsOfMove(move)
-            const { damage, draw } = previewAttack(state, cards)
-            return damage >= left || (draw >= 3 && survives(state, hand, cards))
+            return drawnBy(previewAttack(state, cards), state) >= 3 && survives(state, hand, cards)
           })
-          if (helps.length > 0) return helps
+          if (draws.length > 0)
+            return attacks.filter((move) => {
+              const cards = cardsOfMove(move)
+              const ends = previewAttack(state, cards).damage >= left
+              return ends || cards[0]?.rank === 0 || draws.includes(move)
+            })
         }
         return attacks.filter((move) => move.cardIds.length < fewest || exact.includes(move))
       }
@@ -309,12 +313,13 @@ export const regicideMind: Mind<RegicideState, RegicideAction> = {
       if (action.type !== 'attack') return 4
       const cards = state.hands[state.turn]!.filter(({ id }) => action.cardIds.includes(id))
       if (cards[0]?.rank === 0) return 5
-      const { damage, heal, draw, shield } = previewAttack(state, cards)
+      const preview = previewAttack(state, cards)
+      const { damage, heal, shield } = preview
       const left = enemyHealth(state.enemy) - state.damage - damage
       return (
         damage +
         0.6 * heal +
-        0.8 * dry * draw +
+        0.8 * dry * drawnBy(preview, state) +
         0.8 * shield +
         (left === 0 ? 25 : left < 0 ? 12 : 0)
       )

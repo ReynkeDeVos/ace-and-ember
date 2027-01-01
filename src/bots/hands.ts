@@ -15,3 +15,9 @@ export const needsCards = (hands: Hands, limit: number) =>
 /** What a drawn card is worth, more as long as somebody has hardly any left. */
 export const thirst = (hands: Hands, limit: number) =>
   1 + Math.max(0, 1 - (2 * Math.min(...hands.map(({ length }) => length))) / limit)
+
+/** How many cards an attack really draws. Hearts come first, so they can fill an empty tavern. */
+export const drawnBy = (
+  { draw, heal }: { draw: number; heal: number },
+  { tavern, discard }: { tavern: readonly unknown[]; discard: readonly unknown[] },
+) => Math.min(draw, tavern.length + Math.min(heal, discard.length))

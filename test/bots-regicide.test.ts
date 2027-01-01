@@ -27,10 +27,7 @@ test('a companion in Regicide takes an exact kill, unless fewer cards do as well
   const attacks = (damage: number) =>
     movesWith(spades, { damage }).flatMap((move) => (move.type === 'attack' ? [move.cardIds] : []))
   expect(attacks(13), 'one 7 is exact').toEqual([['spades-7']])
-  expect(attacks(14), 'nothing is exact, and a small hand has to end it').toEqual([
-    ['spades-7'],
-    ['spades-10'],
-  ])
+  expect(attacks(14), 'nothing is exact').toHaveLength(3)
   const pair = [...spades, { id: 'diamonds-3', suit: 'diamonds' as const, rank: 3 }]
   const two = movesWith(pair, { damage: 14 }).map(
     (move) => 'cardIds' in move && move.cardIds.length,
@@ -48,14 +45,20 @@ test('a companion in Regicide lets everybody draw when somebody has hardly a car
     { id: 'spades-8', suit: 'spades', rank: 8 },
     { id: 'hearts-9', suit: 'hearts', rank: 9 },
   ]
-  const suits = (others: number, damage = 0) => {
-    const hands = [own, clubs(2, 3, 4, 5, 6, 7).slice(0, others)]
+  const suits = (others: number, damage = 0, change: Partial<RegicideState> = {}, hand = own) => {
+    const hands = [hand, clubs(2, 3, 4, 5, 6, 7).slice(0, others)]
     const enemy: Card = { id: 'spades-11', suit: 'spades', rank: 11 }
-    return movesWith(own, { hands, enemy, damage }).flatMap((move) =>
+    return movesWith(hand, { hands, enemy, damage, ...change }).flatMap((move) =>
       move.type === 'attack' ? [move.cardIds.join()] : [],
     )
   }
   expect(suits(2), 'the other one is nearly out').toEqual(['diamonds-7'])
   expect(suits(6), 'both hold enough').toHaveLength(5)
   expect(suits(2, 11), 'an exact kill still comes first').toContain('hearts-9')
+  expect(suits(2, 0, { tavern: [] }), 'nothing is left to draw').toHaveLength(5)
+  expect(suits(2, 0, {}, [joker(1), ...own]), 'a Jester stays possible').toEqual([
+    'joker-1',
+    'diamonds-7',
+  ])
+  expect(suits(2, 14, {}, clubs(2, 4)), 'no diamond, so nothing is ruled out').toContain('clubs-2')
 })
