@@ -122,11 +122,11 @@ export function Ending({
               ))}
             </div>
           )}
-          <div className="relative mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col pt-safe">
-            <div className="relative grid min-h-0 flex-1 place-items-center px-6 pt-8 pb-4">
+          <div className="relative mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col overflow-y-auto overscroll-contain pt-safe">
+            <div className="relative grid min-h-28 flex-1 grid-rows-1 place-items-center px-6 pt-8 pb-4 short:pt-4">
               <div
                 className={cn(
-                  'relative flex h-full max-h-88 items-center justify-center',
+                  'relative flex h-full max-h-88 min-h-0 items-center justify-center',
                   won ? 'animate-lift-up' : 'animate-emerge',
                 )}
               >
@@ -139,9 +139,11 @@ export function Ending({
                 ref={heading}
                 tabIndex={-1}
                 className={cn(
-                  'outline-none short:text-5xl',
+                  'wrap-anywhere outline-none',
                   // One long word, like Unentschieden, would leave the screen.
-                  /\S{12}/.test(title) ? 'text-5xl' : 'text-6xl',
+                  /\S{12}/.test(title)
+                    ? 'text-[min(12vw,3rem)] leading-none'
+                    : 'text-6xl short:text-5xl',
                   won ? 'animate-lift-up' : 'animate-drop',
                 )}
               >
@@ -149,7 +151,7 @@ export function Ending({
               </h2>
               <div className="animate-after">
                 {/* In a lesson the coach has the last word, and the lesson goes on from here. */}
-                <div className="mt-3 text-xl">
+                <div className="mt-3 text-xl text-pretty short:text-lg">
                   {coach?.next ? (
                     <p>{coach.say}</p>
                   ) : (
@@ -167,10 +169,10 @@ export function Ending({
                     onClick={() => !changeWaits() && withCardMotion(() => setShows('away'))}
                   >
                     <History />
-                    {t('See the table and the last moves', 'Spielfeld und letzte Züge ansehen')}
+                    {t('Review last moves', 'Letzte Züge ansehen')}
                   </Button>
                 )}
-                <div className="mt-4 grid auto-cols-fr grid-flow-col gap-3 pb-2">
+                <div className="mt-4 grid auto-cols-fr grid-flow-col gap-3 pb-2 max-sm:*:px-2">
                   {coach?.next ? (
                     <Button size="large" disabled={!coach.next.ready} onClick={coach.next.go}>
                       {coach.next.label}
@@ -262,7 +264,7 @@ function LookBack({
           variant="quiet"
           size="icon"
           className="w-full"
-          aria-label={t('One move on', 'Einen Zug vor')}
+          aria-label={t('One move forward', 'Einen Zug vor')}
           disabled={back === 0}
           onClick={go(back - 1)}
         >

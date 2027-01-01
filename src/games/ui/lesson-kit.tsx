@@ -37,11 +37,11 @@ export function LessonKit({ kit: { groups }, lit }: { kit: Kit; lit: readonly nu
           aria-label={`${name}, ${cardsText(cards.length)}`}
           className={cn(
             'transition-opacity duration-300',
-            lit.length > 0 ? !lit.includes(i) && 'opacity-35' : out && 'opacity-35',
+            (lit.length > 0 ? !lit.includes(i) : out) && 'opacity-70',
           )}
         >
-          <h2 className="mb-1 font-sans text-base leading-none font-bold whitespace-nowrap short:text-sm">
-            {name} <span className="font-medium lining-nums">{cards.length}</span>
+          <h2 className="mb-1 font-sans text-base leading-none font-bold whitespace-nowrap">
+            {name} <span className="ml-0.5 font-medium lining-nums">{cards.length}</span>
           </h2>
           {rowsOf(cards).map((row) => (
             <div key={row[0]!.id} aria-hidden="true" className="flex">

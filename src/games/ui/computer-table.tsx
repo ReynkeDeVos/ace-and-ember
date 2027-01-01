@@ -225,10 +225,10 @@ export function ComputerTable({
             label={t('End this game', 'Dieses Spiel beenden')}
             title={t('End the game?', 'Spiel beenden?')}
             description={t(
-              'This game is lost and does not count for your record.',
-              'Dieses Spiel ist verloren und zählt nicht für deine Rekorde.',
+              'You can’t resume this game. It won’t count toward your record.',
+              'Du kannst dieses Spiel nicht fortsetzen. Es zählt nicht für deine Rekorde.',
             )}
-            confirm={t('End it', 'Beenden')}
+            confirm={t('End game', 'Spiel beenden')}
             onConfirm={onLeave}
           />
         )

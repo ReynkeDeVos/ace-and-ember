@@ -28,21 +28,23 @@ export function DrawerContent({
       <DrawerPrimitive.Viewport className="fixed inset-0 z-50 flex items-end justify-center">
         <DrawerPrimitive.Popup
           data-game={game}
-          className="relative flex max-h-[85dvh] w-full max-w-lg translate-y-(--drawer-swipe-movement-y) flex-col bg-panel text-paper transition-transform duration-350 ease-paper outline-none data-ending-style:translate-y-full data-starting-style:translate-y-full data-swiping:duration-0"
+          className="relative flex max-h-[85dvh] w-full max-w-lg translate-y-(--drawer-swipe-movement-y) flex-col bg-panel text-paper transition-transform duration-350 ease-paper outline-none data-ending-style:translate-y-full data-nested-drawer-open:brightness-40 data-starting-style:translate-y-full data-swiping:duration-0"
         >
           <PaperEdge className="absolute inset-x-0 bottom-full text-panel" />
           <div className="mx-auto mt-1 h-1.5 w-14 shrink-0 rounded-full bg-paper/35" />
-          <DrawerPrimitive.Content className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-4 pb-5">
-            <DrawerPrimitive.Title className="text-4xl">{title}</DrawerPrimitive.Title>
+          <DrawerPrimitive.Content className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-4 pb-5 wrap-anywhere">
+            <DrawerPrimitive.Title className="text-4xl leading-tight short:text-3xl">
+              {title}
+            </DrawerPrimitive.Title>
             {description && (
-              <DrawerPrimitive.Description className="mt-2 text-lg text-paper">
+              <DrawerPrimitive.Description className="mt-2 text-lg text-pretty text-paper">
                 {description}
               </DrawerPrimitive.Description>
             )}
             {children}
           </DrawerPrimitive.Content>
           {footer && (
-            <div className="grid shrink-0 auto-cols-fr grid-flow-col gap-3 bg-ground/60 px-5 pt-3 pb-safe">
+            <div className="grid shrink-0 auto-cols-fr grid-flow-col gap-3 bg-ground/60 px-5 pt-3 pb-safe max-sm:*:px-2">
               {footer}
             </div>
           )}

@@ -32,7 +32,7 @@ export function GameFrame({
   const coach = useCoach()
   const shuffles = useSyncExternalStore(watchShuffling, isShuffling, () => false)
   // Beside three buttons there is no room for the name of the series.
-  const title = coach?.title ?? GAME_INFO[game].name.replace('Regicide: ', '')
+  const title = (coach?.title ?? GAME_INFO[game].name).replace('Regicide: ', '')
   useEffect(() => {
     setScene(game)
     document.documentElement.dataset['game'] = game
@@ -67,7 +67,7 @@ export function GameFrame({
           </Link>
           <h1
             className={cn(
-              'min-w-0 flex-1 truncate pt-1',
+              'min-w-0 flex-1 pt-1 leading-none',
               // Beside the buttons there is little room.
               title.length > 16 ? 'text-xl' : 'text-2xl',
             )}
@@ -87,8 +87,17 @@ export function GameFrame({
                 </Button>
               }
             />
-            <DrawerContent title={GAME_INFO[game].name} footer={<BackToTable />}>
-              <div className="mt-4 grid gap-3">
+            <DrawerContent
+              title={GAME_INFO[game].name}
+              footer={
+                scrolls ? (
+                  <DrawerClose render={<Button>{t('Close', 'Schließen')}</Button>} />
+                ) : (
+                  <BackToTable />
+                )
+              }
+            >
+              <div className="mt-4 grid gap-3 short:gap-2">
                 <MusicSettings scene={game} />
                 <SoundSettings />
                 {coach ? (
@@ -102,7 +111,7 @@ export function GameFrame({
                       className={buttonVariants({ variant: 'quiet' })}
                     >
                       <GraduationCap />
-                      {t('Learn it move by move', 'Zug für Zug lernen')}
+                      {t('Learn to play', 'Spielen lernen')}
                     </Link>
                   </>
                 )}
@@ -112,7 +121,12 @@ export function GameFrame({
           </Drawer>
         </header>
         {coach && (
-          <div className="mx-4 -mt-1 mb-2 h-1 shrink-0 overflow-hidden rounded-sm bg-black/50">
+          <div
+            role="progressbar"
+            aria-label={t('Chapter progress', 'Fortschritt im Kapitel')}
+            aria-valuenow={Math.round(coach.progress * 100)}
+            className="mx-4 -mt-1 mb-2 h-1 shrink-0 overflow-hidden rounded-sm bg-black/50"
+          >
             <span
               className="block h-full origin-left bg-light transition-transform duration-300 ease-paper"
               style={{ transform: `scaleX(${coach.progress})` }}
@@ -163,6 +177,7 @@ export function ActionPanel({
           aria-live="polite"
           className={cn(
             'flex min-h-12 items-center justify-center text-center text-lg leading-tight font-bold text-balance',
+            coach && hint === null && 'hidden',
             coach && 'min-h-10 text-base font-medium tight:hidden',
             aside && (coach ? 'pl-21' : 'pl-28'),
           )}

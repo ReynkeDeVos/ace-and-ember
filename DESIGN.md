@@ -290,7 +290,7 @@ Rakkas looks cut with a knife and is used in its one weight, 400. Alegreya Sans 
 - **Display** (Rakkas, 3.75rem, 1): the title of the front stage. A table code goes up to 4.5rem with wide tracking (0.05em).
 - **Headline** (Rakkas, 3rem, 1): page titles, results and the main number of a table.
 - **Title** (Rakkas, 2.25rem, 1.111): drawer titles and the other stages. Enemy names and section titles use 1.875rem.
-- **Small title** (Rakkas, 1.5rem, 1.333): the game name in the header and rule headings.
+- **Small title** (Rakkas, 1.5rem, 1.333): the game name in the header and rule headings. Rule headings use the game’s light tone.
 - **Card rank** (Rakkas, 44% of the card's shorter side, from 1.25rem to 3.4rem): the first thing read on a card.
 - **Body** (Alegreya Sans 500, 1.125rem, 1.556): rules and status lines.
 - **Hint** (Alegreya Sans 700, 1.125rem, 1.25): the line that explains the moment, centred and balanced.
@@ -423,7 +423,7 @@ A computer player sometimes speaks from a small cream bubble at its name, with a
 
 ### Coach
 
-A lesson begins on an empty table with the whole deck lying open in small cards, split into the piles of the game. The coach lights them one after the other and says how they are shuffled and laid out, so the player knows what can lie where. Then the cards gather in the middle and are dealt.
+A lesson begins on an empty table with the whole deck lying open in small cards, split into the piles of the game. The header names the game. Piles outside the current explanation stay legible at 70% opacity. The coach lights them one after the other and says how they are shuffled and laid out, so the player knows what can lie where. Then the cards gather in the middle and are dealt.
 
 After that a lesson is the normal game with a prepared deck. It is one game from the first move to the end, and each move leads to the next rule by itself. Only when a rule needs another table, the cards are swept together, the coach says why, and after Go on they are shuffled and dealt again. No text of the coach ever goes away by itself. Moves that show nothing new play by themselves. The first one waits until the text is read, and then each one can be followed: about 1.5 seconds, or 1.1 where many follow each other. In the ground of Treasures in Spades the next place glows before.
 
@@ -431,17 +431,17 @@ The Jester stands on a paper card on top of the action panel and says at most th
 
 ### Last scene
 
-The end of a game is a scene of its own (`Ending`), so it never feels like one more move. The last blow lands first while the panel names it. Then a defeat closes the light around the middle until the stage is black (`--night`), and the card that brought it steps out of the dark in a red glow. The music dips. A victory floods the stage with the light of the game, and paper sparks rise. Headline, the last move in bold, one or two sentences, from the second game on the record so far, and the next game follow. The next game lifts this scene like a curtain and the new deck lies below.
+The end of a game is a scene of its own (`Ending`), so it never feels like one more move. The last blow lands first while the panel names it. Then a defeat closes the light around the middle until the stage is black (`--night`), and the card that brought it steps out of the dark in a red glow. The music dips. A victory floods the stage with the light of the game, and paper sparks rise. The picture fits above the result, and the scene scrolls if larger text needs more room. Headline, the last move in bold, one or two sentences, from the second game on the record so far, and the next game follow. The next game lifts this scene like a curtain and the new deck lies below.
 
 A quiet button lifts the curtain for a look back. The table lies there as it ended, and two arrows go through the last moves, each with the sentence that told it. The cards move like they did in the game. _Done_ lets the curtain fall again. A lesson has no look back, because it goes on by itself.
 
 ### Drawer
 
-A larger sheet of `panel` that slides up over a 60% black backdrop, at most 85% of the screen high, with a paper edge and a handle. Rules, piles and confirmations use it. Its actions stay fixed at the bottom and it can be swiped away. A confirmation puts Cancel in quiet on the left and the final action in danger on the right.
+A larger sheet of `panel` that slides up over a 60% black backdrop, at most 85% of the screen high, with a paper edge and a handle. Rules, piles and confirmations use it. Its actions stay fixed at the bottom and it can be swiped away. When a confirmation opens over a menu, the menu dims to 40% brightness. A confirmation puts Cancel in quiet on the left and the final action in danger on the right.
 
 ### Inputs
 
-A recess of 40% black with a 2px cream border at 60%, 3.5rem high, bold cream text and a caret in `light`. The label stands above in bold. An error is a sentence in `light` below the form.
+A recess of 40% black with a 2px cream border at 60%, 3.5rem high, bold cream text and a caret in `light`. The label stands above in bold. An error is a sentence in `light` below the field or form.
 
 ### Meter
 
