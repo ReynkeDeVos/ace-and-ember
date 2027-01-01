@@ -305,7 +305,7 @@ Rakkas looks cut with a knife and is used in its one weight, 400. Alegreya Sans 
 
 ## Layout
 
-The phone comes first: one portrait column, at most 32rem wide. Larger screens show the same table, only bigger. From 640px width the root font grows with the screen (2% of its height or 3% of its width, whichever is smaller), so everything keeps its proportions from a tablet to 4K. The start page is no table: there a large screen shows more games, not larger ones, and its type stays between 16px and 20px so the filter and drawer controls stay at least 44px tall.
+The phone comes first: one portrait column, at most 32rem wide. Larger screens show the same table, only bigger. From 640px width the root font grows with the screen (2% of its height or 3% of its width, whichever is smaller), so everything keeps its proportions from a tablet to 4K. The start page is no table: there a large screen shows more games, not larger ones, and its type stays between 14px and 20px, because a mouse needs no buttons for fingers.
 
 On a desktop or a tablet on its side (`wide`: 900 × 600px and 5:4 or wider) a table spreads out to `--stage`, 60rem. The hand becomes one centred row (`card-row`), where `--fit` stops a card from getting wider than its height allows. Square and upright grounds, Dead Center and Treasure, in Spades, keep to 38rem. Forms, drawers and the action panel's content stay at 32rem, while the paper of the panel runs from edge to edge.
 
