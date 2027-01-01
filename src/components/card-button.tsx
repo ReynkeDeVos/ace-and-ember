@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import type { ReactNode } from 'react'
 
 import { cardName, type AnyCard } from '#/games/cards'
-import type { GameId } from '#/games/catalog'
+import { valueFor, type GameId } from '#/games/catalog'
 import { travels } from '#/lib/motion'
 
 import { CardFace } from './card-face'
@@ -38,11 +38,12 @@ export function CardButton({
   children?: ReactNode
   onClick: () => void
 }) {
+  const value = valueFor(game, card)
   return (
     <button
       type="button"
       aria-pressed={chosen}
-      aria-label={label ?? cardName(card)}
+      aria-label={label ?? (value === null ? cardName(card) : `${cardName(card)}, ${value}`)}
       disabled={disabled}
       onClick={onClick}
       className={cn(

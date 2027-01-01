@@ -372,6 +372,33 @@ export function figureFor(game: GameId, card: AnyCard, foe = false): string | nu
   }
 }
 
+/**
+ * What an ace or a court card counts, printed small below its letter, so nobody has to remember it.
+ * Null where it counts nothing by the rules, or where its value stands beside it anyway.
+ */
+export function valueFor(game: GameId, { rank, suit }: AnyCard): number | null {
+  if (rank !== 1 && rank <= 10) return null
+  switch (game) {
+    case 'scoundrel':
+    case 'capture':
+      return rank === 1 ? 14 : rank
+    case 'duels':
+      return rank
+    case 'gin':
+      return Math.min(10, rank)
+    case 'treasure':
+      // Only diamonds are worth something there.
+      return suit === 'diamonds' ? (rank === 1 ? 5 : 10) : null
+    case 'cuttle':
+    case 'crown':
+    case 'dead':
+    case 'emissary':
+      return rank === 1 ? 1 : null
+    default:
+      return null
+  }
+}
+
 /** A picture that fills the card. */
 export function artFor(game: GameId, card: AnyCard, foe = false): string | null {
   const court = COURT[card.rank - 11]

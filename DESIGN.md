@@ -358,6 +358,8 @@ Equal choices may both be primary, such as two walks in Loot the Loop. A button 
 
 `CardFace` prints every card and fills whatever place it gets. The rank always sits in the upper left corner and the suit in the upper right one, on every card of every game and in every size. Both shrink with the card but never below a size that can be read on a phone. The picture stands below them and may reach up between them.
 
+Where an ace or a court card counts something by the rules, that number stands small below its letter (`card-value`), so nobody has to remember it: 11 to 14 in Scoundrel and Card Capture, 10 in Gin Rummy, 1 for a low ace. Where nothing is counted there is no number. Regicide and Inferno have none, because health and attack stand beside the royal.
+
 - **Light card:** cream paper, ink rank, suit in its ink. In the middle stands a figure, a treasure in Loot the Loop, or on a plain number its suit once more, large (`card-pip`).
 - **Backlit card:** a full picture on dark paper, cream rank, suit in its glow. A dark shade from the top edge keeps both corners quiet.
 - **Back:** a picture that fills the card, with the same corners and shadow. Every game has its own. A back is quieter than any face: its picture has 75% of its colour and is mixed with 40% of the panel colour of the game, and a 2px paper edge says that a card lies there. The stone back of Loot the Loop has no edge, so it is only mixed with 25%. The soil of Treasure, in Spades is the ground itself and stays as it is.

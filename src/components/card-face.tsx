@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { useState, type ReactNode } from 'react'
 
 import { rankLabel, type AnyCard } from '#/games/cards'
-import { artFor, figureFor, type GameId } from '#/games/catalog'
+import { artFor, figureFor, valueFor, type GameId } from '#/games/catalog'
 import { isCalm } from '#/lib/beat'
 
 import { SUIT_GLOW, SUIT_INK, SuitShape } from './suit-shape'
@@ -22,6 +22,7 @@ export function CardFace({
 }) {
   const art = artFor(game, card, foe)
   const figure = figureFor(game, card, foe)
+  const value = valueFor(game, card)
   return (
     <span
       className={cn(
@@ -64,9 +65,15 @@ export function CardFace({
       {/* Every game prints the number on the upper left and the suit on the upper right. */}
       <span className="absolute inset-x-[6cqmin] top-[4cqmin] flex items-center justify-between">
         <span
-          className={cn('pb-[0.1em] font-display card-rank leading-none', figure && 'card-cut')}
+          className={cn(
+            'relative pb-[0.1em] font-display card-rank leading-none',
+            figure && 'card-cut',
+          )}
         >
           {rankLabel(card)}
+          {value !== null && (
+            <span className="absolute top-full left-[0.1em] leading-none card-value">{value}</span>
+          )}
         </span>
         {card.suit && (
           <SuitShape
