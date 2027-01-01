@@ -1,5 +1,6 @@
 import type { AnyCard } from '#/games/cards'
 import type { GameId } from '#/games/catalog'
+import { t } from '#/lib/language'
 
 /**
  * A lesson is a real game with stacked cards. The normal board and the normal rules run it from
@@ -54,8 +55,21 @@ export interface Chapter<State = object, Action = object> {
   kit?: Kit
   /** Said while the old table is cleared and the new one is dealt. */
   scene?: string
+  /** The coach asks this first. Whoever says no has finished the lesson. */
+  ask?: string
   steps: Step<Action, State>[]
 }
+
+export const askVariants = () =>
+  t(
+    'That was the standard game. Would you like to see the variants too?',
+    'Das war das Standardspiel. Möchtest du auch noch die Varianten sehen?',
+  )
+export const askFriends = () =>
+  t(
+    'That was the game for one. Would you like to see how it works with friends?',
+    'Das war das Spiel allein. Möchtest du auch noch sehen, wie es mit Freunden geht?',
+  )
 
 export interface Lesson {
   game: GameId

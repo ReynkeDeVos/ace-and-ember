@@ -2,7 +2,7 @@ import { collapsi, SIMPLE, type CollapsiAction, type CollapsiState } from '#/gam
 import { t } from '#/lib/language'
 
 import { deal } from './cards'
-import { teach } from './lesson'
+import { askVariants, teach } from './lesson'
 
 const stone = (row: number, column: number) =>
   `[aria-label$="${t(`row ${row}, column ${column}`, `Reihe ${row}, Spalte ${column}`)}"]`
@@ -47,9 +47,16 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'You have the first seat, so you start this round. Your Fox gets the first Jack reading from the top left. Mia’s Owl gets the other one.',
-            'Du hast den ersten Platz am Tisch und beginnst deshalb die erste Runde. Dein Fuchs bekommt von oben links aus den ersten Buben. Mias Eule steht auf dem anderen.',
+            'You go first today. Against the computer, chance decides who begins. With friends you take turns, so everybody gets to go first.',
+            'Heute fängst du an. Gegen den Computer entscheidet der Zufall, wer beginnt. Mit Freunden wechselt ihr euch ab, so ist jeder mal zuerst dran.',
           ),
+        },
+        {
+          say: t(
+            'Both pawns start on a Jack. Reading from the top left, whoever begins gets the first one, so your Fox stands there. Mia’s Owl stands on the other.',
+            'Beide Figuren starten auf einem Buben. Von oben links aus gelesen gehört der erste dem, der anfängt. Dort steht dein Fuchs, auf dem anderen Mias Eule.',
+          ),
+          look: [stone(1, 1), stone(2, 1)],
         },
         {
           say: t(
@@ -90,8 +97,14 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You may pass through a stone with another player on it, but you can’t stop there. Never visit a stone twice in the same move.',
-            'Du darfst über einen besetzten Stein laufen, aber nicht darauf stehen bleiben. In einem Zug darfst du keinen Stein zweimal betreten.',
+            'You may step on each stone only once in a move. The stone you start from already counts, so you can’t come back to it.',
+            'Jeden Stein darfst du pro Zug nur einmal betreten. Auch dein Startstein zählt schon mit, du kommst also nicht auf ihn zurück.',
+          ),
+        },
+        {
+          say: t(
+            'You may walk over a stone with another player on it. You just can’t stop there.',
+            'Über den Stein einer anderen Figur darfst du laufen. Nur stehen bleiben darfst du dort nicht.',
           ),
         },
         {
@@ -152,44 +165,102 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia’s only way ends on your Fox, and nobody may stop on a taken stone. She can’t move any more, so you win!',
-            'Mias einziger Weg endet auf deinem Fuchs, und auf einem besetzten Stein darf niemand stehen bleiben. Mia kann nicht mehr ziehen, also gewinnst du!',
+            'Look at Mia’s only way, the glowing one. It ends on your Fox, and nobody may stop on a taken stone. She can’t move any more, so you win!',
+            'Schau auf Mias einzigen Weg, er leuchtet. Er endet auf deinem Fuchs, und dort darf Mia nicht stehen bleiben. Mia kann nicht mehr ziehen, also gewinnst du!',
+          ),
+          look: [stone(3, 3), stone(3, 4), stone(2, 4), stone(1, 4), stone(1, 3)],
+        },
+        {
+          say: t(
+            'Nine moves took away nine of the 16 stones. So a round is always over soon: the fewer stones, the fewer ways are left.',
+            'Nach neun Zügen sind neun der 16 Steine weg. Eine Runde ist also immer schnell vorbei: je weniger Steine, desto weniger Wege.',
+          ),
+        },
+      ],
+    },
+    {
+      title: t('Variants', 'Varianten'),
+      ask: askVariants(),
+      scene: t(
+        'I’ll lay out a new board. It has two variants at once: a free start and sliding stones.',
+        'Ich lege ein neues Brett aus. Darauf gelten gleich zwei Varianten: freier Start und rutschende Steine.',
+      ),
+      start: () => ({
+        ...collapsi.create(1, 2, { ...SIMPLE, choice: true, shift: true }),
+        tiles: deal('H2 C1 D3 H11 S3 D2 H1 D4 S1 D11 C2 H3 H4 C3 S2 D1').map((card, i) => ({
+          card,
+          row: Math.floor(i / 4),
+          col: i % 4,
+          down: card.rank === 11,
+        })),
+      }),
+      steps: [
+        {
+          say: t(
+            'With a free start, all Jacks fall away before play. You take turns choosing a stone to start on. Tap the 2 in the second row.',
+            'Beim freien Start fallen alle Buben schon vorher weg. Ihr sucht euch reihum einen Startstein aus. Tippe auf die 2 in der zweiten Reihe.',
+          ),
+          do: { type: 'start', tile: 5 },
+          look: [stone(2, 2)],
+        },
+        {
+          say: t(
+            'Mia chose the 3 at the end of the third row.',
+            'Mia hat sich die 3 am Ende der dritten Reihe ausgesucht.',
+          ),
+          auto: [{ type: 'start', tile: 11 }],
+        },
+        {
+          say: t(
+            'With sliding stones, you also slide the row or column you land in by one space. Tap the 2 in the third row, then the arrow to the right.',
+            'Mit rutschenden Steinen schiebst du nach dem Gehen die Reihe oder Spalte deines Zielsteins um ein Feld. Tippe auf die 2 in der dritten Reihe, dann auf den Pfeil nach rechts.',
+          ),
+          do: { type: 'move', tile: 10, shift: 'right' },
+          look: [
+            stone(3, 3),
+            `[aria-label="${t('Walk, then slide right', 'Gehen, dann nach rechts schieben')}"]`,
+          ],
+        },
+        {
+          say: t(
+            'The whole third row has moved, and both of you with it. That can open new ways or close them.',
+            'Die ganze dritte Reihe ist gerutscht, und ihr beide mit. So können Wege aufgehen oder verschwinden.',
           ),
         },
         {
           say: t(
-            'Nine moves took away nine of the 16 stones, leaving 7 standing. In a two-player match that gives 1 point per standing stone, so 7 for you and 0 for Mia.',
-            'Nach neun Zügen fehlen neun der 16 Steine, 7 stehen noch. In einer Partie zu zweit bringt jeder übrige Stein 1 Punkt, hier also 7 für dich und 0 für Mia.',
+            'Mia walked three steps, over your stone, to the 1 in the second row. Then she slid that column down.',
+            'Mia ist drei Schritte gegangen, über deinen Stein hinweg, zur 1 in der zweiten Reihe. Dann hat sie deren Spalte nach unten geschoben.',
+          ),
+          auto: [{ type: 'move', tile: 6, shift: 'down' }],
+        },
+        {
+          say: t(
+            'You can also play a match to 16 points. After each round the winner gets 1 point for every stone still standing, and the other player begins the next one.',
+            'Ihr könnt auch eine Partie bis 16 Punkte spielen. Wer eine Runde gewinnt, bekommt 1 Punkt für jeden Stein, der noch steht. Danach fängt die andere Person an.',
+          ),
+        },
+      ],
+    },
+    {
+      title: t('With three or four', 'Zu dritt oder viert'),
+      names: ['You', 'Mia', 'Ben', 'Kim'],
+      scene: t(
+        'Last, let me show you the big board for three or four players.',
+        'Zum Schluss zeige ich dir noch das große Brett für drei oder vier Personen.',
+      ),
+      start: () => collapsi.create(1, 4, { ...SIMPLE, match: true }),
+      steps: [
+        {
+          say: t(
+            'It has six rows of six stones: aces through 4s from two decks and four Jacks. Two players can choose it too.',
+            'Es hat sechs mal sechs Steine: alle Asse bis Vieren aus zwei Decks und vier Buben. Auch zu zweit könnt ihr es wählen.',
           ),
         },
         {
           say: t(
-            'You can play just one round or a match to 16 points. In a match you take turns starting each round. Mia would go first next time.',
-            'Ihr könnt eine einzelne Runde oder eine Partie bis 16 Punkte spielen. In einer Partie wechselt ihr euch beim Start ab. Nächstes Mal wäre Mia zuerst dran.',
-          ),
-        },
-        {
-          say: t(
-            'With sliding stones, you also slide the row or column you land in by one space. Anyone standing on it moves too.',
-            'Mit rutschenden Steinen verschiebst du nach jedem Zug die Reihe oder Spalte deines Zielsteins um ein Feld. Alle Figuren darauf rutschen mit.',
-          ),
-        },
-        {
-          say: t(
-            'With a free start, all Jacks fall away before play. Take turns choosing a free starting stone instead.',
-            'Beim freien Start fallen alle Buben schon vor dem ersten Zug weg. Ihr sucht euch reihum einen freien Startstein aus.',
-          ),
-        },
-        {
-          say: t(
-            'Three or four players need six rows of six stones. Two can choose that board too. It uses aces through 4s from two decks and four Jacks.',
-            'Zu dritt oder viert spielt ihr auf sechs mal sechs Steinen, zu zweit auf Wunsch auch. Dafür braucht ihr alle Asse bis Vieren aus zwei Decks und vier Buben.',
-          ),
-        },
-        {
-          say: t(
-            'With three or four, whoever gets stuck drops out. In a match the first out scores 0, the next 1, then 2 and so on. Everyone starts one round and the highest total wins.',
-            'Zu dritt oder viert scheidest du aus, wenn du feststeckst. Wer zuerst ausscheidet, bekommt 0 Punkte, danach gibt es 1, 2 und so weiter. Alle beginnen einmal, die Summe zählt.',
+            'Whoever gets stuck drops out, and the last one wins. In a match the first out scores 0, the next 1, and so on. Everyone starts one round and the highest total wins.',
+            'Wer feststeckt, scheidet aus. In einer Partie gibt es dafür zuerst 0 Punkte, dann 1, dann 2 und so weiter. Alle fangen einmal an, und die höchste Summe gewinnt.',
           ),
         },
       ],

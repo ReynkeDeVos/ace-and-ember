@@ -91,6 +91,7 @@ export function Waiting({ hint, who }: { hint: ReactNode; who: string }) {
 /** The last scene of a game against each other. */
 export function DuelEnding({
   outcome,
+  team,
   title,
   last,
   scores,
@@ -99,6 +100,7 @@ export function DuelEnding({
   children,
 }: {
   outcome: Outcome
+  team?: boolean
   /** Said instead of the plain "You win". */
   title?: string
   last?: ReactNode
@@ -112,11 +114,12 @@ export function DuelEnding({
     <Ending
       won={won}
       draw={outcome === 'draw'}
+      team={team ?? false}
       title={
         title ??
         {
-          won: t('You win', 'Du gewinnst'),
-          lost: t('You lose', 'Du verlierst'),
+          won: team ? t('You win', 'Ihr gewinnt') : t('You win', 'Du gewinnst'),
+          lost: team ? t('You lose', 'Ihr verliert') : t('You lose', 'Du verlierst'),
           draw: t('A draw', 'Unentschieden'),
         }[outcome]
       }

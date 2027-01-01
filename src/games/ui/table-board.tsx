@@ -131,6 +131,7 @@ function teamEnding({
     (won || phase === 'lost') && (
       <Ending
         won={won}
+        team
         title={
           won
             ? t('The realm is free', 'Das Reich ist frei')

@@ -137,7 +137,7 @@ export const DUEL_TABLES: Record<
           <img
             src={`/art/collapsi/pawn-${(view.winner ?? view.me) + 1}.webp`}
             alt=""
-            className="size-full rounded-card bg-paper object-contain p-1"
+            className="size-full rounded-card bg-paper object-contain p-1 shadow-lift"
           />
         }
       />
@@ -158,6 +158,7 @@ export const DUEL_TABLES: Record<
       'teams' in view ? (
         <DuelEnding
           {...end}
+          team
           last={t(`${TEAM_TARGET} points were the goal.`, `${TEAM_TARGET} Punkte waren das Ziel.`)}
           scores={allScores(
             2,
@@ -243,6 +244,7 @@ export const DUEL_TABLES: Record<
       return (
         <DuelEnding
           {...end}
+          team={view.seats === 4}
           scores={allScores(view.players.length, view.me, nameOf, (seat) =>
             pointsOf(view.players[seat]!),
           )}
@@ -321,7 +323,7 @@ export const DUEL_TABLES: Record<
               src={`/art/duels/${hero}${won ? '' : '-dark'}.webp`}
               alt=""
               className={cn(
-                'size-full rounded-card',
+                'size-full rounded-card shadow-lift',
                 won ? 'bg-paper object-contain p-1' : 'object-cover',
               )}
             />
@@ -363,6 +365,7 @@ export const DUEL_TABLES: Record<
       return (
         <DuelEnding
           {...end}
+          team={view.seats === 4}
           title={
             solo && view.winner !== null
               ? end.outcome === 'won'

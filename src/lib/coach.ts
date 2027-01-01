@@ -22,7 +22,15 @@ export interface Coach {
   /** A different move was tried. */
   nudged: number
   /** Present while the coach only talks, or while somebody else moves. */
-  next: { label: string; ready: boolean; go: () => void } | null
+  next: {
+    label: string
+    ready: boolean
+    go: () => void
+    /** The rest is only for whoever wants it. This ends the lesson. */
+    skip?: (() => void) | undefined
+  } | null
+  /** The words are about a move that somebody else has just made. */
+  retells: boolean
   title: string
   /** From 0 to 1. */
   progress: number

@@ -9,7 +9,7 @@ import {
 } from '#/games/inferno'
 import { spoken, t } from '#/lib/language'
 
-import { teach } from './lesson'
+import { askFriends, teach } from './lesson'
 
 const SUIT: Record<string, AnySuit> = {
   C: 'clubs',
@@ -392,6 +392,12 @@ export const lesson = () =>
             'Spielst du allein, darfst du deine fünf Helfer vor dem ersten Zug selbst wählen: einen je Zahl, alle mit anderer Farbe.',
           ),
         },
+      ],
+    },
+    {
+      title: t('With friends', 'Mit Freunden'),
+      ask: askFriends(),
+      steps: [
         {
           say: t(
             'With friends you take turns and keep your cards secret. The hand limit is seven with two players, six with three and five with four.',

@@ -20,6 +20,8 @@ export function playShuffle() {
 const DEAL_STEP = 155
 const DEAL_FLIGHT = 480
 const LAY_FLIGHT = 380
+/** From one pawn that is put on its stone to the next. */
+const PAWN_STEP = 350
 
 /**
  * Marks a card, so the browser moves it from its old place to its new one.
@@ -346,7 +348,7 @@ export function withCardMotion(
 }
 
 /** Every card, and other things that lie on a table, such as the stones of Collapsi. */
-const THINGS = '[data-card], [data-lies], .card-face, [data-back]'
+const THINGS = '[data-card], [data-lies], [data-stands], .card-face, [data-back]'
 const thingsOnTable = () =>
   // A card moves with whatever lies on it.
   [...document.querySelectorAll<HTMLElement>(THINGS)].filter(
@@ -417,7 +419,8 @@ const layTime = (things: readonly HTMLElement[]) => Math.min(110 * things.length
 
 /**
  * Things that are no cards of a hand, such as stones and rooms, take their places one after the
- * other. They come from the deck, or from above when none is there. Returns when the last one lies.
+ * other. They come from the deck, or from above when none is there. Then the pawns in
+ * `data-stands` are put on them. Returns when everything is in its place.
  */
 export function layTable(lead = 0, deck?: DOMRect) {
   if (isCalm()) return 0
@@ -445,7 +448,18 @@ export function layTable(lead = 0, deck?: DOMRect) {
       },
     )
   })
-  return performance.now() + lead + things.length * step + LAY_FLIGHT
+  const lain = lead + things.length * step + LAY_FLIGHT
+  const pawns = document.querySelectorAll<HTMLElement>('[data-stands]')
+  playCues(Array.from(pawns, (_, i): Cue => ['step', (lain + i * PAWN_STEP + 180) / pace]))
+  pawns.forEach((pawn, i) => {
+    pawn.animate([{ opacity: 0, translate: '0 -60%' }, { opacity: 1, offset: 0.4 }, {}], {
+      duration: LAY_FLIGHT,
+      delay: lain + i * PAWN_STEP,
+      easing: 'cubic-bezier(0.5, 0, 0.6, 1)',
+      fill: 'backwards',
+    })
+  })
+  return performance.now() + lain + pawns.length * PAWN_STEP
 }
 
 /** How much smaller a card is on its pile. The name of a player is wide but low. */

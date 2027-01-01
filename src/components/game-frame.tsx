@@ -203,9 +203,16 @@ export function ActionPanel({
           )}
         >
           {coach?.next ? (
-            <Button disabled={!coach.next.ready} onClick={coach.next.go}>
-              {coach.next.label}
-            </Button>
+            <>
+              {coach.next.skip && (
+                <Button variant="quiet" onClick={coach.next.skip}>
+                  {t('No, finish', 'Nein, fertig')}
+                </Button>
+              )}
+              <Button disabled={!coach.next.ready} onClick={coach.next.go}>
+                {coach.next.label}
+              </Button>
+            </>
           ) : (
             children
           )}

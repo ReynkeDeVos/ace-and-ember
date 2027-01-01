@@ -23,7 +23,7 @@ test.each([...GAMES, 'nemesis'] as const)(
     const { game } = lesson
     expect(lesson.about ?? game).toBe(name)
     let state: object = {}
-    for (const [part, { title, kit, start, scene, steps }] of lesson.chapters.entries()) {
+    for (const [part, { title, kit, start, scene, ask, steps }] of lesson.chapters.entries()) {
       if (part === 0) expect(start, 'the lesson has a first table').toBeDefined()
       if (start) {
         state = start()
@@ -55,9 +55,11 @@ test.each([...GAMES, 'nemesis'] as const)(
       expect(tableAt(lesson, part), title).toEqual(state)
       if (ALONE[game])
         expect(savesOf(game, state)[game], `${title} begins with a real table`).toBeTruthy()
-      expect(isOver(state), `${title} begins while the game runs`).toBe(false)
+      // What is only for whoever wants it may be told after the end.
+      if (!ask || start) expect(isOver(state), `${title} begins while the game runs`).toBe(false)
       // The last move has to be seen before its table is cleared.
-      if (lesson.chapters[part + 1]?.start || part === lesson.chapters.length - 1)
+      const next = lesson.chapters[part + 1]
+      if (!next || next.start || next.ask)
         expect(steps.at(-1)?.do, `${title} ends with words`).toBeUndefined()
       steps.forEach((step, i) => {
         const words = wordsOf(step)

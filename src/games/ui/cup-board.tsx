@@ -153,7 +153,7 @@ function CupBoard<View extends { phase: string; winner: number | null }, Action>
   /** Whoever looks back wants to see the own duel, not the sheet. */
   const looks = useReplayed()?.scene === 'away'
 
-  if (mine && !(over && !isMatch && (left || result) && !looks)) {
+  if (mine && !(over && !isMatch && left && !looks)) {
     const names = mine.at.map((seat) => seats[seat]!)
     const rival = mine.at.find((seat) => seat !== me) ?? me
     const onGo = isMatch ? onOnward : () => setLeft(true)

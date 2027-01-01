@@ -3,7 +3,7 @@ import { cuttle, type CuttleAction, type CuttleState } from '#/games/cuttle'
 import { t } from '#/lib/language'
 
 import { deal, without } from './cards'
-import { teach } from './lesson'
+import { askVariants, teach } from './lesson'
 
 const lets = { type: 'counter', cardId: null } as const
 const on = (id: string) => `[data-card="${id}"]`
@@ -529,6 +529,12 @@ export const lesson = () =>
             'Nach dreimal Passen in Folge endet die Partie unentschieden, egal wie viele mitspielen.',
           ),
         },
+      ],
+    },
+    {
+      title: t('Variants', 'Varianten'),
+      ask: askVariants(),
+      steps: [
         {
           say: t(
             'With three or four players, or if two agree, two Jokers join. A Joker steals a card that stays. From three players on you keep up to seven cards.',

@@ -874,8 +874,14 @@ export function CollapsiRules() {
         </p>
         <p>
           {t(
-            'Over the edge you come back on the other side. You may not step on the same stone twice in a move, and not end on another player.',
-            'Über den Rand kommst du auf der anderen Seite wieder heraus. In einem Zug darfst du keinen Stein zweimal betreten und nicht auf einer anderen Figur landen.',
+            'Over the edge you come back on the other side. You may step on each stone only once in a move. The one you start from already counts, so you can’t come back to it.',
+            'Über den Rand kommst du auf der anderen Seite wieder heraus. Jeden Stein darfst du pro Zug nur einmal betreten. Auch dein Startstein zählt schon mit, du kommst also nicht auf ihn zurück.',
+          )}
+        </p>
+        <p>
+          {t(
+            'You may walk over a stone with another player on it, but not stop there.',
+            'Über den Stein einer anderen Figur darfst du laufen, aber nicht darauf stehen bleiben.',
           )}
         </p>
         <p>
@@ -886,8 +892,8 @@ export function CollapsiRules() {
         </p>
         <p>
           {t(
-            'You begin on a Jack, which counts as 1.',
-            'Du beginnst auf einem Buben, der als 1 zählt.',
+            'You begin on a Jack, which counts as 1. Against the computer, chance decides who goes first. With friends you take turns.',
+            'Du beginnst auf einem Buben, der als 1 zählt. Gegen den Computer entscheidet der Zufall, wer anfängt. Mit Freunden wechselt ihr euch ab.',
           )}
         </p>
       </Part>

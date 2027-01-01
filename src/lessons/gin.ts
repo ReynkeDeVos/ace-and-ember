@@ -3,7 +3,7 @@ import { gin, PLAIN_GIN, type GinAction, type GinState } from '#/games/gin'
 import { spoken, t } from '#/lib/language'
 
 import { deal, without } from './cards'
-import { teach } from './lesson'
+import { askVariants, teach } from './lesson'
 
 /** A new hand: yours, Mia's, the open card and the cards that come next. */
 function hand(mine: string, theirs: string, open: string, next: string) {
@@ -315,6 +315,12 @@ export const lesson = () =>
             'Bleiben nach dem Abwurf nur zwei verdeckte Karten und niemand hat geklopft, gibt es keine Punkte. Dieselbe Person gibt noch einmal.',
           ),
         },
+      ],
+    },
+    {
+      title: t('Variants', 'Varianten'),
+      ask: askVariants(),
+      steps: [
         {
           say: t(
             'In Oklahoma the first open card sets the knock limit. A 6 of Spades would mean at most 6 deadwood and double points because it’s a spade. The goal is 150.',
