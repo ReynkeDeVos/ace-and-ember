@@ -422,7 +422,9 @@ export const cupTalk =
 
 const lifeLeft = ({ theirs }: DuelsView) => theirs.deckCount + theirs.discardCount
 export function duelsTalk(before: DuelsView, after: DuelsView): Remark[] {
-  const { me } = after
+  const { me, theirs } = after
+  // An automaton has nothing to say.
+  if (theirs.nemesis) return []
   const foe = me === 0 ? 1 : 0
   const remarks = after.events.flatMap(({ type, seat, n }): Remark[] => {
     const mine = seat === me

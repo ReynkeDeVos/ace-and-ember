@@ -81,6 +81,11 @@ function HeroChoice({
   // Against the Nemesis the first choice is your own, the second one is what you fight.
   const nemesis = view.theirs.nemesis && view.mine.hero !== null
   const hero = seen && open.has(seen) ? seen : null
+  const abilities = (
+    <Button size="small" variant="quiet" disabled={!hero}>
+      {t('Abilities', 'Fähigkeiten')}
+    </Button>
+  )
   return (
     <>
       <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-2 px-3 pb-2 wide:my-auto wide:max-h-104 wide:grid-cols-6 wide:grid-rows-1">
@@ -149,16 +154,7 @@ function HeroChoice({
                 : t('Choose your hero.', 'Wähle deine Figur.'))
           }
         >
-          {hero && (
-            <SheetDrawer
-              fighter={newcomer(hero, nemesis)}
-              trigger={
-                <Button size="small" variant="quiet">
-                  {t('Abilities', 'Fähigkeiten')}
-                </Button>
-              }
-            />
-          )}
+          {hero ? <SheetDrawer fighter={newcomer(hero, nemesis)} trigger={abilities} /> : abilities}
           <Button
             size="small"
             disabled={!hero}
@@ -416,7 +412,11 @@ function Arena({
         (active ? (
           panel()
         ) : theirs.nemesis ? (
-          <ActionPanel hint={notice ?? newsOf(view, nameOf)}>
+          <ActionPanel
+            hint={
+              notice ?? (newsOf(view, nameOf) || t('The duel goes on.', 'Das Duell geht weiter.'))
+            }
+          >
             <Button disabled>{t('The Nemesis plays', 'Die Nemesis ist am Zug')}</Button>
           </ActionPanel>
         ) : (

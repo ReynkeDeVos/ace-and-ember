@@ -28,9 +28,12 @@ export function ginMove(state: GinState, careful: boolean, random: Random): GinA
     const take = moves.find(({ type }) => type === 'take')
     if (!take || !top) return draw
     const now = totalOf(arrange(hand).deadwood)
-    const taken = least([...hand, top], top.id)
     // It may only be taken to knock. With much deadwood that is easily undercut.
-    if (state.onlyKnock) return taken <= (careful ? 6 : state.limit) ? take : draw
+    if (state.onlyKnock) {
+      const knock = least([...hand, top], state.options.putBack ? null : top.id)
+      return knock <= Math.min(state.limit, careful ? 6 : state.limit) ? take : draw
+    }
+    const taken = least([...hand, top], top.id)
     // The open card tells the other side something, so it has to be worth it.
     const wins = taken === 0 || (taken < now - 4 && taken < afterDraw(hand) + 1)
     return wins || (!careful && taken < now - 1) ? take : draw

@@ -171,8 +171,8 @@ export const lesson = (): Lesson => ({
         },
         {
           say: t(
-            'Then it goes through its abilities once, from left to right. Each one with enough cards works. One card is enough for Needles.',
-            'Dann geht sie ihre Fähigkeiten einmal von links nach rechts durch. Jede mit genug Karten wirkt. Für Nadeln reicht schon eine.',
+            'Then it goes through its abilities once, from left to right. Each one works if the right number of cards lies there. For Needles, one is enough.',
+            'Dann geht sie ihre Fähigkeiten einmal von links nach rechts durch. Jede wirkt, wenn dort die passende Zahl Karten liegt. Für Nadeln reicht eine.',
           ),
           auto: [ONWARD],
           look: [NEEDLES()],

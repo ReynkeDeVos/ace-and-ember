@@ -236,8 +236,8 @@ function Moves({
         hint={
           fresh
             ? t(
-                'Turn over any zombie to begin. Two Jokers are standard, fewer are harder.',
-                'Decke zum Start einen Zombie auf. Standard sind zwei Joker, mit weniger ist es schwerer.',
+                'Turn over any zombie to begin, or choose how many Jokers help you.',
+                'Decke zum Start einen Zombie auf, oder wähle, wie viele Joker dir helfen.',
               )
             : zombie === null
               ? t('Turn over the next zombie.', 'Decke den nächsten Zombie auf.')
@@ -245,7 +245,7 @@ function Moves({
         }
       >
         {fresh ? (
-          [0, 1, 2].map((jokers) => (
+          [2, 1, 0].map((jokers) => (
             <Button
               key={jokers}
               size="small"
@@ -257,7 +257,18 @@ function Moves({
                 onRestart()
               }}
             >
-              {jokers === 1 ? '1 Joker' : t(`${jokers} Jokers`, `${jokers} Joker`)}
+              <span>
+                {jokers === 1 ? '1 Joker' : t(`${jokers} Jokers`, `${jokers} Joker`)}
+                <span className="block text-sm leading-tight font-medium">
+                  {
+                    [
+                      t('Hardest', 'Am schwersten'),
+                      t('Harder', 'Schwerer'),
+                      t('Standard', 'Standard'),
+                    ][jokers]
+                  }
+                </span>
+              </span>
             </Button>
           ))
         ) : (

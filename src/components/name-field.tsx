@@ -27,8 +27,8 @@ export function NameField({
           autoComplete="nickname"
           enterKeyHint="done"
         />
-        {/* It is always there, so a screen reader notices when it gets its text. */}
-        <p id="name-error" role="alert" className="mt-2 text-lg font-bold text-light empty:mt-0">
+        {/* It always has its place, so nothing moves and a screen reader notices when it gets its text. */}
+        <p id="name-error" role="alert" className="mt-1 min-h-[1lh] text-base font-bold text-light">
           {invalid && t('Enter your name to play.', 'Gib deinen Namen ein.')}
         </p>
       </div>

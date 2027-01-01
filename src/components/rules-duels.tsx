@@ -724,8 +724,8 @@ export function GinRules() {
       <Part title={t('Variants', 'Varianten')}>
         <p>
           {t(
-            'The rules above are the standard game. You can add these variants before you deal, with two or three players.',
-            'Bis hierhin steht das Standardspiel. Diese Varianten kannst du vor dem Austeilen dazunehmen, zu zweit oder zu dritt.',
+            'The rules above are the standard game. You can add these variants before you deal, with two or three players. Teams have rules of their own.',
+            'Bis hierhin steht das Standardspiel. Diese Varianten kannst du vor dem Austeilen dazunehmen, zu zweit oder zu dritt. Im Team gelten eigene Regeln.',
           )}
         </p>
         <p>
@@ -759,24 +759,24 @@ export function GinRules() {
         <p>
           {t(
             <>
-              <strong>Who deals:</strong> normally the winner of a hand deals the next. It can also
-              be the loser, or you take turns.
+              <strong>Who deals (two players):</strong> normally the winner of a hand deals the
+              next. It can also be the loser, or you take turns.
             </>,
             <>
-              <strong>Wer gibt:</strong> Normalerweise gibt, wer die Runde gewonnen hat. Es kann
-              auch die andere Seite sein, oder ihr wechselt euch ab.
+              <strong>Wer gibt (zu zweit):</strong> Normalerweise gibt, wer die Runde gewonnen hat.
+              Es kann auch die andere Seite sein, oder ihr wechselt euch ab.
             </>,
           )}
         </p>
         <p>
           {t(
             <>
-              <strong>Begin with eleven:</strong> no card is turned over. Whoever begins gets eleven
-              cards and discards one.
+              <strong>Begin with eleven (not in Oklahoma):</strong> no card is turned over. Whoever
+              begins gets eleven cards and discards one.
             </>,
             <>
-              <strong>Start mit elf Karten:</strong> Es gibt keine offene Karte. Wer beginnt,
-              bekommt elf Karten und wirft eine ab.
+              <strong>Start mit elf Karten (nicht bei Oklahoma):</strong> Es gibt keine offene
+              Karte. Wer beginnt, bekommt elf Karten und wirft eine ab.
             </>,
           )}
         </p>

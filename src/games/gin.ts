@@ -95,6 +95,8 @@ export const ginSchema = z.object({
   /** The open card is the last one. */
   pile: z.array(cardSchema),
   cards: z.array(z.array(cardSchema)),
+  /** The taken card is the one that was dealt open. Nobody has thrown it away yet. */
+  fresh: z.boolean().default(false),
 })
 export type GinState = z.infer<typeof ginSchema>
 export const ginViewSchema = z.object({
@@ -242,6 +244,7 @@ function deal(state: GinState) {
     refused: 0,
     taken: null,
     onlyKnock: null,
+    fresh: false,
     limit: !oklahoma || !open ? 10 : state.options.aceGin && open.rank === 1 ? 0 : countOf(open),
     double: oklahoma && open?.suit === 'spades',
     result: null,
@@ -285,6 +288,7 @@ function begin(rng: number, order: readonly number[], options: GinOptions): GinS
     stock: [],
     pile: [],
     cards: [],
+    fresh: false,
   }
   deal(state)
   return state
@@ -475,6 +479,7 @@ function apply(state: GinState, seat: number, action: GinAction) {
       const card = state.pile.pop()!
       hand.push(card)
       state.taken = card.id
+      state.fresh = state.step === 'offer'
       state.step = 'discard'
       return
     }
@@ -494,11 +499,11 @@ function apply(state: GinState, seat: number, action: GinAction) {
     case 'knock': {
       const card = hand.find(({ id }) => id === action.cardId)!
       // The first open card came from nobody, so nobody has to leave it alone.
-      const first = state.pile.length === 0 && !hasElevenStart(state)
-      const back = card.id === state.taken && !first
+      const back = card.id === state.taken && !state.fresh
       state.cards[seat] = hand.filter((c) => c !== card)
       state.taken = null
       state.refused = 0
+      state.onlyKnock = null
       if (action.type === 'knock') {
         state.step = 'scored'
         score(state, seat)
@@ -520,7 +525,7 @@ function apply(state: GinState, seat: number, action: GinAction) {
 }
 
 function viewFor(state: GinState, me: number): GinView {
-  const { rng: _rng, stock, pile, cards, ...open } = state
+  const { rng: _rng, fresh: _fresh, stock, pile, cards, ...open } = state
   return {
     ...open,
     me,

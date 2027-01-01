@@ -308,24 +308,25 @@ function Lobby({
               disabled={!online}
               onChange={(game, next) => send({ type: 'setup', game, options: next })}
             />
-            {room > 0 && (
-              <Choice
-                label={t('Computer players', 'Computer am Tisch')}
-                value={computers}
-                values={Array.from({ length: room + 1 }, (_, count) => [count, String(count), ''])}
-                onChoose={(count) => send({ type: 'computers', count, level })}
-              />
-            )}
-            {computers > 0 && !isTeam(gameId) && (
+            <Choice
+              label={t('Computer players', 'Computer am Tisch')}
+              value={computers}
+              // You sit at the table yourself. Seats that people have taken are not free.
+              values={Array.from({ length: Math.max(...sizes) }, (_, n) => [n, String(n), ''])}
+              allows={(count) => count <= room}
+              onChoose={(count) => send({ type: 'computers', count, level })}
+            />
+            {!isTeam(gameId) && (
               <ComputerLevel
-                level={level}
+                level={computers > 0 ? level : null}
+                when={t('if one sits here', 'wenn einer mitspielt')}
                 onChoose={(next) => send({ type: 'computers', count: computers, level: next })}
               />
             )}
           </fieldset>
           <p
             aria-live="polite"
-            className="min-h-6 text-center text-lg leading-tight font-bold text-balance"
+            className="grid min-h-[2lh] place-items-center text-center text-lg leading-tight font-bold text-balance"
           >
             {!online
               ? t('Connection lost. Reconnecting…', 'Verbindung verloren. Neuer Versuch…')

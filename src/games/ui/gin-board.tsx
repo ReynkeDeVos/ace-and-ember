@@ -354,7 +354,7 @@ function Moves({
               disabled={!chosen || !discards}
               onClick={() => onAction({ type: 'discard', cardId })}
             >
-              {t('Discard', 'Abwerfen')}
+              {discards ? t('Discard', 'Abwerfen') : t('Knock', 'Klopfen')}
             </Button>
           )}
         </ActionPanel>

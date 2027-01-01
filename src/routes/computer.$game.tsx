@@ -116,24 +116,31 @@ function Setup({
     <GameFrame game={game} scrolls>
       <main className="mt-auto">
         <div className="px-5 pb-4 short:pb-2">
-          <h2 className="text-5xl short:text-4xl">
-            {together
-              ? t('With the computer', 'Mit dem Computer')
-              : automaton
-                ? t('Against the Nemesis', 'Gegen die Nemesis')
-                : t('Against the computer', 'Gegen den Computer')}
-          </h2>
-          <p className="mt-2 text-lg leading-tight text-pretty short:mt-1 short:text-base">
-            {automaton
-              ? t(
-                  'An automaton from the rulebook. It doesn’t think, it always follows the same fixed steps.',
-                  'Ein Automat aus der Spielregel. Er überlegt nicht, sondern folgt immer denselben festen Schritten.',
-                )
-              : t(
-                  'The computer thinks about every move itself. It only sees what a person in its seat would see.',
-                  'Der Computer überlegt jeden Zug selbst. Er sieht nur, was auch ein Mensch an seinem Platz sähe.',
-                )}
-          </p>
+          {/* Both texts share one place, so nothing moves when the other one is chosen. */}
+          <div className="grid *:[grid-area:1/1]">
+            {(game === 'duels' ? [false, true] : [false]).map((fixed) => (
+              <div key={String(fixed)} className={fixed === automaton ? undefined : 'invisible'}>
+                <h2 className="text-5xl short:text-4xl">
+                  {fixed
+                    ? t('Against the Nemesis', 'Gegen die Nemesis')
+                    : together
+                      ? t('With the computer', 'Mit dem Computer')
+                      : t('Against the computer', 'Gegen den Computer')}
+                </h2>
+                <p className="mt-2 text-lg leading-tight text-pretty short:mt-1 short:text-base">
+                  {fixed
+                    ? t(
+                        'An automaton from the rulebook. It doesn’t think, it always follows the same fixed steps.',
+                        'Ein Automat aus der Spielregel. Er überlegt nicht, sondern folgt immer denselben festen Schritten.',
+                      )
+                    : t(
+                        'The computer thinks about every move itself. It only sees what a person in its seat would see.',
+                        'Der Computer überlegt jeden Zug selbst. Er sieht nur, was auch ein Mensch an seinem Platz sähe.',
+                      )}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
         <PaperEdge className="text-panel" />
         <div className="grid gap-4 bg-panel px-5 pt-3 pb-safe short:gap-3">
@@ -155,10 +162,16 @@ function Setup({
               onChoose={(players) => onChange({ ...save, players })}
             />
           )}
-          {!together && !automaton && (
-            <ComputerLevel level={save.level} onChoose={(level) => onChange({ ...save, level })} />
+          {!together && (
+            <ComputerLevel
+              level={automaton ? null : save.level}
+              when={
+                game === 'duels' ? t('not for the Nemesis', 'nicht bei der Nemesis') : undefined
+              }
+              onChoose={(level) => onChange({ ...save, level })}
+            />
           )}
-          {automaton && (
+          {game === 'duels' && (
             <Link
               to="/learn/$game"
               params={{ game: 'nemesis' }}

@@ -55,6 +55,25 @@ test('unknown options fall back to the plain game', () => {
   expect(TABLES.gin.options({ mode: 'oklahoma' })).toEqual({ ...PLAIN_GIN, mode: 'oklahoma' })
 })
 
+test('gin tables from before the variations still open', () => {
+  const old = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(old)
+      : value && typeof value === 'object'
+        ? Object.fromEntries(
+            Object.entries(value).flatMap(([key, inner]) =>
+              key === 'onlyKnock' || key === 'fresh'
+                ? []
+                : [[key, key === 'options' ? { mode: 'classic' } : old(inner)]],
+            ),
+          )
+        : value
+  for (const seats of [2, 3, 4]) {
+    const state = TABLES.gin.create(5, seats, null)
+    expect(TABLES.gin.read(old(reload(state)))).toEqual(reload(state))
+  }
+})
+
 test('a table with others never plays the open game for one', () => {
   expect(TABLES.duel52.options({ ...PLAIN_TABLE, solo: true })).toEqual(PLAIN_TABLE)
   const nemesis = { rival: 'nemesis', start: 5 }

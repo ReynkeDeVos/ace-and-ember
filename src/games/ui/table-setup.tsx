@@ -21,12 +21,18 @@ interface Setting {
   /** Value and name. A switch has none. */
   values?: [value: string | number, label: string, note: string][]
   note?: string
-  /** Not for every number of players, or not together with another choice. */
+  /** Not for every number of players, or not together with another choice. It stays in sight then. */
   only?: (players: number, options: Options) => boolean
+  /** Says so beside the label, always, so nothing moves. */
+  when?: string
+  /** What the rules set while nobody can choose. Nothing without it. */
+  fixed?: (players: number, options: Options) => unknown
   /** Only for a table with nobody else. */
   alone?: boolean
   /** Everybody has to know it before the game. All other settings are variants. */
   main?: boolean
+  /** None of its values is more standard than the others. */
+  equal?: boolean
 }
 
 /** Games for two are also played as a tournament of four. */
@@ -43,6 +49,7 @@ const fourPlayers = (): Setting => ({
     ],
   ],
   only: (players) => players === 4,
+  when: t('only with four', 'nur zu viert'),
 })
 
 const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
@@ -67,6 +74,7 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
       ],
       // Teams have their own rules.
       only: (players) => players <= 3,
+      fixed: () => 'classic',
     },
     {
       key: 'aceGin',
@@ -76,6 +84,8 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
         'Ist die erste Karte ein Ass, beendet nur ein Gin die Runde.',
       ),
       only: (players, { mode }) => players <= 3 && mode === 'oklahoma',
+      when: t('only in Oklahoma', 'nur bei Oklahoma'),
+      fixed: () => false,
     },
     {
       key: 'moreBoxes',
@@ -85,6 +95,8 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
         'Unterbieten zählt wie 2 gewonnene Runden, ein Gin wie 3.',
       ),
       only: (players, { mode }) => players <= 3 && mode === 'oklahoma',
+      when: t('only in Oklahoma', 'nur bei Oklahoma'),
+      fixed: () => false,
     },
     {
       key: 'bonus',
@@ -95,6 +107,7 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
         ['equal', t('All 25', 'Alle 25'), t('Each hand won, too.', 'Auch jede gewonnene Runde.')],
       ],
       only: (players) => players <= 3,
+      fixed: () => 'classic',
     },
     {
       key: 'dealer',
@@ -106,6 +119,8 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
       ],
       // With three, whoever has lost always deals.
       only: (players) => players <= 2,
+      when: t('only with two', 'nur zu zweit'),
+      fixed: (players) => (players === 3 ? 'loser' : 'winner'),
     },
     {
       key: 'eleven',
@@ -116,6 +131,8 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
       ),
       // Oklahoma needs the open card.
       only: (players, { mode }) => players <= 3 && mode !== 'oklahoma',
+      when: t('not in Oklahoma', 'nicht bei Oklahoma'),
+      fixed: () => false,
     },
     {
       key: 'putBack',
@@ -125,6 +142,7 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
         'Die gerade genommene offene Karte darfst du gleich wieder abwerfen.',
       ),
       only: (players) => players <= 3,
+      fixed: () => false,
     },
     {
       key: 'lastChance',
@@ -134,6 +152,7 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
         'Mit der allerletzten Ablage darf man noch klopfen.',
       ),
       only: (players) => players <= 3,
+      fixed: () => false,
     },
     {
       key: 'shutout',
@@ -143,6 +162,7 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
         'Haben die anderen keine Punkte, verdoppelt sich die ganze Siegsumme.',
       ),
       only: (players) => players <= 3,
+      fixed: () => false,
     },
   ],
   cuttle: [
@@ -154,16 +174,20 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
         'Wer zuerst zweimal gewinnt, gewinnt die Partie.',
       ),
       only: (players) => players <= 2,
+      when: t('only with two', 'nur zu zweit'),
+      fixed: () => false,
     },
     {
       key: 'jokers',
-      label: t('With Jokers', 'Mit Jokern'),
+      label: t('Jokers', 'Joker'),
       note: t(
         'Two Jokers join. Each steals a lasting card.',
         'Zwei Joker spielen mit. Jeder stiehlt eine bleibende Karte.',
       ),
       // With more players they always join.
       only: (players) => players <= 2,
+      when: t('always with three and in teams', 'zu dritt und in Teams immer'),
+      fixed: (players, { cup }) => players === 3 || (cup ?? 'none') === 'none',
     },
     fourPlayers(),
   ],
@@ -179,24 +203,33 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
       ],
       // The expansion sets its own number of cards.
       only: (players, { heroes, banners }) => players <= 2 && !heroes && !banners,
+      when: t('with two, without heroes and bannermen', 'zu zweit, ohne Helden und Bannerträger'),
+      fixed: (players, { cup }) =>
+        players <= 2 ? null : (cup ?? 'none') === 'none' ? 'long' : 'standard',
     },
     {
       key: 'heroes',
       label: t('Heroes', 'Helden'),
       note: t('One open hero for each side.', 'Ein offener Held für jede Seite.'),
       only: (players) => players <= 2,
+      when: t('only with two', 'nur zu zweit'),
+      fixed: () => false,
     },
     {
       key: 'banners',
       label: t('Bannermen', 'Bannerträger'),
       note: t('Two of your ranks get stronger.', 'Zwei deiner Kartenwerte werden stärker.'),
       only: (players) => players <= 2,
+      when: t('only with two', 'nur zu zweit'),
+      fixed: () => false,
     },
     {
       key: 'forts',
       label: t('Forts', 'Festungen'),
       note: t('Help for lanes that are overrun.', 'Hilfe für überrannte Bahnen.'),
       only: (players) => players <= 2,
+      when: t('only with two', 'nur zu zweit'),
+      fixed: () => false,
     },
   ],
   crown: [
@@ -227,6 +260,7 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
       ],
       alone: true,
       main: true,
+      equal: true,
     },
     {
       key: 'start',
@@ -250,6 +284,9 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
         ['big', t('Big', 'Groß'), '6 × 6'],
       ],
       only: (players) => players <= 2,
+      when: t('always big with three or more', 'ab drei Personen immer groß'),
+      fixed: () => 'big',
+      main: true,
     },
     {
       key: 'shift',
@@ -271,6 +308,11 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
     },
   ],
 }))
+/** Why a game has no variant to choose now. */
+const CLOSED = spoken((): Partial<Record<TableGame, string>> => ({
+  gin: t('Teams have fixed rules.', 'Im Team sind die Regeln fest.'),
+  duels: t('Only against the Nemesis.', 'Nur gegen die Nemesis.'),
+}))
 const PLAINS: Partial<Record<TableGame, Options>> = {
   gin: { ...PLAIN_GIN },
   cuttle: { ...PLAIN_CUTTLE },
@@ -283,12 +325,18 @@ const PLAINS: Partial<Record<TableGame, Options>> = {
 /** The same word in both languages. */
 const STANDARD = 'Standard'
 
+const When = ({ children }: { children: string }) => (
+  <span className="font-medium">({children})</span>
+)
+
 /** A few values side by side. One of them is chosen. */
 export function Choice<Value extends string | number>({
   label,
   value: chosen,
   values,
   standard,
+  when,
+  allows,
   onChoose,
 }: {
   label: string
@@ -296,11 +344,17 @@ export function Choice<Value extends string | number>({
   values: [value: Value, name: string, note: string][]
   /** The value of the standard game, when there is one to come back to. */
   standard?: unknown
+  /** When there is something to choose. */
+  when?: string | undefined
+  /** Values that cannot be chosen now stay in sight, so nothing moves. */
+  allows?: (value: Value) => boolean
   onChoose: (value: Value) => void
 }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-base font-bold">{label}</legend>
+      <legend className="mb-1.5 text-base font-bold">
+        {label} {when && <When>{when}</When>}
+      </legend>
       <div
         className={cn(
           'grid gap-2',
@@ -316,6 +370,7 @@ export function Choice<Value extends string | number>({
             size="small"
             variant={chosen === value ? 'glow' : 'quiet'}
             aria-pressed={chosen === value}
+            disabled={allows?.(value) === false}
             onClick={() => onChoose(value)}
           >
             <span>
@@ -341,9 +396,12 @@ export function Choice<Value extends string | number>({
 /** How well the computer players play. In Regicide they always do their best. */
 export function ComputerLevel({
   level,
+  when,
   onChoose,
 }: {
-  level: Level
+  /** Null while no computer plays. */
+  level: Level | null
+  when?: string | undefined
   onChoose: (level: Level) => void
 }) {
   return (
@@ -354,6 +412,8 @@ export function ComputerLevel({
         ['easy', t('Easy', 'Leicht'), t('Makes mistakes.', 'Macht Fehler.')],
         ['strong', t('Strong', 'Stark'), t('Thinks ahead.', 'Denkt voraus.')],
       ]}
+      when={when}
+      allows={() => level !== null}
       onChoose={onChoose}
     />
   )
@@ -377,20 +437,25 @@ export function TableSetup({
   disabled?: boolean
   onChange: (game: TableGame, options: Options) => void
 }) {
-  const choices = (CHOICES()[game] ?? []).filter(
-    ({ only, alone: hidden }) => (alone || !hidden) && (only?.(players, options) ?? true),
-  )
+  const settings = CHOICES()[game] ?? []
+  const choices = settings.filter(({ alone: hidden }) => alone || !hidden)
   const plain = PLAINS[game] ?? {}
-  const valueOf = (key: string) => options[key] ?? plain[key]
+  const open = ({ only }: Setting) => only?.(players, options) ?? true
+  /** What the game is played with: the choice, or what the rules set. */
+  const valueOf = (setting: Setting) =>
+    open(setting) ? (options[setting.key] ?? plain[setting.key]) : setting.fixed?.(players, options)
   const set = (key: string, value: unknown) => onChange(game, { ...options, [key]: value })
-  const field = ({ key, label, values, note, main }: Setting) =>
-    values ? (
+  const field = (setting: Setting) => {
+    const { key, label, values, note, when, equal } = setting
+    return values ? (
       <Choice
         key={key}
         label={label}
-        value={valueOf(key)}
+        value={valueOf(setting)}
         values={values}
-        standard={main ? undefined : plain[key]}
+        standard={equal ? undefined : plain[key]}
+        when={when}
+        allows={() => open(setting)}
         onChoose={(value) => set(key, value)}
       />
     ) : (
@@ -399,10 +464,13 @@ export function TableSetup({
         name={key}
         label={label}
         note={note}
-        on={valueOf(key) === true}
+        when={when}
+        on={valueOf(setting) === true}
+        disabled={!open(setting)}
         onSwitch={(on) => set(key, on)}
       />
     )
+  }
   const variants = choices.filter(({ main }) => !main)
   return (
     <div className="grid gap-3 short:gap-2">
@@ -441,16 +509,21 @@ export function TableSetup({
       {choices.filter(({ main }) => main).map(field)}
       {variants.length > 0 && (
         <Rules
-          changes={variants.flatMap(({ key, label, values }) =>
-            valueOf(key) === plain[key]
-              ? []
-              : [values ? `${label}: ${values.find(([v]) => v === valueOf(key))?.[1]}` : label],
-          )}
+          changes={choices.flatMap((setting) => {
+            const { key, label, values, equal } = setting
+            const value = valueOf(setting)
+            if (equal || !open(setting) || value === plain[key]) return []
+            return [values ? `${label}: ${values.find(([v]) => v === value)?.[1]}` : label]
+          })}
+          closed={variants.some(open) ? null : (CLOSED()[game] ?? '')}
           disabled={disabled}
           onReset={() =>
             onChange(game, {
               ...options,
-              ...Object.fromEntries(variants.map(({ key }) => [key, plain[key]])),
+              // Also what cannot be chosen now. Otherwise it would come back with the next change.
+              ...Object.fromEntries(
+                settings.flatMap(({ key, equal }) => (equal ? [] : [[key, plain[key]]])),
+              ),
             })
           }
         >
@@ -467,18 +540,22 @@ export function TableSetup({
  */
 function Rules({
   changes,
+  closed,
   disabled,
   onReset,
   children,
 }: {
   /** What differs from the standard game. */
   changes: string[]
+  /** Why there is nothing to choose now. */
+  closed: string | null
   disabled: boolean
   onReset: () => void
   /** All settings of the variants. */
   children: ReactNode
 }) {
   const standard = changes.length === 0
+  const [first, ...others] = changes
   return (
     <fieldset>
       <legend className="mb-1.5 text-base font-bold">{t('Rules', 'Regeln')}</legend>
@@ -499,13 +576,20 @@ function Rules({
         <Drawer>
           <DrawerTrigger
             render={
-              <Button size="small" variant={standard ? 'quiet' : 'glow'}>
+              <Button size="small" variant={standard ? 'quiet' : 'glow'} disabled={closed !== null}>
                 <span>
                   {t('Variants', 'Varianten')}
-                  <span className="block text-base leading-tight font-medium text-balance">
-                    {standard
-                      ? t('For when you know the game.', 'Wenn du das Spiel schon kennst.')
-                      : changes.join(', ')}
+                  {/* Always two lines, so the table below stays where it is. */}
+                  <span className="line-clamp-2 min-h-[2lh] text-base leading-tight font-medium text-balance">
+                    {closed ??
+                      (standard
+                        ? t('For when you know the game.', 'Wenn du das Spiel schon kennst.')
+                        : others.length === 0
+                          ? first
+                          : t(
+                              `${first} and ${others.length} more`,
+                              `${first} und ${others.length} mehr`,
+                            ))}
                   </span>
                 </span>
               </Button>
@@ -541,13 +625,17 @@ function Switch({
   name,
   label,
   note,
+  when,
   on,
+  disabled,
   onSwitch,
 }: {
   name: string
   label: string
   note: string | undefined
+  when: string | undefined
   on: boolean
+  disabled: boolean
   onSwitch: (on: boolean) => void
 }) {
   return (
@@ -561,11 +649,12 @@ function Switch({
         aria-describedby={`note-${name}`}
         type="checkbox"
         checked={on}
+        disabled={disabled}
         onChange={(event) => onSwitch(event.target.checked)}
         className="size-6 shrink-0"
       />
       <span>
-        <strong>{label}</strong>
+        <strong>{label}</strong> {when && <When>{when}</When>}
         <span id={`note-${name}`} className="block text-base">
           {note}
         </span>

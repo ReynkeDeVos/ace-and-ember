@@ -207,3 +207,48 @@ test('variation: in Oklahoma an ace asks for gin, and more boxes count', () => {
     [5, 0],
   ])
 })
+
+test('variation: more boxes for an undercut', () => {
+  const cards = [hand('1c 2c 3c 5d 5h 5s 9c 9d 9h 10d 13s'), hand(EVEN)]
+  const done = mustPlay(gin, using({ mode: 'oklahoma', moreBoxes: true }, { cards }), KNOCK)
+  expect([done.result?.kind, done.boxes]).toEqual(['undercut', [0, 2]])
+})
+
+test('variation: only a card that somebody threw away comes back with a limit', () => {
+  const back = { type: 'discard', cardId: 'clubs-7' } as const
+  const first = { cards: [hand(BADLY), hand(EVEN)], pile: hand('7c'), stock: hand('1d 1h 1s 3h') }
+  const taken = (step: GinState['step']) =>
+    mustPlay(gin, using({ putBack: true }, { ...first, step }), { type: 'take' })
+  // Both times the pile held this one card only. The first one came from nobody.
+  expect(mustPlay(gin, taken('offer'), back).onlyKnock).toBe(null)
+  expect(mustPlay(gin, taken('draw'), back).onlyKnock).toBe('back')
+  expect('fresh' in gin.viewFor(taken('offer'), 1)).toBe(false)
+})
+
+const same = (seats: number, plain: Partial<GinOptions>, more: Partial<GinOptions>) => {
+  const made = [plain, { ...plain, ...more }].map((options) =>
+    gin.create(11, seats, { ...PLAIN_GIN, ...options }),
+  )
+  expect({ ...made[1], options: null }).toEqual({ ...made[0], options: null })
+}
+
+test('a variation without its game changes nothing', () => {
+  same(2, { mode: 'oklahoma' }, { eleven: true })
+  same(2, {}, { aceGin: true, moreBoxes: true })
+  const cards = [hand('1c 2c 3c 4c 5d 5h 5s 9c 9d 9h 13s'), hand(BADLY)]
+  expect(mustPlay(gin, using({ moreBoxes: true }, { cards }), KNOCK).boxes).toEqual([1, 0])
+  // With three, whoever has lost deals.
+  const round = (dealer: GinOptions['dealer']) => {
+    const s = { ...gin.create(3, 3, { ...PLAIN_GIN, dealer }), rng: 1 }
+    const [seat, other] = s.pair
+    const hands = s.cards.map((own, i) =>
+      i === seat ? hand(WELL) : i === other ? hand(BADLY) : own,
+    )
+    const done = mustPlay(gin, { ...s, cards: hands, turn: seat, step: 'discard' as const }, KNOCK)
+    return [mustPlay(gin, done, ...done.ready.map(() => ({ type: 'next' }) as const)).dealer, other]
+  }
+  for (const dealer of ['winner', 'loser', 'turns'] as const) {
+    const [deals, lost] = round(dealer)
+    expect(deals).toBe(lost)
+  }
+})

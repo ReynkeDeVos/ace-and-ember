@@ -440,8 +440,8 @@ export function DeadRules() {
       <Part title={t('Harder', 'Schwerer')}>
         <p>
           {t(
-            'Play with two Jokers, with one, or with none. Your score is the cards left over.',
-            'Spiele mit zwei Jokern, mit einem oder ohne. Deine Punkte sind die Karten, die übrig bleiben.',
+            'The standard game has two Jokers. One is harder, none is hardest. Your score is the cards left over.',
+            'Zum Standardspiel gehören zwei Joker. Mit einem ist es schwerer, ohne am schwersten. Deine Punkte sind die Karten, die übrig bleiben.',
           )}
         </p>
       </Part>

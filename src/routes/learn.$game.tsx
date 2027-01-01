@@ -6,12 +6,11 @@ import { isLessonId, LESSONS } from '#/lessons'
 import { t } from '#/lib/language'
 import { isGameId } from '#/lib/profile'
 
-const lessonName = (id: string) =>
-  id === 'nemesis'
-    ? t('the Nemesis', 'Die Nemesis')
-    : isGameId(id)
-      ? GAME_INFO[id].name
-      : t('a game', 'Ein Spiel')
+function titleOf(id: string) {
+  if (id === 'nemesis') return t('How the Nemesis works', 'So funktioniert die Nemesis')
+  const name = isGameId(id) ? GAME_INFO[id].name : t('a game', 'Ein Spiel')
+  return t(`Learn ${name}`, `${name} lernen`)
+}
 
 export const Route = createFileRoute('/learn/$game')({
   ssr: false,
@@ -19,12 +18,7 @@ export const Route = createFileRoute('/learn/$game')({
     if (!isLessonId(game)) throw notFound()
     return LESSONS[game]()
   },
-  head: ({ params: { game } }) => {
-    const name = lessonName(game)
-    return {
-      meta: [{ title: t(`Learn ${name} | Ace & Ember`, `${name} lernen | Ace & Ember`) }],
-    }
-  },
+  head: ({ params: { game } }) => ({ meta: [{ title: `${titleOf(game)} | Ace & Ember` }] }),
   component: Learn,
 })
 

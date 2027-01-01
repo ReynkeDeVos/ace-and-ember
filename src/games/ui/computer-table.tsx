@@ -132,7 +132,7 @@ export function ComputerTable({
           signal ? [{ seat: from, text: pick(SIGNALS()[signal], Math.random) }] : [],
         )
         if (answers.length > 0) void speak(answers)
-        else if (!automaton)
+        else
           hear(TABLES[game].talk(TABLES[game].viewFor(state, me), TABLES[game].viewFor(next, me)))
       },
       seat,
