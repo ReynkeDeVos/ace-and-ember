@@ -51,8 +51,8 @@ export function CardFace({
             'absolute bottom-0 left-1/2 max-w-none -translate-x-1/2',
             // A treasure is as wide as high, so it may fill the width.
             game === 'loop' ? 'card-object' : 'card-figure',
-            // The low guild members and the Jester are drawn small.
-            card.rank <= 5 && figure.includes('/crew/') && 'origin-bottom scale-125',
+            // The Jester is drawn small. The guild members are small on purpose, when their number is.
+            card.rank === 0 && figure.includes('/crew/') && 'origin-bottom scale-125',
           )}
         />
       )}

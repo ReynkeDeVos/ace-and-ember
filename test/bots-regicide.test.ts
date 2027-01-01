@@ -27,7 +27,10 @@ test('a companion in Regicide takes an exact kill, unless fewer cards do as well
   const attacks = (damage: number) =>
     movesWith(spades, { damage }).flatMap((move) => (move.type === 'attack' ? [move.cardIds] : []))
   expect(attacks(13), 'one 7 is exact').toEqual([['spades-7']])
-  expect(attacks(14), 'nothing is exact').toHaveLength(3)
+  expect(attacks(14), 'nothing is exact, and a small hand has to end it').toEqual([
+    ['spades-7'],
+    ['spades-10'],
+  ])
   const pair = [...spades, { id: 'diamonds-3', suit: 'diamonds' as const, rank: 3 }]
   const two = movesWith(pair, { damage: 14 }).map(
     (move) => 'cardIds' in move && move.cardIds.length,
@@ -36,4 +39,23 @@ test('a companion in Regicide takes an exact kill, unless fewer cards do as well
     two.toSorted((a, b) => Number(a) - Number(b)),
     'two 3s are exact, and single cards stay possible',
   ).toEqual([1, 1, 1, 1, 2])
+})
+
+test('a companion in Regicide lets everybody draw when somebody has hardly a card left', () => {
+  const own: Card[] = [
+    ...clubs(6, 9),
+    { id: 'diamonds-7', suit: 'diamonds', rank: 7 },
+    { id: 'spades-8', suit: 'spades', rank: 8 },
+    { id: 'hearts-9', suit: 'hearts', rank: 9 },
+  ]
+  const suits = (others: number, damage = 0) => {
+    const hands = [own, clubs(2, 3, 4, 5, 6, 7).slice(0, others)]
+    const enemy: Card = { id: 'spades-11', suit: 'spades', rank: 11 }
+    return movesWith(own, { hands, enemy, damage }).flatMap((move) =>
+      move.type === 'attack' ? [move.cardIds.join()] : [],
+    )
+  }
+  expect(suits(2), 'the other one is nearly out').toEqual(['diamonds-7'])
+  expect(suits(6), 'both hold enough').toHaveLength(5)
+  expect(suits(2, 11), 'an exact kill still comes first').toContain('hearts-9')
 })
