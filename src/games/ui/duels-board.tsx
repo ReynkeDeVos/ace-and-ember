@@ -130,7 +130,7 @@ function HeroChoice({
         result
       ) : moves.length === 0 ? (
         <Waiting
-          hint={notice ?? t('Both of you choose a hero.', 'Ihr wählt beide einen Helden.')}
+          hint={notice ?? t('Both of you choose a hero.', 'Ihr wählt beide eine Figur.')}
           who={nameOf(view.turn)}
         />
       ) : (
@@ -149,14 +149,22 @@ function HeroChoice({
           {hero && (
             <SheetDrawer
               fighter={newcomer(hero, nemesis)}
-              trigger={<Button variant="quiet">{t('Abilities', 'Fähigkeiten')}</Button>}
+              trigger={
+                <Button size="small" variant="quiet">
+                  {t('Abilities', 'Fähigkeiten')}
+                </Button>
+              }
             />
           )}
-          <Button disabled={!hero} onClick={() => hero && onAction({ type: 'pick', hero })}>
+          <Button
+            size="small"
+            disabled={!hero}
+            onClick={() => hero && onAction({ type: 'pick', hero })}
+          >
             {hero
               ? t(
                   `${nemesis ? 'Fight' : 'Play'} the ${HEROES()[hero].name}`,
-                  `${HEROES()[hero].name}: ${nemesis ? 'bekämpfen' : 'spielen'}`,
+                  `${HEROES()[hero].name} ${nemesis ? 'bekämpfen' : 'spielen'}`,
                 )
               : t('Tap a portrait', 'Tippe auf ein Bild')}
           </Button>
