@@ -280,7 +280,12 @@ export function CollapsiBoard({
                       'relative @container-size flex size-full items-center justify-center rounded-card bg-paper text-ink shadow-lift transition-[scale,opacity,translate] duration-500',
                       stone.down && 'translate-y-4 scale-50 opacity-0 delay-200',
                       free.has(i) && mine && 'outline-4 outline-light',
-                      mine && !free.has(i) && step < 0 && at !== i && 'brightness-70',
+                      mine &&
+                        free.size > 0 &&
+                        !free.has(i) &&
+                        step < 0 &&
+                        at !== i &&
+                        'brightness-70',
                       step > 0 && 'bg-light',
                       tile === i && 'outline-6',
                     )}
