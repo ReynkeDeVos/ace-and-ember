@@ -112,7 +112,8 @@ export function useTurning(open: boolean) {
   const [turning, setTurning] = useState(false)
   if (open !== was) {
     setWas(open)
-    setTurning(open && !isCalm())
+    // Nobody sees it in a hidden tab, and it must not wait there.
+    setTurning(open && !isCalm() && document.visibilityState === 'visible')
   }
   return [turning, () => setTurning(false)] as const
 }
@@ -123,13 +124,13 @@ export function useTurning(open: boolean) {
  */
 export function TurnedCard({
   game,
-  turns = true,
+  turns,
   onTurned,
   back,
   children,
 }: {
   game: GameId
-  turns?: boolean
+  turns: boolean
   onTurned?: () => void
   /** How its back looked before. */
   back?: string

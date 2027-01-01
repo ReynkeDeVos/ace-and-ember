@@ -22,6 +22,7 @@ import {
   type CrownView,
   type Zone,
 } from '#/games/crown'
+import { isCalm } from '#/lib/beat'
 import { useCoach } from '#/lib/coach'
 import { spoken, t } from '#/lib/language'
 import { travels, withCardMotion } from '#/lib/motion'
@@ -479,12 +480,14 @@ function Clash({
         <Force
           Icon={Sword}
           value={attacker.strength}
+          placed={attacker.placed.attack}
           cards={[...attacker.weapons, ...attacker.placed.attack.filter((c) => c.suit !== 'clubs')]}
         />
         <span className="text-base">{t('against', 'gegen')}</span>
         <Force
           Icon={Shield}
           value={defender.block}
+          placed={defender.placed.defense}
           cards={[...defender.armor, ...defender.placed.defense.filter((c) => c.suit !== 'spades')]}
         />
       </div>
@@ -500,7 +503,18 @@ function Clash({
   )
 }
 
-function Force({ Icon, value, cards }: { Icon: typeof Sword; value: number; cards: Card[] }) {
+function Force({
+  Icon,
+  value,
+  placed,
+  cards,
+}: {
+  Icon: typeof Sword
+  value: number
+  /** These lay face down until now. The others were open already. */
+  placed: Card[]
+  cards: Card[]
+}) {
   return (
     <div className="flex min-w-0 items-center gap-2">
       <Icon className="size-5 shrink-0 text-light" aria-hidden="true" />
@@ -515,7 +529,7 @@ function Force({ Icon, value, cards }: { Icon: typeof Sword; value: number; card
             aria-label={cardName(card)}
             className="h-12 w-8 min-w-0 short:h-9 short:w-6"
           >
-            <TurnedCard game="crown">
+            <TurnedCard game="crown" turns={!isCalm() && placed.some(({ id }) => id === card.id)}>
               <CardFace card={card} game="crown" />
             </TurnedCard>
           </span>

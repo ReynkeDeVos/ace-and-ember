@@ -786,6 +786,8 @@ function UnitCard({
   const attacks =
     side !== sideOf(view, view.me) &&
     happened.some(({ type, uid }) => type === 'attack' && uid === unit.uid)
+  // It strikes before it has turned over completely.
+  if (attacks && turning) turned()
   return (
     <button
       type="button"

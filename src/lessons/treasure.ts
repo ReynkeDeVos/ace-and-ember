@@ -231,7 +231,7 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'So put a card back on its left, for a spade. It is always the soil you cleared last, here the 7 of clubs at the top right. Only without soil you use rock.',
+            'So put a card back on its left, for a spade. It is always the soil you cleared last, here the 7 of Clubs at the top right. You use rock only without soil.',
             'Lege also links von ihr eine Karte zurück, für einen Spaten. Es ist immer deine zuletzt weggeräumte Erde, hier die Kreuz 7 oben rechts. Nur ohne Erde nimmst du Fels.',
           ),
           do: { type: 'fill', cell: at(3, 2), stay: at(4, 2) },

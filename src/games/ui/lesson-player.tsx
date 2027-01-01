@@ -41,8 +41,9 @@ const SOLO: Partial<Record<GameId, () => ReactNode>> = {
 const GLOW =
   'border-radius: 0.5rem; outline: 5px solid var(--color-pointer); outline-offset: 3px; box-shadow: 0 0 0 3px var(--night), 0 0 1.6rem 0.9rem color-mix(in srgb, var(--color-pointer) 65%, transparent); z-index: 20; animation: hint 650ms ease-in-out infinite alternate'
 
-/** The time to read one letter, in milliseconds. */
+/** The time to read one letter, in milliseconds, and the most that a text holds up its moves. */
 const READ = 35
+const MOST_READ = 4500
 
 /**
  * Runs a lesson, always from its beginning. One table stays while its game goes on. Only a part that
@@ -154,7 +155,10 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         nudged,
         auto: clear ? undefined : auto,
         // The text comes first, then each move can be followed on its own.
-        pause: Math.max(moved === 0 ? step.say.length * READ : 0, step.fast ? 750 : 1100),
+        pause: Math.max(
+          moved === 0 ? Math.min(step.say.length * READ, MOST_READ) : 0,
+          step.fast ? 750 : 1100,
+        ),
         allows(action) {
           if (action === auto || (step.do && sameMove(action, step.do))) return true
           setNudged((times) => times + 1)
