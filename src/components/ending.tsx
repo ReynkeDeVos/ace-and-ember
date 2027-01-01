@@ -87,21 +87,18 @@ export function Ending({
   const own = useState<Scene>('open')
   const [shows, setShows] = replay ? ([replay.scene, replay.setScene] as const) : own
   const open = shows === 'open' || shows === 'again'
-  /** The last blow has landed, or the curtain has fallen. */
-  const [ready, setReady] = useState(false)
+  /** The scene that has settled: the last blow has landed, or the buttons have appeared. */
+  const [settled, setSettled] = useState<Scene>()
+  const ready = settled === shows
   const scene = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
     // A second tap on the last move must not put the table away, and one more must not leave the scene.
-    const timer = setTimeout(() => setReady(true), isCalm() ? 400 : 400 + beatLength() * 2)
-    return () => {
-      clearTimeout(timer)
-      setReady(false)
-    }
-    // The wait begins anew when the curtain falls.
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
-  }, [open])
+    const quick = shows === 'away' || shows === 'again' || isCalm()
+    const timer = setTimeout(() => setSettled(shows), quick ? 400 : 700 + beatLength() * 1.2)
+    return () => clearTimeout(timer)
+  }, [shows])
   useEffect(() => {
     if (shows === 'open') playCues([[won ? 'win' : 'lose', won ? 0.5 : 1]])
     if (open && !won) hushMusic()
