@@ -208,8 +208,8 @@ export function TreasureRules() {
       <Part title={t('The ground', 'Der Boden')}>
         <p>
           {t(
-            'The first row is open. Two traps hide from the third row down, but never in the two lowest corners.',
-            'Die erste Reihe liegt offen. Ab der dritten Reihe sind zwei Fallen versteckt, aber nie in den beiden untersten Ecken.',
+            'The first row is open. The first two rows hold only soil and rock. Diamonds and the two traps hide from the third row down, but never a trap in the two lowest corners.',
+            'Die erste Reihe liegt offen. In den ersten zwei Reihen gibt es nur Erde und Fels. Ab der dritten Reihe liegen die Karokarten und die zwei Fallen, in den beiden untersten Ecken aber nie eine Falle.',
           )}
         </p>
         <SuitRule suit="clubs">
@@ -327,8 +327,8 @@ export function TreasureRules() {
       <Part title={t('Score', 'Punkte')}>
         <p>
           {t(
-            '100 for coming home, plus the diamonds you still hold, plus 2 for each spade left, minus 15 for each diamond you did not find.',
-            '100 für die Heimkehr, plus die Karokarten, die du noch hast, plus 2 für jeden übrigen Spaten, minus 15 für jede Karokarte, die du nicht gefunden hast.',
+            '100 for coming home, plus the diamonds you still hold, plus 2 for each spade left, minus 15 for each diamond you did not find. The original only knows winning and losing, the score is our own.',
+            '100 für die Heimkehr, plus die Karokarten, die du noch hast, plus 2 für jeden übrigen Spaten, minus 15 für jede Karokarte, die du nicht gefunden hast. Im Original gibt es nur Sieg oder Niederlage, die Punkte sind von uns.',
           )}
         </p>
       </Part>
