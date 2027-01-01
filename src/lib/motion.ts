@@ -185,9 +185,10 @@ export function withCardMotion(
   { beat, cues = [], ...given }: { beat?: Beat | undefined; cues?: Cue[]; deals?: boolean } = {},
 ) {
   const deals = given.deals || cues.some(([sound]) => sound === 'shuffle')
+  // A deck that is still being dealt is not the one that lies ready.
+  const shuffled = !shuffling && theDeck() !== null
   tidy?.()
   if (!deals) playCues(cues)
-  const shuffled = theDeck() !== null
   if (!document.startViewTransition || document.visibilityState === 'hidden') {
     change()
     return
@@ -227,6 +228,8 @@ export function withCardMotion(
   let twins: { card: HTMLElement; name: string }[] = []
   /** When each of them leaves the pile. */
   let leaves: number[] = []
+  /** When any card leaves it, whoever gets it. */
+  let departures: number[] = []
   /** The same for the cards of the others, which only their number tells. */
   let unseen: { place: HTMLElement; at: number }[] = []
   /** Those cards on their way. */
@@ -300,8 +303,19 @@ export function withCardMotion(
     }
     // The change itself may have put something else in its place.
     cut = stop
+    /** Everybody else who gets cards. Whoever sits out sees only theirs. */
+    const others = deals
+      ? [...document.querySelectorAll<HTMLElement>('[data-holds]')].filter(
+          (place) => Number(place.dataset['holds']) > 0 && place.getBoundingClientRect().width > 0,
+        )
+      : []
     // A board with a place for the deck shuffles it there, see useDeal.
-    if (deals && !shuffled && !theDeck() && (newCards().length > 0 || lyingThings().length > 0)) {
+    if (
+      deals &&
+      !shuffled &&
+      !theDeck() &&
+      newCards().length + lyingThings().length + others.length > 0
+    ) {
       playShuffle()
       if (!isCalm()) {
         lead = SHUFFLE_TIME
@@ -332,29 +346,35 @@ export function withCardMotion(
       .map((card) => ({ card, kinds: kindsOf(card) }))
     for (const { card } of drawn) card.style.setProperty('view-transition-class', 'card drawn')
     // At a new table everybody gets their cards in turn.
-    const others = deck
-      ? [...document.querySelectorAll<HTMLElement>('[data-holds]')].filter(
-          (place) => Number(place.dataset['holds']) > 0 && place.getBoundingClientRect().width > 0,
-        )
-      : []
     const order = dealOrder(
       drawn.length,
-      others.map((place) => Number(place.dataset['holds'])),
+      deck ? others.map((place) => Number(place.dataset['holds'])) : [],
     )
     // A large hand is dealt faster, so nobody waits for it.
-    const step = dealStep(order.length, others.length + 1, Math.max(pace * 0.4, DEAL_STEP))
+    const step = dealStep(
+      order.length,
+      deck ? others.length + 1 : 1,
+      Math.max(pace * 0.4, DEAL_STEP),
+    )
     const turns = order.map((to, i) => ({
       place: to === null ? null : (others[to] ?? null),
       at: lead + i * step,
     }))
+    departures = turns.map(({ at }) => at)
     leaves = turns.flatMap(({ place, at }) => (place ? [] : [at]))
     unseen = turns.flatMap(({ place, at }) => (place ? [{ place, at }] : []))
     dealtAt = lead + step * order.length
     dealing = dealtAt + (deals ? layTime(lyingThings()) : 0)
     style.setProperty('--dealing', `${Math.round(dealing)}ms`)
-    if (deals && !isCalm()) {
+    if (deck) {
       dealer = transition
       dataset['dealing'] = ''
+      // What lies in a place of its own comes with that place, see flyFrom.
+      for (const card of travellers()) {
+        if (!card.closest('[data-lies]')) continue
+        twins.push({ card, name: nameOf(card) })
+        card.style.setProperty('view-transition-name', 'none')
+      }
     }
   })
   cut = stop
@@ -366,10 +386,7 @@ export function withCardMotion(
       if (deck)
         handOut(
           deck,
-          [
-            ...[...leaves, ...unseen.map(({ at }) => at)].toSorted((a, b) => a - b),
-            ...things.map((_, i) => dealtAt + (i * layTime(things)) / things.length),
-          ],
+          [...departures, ...things.map((_, i) => dealtAt + (i * layTime(things)) / things.length)],
           dealing,
           pace,
         )
@@ -382,7 +399,11 @@ export function withCardMotion(
         backs.push(back)
         takeUp(back, deck.getBoundingClientRect(), place, { delay: at, duration: flight })
       }
-      const heard = leaves.map((at): Cue => ['slide', at / pace])
+      // With several players the cards follow so closely that only every second one is heard.
+      const nth = unseen.length > 0 ? 2 : 1
+      const heard = departures
+        .filter((_, i) => i % nth === 0)
+        .map((at): Cue => ['slide', at / pace])
       if (deals) return playCues(heard)
       // So many cards more than before are in the hands that nobody sees.
       const gains = new Map(
