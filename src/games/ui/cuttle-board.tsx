@@ -6,6 +6,7 @@ import { CardButton } from '#/components/card-button'
 import { CardFace } from '#/components/card-face'
 import { Pile } from '#/components/deck'
 import { ActionPanel, BackToTable } from '#/components/game-frame'
+import { SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { cardName, rankName, type Card } from '#/games/cards'
@@ -59,7 +60,7 @@ const SPELLS = spoken((): Record<number, string> => ({
     'Ten points, and the best card to scuttle with.',
     'Zehn Punkte, und die beste Karte zum Versenken.',
   ),
-  11: t('Steals the points of an enemy.', 'Stiehlt die Punkte eines Gegners.'),
+  11: t('Steals an opposing point card.', 'Stiehlt eine gegnerische Punktekarte.'),
   12: t('Protects your other cards.', 'Schützt deine anderen Karten.'),
   13: t('Lowers your goal.', 'Senkt dein Ziel.'),
 }))
@@ -183,8 +184,9 @@ export function CuttleBoard({
             : t('Your hand', 'Deine Hand')
         }
         className={cn(
-          'flex min-h-0 flex-col px-3 pt-2',
+          'flex min-h-0 flex-col px-3 pt-2 short:pt-1',
           foes.length > 1 ? 'flex-4' : 'flex-5 wide:flex-4',
+          source && mine && 'short:flex-6',
         )}
       >
         {source && mine && (
@@ -203,7 +205,9 @@ export function CuttleBoard({
             gridTemplateColumns: `repeat(${Math.max(4, Math.ceil(pool.length / (pool.length > 14 ? 4 : 2)))}, minmax(0, 1fr))`,
           }}
           className={cn(
-            'grid min-h-0 flex-1 auto-rows-fr gap-2 pt-1.5 pb-3 [--fit:7rem]',
+            'grid min-h-0 flex-1 auto-rows-fr gap-2 pt-1.5 pb-3 [--fit:7rem] short:gap-1.5 short:pb-2',
+            pool.length === 5 && 'short:grid-cols-5!',
+            pool.length === 6 && 'short:grid-cols-6!',
             // The scrap pile is too large for one row.
             !(mine && view.step === 'three') && 'card-row',
           )}
@@ -254,42 +258,37 @@ export function CuttleBoard({
           <ActionPanel
             hint={
               notice ??
-              (own.length === 0
-                ? t(
-                    `${SPELLS()[card.rank]} Not possible now.`,
-                    `${SPELLS()[card.rank]} Geht gerade nicht.`,
-                  )
-                : stolen && (card.rank === 2 || card.rank === 9)
-                  ? !options.some((move) => move.type === 'oneOff')
+              (stolen && (card.rank === 2 || card.rank === 9)
+                ? !options.some((move) => move.type === 'oneOff')
+                  ? t(
+                      `Scuttling scraps the ${nameOfCard(stolen.card)} with everything on it.`,
+                      `Versenken vernichtet ${nameOfCard(stolen.card)} mit allem, was darauf liegt.`,
+                    )
+                  : aim === stolen.card.id
                     ? t(
-                        `Scuttling scraps the ${nameOfCard(stolen.card)} with everything on it.`,
-                        `Versenken vernichtet ${nameOfCard(stolen.card)} mit allem, was darauf liegt.`,
+                        `The ${nameOfCard(stolen.card)} goes, with everything that lies on it.`,
+                        `${nameOfCard(stolen.card)} kommt weg, mit allem, was darauf liegt.`,
                       )
-                    : aim === stolen.card.id
-                      ? t(
-                          `The ${nameOfCard(stolen.card)} goes, with everything that lies on it.`,
-                          `${nameOfCard(stolen.card)} kommt weg, mit allem, was darauf liegt.`,
-                        )
-                      : t(
-                          `Only the thief goes. The ${nameOfCard(stolen.card)} is set free.`,
-                          `Nur der Dieb kommt weg. ${nameOfCard(stolen.card)} wird wieder frei.`,
-                        ) +
-                        (options.some((move) => move.type === 'scuttle')
-                          ? t(' Scuttling takes both.', ' Versenken nimmt beide mit.')
-                          : '')
-                  : aims.size > 0 && !aim
-                    ? t(
-                        `${SPELLS()[card.rank]} Or tap a lit card.`,
-                        `${SPELLS()[card.rank]} Oder tippe eine leuchtende Karte an.`,
-                      )
-                    : SPELLS()[card.rank])
+                    : t(
+                        `Only the thief goes. The ${nameOfCard(stolen.card)} is set free.`,
+                        `Nur der Dieb kommt weg. ${nameOfCard(stolen.card)} wird wieder frei.`,
+                      ) +
+                      (options.some((move) => move.type === 'scuttle')
+                        ? t(' Scuttling takes both.', ' Versenken nimmt beide mit.')
+                        : '')
+                : aims.size > 0 && !aim && options.length > 0
+                  ? t(
+                      `${SPELLS()[card.rank]} Or tap a lit target.`,
+                      `${SPELLS()[card.rank]} Oder tippe auf ein helles Ziel.`,
+                    )
+                  : SPELLS()[card.rank])
             }
           >
             {options.length === 0 ? (
               <Button disabled>
                 {aims.size > 0
-                  ? t('Choose a target', 'Wähle ein Ziel')
-                  : t('No use for it now', 'Bringt gerade nichts')}
+                  ? t('Tap a lit target', 'Tippe auf ein helles Ziel')
+                  : t('Can’t play this card now', 'Jetzt nicht spielbar')}
               </Button>
             ) : (
               options.map((move, i) => (
@@ -333,7 +332,7 @@ function questionOf(view: CuttleView, asks: number) {
         'Zeig drei deiner Karten. Zwei davon verlierst du.',
       )
     case 'four':
-      return t('Which two cards does your enemy lose?', 'Welche zwei Karten verliert dein Gegner?')
+      return t('Which two cards do you scrap?', 'Welche zwei Karten vernichtest du?')
     case 'five':
       return t('Which card do you throw away?', 'Welche Karte wirfst du ab?')
     case 'limit':
@@ -447,19 +446,43 @@ function Answer({
         )
   return (
     <ActionPanel hint={notice ?? hint}>
-      <Button variant="quiet" onClick={() => play({ type: 'counter', cardId: null })}>
-        {answers.length === 0
-          ? t('You cannot stop it', 'Du kannst es nicht stoppen')
-          : t('Let it happen', 'Zulassen')}
-      </Button>
-      {answers.map(({ move, cardId }) => (
-        <Button key={cardId} variant="glow" data-spot="counter" onClick={() => play(move)}>
-          {view.step === 'nine'
-            ? t('Send it back with the', 'Zurück mit')
-            : t('Stop it with the', 'Stoppen mit')}{' '}
-          {nameOfCard(hand.find((card) => card.id === cardId) ?? pending.card)}
+      <div className={cn('flex gap-3', answers.length > 2 && 'gap-1')}>
+        <Button
+          size="small"
+          className="flex-1"
+          variant="quiet"
+          onClick={() => play({ type: 'counter', cardId: null })}
+        >
+          {answers.length === 0
+            ? t('You cannot stop it', 'Du kannst es nicht stoppen')
+            : t('Allow', 'Zulassen')}
         </Button>
-      ))}
+        {answers.map(({ move, cardId }) => {
+          const card = hand.find((c) => c.id === cardId) ?? pending.card
+          const nine = view.step === 'nine'
+          return (
+            <Button
+              key={cardId}
+              size="small"
+              className="flex-1 flex-wrap gap-1 px-1 py-1 leading-none"
+              variant="glow"
+              data-spot="counter"
+              aria-label={
+                nine
+                  ? t(`Send back with the ${nameOfCard(card)}`, `Zurück mit ${nameOfCard(card)}`)
+                  : t(`Stop with the ${nameOfCard(card)}`, `Stoppen mit ${nameOfCard(card)}`)
+              }
+              onClick={() => play(move)}
+            >
+              {nine ? t('Return', 'Zurück') : t('Stop', 'Stopp')}
+              <span className="inline-flex items-center gap-0.5">
+                {card.rank}
+                {card.suit && <SuitShape suit={card.suit} className="size-4" />}
+              </span>
+            </Button>
+          )
+        })}
+      </div>
     </ActionPanel>
   )
 }
@@ -514,7 +537,7 @@ function Realm({
         className={cn(
           'flex shrink-0 items-center gap-2 rounded-sm px-2 py-1 text-left text-base leading-5',
           active ? 'bg-paper text-ink' : foe ? 'bg-panel' : 'bg-mid',
-          aims.has(seatId) && 'animate-beckon outline-3 outline-danger',
+          aims.has(seatId) && 'min-h-[44px] animate-beckon outline-3 outline-danger',
           aim === seatId && 'outline-4 outline-light',
         )}
       >
@@ -611,7 +634,8 @@ function Place({
   const target = aims.has(place.card.id) ? place.card.id : top
   const look = (id: string) =>
     cn(
-      aims.has(id) && 'animate-beckon text-danger outline-3 outline-danger',
+      aims.has(id) &&
+        'min-h-[44px] min-w-[44px] animate-beckon text-danger outline-3 outline-danger',
       aim === id && 'outline-4 outline-light',
     )
   const thiefCard = thief && (
@@ -833,7 +857,9 @@ export function newsOf(
         )
   const decider = deciderOf(view)
   if (decider === view.me && view.step === 'main')
-    return t('Your turn. Choose a card, or draw.', 'Du bist dran. Wähle eine Karte, oder zieh.')
+    return view.deckCount === 0
+      ? t('Choose a card or pass.', 'Wähle eine Karte oder passe.')
+      : t('Choose a card or draw.', 'Wähle eine Karte oder zieh.')
   // Showing cards or letting a spell pass leaves no news.
   const begun =
     view.pending !== null ||
