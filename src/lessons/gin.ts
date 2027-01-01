@@ -25,14 +25,14 @@ export const lesson = () =>
         steps: [
           {
             say: t(
-              'Play with 52 cards, without Jokers. Group your cards so you have less left over than Mia. Win hands to reach 100 points first.',
-              'Ihr spielt mit 52 Karten ohne Joker. Bilde Gruppen, damit weniger Karten übrig bleiben als bei Mia. Gewinne Runden und erreiche zuerst 100 Punkte.',
+              'Play with 52 cards, without Jokers. Group your cards so your leftover points are lower than Mia’s. Win hands to reach 100 points first.',
+              'Ihr spielt mit 52 Karten ohne Joker. Bilde Gruppen, damit weniger Restpunkte übrig bleiben als bei Mia. Gewinne Runden und erreiche zuerst 100 Punkte.',
             ),
           },
           {
             say: t(
               'All cards are shuffled, and each of you gets ten. In the middle lies one open card, and beside it the other 31 as a closed pile.',
-              'Alle Karten werden gemischt, und jeder bekommt zehn. In der Mitte liegt eine Karte offen und daneben die anderen 31 als verdeckter Stapel.',
+              'Alle Karten werden gemischt, und ihr bekommt je zehn. In der Mitte liegt eine Karte offen und daneben die anderen 31 als verdeckter Stapel.',
             ),
           },
         ],
@@ -312,7 +312,7 @@ export const lesson = () =>
         {
           say: t(
             'If both partners win, add their scores. If each team wins once, the higher score earns the difference. Switch opponents each round and play to 125.',
-            'Gewinnt ihr beide, zählt ihr eure Punkte zusammen. Gewinnt jedes Team einmal, bekommt das bessere die Differenz. Ihr wechselt jede Runde die Gegner und spielt bis 125.',
+            'Gewinnt ihr beide, zählt ihr eure Punkte zusammen. Gewinnt jedes Team einmal, bekommt das bessere die Differenz. Ihr wechselt jede Runde das Gegenüber und spielt bis 125.',
           ),
         },
       ],

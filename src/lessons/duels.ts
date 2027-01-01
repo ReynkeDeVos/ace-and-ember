@@ -386,13 +386,13 @@ export const lesson = () =>
             'Your top wound moved to your discard pile, leaving 9 wounds. The four hearts went there too. With Rampart empty, its protection ends.',
             'Die oberste Wunde liegt jetzt auf der Ablage. Dir bleiben 9 Wunden. Auch die vier Herzen sind abgelegt, also schützt dich der leere Wall nicht mehr.',
           ),
-          look: [MIA()],
         },
         {
           say: t(
             'Mia took 9 damage, leaving 14 − 9 = 5 life. When her deck ran out during the hit, her discards were shuffled into a new deck. Wounds stay out.',
             'Mia hat 9 Schaden genommen, also bleiben 14 − 9 = 5 Leben. Als ihr Deck dabei leer wurde, kam die Ablage neu gemischt als Deck zurück. Wunden bleiben draußen.',
           ),
+          look: [MIA()],
         },
         {
           say: t(

@@ -43,14 +43,14 @@ export const lesson = () =>
           {
             say: t(
               'Each of you leads the Jack, Queen and King of one suit. You get hearts and Mia gets spades. The other six stay in the box.',
-              'Jeder führt Bube, Dame und König einer Farbe. Du bekommst Herz und Mia Pik. Die anderen sechs bleiben in der Schachtel.',
+              'Ihr führt beide Bube, Dame und König einer Farbe. Du bekommst Herz und Mia Pik. Die anderen sechs bleiben in der Schachtel.',
             ),
             lit: [0, 1, 2],
           },
           {
             say: t(
               'The cards from ace to 10 are shuffled into one deck for both of you. Each draws three to begin with.',
-              'Die Karten von Ass bis 10 werden zu einem Deck für euch beide gemischt. Am Anfang zieht jeder drei.',
+              'Die Karten von Ass bis 10 werden zu einem Deck für euch beide gemischt. Am Anfang zieht ihr je drei.',
             ),
             lit: [3],
           },
@@ -398,8 +398,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia has four cards to your three. Watch for a second card in attack.',
-            'Mia hat vier Karten, du drei. Achte auf die zweite Karte in Mias Angriff.',
+            'Three cards each. You played last, so it’s Mia’s turn. Watch for a second card in attack.',
+            'Wieder drei Karten für jede Seite. Du hast zuletzt gelegt, also ist Mia dran. Achte auf die zweite Karte in Mias Angriff.',
           ),
           auto: [place('diamonds-3', 'attack')],
         },

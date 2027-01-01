@@ -144,7 +144,7 @@ export const lesson = () =>
         {
           say: t(
             'Each card in the fire adds its value to the hit. Your 4 raises it to 14. Your shield leaves 14 − 6 = 8.',
-            'Die 4 im Feuer erhöht den Angriff auf 10 + 4 = 14. Nach Abzug deines Schilds bleiben 14 − 6 = 8.',
+            'Jede Karte im Feuer erhöht den Angriff um ihren Wert. Deine 4 hebt ihn auf 14. Nach deinem Schild bleiben 14 − 6 = 8.',
           ),
           look: [ZONE],
         },

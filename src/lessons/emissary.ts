@@ -145,7 +145,7 @@ export const lesson = () =>
         {
           say: t(
             'Lost, and that is fine. You need two wins and six defeats here. A good emissary knows how to lose.',
-            'Verloren, und das ist gut so. Du brauchst hier zwei Siege und sechs Niederlagen. Ein guter Gesandter kann auch verlieren.',
+            'Verloren, und das ist gut so. Du brauchst hier zwei Siege und sechs Niederlagen. Auf dieser Reise muss man auch verlieren können.',
           ),
         },
       ],

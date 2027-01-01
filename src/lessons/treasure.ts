@@ -275,8 +275,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Taking the 2 now would set off the trap. Fill the gap to its right with the 4 for 1 spade. Tap the gap twice to stay below the cut, then confirm.',
-            'Die 2 zu nehmen würde die Falle auslösen. Schütte die Lücke rechts davon für 1 Spaten mit der 4 zu. Tippe die Lücke zweimal an, um unten zu bleiben, und bestätige.',
+            'Taking the 2 now would set off the trap. Fill the gap right of the trap with the 4 for 1 spade. Tap the gap twice to stay below the cut, then confirm.',
+            'Die 2 zu nehmen würde die Falle auslösen. Schütte die Lücke rechts der Falle mit der 4 für 1 Spaten zu. Tippe die Lücke zweimal an, um unten zu bleiben, und bestätige.',
           ),
           do: { type: 'fill', cell: at(6, 3), stay: at(7, 3) },
           look: [place(6, 3)],

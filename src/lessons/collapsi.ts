@@ -35,7 +35,7 @@ export const lesson = () =>
         ],
       },
       start: () => ({
-        ...collapsi.create(1, 2, { ...SIMPLE, match: true }),
+        ...collapsi.create(1, 2, SIMPLE),
         pawns: [0, 4],
         tiles: deal('H11 D2 D4 C3 D11 C2 H3 D1 S2 H1 H4 H2 S3 C1 S1 D3').map((card, i) => ({
           card,
@@ -152,14 +152,14 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Trace Mia’s only route of four steps. Right, up, up and left ends on your Fox. She can’t stop there, so you win the round.',
-            'Geh Mias einzigen Weg mit vier Schritten durch. Rechts, hoch, hoch und links landet sie auf deinem Fuchs. Dort darf sie nicht stehen bleiben, also gewinnst du die Runde.',
+            'Trace Mia’s only route of four steps. Right, up, up and left ends on your Fox. She can’t stop there, so you win!',
+            'Geh Mias einzigen Weg mit vier Schritten durch. Rechts, hoch, hoch und links landet sie auf deinem Fuchs. Dort darf sie nicht stehen bleiben, also gewinnst du!',
           ),
         },
         {
           say: t(
-            'Nine moves took away nine of the 16 stones. In a two-player match the winner gets 1 point per stone still standing, so you get 7 and Mia gets 0.',
-            'Nach neun Zügen fehlen neun der 16 Steine. In einer Partie zu zweit bekommst du für den Rundensieg 1 Punkt pro übrigem Stein. Das sind 7 Punkte für dich und 0 für Mia.',
+            'Nine moves took away nine of the 16 stones, leaving 7 standing. In a two-player match that gives 1 point per standing stone, so 7 for you and 0 for Mia.',
+            'Nach neun Zügen fehlen neun der 16 Steine, 7 stehen noch. In einer Partie zu zweit bringt jeder übrige Stein 1 Punkt, hier also 7 für dich und 0 für Mia.',
           ),
         },
         {
@@ -172,6 +172,11 @@ export const lesson = () =>
     },
     {
       title: t('Other ways to play', 'Andere Spielarten'),
+      scene: t(
+        'That round is over, so the 16 stones are shuffled and laid out again. Now for the other ways to play.',
+        'Die Runde ist vorbei, also werden die 16 Steine neu gemischt und ausgelegt. Jetzt geht es um die anderen Spielarten.',
+      ),
+      start: () => collapsi.create(3, 2, SIMPLE),
       steps: [
         {
           say: t(
@@ -194,7 +199,7 @@ export const lesson = () =>
         {
           say: t(
             'With three or four, whoever gets stuck drops out. In a match the first out scores 0, the next 1, then 2 and so on. Everyone starts one round and the highest total wins.',
-            'Zu dritt oder viert scheidest du aus, wenn du feststeckst. Wer zuerst ausscheidet, bekommt 0 Punkte, danach gibt es 1, 2 und so weiter. Jeder beginnt einmal, die Summe zählt.',
+            'Zu dritt oder viert scheidest du aus, wenn du feststeckst. Wer zuerst ausscheidet, bekommt 0 Punkte, danach gibt es 1, 2 und so weiter. Alle beginnen einmal, die Summe zählt.',
           ),
         },
       ],

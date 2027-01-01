@@ -148,8 +148,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'The 9 left the Jack with 12 − 9 = 3 health. His hit still costs 10. Discard the 8 and 2 together.',
-            'Nach der 9 hat der Bube noch 12 − 9 = 3 Leben. Sein Schlag kostet immer noch 10. Wirf die 8 und die 2 zusammen ab.',
+            'The 9 left the Jack with 12 − 9 = 3 health. His hit still costs 10. Discard the 8 and 2 of Clubs together.',
+            'Nach der 9 hat der Bube noch 12 − 9 = 3 Leben. Sein Schlag kostet immer noch 10. Wirf Kreuz-8 und Kreuz-2 zusammen ab.',
           ),
           do: suffer('C8 C2'),
         },
@@ -259,7 +259,7 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Keep the 10 of Clubs for the attack. Play it now for double damage, 2 × 10 = 20.',
+            'You saved the 10 of Clubs for the attack. Play it now for double damage, 2 × 10 = 20.',
             'Die Kreuz-10 hast du für den Angriff aufgehoben. Spiel sie jetzt für doppelten Schaden, also 2 × 10 = 20.',
           ),
           do: attack('C10'),

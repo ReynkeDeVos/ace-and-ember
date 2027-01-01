@@ -36,7 +36,7 @@ export const lesson = () =>
           {
             say: t(
               'All cards are shuffled, and each of you gets five. Between you are three lanes, and in each one a closed card sleeps on both sides.',
-              'Alle Karten werden gemischt, und jeder bekommt fünf. Zwischen euch sind drei Bahnen, und in jeder schläft auf beiden Seiten eine verdeckte Karte.',
+              'Alle Karten werden gemischt, und ihr bekommt je fünf. Zwischen euch sind drei Bahnen, und in jeder schläft auf beiden Seiten eine verdeckte Karte.',
             ),
           },
           {
@@ -133,8 +133,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia’s 6 froze your 10 and your face-down 9 for your next turn. Frozen cards can’t turn over or attack. Your face-up 9 is immune.',
-            'Mias 6 hat deine 10 und die verdeckte 9 für deinen nächsten Zug eingefroren. Gefrorene Karten können weder aufdecken noch angreifen. Die offene 9 ist davor geschützt.',
+            'Mia’s 6 froze your 10 and face-down 9 for your next turn. Frozen cards can’t turn over or attack. Only an open 9 never freezes.',
+            'Mias 6 hat deine 10 und die verdeckte 9 für deinen nächsten Zug eingefroren. Gefrorene Karten können nicht aufdecken oder angreifen. Nur eine offene 9 friert nie ein.',
           ),
           look: [card(61), card(65)],
         },
@@ -419,6 +419,7 @@ export const lesson = () =>
             'Mia drew the last card at the start of her turn. That wakes all six starting cards. They stay face down, but you can now attack them or turn your own over.',
             'Mia hat zu Zugbeginn die letzte Karte gezogen. Damit wachen alle sechs Startkarten auf. Sie bleiben verdeckt, aber du kannst sie jetzt angreifen oder deine eigenen aufdecken.',
           ),
+          look: [card(0), card(1), card(2), card(3), card(4), card(5)],
         },
       ],
     },
@@ -441,7 +442,6 @@ export const lesson = () =>
             'The pile is empty, so you get no new card. Mia has no hand cards to send into lane 1. If only your cards remain there, the lane is yours for good.',
             'Der Stapel ist leer, also ziehst du nichts nach. Mia hat keine Handkarten mehr für Bahn 1. Sobald dort nur noch deine Karten liegen, gehört sie dir für immer.',
           ),
-          look: [card(0), card(1), card(2), card(3), card(4), card(5)],
         },
         {
           say: t(
@@ -488,7 +488,7 @@ export const lesson = () =>
         },
         {
           say: t(
-            'The 2 normally draws one card and makes you discard one. With an empty pile neither happens. Use your 10 to hit both the 2 and the King.',
+            'The 2 normally makes Mia draw one card and discard one. With an empty pile neither happens. Use your 10 to hit both the 2 and the King.',
             'Die 2 lässt Mia normalerweise eine Karte ziehen und eine abwerfen. Bei leerem Stapel entfällt beides. Triff mit deiner 10 die 2 und den König.',
           ),
           do: { type: 'attack', unit: 61, targets: [3, 71] },
@@ -549,7 +549,7 @@ export const lesson = () =>
         {
           say: t(
             'Four players form two teams, and partners sit across from each other. You share your lanes and win together.',
-            'Zu viert seid ihr zwei Teams, und Partner sitzen sich gegenüber. Ihr teilt euch eure Bahnen und gewinnt zusammen.',
+            'Zu viert bildet ihr zwei Teams und sitzt euch im Team gegenüber. Ihr teilt euch eure Bahnen und gewinnt zusammen.',
           ),
         },
         {

@@ -307,8 +307,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia play the Queen. She protects Mia’s other cards from spells that target one card, so you can’t aim at the King.',
-            'Mia spielt gleich die Dame. Sie schützt Mias andere Karten vor gezielten Zaubern. Darum kannst du den König dann nicht mehr als Ziel wählen.',
+            'Watch Mia play the Queen. She protects Mia’s other cards from single-target spells and Jacks, so you can’t aim at the King.',
+            'Mia spielt gleich die Dame. Sie schützt Mias andere Karten vor gezielten Zaubern und Buben. Darum kannst du den König dann nicht als Ziel wählen.',
           ),
           auto: [{ type: 'royal', cardId: 'diamonds-12' }],
         },
@@ -483,7 +483,7 @@ export const lesson = () =>
         {
           say: t(
             'Three players fight for themselves. Their goal is 14, and with Kings 9, 5 and 0.',
-            'Zu dritt spielt jeder für sich. Das Ziel ist 14, und mit Königen 9, 5 und 0.',
+            'Zu dritt spielt ihr alle gegeneinander. Das Ziel ist 14, und mit Königen 9, 5 und 0.',
           ),
         },
         {

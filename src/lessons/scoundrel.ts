@@ -291,7 +291,7 @@ export const lesson = () =>
         },
         {
           say: t(
-            'The potion doubled your health from 9 to 18. Now you can afford to lose 14. Beat the last ace with bare hands.',
+            'The potion raised your health from 9 to 18. Now you can afford to lose 14. Beat the last ace with bare hands.',
             'Der Trank hat deine Leben von 9 auf 18 erhöht. Jetzt kannst du 14 verlieren. Besiege das letzte Ass mit bloßen Händen.',
           ),
           do: fists('C1'),
