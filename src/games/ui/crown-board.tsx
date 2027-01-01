@@ -102,9 +102,6 @@ export function CrownBoard({
   const nameOf = namesOf(seats, view.me)
   const { mine, theirs } = view
   const foe = view.me === 0 ? 1 : 0
-  // The blow that ends the duel starts no new round.
-  const hitOn = (seat: 0 | 1) =>
-    view.report?.[seat].lost ? `${view.round} ${view.phase === 'over'}` : null
   const chosen = mine.hand.find((card) => card.id === chosenId) ?? null
   const asked = view.phase === 'aside' && moves.length > 0 && !result
   const active = moves.length > 0 && !asked && !result
@@ -120,6 +117,11 @@ export function CrownBoard({
     (result
       ? view.phase === 'over' || (!!before && before.round !== view.round)
       : read !== view.round)
+  // The blow that ends the duel starts no new round. Looking back, only its own moment shows it.
+  const hitOn = (seat: 0 | 1) =>
+    view.report?.[seat].lost && (!result || showsReport)
+      ? `${view.round} ${view.phase === 'over'}`
+      : null
 
   return (
     <>
