@@ -234,7 +234,7 @@ export function ComputerTable({
         {...board}
         alone
         spot={spot?.state === state ? spot : null}
-        onSkip={() => !changeWaits() && spot?.go()}
+        onSkip={() => spot?.go()}
         onSignal={(signal) => {
           const table = choosingNext(game, state)
           if (table)

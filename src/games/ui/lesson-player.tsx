@@ -203,7 +203,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             <LessonKit key={table.number} kit={kit} lit={told?.lit ?? []} />
           ) : (
             <div className="relative min-h-0 flex-1">
-              <Deck game={game} />
+              <Deck game={game} rests={waits} />
             </div>
           )}
           <ActionPanel hint="">{null}</ActionPanel>

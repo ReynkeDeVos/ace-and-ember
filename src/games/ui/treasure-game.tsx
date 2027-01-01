@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Skull } from 'lucide-react'
 import { useState } from 'react'
 
-import { CardBack, CardFace, TurnedCard } from '#/components/card-face'
+import { CardBack, CardFace, TurnedCard, useTurning } from '#/components/card-face'
 import { Change } from '#/components/change'
 import { Deck } from '#/components/deck'
 import { Hero } from '#/components/ending'
@@ -170,24 +170,14 @@ function Dig({ onRestart }: { onRestart: () => void }) {
                 state.trap === cell && 'z-10 outline-4 outline-danger',
               )}
             >
-              {card &&
-                (place.open ? (
-                  <span style={travels(card.id, 'turned')} className="block size-full">
-                    <TurnedCard game="treasure" back="brightness-190">
-                      {isSkull(state, card) ? (
-                        <img
-                          src="/art/treasure/skull.webp"
-                          alt=""
-                          className="size-full rounded-card object-cover"
-                        />
-                      ) : (
-                        <CardFace card={card} game="treasure" />
-                      )}
-                    </TurnedCard>
-                  </span>
-                ) : (
-                  <CardBack game="treasure" />
-                ))}
+              {card && (
+                <GroundCard
+                  key={card.id}
+                  card={card}
+                  open={place.open}
+                  skull={isSkull(state, card)}
+                />
+              )}
             </button>
           )
         })}
@@ -209,6 +199,26 @@ function Dig({ onRestart }: { onRestart: () => void }) {
         </div>
       )}
     </SoloFrame>
+  )
+}
+
+function GroundCard({ card, open, skull }: { card: Card; open: boolean; skull: boolean }) {
+  const [turning, turned] = useTurning(open)
+  if (!open) return <CardBack game="treasure" />
+  return (
+    <span style={travels(card.id, ...(turning ? ['turned'] : []))} className="block size-full">
+      <TurnedCard game="treasure" back="brightness-190" turns={turning} onTurned={turned}>
+        {skull ? (
+          <img
+            src="/art/treasure/skull.webp"
+            alt=""
+            className="size-full rounded-card object-cover"
+          />
+        ) : (
+          <CardFace card={card} game="treasure" />
+        )}
+      </TurnedCard>
+    </span>
   )
 }
 

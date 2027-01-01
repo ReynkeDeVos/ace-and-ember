@@ -1,9 +1,11 @@
+import { useEffect } from 'react'
+
 import { CardFace } from '#/components/card-face'
 import { cardName } from '#/games/cards'
 import type { TableGame } from '#/games/catalog'
 import type { Shown } from '#/games/follow'
 import { t } from '#/lib/language'
-import { travels } from '#/lib/motion'
+import { changeWaits, ignoreTaps, travels } from '#/lib/motion'
 
 import { captionOf as cuttleCaption } from './cuttle-board'
 import { captionOf as regicideCaption } from './regicide-board'
@@ -30,6 +32,11 @@ export function Spotlight({
   nameOf: (seat: number) => string
   onSkip: (() => void) | undefined
 }) {
+  // The cards come and go by themselves. A tap at that moment was meant for what was there before.
+  useEffect(() => {
+    ignoreTaps()
+    return () => ignoreTaps()
+  }, [])
   const [title, detail] =
     game === 'regicide' ? regicideCaption(before, after, nameOf) : cuttleCaption(after, nameOf)
   const told = [title, shown.cards.map(cardName).join(', '), detail].filter(Boolean).join('. ')
@@ -38,7 +45,7 @@ export function Spotlight({
       type="button"
       data-shown=""
       aria-label={t(`${told}. Go on`, `${told}. Weiter`)}
-      onClick={onSkip}
+      onClick={() => !changeWaits() && onSkip?.()}
       className="fixed inset-0 z-30 cursor-pointer text-center text-paper"
     >
       <span
