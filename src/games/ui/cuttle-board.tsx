@@ -680,9 +680,33 @@ function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => 
 }
 
 /** The last things that happened, in one line. */
-export function newsOf(view: CuttleView, nameOf: (seat: number) => string) {
+export function newsOf(
+  view: CuttleView,
+  nameOf: (seat: number) => string,
+  before?: CuttleView | null,
+) {
   const line = view.events.map((event) => sentence(event, nameOf)).join(' ')
   if (line) return line
+  // Whoever lets a card pass leaves no news.
+  const card = before?.pending?.card
+  if (before && card) {
+    const who = nameOf(deciderOf(before))
+    return before.step === 'reveal'
+      ? t(`${does(who, 'show')} the hand.`, `${tut(who, 'zeigst', 'zeigt')} die Handkarten.`)
+      : view.pending
+        ? t(
+            `${does(who, 'let')} the ${nameOfCard(card)} pass.`,
+            `${tut(who, 'lässt', 'lässt')} ${nameOfCard(card)} zu.`,
+          )
+        : t(`The ${nameOfCard(card)} stays.`, `${nameOfCard(card)} bleibt liegen.`)
+  }
+  if (view.phase === 'over')
+    return view.winner === null
+      ? t('Nobody reaches the goal.', 'Niemand erreicht das Ziel.')
+      : t(
+          `${does(nameOf(view.winner), 'reach')} the goal.`,
+          `${tut(nameOf(view.winner), 'erreichst', 'erreicht')} das Ziel.`,
+        )
   const decider = deciderOf(view)
   if (decider === view.me && view.step === 'main')
     return t('Your turn. Choose a card, or draw.', 'Du bist dran. Wähle eine Karte, oder zieh.')

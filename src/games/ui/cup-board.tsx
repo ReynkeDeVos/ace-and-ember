@@ -21,6 +21,7 @@ import {
 } from '#/games/cup'
 import type { Outcome } from '#/games/duel'
 import { spoken, t } from '#/lib/language'
+import { useReplayed } from '#/lib/replay'
 
 import { does, DuelEnding, tut, namesOf, type BoardProps } from './table-parts'
 
@@ -150,7 +151,10 @@ function CupBoard<View extends { phase: string; winner: number | null }, Action>
   const [left, setLeft] = useState(false)
   if (left && mine && !over) setLeft(false)
 
-  if (mine && !(over && !isMatch && (left || result))) {
+  /** Whoever looks back wants to see the own duel, not the sheet. */
+  const looks = useReplayed()?.scene === 'away'
+
+  if (mine && !(over && !isMatch && (left || result) && !looks)) {
     const names = mine.at.map((seat) => seats[seat]!)
     const rival = mine.at.find((seat) => seat !== me) ?? me
     const onGo = isMatch ? onOnward : () => setLeft(true)

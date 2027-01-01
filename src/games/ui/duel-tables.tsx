@@ -30,6 +30,8 @@ import { does, tut, DuelEnding, namesOf, type BoardProps, type SeatInfo } from '
 /** A board as the table page sees it. It reads the view and the moves with the schemas of its game. */
 export interface DuelTableProps {
   view: unknown
+  /** How the game ended, when `view` shows an earlier move of it. */
+  final?: unknown
   moves: unknown[]
   seats: SeatInfo[]
   notice?: string | null
@@ -59,7 +61,7 @@ function duelTable<View extends { me: number }, Action>({
   Board: (props: BoardProps<View, Action>) => ReactNode
   End: (props: EndProps<View>) => ReactNode
 }) {
-  return function DuelTable({ actions, alone = false, ...props }: DuelTableProps) {
+  return function DuelTable({ actions, alone = false, final, ...props }: DuelTableProps) {
     const view = viewSchema.safeParse(props.view).data
     const moves = actionSchema.array().safeParse(props.moves).data
     if (!view || !moves)
@@ -71,7 +73,8 @@ function duelTable<View extends { me: number }, Action>({
           )}
         </p>
       )
-    const ended = outcomeOf(view, alone)
+    const end = (final === undefined ? null : viewSchema.safeParse(final).data) ?? view
+    const ended = outcomeOf(end, alone)
     return (
       <Board
         {...props}
@@ -80,7 +83,7 @@ function duelTable<View extends { me: number }, Action>({
         result={
           ended && (
             <End
-              view={view}
+              view={end}
               outcome={ended}
               nameOf={namesOf(props.seats, view.me)}
               actions={actions}
@@ -98,14 +101,6 @@ const cupOutcome = (view: CupView, alone: boolean) =>
     ? 'lost'
     : outcome(view.phase === 'over', view.winner, view.me)
 
-const winnerText = (nameOf: (seat: number) => string, winner: number | null) =>
-  winner === null
-    ? t('Nobody wins.', 'Niemand gewinnt.')
-    : t(
-        `${does(nameOf(winner), 'win')} the game.`,
-        `${tut(nameOf(winner), 'gewinnst', 'gewinnt')} das Spiel.`,
-      )
-
 export const DUEL_TABLES: Record<
   Exclude<TableGame, 'regicide' | 'inferno'>,
   (props: DuelTableProps) => ReactNode
@@ -118,7 +113,6 @@ export const DUEL_TABLES: Record<
     End: ({ view, nameOf, ...end }) => (
       <DuelEnding
         {...end}
-        last={winnerText(nameOf, view.winner)}
         hero={
           <img
             src={`/art/collapsi/pawn-${(view.winner ?? view.me) + 1}.webp`}
@@ -237,7 +231,6 @@ export const DUEL_TABLES: Record<
       return (
         <DuelEnding
           {...end}
-          last={cuttleNews(view, nameOf)}
           hero={
             <CardFace
               card={best?.card ?? card(13, 'spades')}
@@ -266,10 +259,9 @@ export const DUEL_TABLES: Record<
     actionSchema: crownActionSchema,
     outcomeOf: (view) => outcome(view.phase === 'over', view.winner, view.me),
     Board: CrownBoard,
-    End: ({ view, nameOf, ...end }) => (
+    End: ({ view, nameOf: _nameOf, ...end }) => (
       <DuelEnding
         {...end}
-        last={winnerText(nameOf, view.winner)}
         hero={
           <CardFace
             card={royalCard(end.outcome === 'lost' ? view.theirs : view.mine)}
@@ -287,8 +279,8 @@ export const DUEL_TABLES: Record<
                   `Dein Haus steht nach ${view.round} Runden.`,
                 )
               : t(
-                  `Your King falls in round ${view.round}.`,
-                  `Dein König fällt in Runde ${view.round}.`,
+                  `Your house stood for ${view.round} rounds.`,
+                  `Dein Haus hielt ${view.round} Runden stand.`,
                 )}
         </p>
       </DuelEnding>
@@ -299,13 +291,12 @@ export const DUEL_TABLES: Record<
     actionSchema: duelsActionSchema,
     outcomeOf: (view) => outcome(view.phase === 'over', view.winner, view.me),
     Board: DuelsBoard,
-    End: ({ view, nameOf, ...end }) => {
+    End: ({ view, nameOf: _nameOf, ...end }) => {
       const won = view.winner === view.me
       const { hero } = won ? view.mine : view.theirs
       return (
         <DuelEnding
           {...end}
-          last={winnerText(nameOf, view.winner)}
           hero={
             <img
               src={`/art/duels/${hero}${won ? '' : '-dark'}.webp`}
@@ -359,10 +350,6 @@ export const DUEL_TABLES: Record<
                 : t('You bet on the wrong side', 'Auf die falsche Seite gewettet')
               : undefined
           }
-          last={duel52News(
-            view,
-            view.options.solo ? (seat) => t(`Side ${seat + 1}`, `Seite ${seat + 1}`) : nameOf,
-          )}
           hero={
             <CardFace card={best ?? card(13, 'spades')} game="duel52" className="shadow-lift" />
           }

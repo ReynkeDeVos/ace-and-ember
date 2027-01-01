@@ -1,11 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import { cn } from 'cn'
+import { ArrowLeft, ArrowRight, History } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { beatLength, isCalm } from '#/lib/beat'
 import { useCoach } from '#/lib/coach'
 import { t } from '#/lib/language'
+import { withCardMotion } from '#/lib/motion'
 import { hushMusic, wakeMusic } from '#/lib/music'
+import { useProfile } from '#/lib/profile'
+import { useReplayed, type Scene } from '#/lib/replay'
 import { playCues } from '#/lib/sound'
 
 import { ActionPanel } from './game-frame'
@@ -22,40 +26,45 @@ const SPARKS = [6, 13, 21, 28, 34, 43, 52, 58, 66, 73, 79, 87, 94]
 export function Ending({
   won,
   title,
-  last,
+  last: words,
   hero,
   children,
   actions,
 }: {
   won: boolean
   title: string
-  /** Explains the last move while it still plays out. */
-  last: ReactNode
+  /** Explains the last move while it still plays out. What the table tells, if this says nothing. */
+  last?: ReactNode
   /** The card that decided the game. */
   hero: ReactNode
   children: ReactNode
   actions: ReactNode
 }) {
   const coach = useCoach()
-  const [open, setOpen] = useState(false)
+  const replay = useReplayed()
+  const last = words ?? replay?.last
+  const own = useState<Scene>('none')
+  const [shows, setShows] = replay ? ([replay.scene, replay.setScene] as const) : own
+  /** The curtain falls only once, however often the table below it changes. */
+  const waits = shows === 'none'
+  const open = shows === 'open' || shows === 'again'
   const scene = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
+    if (!waits) return
     // The last blow lands first.
     const timer = setTimeout(
       () => {
-        setOpen(true)
+        setShows('open')
         playCues([[won ? 'win' : 'lose', won ? 0.5 : 1]])
         if (!won) hushMusic()
       },
       isCalm() ? 400 : 400 + beatLength() * 2,
     )
-    return () => {
-      clearTimeout(timer)
-      wakeMusic()
-    }
-  }, [won])
+    return () => clearTimeout(timer)
+  }, [setShows, waits, won])
+  useEffect(() => wakeMusic, [])
   useEffect(() => {
     if (!open) return
     // A modal, so nothing behind the curtain can be reached.
@@ -65,9 +74,21 @@ export function Ending({
 
   return (
     <>
-      <ActionPanel hint={last}>
-        <span className="min-h-12" />
-      </ActionPanel>
+      {shows === 'away' && replay ? (
+        <LookBack
+          replay={replay}
+          last={last}
+          // The curtain hides how the cards go back to their places.
+          onDone={() => {
+            replay.goBack(0)
+            setShows('again')
+          }}
+        />
+      ) : (
+        <ActionPanel hint={last}>
+          <span className="min-h-12" />
+        </ActionPanel>
+      )}
       {open && (
         <dialog
           ref={scene}
@@ -81,10 +102,16 @@ export function Ending({
           style={{ viewTransitionName: 'curtain', viewTransitionClass: 'curtain' }}
           className={cn(
             'fixed inset-0 m-0 flex size-full max-h-none max-w-none flex-col overflow-visible border-0 p-0 text-center text-paper backdrop:hidden',
-            won ? 'animate-dawn stage-dawn' : 'animate-dusk stage-dusk',
+            won ? 'stage-dawn' : 'stage-dusk',
+            // Whoever comes back to it has seen it happen.
+            shows === 'again'
+              ? 'transition-opacity duration-300 **:animate-none! starting:opacity-0'
+              : won
+                ? 'animate-dawn'
+                : 'animate-dusk',
           )}
         >
-          {won && (
+          {won && shows === 'open' && (
             <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
               {SPARKS.map((left, i) => (
                 <span
@@ -122,8 +149,28 @@ export function Ending({
               </h2>
               <div className="animate-after">
                 {/* In a lesson the coach has the last word, and the lesson goes on from here. */}
-                <div className="mt-3 text-xl">{coach?.next ? <p>{coach.say}</p> : children}</div>
-                <div className="mt-6 grid auto-cols-fr grid-flow-col gap-3 pb-2">
+                <div className="mt-3 text-xl">
+                  {coach?.next ? (
+                    <p>{coach.say}</p>
+                  ) : (
+                    <>
+                      <p className="font-bold">{last}</p>
+                      {children}
+                      {replay?.counts && <Tally />}
+                    </>
+                  )}
+                </div>
+                {!coach?.next && replay && (
+                  <Button
+                    variant="bare"
+                    className="mt-3 w-full"
+                    onClick={() => withCardMotion(() => setShows('away'))}
+                  >
+                    <History />
+                    {t('See the table and the last moves', 'Spielfeld und letzte Züge ansehen')}
+                  </Button>
+                )}
+                <div className="mt-4 grid auto-cols-fr grid-flow-col gap-3 pb-2">
                   {coach?.next ? (
                     <Button size="large" disabled={!coach.next.ready} onClick={coach.next.go}>
                       {coach.next.label}
@@ -144,6 +191,86 @@ export function Ending({
         </dialog>
       )}
     </>
+  )
+}
+
+/** How often this game was won so far. The first game says nothing new. */
+function Tally() {
+  const game = useReplayed()?.game
+  const record = useProfile()?.records[game ?? 'regicide']
+  if (!game || !record || record.played < 2) return null
+  return (
+    <p className="text-lg text-paper-dim">
+      {t(
+        `Won ${record.won} of ${record.played} games so far.`,
+        `Bisher ${record.won} von ${record.played} Spielen gewonnen.`,
+      )}
+    </p>
+  )
+}
+
+/** Goes through the last moves, on the table itself. */
+function LookBack({
+  replay: { back, most, note, goBack },
+  last,
+  onDone,
+}: {
+  replay: NonNullable<ReturnType<typeof useReplayed>>
+  last: ReactNode
+  onDone: () => void
+}) {
+  const done = useRef<HTMLButtonElement>(null)
+  const further = useRef<HTMLButtonElement>(null)
+  // A board can change all of its parts on the way back, and the finger on the key stays where it is.
+  const [onTheWay] = useState(back > 0)
+  useEffect(() => (onTheWay ? further : done).current?.focus({ preventScroll: true }), [onTheWay])
+  const go = (moves: number) => () => withCardMotion(() => goBack(moves))
+  return (
+    <ActionPanel
+      hint={
+        <>
+          <span className="block text-base text-paper-dim">
+            {back === 0
+              ? t('The end', 'Das Ende')
+              : t(
+                  `${back} ${back === 1 ? 'move' : 'moves'} before the end`,
+                  `${back} ${back === 1 ? 'Zug' : 'Züge'} vor dem Ende`,
+                )}
+          </span>
+          {note ??
+            (back === 0
+              ? last
+              : t('This is as far back as it goes.', 'Weiter zurück geht es nicht.'))}
+        </>
+      }
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <Button
+          ref={further}
+          variant="quiet"
+          size="icon"
+          className="w-full"
+          aria-label={t('One move back', 'Einen Zug zurück')}
+          disabled={back >= most}
+          onClick={go(back + 1)}
+        >
+          <ArrowLeft />
+        </Button>
+        <Button
+          variant="quiet"
+          size="icon"
+          className="w-full"
+          aria-label={t('One move on', 'Einen Zug vor')}
+          disabled={back === 0}
+          onClick={go(back - 1)}
+        >
+          <ArrowRight />
+        </Button>
+      </div>
+      <Button ref={done} onClick={onDone}>
+        {t('Done', 'Fertig')}
+      </Button>
+    </ActionPanel>
   )
 }
 

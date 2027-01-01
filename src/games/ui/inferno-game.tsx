@@ -17,11 +17,14 @@ import {
 import { t } from '#/lib/language'
 import { changeWaits, withCardMotion } from '#/lib/motion'
 import { recordResult, saveGame, useSavedGame } from '#/lib/profile'
+import { useReplay } from '#/lib/replay'
 import { playCues } from '#/lib/sound'
 import { useRounds } from '#/lib/use-rounds'
 
 import { InfernoBoard, lastWords } from './inferno-board'
 import { SoloFrame } from './solo'
+import { you } from './table-parts'
+import { looksSame, tableTale } from './table-tale'
 
 const medals = () => [
   t('Gold victory', 'Sieg in Gold'),
@@ -45,6 +48,11 @@ export function InfernoGame() {
 function Game({ onRestart }: { onRestart: () => void }) {
   const [state, setState] = useSavedGame('inferno', () => createInferno(newSeed()))
   const view = viewFor(state, 0)
+  const replay = useReplay(
+    view,
+    (before, after) => tableTale('inferno', before, after, you),
+    looksSame,
+  )
   const over = view.phase === 'won' || view.phase === 'lost'
 
   function play(action: InfernoAction) {
@@ -60,9 +68,9 @@ function Game({ onRestart }: { onRestart: () => void }) {
   }
 
   return (
-    <SoloFrame game="inferno" what="game" over={over} onRestart={onRestart}>
+    <SoloFrame game="inferno" what="game" over={over} replay={replay} onRestart={onRestart}>
       <InfernoBoard
-        view={view}
+        view={replay.shown}
         seats={[]}
         onAction={play}
         result={

@@ -63,7 +63,14 @@ export function DuelsBoard(props: BoardProps<DuelsView, DuelsAction>) {
   return props.view.step === 'pick' ? <HeroChoice {...props} /> : <Arena {...props} />
 }
 
-function HeroChoice({ view, moves, seats, notice, onAction }: BoardProps<DuelsView, DuelsAction>) {
+function HeroChoice({
+  view,
+  moves,
+  seats,
+  notice,
+  onAction,
+  result,
+}: BoardProps<DuelsView, DuelsAction>) {
   const [seen, setSeen] = useState<HeroId | null>(null)
   const nameOf = namesOf(seats, view.me)
   const open = new Set(moves.flatMap((move) => (move.type === 'pick' ? [move.hero] : [])))
@@ -118,7 +125,9 @@ function HeroChoice({ view, moves, seats, notice, onAction }: BoardProps<DuelsVi
           )
         })}
       </div>
-      {moves.length === 0 ? (
+      {result ? (
+        result
+      ) : moves.length === 0 ? (
         <Waiting
           hint={notice ?? t('Both of you choose a hero.', 'Ihr wählt beide einen Helden.')}
           who={nameOf(view.turn)}
@@ -839,7 +848,7 @@ function Count({ Icon, n, label }: { Icon: typeof Heart; n: number | string; lab
 }
 
 /** What has just happened, in one or two short sentences. */
-function newsOf(view: DuelsView, nameOf: (seat: number) => string): string {
+export function newsOf(view: DuelsView, nameOf: (seat: number) => string): string {
   const { events, mine, theirs, me } = view
   const lines = events.flatMap(({ type, seat, n, slot, cards }): string[] => {
     const name = nameOf(seat)
@@ -900,5 +909,43 @@ function newsOf(view: DuelsView, nameOf: (seat: number) => string): string {
         return []
     }
   })
-  return lines.slice(-2).join(' ')
+  return (lines.length > 0 ? lines : events.flatMap(quietNews(view, nameOf))).slice(-2).join(' ')
 }
+
+/** What is only worth a word when nothing else happened. */
+const quietNews =
+  ({ mine, theirs, me }: DuelsView, nameOf: (seat: number) => string) =>
+  ({ type, seat, n, slot }: DuelsView['events'][number]): string[] => {
+    const name = nameOf(seat)
+    const sheet = seat === me ? mine : theirs
+    switch (type) {
+      case 'add':
+        return slot === null || !sheet.hero
+          ? []
+          : [
+              t(
+                `${does(name, 'add')} ${cardsText(n)} to ${abilityOf(sheet, slot).name}.`,
+                `${tut(name, 'legst', 'legt')} ${cardsText(n)} an ${abilityOf(sheet, slot).name}.`,
+              ),
+            ]
+      case 'heal':
+      case 'mend':
+        return [
+          t(
+            `${does(name, 'heal')} ${cardsText(n)}.`,
+            `${tut(name, 'heilst', 'heilt')} ${cardsText(n)}.`,
+          ),
+        ]
+      case 'draw':
+        return [
+          t(
+            `${does(name, 'draw')} ${cardsText(n)}.`,
+            `${tut(name, 'ziehst', 'zieht')} ${cardsText(n)}.`,
+          ),
+        ]
+      case 'pick':
+        return [t(`${does(name, 'choose')} a hero.`, `${tut(name, 'wählst', 'wählt')} eine Figur.`)]
+      default:
+        return []
+    }
+  }

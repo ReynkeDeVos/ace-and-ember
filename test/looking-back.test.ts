@@ -1,0 +1,47 @@
+import { expect, test } from 'vitest'
+
+import { think } from '#/bots/think'
+import { TABLES } from '#/games/tables'
+import { looksSame, tableTale } from '#/games/ui/table-tale'
+
+import { dice, GAMES, run } from './bot-games'
+
+const NAMES = ['You', 'Mia', 'Argos', 'Lena']
+
+test.each(GAMES)(
+  'every move of %s with %i players can be told afterwards',
+  (game, players, options) => {
+    const rules = TABLES[game]
+    const tales: string[] = []
+    let before: unknown = null
+    const look = (state: object) => {
+      const view = rules.viewFor(state, 0)
+      if (before !== null && looksSame(before, view)) return
+      const tale = tableTale(game, before, view, (seat) => NAMES[seat]!)
+      expect(tale, JSON.stringify(view)).toMatch(/\w.*[.!?]$/)
+      tales.push(tale!)
+      before = view
+    }
+    const random = dice(3)
+    look(
+      run(
+        [game, players, options],
+        11,
+        (state) => think(game, state, 'easy', { random, most: 20 }),
+        400,
+        look,
+      ),
+    )
+    expect(tales.length).toBeGreaterThan(3)
+    // In Duel 52 the same thing really happens several times in a turn.
+    if (game !== 'duel52')
+      expect(
+        tales.filter((tale, i) => tale === tales[i - 1]),
+        'nothing is told twice',
+      ).toEqual([])
+    // Cups, matches and Gin begin more than once.
+    const beginsAgain = 'match' in options || 'cup' in options || game === 'gin' || game === 'duels'
+    if (!beginsAgain)
+      expect(tales.slice(1), 'only the start is told as one').not.toContain(tales[0])
+  },
+)

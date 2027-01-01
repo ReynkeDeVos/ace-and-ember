@@ -30,11 +30,13 @@ import {
   type LoopState,
   type TempleRoom,
 } from '#/games/loop'
+import { loopTale } from '#/games/tales'
 import { beatLength, isCalm } from '#/lib/beat'
 import { useCoach, useCoachMoves } from '#/lib/coach'
 import { t } from '#/lib/language'
 import { changeWaits } from '#/lib/motion'
 import { recordResult, saveGame, useProfile, useSavedGame } from '#/lib/profile'
+import { ReplayContext, useReplay } from '#/lib/replay'
 import { playCues } from '#/lib/sound'
 import { useDeal } from '#/lib/use-deal'
 import { useRounds } from '#/lib/use-rounds'
@@ -68,6 +70,7 @@ interface Walk {
   look: (typeof WALKS)[number] | typeof DEADLY
 }
 
+const NO_CARD: Card = { id: '', rank: 0, suit: null }
 const nameOf = (card: Card) =>
   card.rank === 0 ? t('the exit', 'der Ausgang') : t(`the ${cardName(card)}`, cardName(card))
 
@@ -84,6 +87,10 @@ function Raid({ onRestart }: { onRestart: () => void }) {
   const dealt = useDeal(fresh)
   const best = useProfile()?.records.loop.best ?? null
   const over = state.phase !== 'playing'
+  /** The last move in a few words. */
+  const [told, setTold] = useState<string | null>(null)
+  const replay = useReplay(state, () => told)
+  const { shown } = replay
   const table = useRef<HTMLDivElement>(null)
   /** Cards are on their way. A second tap only makes them faster. */
   const [busy, setBusy] = useState(false)
@@ -100,6 +107,12 @@ function Raid({ onRestart }: { onRestart: () => void }) {
       flushSync(() => {
         looting.played?.()
         setState(looting.next)
+        setTold(
+          t(
+            `You took ${nameOf(looting.next.loot.at(-1) ?? NO_CARD)}.`,
+            `Deine Beute: ${nameOf(looting.next.loot.at(-1) ?? NO_CARD)}.`,
+          ),
+        )
         setLooting(null)
         setBusy(false)
       })
@@ -133,10 +146,11 @@ function Raid({ onRestart }: { onRestart: () => void }) {
     const loots = next.loot.length > state.loot.length
     setBusy(true)
     const { walking, moving, arriving } = loopCues(state, action, next)
-    const show = (shown: LoopState) => () => {
+    const show = (after: LoopState) => () => {
       if (!loots) playCues(arriving)
       flushSync(() => {
-        setState(shown)
+        setState(after)
+        setTold(loopTale(state, action))
         // The coach goes on once the loot is taken.
         if (loots) setLooting({ next, taken: arriving, ...(coach && { played: coach.played }) })
         else {
@@ -219,13 +233,13 @@ function Raid({ onRestart }: { onRestart: () => void }) {
         )
       }
     >
-      {state.phase === 'trapped' && <HitFlash />}
+      {shown.phase === 'trapped' && <HitFlash />}
       <div
         ref={table}
         className="relative flex min-h-0 flex-1 flex-col wide:grid wide:grid-cols-2 wide:grid-rows-[minmax(0,1fr)_auto]"
       >
         {dealt ? (
-          <TempleRing state={state} walks={walks} notesTo={notesTo} fresh={fresh} />
+          <TempleRing state={shown} walks={walks} notesTo={notesTo} fresh={fresh} />
         ) : (
           <div className="relative min-h-0 flex-1">
             <Deck game="loop" />
@@ -237,7 +251,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
             <Room
               key={place}
               place={place}
-              room={dealt ? state.temple[place] : undefined}
+              room={dealt ? shown.temple[place] : undefined}
               label={
                 place === 1
                   ? t('Next', 'Danach')
@@ -251,11 +265,15 @@ function Raid({ onRestart }: { onRestart: () => void }) {
               onWalk={() => play({ type: 'explore', from: place })}
             />
           ))}
-          <Notes state={state} onReturn={(cardId) => play({ type: 'return', cardId })} />
+          <Notes
+            state={shown}
+            over={over}
+            onReturn={(cardId) => play({ type: 'return', cardId })}
+          />
         </div>
 
         <RoomsAhead
-          temple={dealt ? state.temple : []}
+          temple={dealt ? shown.temple : []}
           walks={walks}
           notesTo={notesTo}
           fresh={fresh}
@@ -271,52 +289,54 @@ function Raid({ onRestart }: { onRestart: () => void }) {
       </div>
 
       {over ? (
-        <Ending
-          won={state.phase === 'won'}
-          title={
-            {
-              won: t('You escaped', 'Du bist entkommen'),
-              trapped: t('Trapped', 'In der Falle'),
-              stuck: t('Lost in the temple', 'Im Tempel verirrt'),
-              playing: '',
-            }[state.phase]
-          }
-          last={
-            {
-              won: t('The way out.', 'Der Weg hinaus.'),
-              trapped: t('A trap!', 'Eine Falle!'),
-              stuck: t('No way forward.', 'Kein Weg führt weiter.'),
-              playing: '',
-            }[state.phase]
-          }
-          hero={<LoopHero state={state} />}
-          actions={
-            <>
-              <ToAllGames />
-              <Button size="large" onClick={onRestart}>
-                {t('New raid', 'Neuer Raubzug')}
-              </Button>
-            </>
-          }
-        >
-          <p>
-            {state.phase === 'won' &&
-              t(
-                `You carry out ${state.loot.length} pieces of loot`,
-                `Du trägst ${state.loot.length} Beutestücke hinaus`,
-              )}
-            {state.phase === 'trapped' &&
-              t(
-                `You landed on ${nameOf(state.temple[0]?.card ?? { id: '', rank: 0, suit: null })}. ${state.loot.length === 0 ? 'You had no loot yet' : `Your loot of ${state.loot.length} is gone`}`,
-                `Du landest auf ${nameOf(state.temple[0]?.card ?? { id: '', rank: 0, suit: null })}. ${state.loot.length === 0 ? 'Beute hattest du noch keine' : `Deine Beute aus ${state.loot.length} Karten ist weg`}`,
-              )}
-            {state.phase === 'stuck' &&
-              t('There is no way forward from here', 'Von hier führt kein Weg weiter')}
-            {best !== null
-              ? t(`. Your best haul is ${best}.`, `. Deine beste Beute: ${best}.`)
-              : '.'}
-          </p>
-        </Ending>
+        <ReplayContext value={{ ...replay, game: 'loop', counts: true }}>
+          <Ending
+            won={state.phase === 'won'}
+            title={
+              {
+                won: t('You escaped', 'Du bist entkommen'),
+                trapped: t('Trapped', 'In der Falle'),
+                stuck: t('Lost in the temple', 'Im Tempel verirrt'),
+                playing: '',
+              }[state.phase]
+            }
+            last={
+              {
+                won: t('The way out.', 'Der Weg hinaus.'),
+                trapped: t('A trap!', 'Eine Falle!'),
+                stuck: t('No way forward.', 'Kein Weg führt weiter.'),
+                playing: '',
+              }[state.phase]
+            }
+            hero={<LoopHero state={state} />}
+            actions={
+              <>
+                <ToAllGames />
+                <Button size="large" onClick={onRestart}>
+                  {t('New raid', 'Neuer Raubzug')}
+                </Button>
+              </>
+            }
+          >
+            <p>
+              {state.phase === 'won' &&
+                t(
+                  `You carry out ${state.loot.length} pieces of loot`,
+                  `Du trägst ${state.loot.length} Beutestücke hinaus`,
+                )}
+              {state.phase === 'trapped' &&
+                t(
+                  `You landed on ${nameOf(state.temple[0]?.card ?? NO_CARD)}. ${state.loot.length === 0 ? 'You had no loot yet' : `Your loot of ${state.loot.length} is gone`}`,
+                  `Du landest auf ${nameOf(state.temple[0]?.card ?? NO_CARD)}. ${state.loot.length === 0 ? 'Beute hattest du noch keine' : `Deine Beute aus ${state.loot.length} Karten ist weg`}`,
+                )}
+              {state.phase === 'stuck' &&
+                t('There is no way forward from here', 'Von hier führt kein Weg weiter')}
+              {best !== null
+                ? t(`. Your best haul is ${best}.`, `. Deine beste Beute: ${best}.`)
+                : '.'}
+            </p>
+          </Ending>
+        </ReplayContext>
       ) : (
         <div inert={!dealt} className="contents">
           {/* A second tap on the button that started the game must not play a move. */}
@@ -324,8 +344,8 @@ function Raid({ onRestart }: { onRestart: () => void }) {
             hint={
               looting ? (
                 t(
-                  `You take ${nameOf(looting.next.loot.at(-1) ?? { id: '', rank: 0, suit: null })}.`,
-                  `Du nimmst ${nameOf(looting.next.loot.at(-1) ?? { id: '', rank: 0, suit: null })}.`,
+                  `You take ${nameOf(looting.next.loot.at(-1) ?? NO_CARD)}.`,
+                  `Du nimmst ${nameOf(looting.next.loot.at(-1) ?? NO_CARD)}.`,
                 )
               ) : (
                 <LoopHint state={state} walks={walks} />
@@ -588,7 +608,15 @@ function SmallRoom({ room: { card, open } }: { room: TempleRoom }) {
   )
 }
 
-function Notes({ state, onReturn }: { state: LoopState; onReturn: (cardId: string) => void }) {
+function Notes({
+  state,
+  over,
+  onReturn,
+}: {
+  state: LoopState
+  over: boolean
+  onReturn: (cardId: string) => void
+}) {
   return (
     <div className="flex min-h-0 w-24 flex-col">
       <p className="mb-1 text-base leading-5">{t('Notes', 'Notizen')}</p>
@@ -600,7 +628,7 @@ function Notes({ state, onReturn }: { state: LoopState; onReturn: (cardId: strin
               key={card.id}
               type="button"
               data-note={place}
-              disabled={state.phase !== 'playing'}
+              disabled={over}
               aria-label={t(
                 `Put the ${cardName(card)} back on top`,
                 `${cardName(card)} wieder nach oben legen`,

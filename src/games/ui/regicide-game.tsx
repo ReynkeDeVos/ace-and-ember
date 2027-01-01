@@ -16,11 +16,14 @@ import {
 import { t } from '#/lib/language'
 import { changeWaits, withCardMotion } from '#/lib/motion'
 import { recordResult, saveGame, useSavedGame } from '#/lib/profile'
+import { useReplay } from '#/lib/replay'
 import { playCues } from '#/lib/sound'
 import { useRounds } from '#/lib/use-rounds'
 
 import { lastWords, RegicideBoard } from './regicide-board'
 import { SoloFrame } from './solo'
+import { you } from './table-parts'
+import { looksSame, tableTale } from './table-tale'
 
 const medals = () => [
   t('Gold victory', 'Sieg in Gold'),
@@ -44,6 +47,11 @@ export function RegicideGame() {
 function Game({ onRestart }: { onRestart: () => void }) {
   const [state, setState] = useSavedGame('regicide', () => createRegicide(newSeed()))
   const view = viewFor(state, 0)
+  const replay = useReplay(
+    view,
+    (before, after) => tableTale('regicide', before, after, you),
+    looksSame,
+  )
   const over = view.phase === 'won' || view.phase === 'lost'
 
   function play(action: RegicideAction) {
@@ -59,9 +67,9 @@ function Game({ onRestart }: { onRestart: () => void }) {
   }
 
   return (
-    <SoloFrame game="regicide" what="game" over={over} onRestart={onRestart}>
+    <SoloFrame game="regicide" what="game" over={over} replay={replay} onRestart={onRestart}>
       <RegicideBoard
-        view={view}
+        view={replay.shown}
         seats={[]}
         onAction={play}
         result={

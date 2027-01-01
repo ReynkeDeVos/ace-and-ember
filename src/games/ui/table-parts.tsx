@@ -96,7 +96,7 @@ export function DuelEnding({
   outcome: Outcome
   /** Said instead of the plain "You win". */
   title?: string
-  last: ReactNode
+  last?: ReactNode
   hero: ReactNode
   actions: ReactNode
   children: ReactNode
