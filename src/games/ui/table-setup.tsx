@@ -120,7 +120,7 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
       // With three, whoever has lost always deals.
       only: (players) => players <= 2,
       when: t('only with two', 'nur zu zweit'),
-      fixed: (players) => (players === 3 ? 'loser' : 'winner'),
+      fixed: (players) => (players === 3 ? 'loser' : 'turns'),
     },
     {
       key: 'eleven',
@@ -186,7 +186,10 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
       ),
       // With more players they always join.
       only: (players) => players <= 2,
-      when: t('always with three and in teams', 'zu dritt und in Teams immer'),
+      when: t(
+        'always with three and in teams, never in a cup',
+        'zu dritt und in Teams immer, im Pokal nie',
+      ),
       fixed: (players, { cup }) => players === 3 || (cup ?? 'none') === 'none',
     },
     fourPlayers(),
@@ -205,7 +208,7 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
       only: (players, { heroes, banners }) => players <= 2 && !heroes && !banners,
       when: t('with two, without heroes and bannermen', 'zu zweit, ohne Helden und Bannerträger'),
       fixed: (players, { cup }) =>
-        players <= 2 ? null : (cup ?? 'none') === 'none' ? 'long' : 'standard',
+        players <= 2 ? null : players === 3 || (cup ?? 'none') === 'none' ? 'long' : 'standard',
     },
     {
       key: 'heroes',
@@ -311,6 +314,8 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
 /** Why a game has no variant to choose now. */
 const CLOSED = spoken((): Partial<Record<TableGame, string>> => ({
   gin: t('Teams have fixed rules.', 'Im Team sind die Regeln fest.'),
+  cuttle: t('None with three. Jokers always join.', 'Zu dritt keine. Joker sind immer dabei.'),
+  duel52: t('None with three.', 'Zu dritt gibt es keine.'),
   duels: t('Only against the Nemesis.', 'Nur gegen die Nemesis.'),
 }))
 const PLAINS: Partial<Record<TableGame, Options>> = {
@@ -509,10 +514,10 @@ export function TableSetup({
       {choices.filter(({ main }) => main).map(field)}
       {variants.length > 0 && (
         <Rules
-          changes={choices.flatMap((setting) => {
-            const { key, label, values, equal } = setting
+          changes={variants.flatMap((setting) => {
+            const { key, label, values } = setting
             const value = valueOf(setting)
-            if (equal || !open(setting) || value === plain[key]) return []
+            if (!open(setting) || value === plain[key]) return []
             return [values ? `${label}: ${values.find(([v]) => v === value)?.[1]}` : label]
           })}
           closed={variants.some(open) ? null : (CLOSED()[game] ?? '')}
@@ -522,7 +527,7 @@ export function TableSetup({
               ...options,
               // Also what cannot be chosen now. Otherwise it would come back with the next change.
               ...Object.fromEntries(
-                settings.flatMap(({ key, equal }) => (equal ? [] : [[key, plain[key]]])),
+                settings.flatMap(({ key, main }) => (main ? [] : [[key, plain[key]]])),
               ),
             })
           }
@@ -645,7 +650,7 @@ function Switch({
     >
       <input
         id={`option-${name}`}
-        aria-label={label}
+        aria-label={when ? `${label} (${when})` : label}
         aria-describedby={`note-${name}`}
         type="checkbox"
         checked={on}
