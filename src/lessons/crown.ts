@@ -108,6 +108,13 @@ export const lesson = () =>
             ),
             lit: [3],
           },
+          {
+            say: t(
+              'Each Jack stands in front, with the Queen and the King waiting behind him. The other 34 cards lie between you as a closed draw pile.',
+              'Vor jedem steht sein Bube, Dame und König warten dahinter. Die übrigen 34 Karten liegen als verdeckter Nachziehstapel bereit.',
+            ),
+            lit: [0, 1, 3],
+          },
         ],
       },
       start: duel({ hand: 'C7 S5 H3' }, { hand: 'C4 S6 D6' }),

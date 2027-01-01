@@ -89,8 +89,8 @@ export const lesson = () =>
           },
           {
             say: t(
-              'All cards are shuffled. Each of you gets five, and in every lane one more sleeps face down on each side.',
-              'Alle Karten werden gemischt. Jeder bekommt fünf auf die Hand, und in jeder Bahn schläft auf beiden Seiten noch eine verdeckte.',
+              'All cards are shuffled, and each of you gets five. Between you are three lanes, and in each one a closed card sleeps on both sides.',
+              'Alle Karten werden gemischt, und jeder bekommt fünf. Zwischen euch sind drei Bahnen, und in jeder schläft auf beiden Seiten eine verdeckte Karte.',
             ),
           },
           {

@@ -60,6 +60,13 @@ export const lesson = () =>
             ),
             lit: [1, 2],
           },
+          {
+            say: t(
+              'The 44 cards are shuffled into one closed pile, and four of them are turned open in front of you. What comes next can be anything.',
+              'Die 44 Karten werden zu einem verdeckten Stapel gemischt, und vier davon liegen offen vor dir. Was danach kommt, kann alles sein.',
+            ),
+            lit: [0, 1, 2],
+          },
         ],
       },
       start: () => ({

@@ -51,8 +51,8 @@ export const lesson = () =>
           },
           {
             say: t(
-              'They are shuffled and laid out as a board, four by four. The two Jacks are where the players begin.',
-              'Sie werden gemischt und als Brett ausgelegt, vier mal vier. Auf den beiden Buben beginnen die Spieler.',
+              'They are shuffled and laid out open as a board, four by four. So every board is different. The two Jacks can lie anywhere, and the players begin on them.',
+              'Sie werden gemischt und offen als Brett ausgelegt, vier mal vier. So ist jedes Brett anders. Die zwei Buben können überall liegen, und auf ihnen beginnen die Spieler.',
             ),
           },
         ],

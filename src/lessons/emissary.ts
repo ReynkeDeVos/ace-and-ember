@@ -74,6 +74,13 @@ export const lesson = () =>
             ),
             lit: [2],
           },
+          {
+            say: t(
+              'The rulers sit open in front of you, and their place matters: the first one wants one debate won, the second two, and the eighth eight.',
+              'Die Herrscher sitzen offen vor dir, und ihr Platz zählt: Beim ersten musst du eine Debatte gewinnen, beim zweiten zwei und beim achten acht.',
+            ),
+            lit: [0],
+          },
         ],
       },
       start: () => ({ ...base, ...cards('C1 C3 D1 D7 H2 H3 S1 S4', 'D5 H8 S7 S8 C6 D2 S6 D8') }),

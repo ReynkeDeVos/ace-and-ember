@@ -85,8 +85,8 @@ export const lesson = () =>
           },
           {
             say: t(
-              'Both are shuffled, and each of you draws five cards. For this lesson a few cards stay in the box, so it does not take too long.',
-              'Beide werden gemischt, und jeder zieht fünf Karten. In dieser Lektion bleiben ein paar Karten in der Schachtel, damit es nicht zu lange dauert.',
+              'Both are shuffled. Each of you draws five cards, and the rest lies closed in front of you. In this lesson the decks are shorter, so it does not take too long.',
+              'Beide werden gemischt. Jeder zieht fünf Karten, und der Rest liegt verdeckt vor ihm. In dieser Lektion sind die Decks kürzer, damit es nicht zu lange dauert.',
             ),
           },
         ],

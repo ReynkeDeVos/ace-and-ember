@@ -411,7 +411,7 @@ A computer player sometimes speaks from a small cream bubble at its name, with a
 
 ### Coach
 
-A lesson begins on an empty table with the whole deck lying open in small cards, split into the piles of the game. The coach lights them one after the other, then the cards gather in the middle and are dealt.
+A lesson begins on an empty table with the whole deck lying open in small cards, split into the piles of the game. The coach lights them one after the other and says how they are shuffled and laid out, so the player knows what can lie where. Then the cards gather in the middle and are dealt.
 
 After that a lesson is the normal game with a prepared deck. It is one game from the first move to the end, and each move leads to the next rule by itself. Only when a rule needs another table, the cards are swept together, the coach says why, and after Go on they are shuffled and dealt again. No text of the coach ever goes away by itself. Moves that show nothing new play by themselves. The first one waits until the text is read, and then each one can be followed: about 1.5 seconds, or 1.1 where many follow each other. In the ground of Treasures in Spades the next place glows before.
 
