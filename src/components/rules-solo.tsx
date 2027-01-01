@@ -17,12 +17,12 @@ export function CaptureRules() {
         <p>
           {t(
             <>
-              <strong>Throw away:</strong> discard as many hand cards as you like, then draw up to
-              four. Your first hand is already full.
+              <strong>Throw away:</strong> discard as many cards as you like, then refill your hand
+              to four. Your first hand is already full.
             </>,
             <>
-              <strong>Abwerfen:</strong> Lege so viele Handkarten ab, wie du willst, dann zieh auf
-              vier auf. Deine erste Hand ist schon voll.
+              <strong>Abwerfen:</strong> Leg beliebig viele Handkarten ab. Füll deine Hand wieder
+              auf vier Karten auf. Deine erste Hand ist schon voll.
             </>,
           )}
         </p>
@@ -49,7 +49,7 @@ export function CaptureRules() {
         <p>
           {t(
             'Numbers count as printed, Jack 11, Queen 12, King 13 and Ace 14.',
-            'Zahlen zählen, was darauf steht, der Bube 11, die Dame 12, der König 13 und das Ass 14.',
+            'Zahlenkarten zählen ihren aufgedruckten Wert, Buben 11, Damen 12, Könige 13 und Asse 14.',
           )}
         </p>
         <p>

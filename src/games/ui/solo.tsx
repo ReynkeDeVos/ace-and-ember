@@ -101,10 +101,10 @@ export function SoloFrame({
         !over && (
           <ConfirmButton
             label={t(`Start a new ${what}`, `Neues Spiel beginnen`)}
-            title={t(`Leave this ${what}?`, `Dieses Spiel verlassen?`)}
+            title={t(`Start a new ${what}?`, `Neu beginnen?`)}
             description={t(
-              `The current ${what} is lost and does not count for your record.`,
-              `Das laufende Spiel ist verloren und zählt nicht für deine Rekorde.`,
+              `Your current ${what} will be erased and won’t count toward your record.`,
+              `Dein aktuelles Spiel wird gelöscht und zählt nicht für deine Rekorde.`,
             )}
             confirm={t('Start over', 'Neu beginnen')}
             onConfirm={onRestart}

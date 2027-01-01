@@ -2,7 +2,7 @@ import { t } from '#/lib/language'
 
 import type { GameId } from './catalog'
 
-interface About {
+export interface About {
   /** What kind of game it is. */
   kind: string
   deck: string
@@ -30,8 +30,8 @@ export const ABOUT: Record<GameId, () => About> = {
     kind: t('Cooperative battle', 'Kooperatives Kampfspiel'),
     deck: t('52 cards and up to 2 Jokers', '52 Karten und bis zu 2 Joker'),
     what: t(
-      'Twelve royals have turned evil: the Jacks, then the Queens, then the Kings. You fight them one after the other. Either all of you win, or all of you lose.',
-      'Zwölf Adlige sind böse geworden: erst die Buben, dann die Damen, dann die Könige. Ihr bekämpft einen nach dem anderen. Entweder gewinnt ihr alle, oder ihr verliert alle.',
+      'Fight twelve corrupted royals in order: Jacks, Queens, then Kings. You win or lose together.',
+      'Besiege zwölf verdorbene Adlige der Reihe nach: erst die Buben, dann die Damen, dann die Könige. Ihr gewinnt oder verliert gemeinsam.',
     ),
     how: [
       t(
@@ -95,7 +95,7 @@ export const ABOUT: Record<GameId, () => About> = {
     },
   }),
   scoundrel: () => ({
-    kind: t('Dungeon adventure for one', 'Dungeon-Abenteuer für eine Person'),
+    kind: t('Dungeon adventure', 'Dungeon-Abenteuer'),
     deck: t(
       '44 cards: no Jokers, no red royals, no red aces',
       '44 Karten: ohne Joker, rote Bildkarten und rote Asse',
@@ -129,7 +129,7 @@ export const ABOUT: Record<GameId, () => About> = {
     },
   }),
   loop: () => ({
-    kind: t('Memory and risk for one', 'Merken und Risiko für eine Person'),
+    kind: t('Memory and risk', 'Merken und Risiko'),
     deck: t('52 cards and 1 Joker', '52 Karten und 1 Joker'),
     what: t(
       'You are a thief in a temple that is built like a ring. Steal the four jewels and find the exit before you step into a trap.',
@@ -207,7 +207,7 @@ export const ABOUT: Record<GameId, () => About> = {
       ),
       t(
         'You steal, destroy and protect cards. A Two stops the spell of somebody else.',
-        'Du stiehlst, zerstörst und beschützt Karten. Eine Zwei stoppt den Zauber eines anderen.',
+        'Du stiehlst, zerstörst und beschützt Karten. Eine Zwei stoppt fremde Zauber.',
       ),
       t('You do only one thing each turn.', 'Pro Zug machst du nur eine einzige Sache.'),
     ],
@@ -285,10 +285,10 @@ export const ABOUT: Record<GameId, () => About> = {
   }),
   duels: () => ({
     kind: t('Duel of heroes', 'Heldenduell'),
-    deck: t('Two decks of 52 cards, one for each', 'Zwei Decks mit 52 Karten, eins für jeden'),
+    deck: t('Two decks of 52 cards, one for each', 'Ein Deck mit 52 Karten pro Seite'),
     what: t(
       'Two heroes meet in the arena. Your deck is your health: every hit costs you cards, and whoever runs out loses.',
-      'Zwei Helden treffen sich in der Arena. Dein Deck ist dein Leben: Jeder Treffer kostet dich Karten, und wem sie ausgehen, der verliert.',
+      'Zwei Helden treffen sich in der Arena. Dein Deck ist dein Leben: Jeder Treffer kostet dich Karten, und ohne Karten verlierst du.',
     ),
     how: [
       t(
@@ -315,7 +315,7 @@ export const ABOUT: Record<GameId, () => About> = {
     },
   }),
   treasure: () => ({
-    kind: t('Digging puzzle for one', 'Grabungs-Knobelei für eine Person'),
+    kind: t('Digging puzzle', 'Grabungs-Knobelei'),
     deck: t('52 cards and 2 Jokers', '52 Karten und 2 Joker'),
     what: t(
       'Thirteen jewels lie buried under the earth. You have thirteen spades to dig them all out, and you have to find your way back up.',
@@ -343,7 +343,7 @@ export const ABOUT: Record<GameId, () => About> = {
     },
   }),
   capture: () => ({
-    kind: t('Deck building for one', 'Deckbau für eine Person'),
+    kind: t('Deck building', 'Deckbau'),
     deck: t('52 cards and 2 Jokers', '52 Karten und 2 Joker'),
     what: t(
       'You begin with the weakest cards and catch stronger ones. Every beast you catch then fights for you. No noble may get away.',
@@ -363,10 +363,7 @@ export const ABOUT: Record<GameId, () => About> = {
         'Kannst du nichts fangen, musst du eine Karte für immer aufgeben.',
       ),
     ],
-    like: t(
-      'Dominion and other deck builders, for one player.',
-      'Dominion und andere Deckbauspiele, für eine Person.',
-    ),
+    like: t('Dominion and other deck builders.', 'Dominion und andere Deckbauspiele.'),
     links: {
       bgg: bgg('boardgame/264566/card-capture'),
       rules: { en: bgg('boardgame/264566/card-capture/files') },
@@ -374,7 +371,7 @@ export const ABOUT: Record<GameId, () => About> = {
     },
   }),
   emissary: () => ({
-    kind: t('Trick taking for one', 'Stichspiel für eine Person'),
+    kind: t('Trick taking', 'Stichspiel'),
     deck: t('52 cards', '52 Karten'),
     what: t(
       'You travel to eight courts and debate with their rulers. Each of them wants you to win an exact number of debates: not one more and not one less.',
@@ -405,7 +402,7 @@ export const ABOUT: Record<GameId, () => About> = {
     },
   }),
   dead: () => ({
-    kind: t('Puzzle and defence for one', 'Knobeln und Verteidigen für eine Person'),
+    kind: t('Puzzle and defence', 'Knobeln und Verteidigen'),
     deck: t('52 cards and up to 2 Jokers', '52 Karten und bis zu 2 Joker'),
     what: t(
       'Your cabin is surrounded by twelve zombies. Shoot them all before your cards run out.',

@@ -21,16 +21,16 @@ function RegicideRules() {
       <Part title={t('Goal', 'Ziel')}>
         <p>
           {t(
-            'Defeat four Jacks, four Queens and four Kings, in that order. If anyone cannot pay for an enemy’s hit, everybody loses.',
-            'Besiegt vier Buben, vier Damen und vier Könige, in dieser Reihenfolge. Kann jemand den Treffer eines Gegners nicht bezahlen, verlieren alle.',
+            'Defeat four Jacks, four Queens and four Kings, in that order. If anyone can’t pay for a hit, everyone loses.',
+            'Besiegt vier Buben, vier Damen und vier Könige, in dieser Reihenfolge. Kann jemand einen Treffer nicht bezahlen, verlieren alle.',
           )}
         </p>
       </Part>
       <Part title={t('Your turn', 'Dein Zug')}>
         <p>
           {t(
-            'Play a card. Its number is your attack, its suit adds a power:',
-            'Spiele eine Karte. Ihre Zahl ist dein Angriff, ihre Farbe bringt eine Kraft dazu:',
+            'Play a card. Its number sets your attack strength. Its suit adds a power:',
+            'Spiel eine Karte. Ihre Zahl bestimmt, wie stark du angreifst. Ihre Farbe gibt dir eine Kraft:',
           )}
         </p>
         <SuitRule suit="hearts">
@@ -55,12 +55,12 @@ function RegicideRules() {
         <p>
           {t(
             'An enemy ignores the power of its own suit. The damage still counts.',
-            'Die Kraft seiner eigenen Farbe wirkt gegen einen Gegner nicht. Der Schaden zählt trotzdem.',
+            'Ein Gegner ist gegen die Kraft seiner eigenen Farbe immun. Der Schaden zählt trotzdem.',
           )}
         </p>
         <p>
           {t(
-            'If the enemy stands, it hits back. Discard cards worth its attack or more.',
+            'If the enemy survives, it hits back. Discard cards worth its attack or more.',
             'Steht der Gegner noch, schlägt er zurück. Lege Karten ab, die mindestens so viel wert sind wie sein Angriff.',
           )}
         </p>
@@ -110,8 +110,8 @@ function RegicideRules() {
       <Part title={t('Together', 'Zusammen')}>
         <p>
           {t(
-            'Two players hold 7 cards, three hold 6 and four hold 5. You may yield: skip your attack and only take the hit, unless everyone else yielded on their last turn.',
-            'Zu zweit hat jeder 7 Karten auf der Hand, zu dritt 6 und zu viert 5. Du darfst passen: Dann greifst du nicht an und bezahlst nur den Treffer. Das geht nicht, wenn alle anderen in ihrem letzten Zug gepasst haben.',
+            'Your hand limit is 7 cards with two players, 6 with three and 5 with four. You may yield: skip your attack and only take the hit, unless everyone else yielded on their last turn.',
+            'Zu zweit hast du bis zu 7 Handkarten, zu dritt 6 und zu viert 5. Du darfst passen: Dann greifst du nicht an und bezahlst nur den Treffer. Das geht nicht, wenn alle anderen in ihrem letzten Zug gepasst haben.',
           )}
         </p>
         <p>
@@ -154,7 +154,7 @@ function ScoundrelRules() {
         <p>
           {t(
             'Four cards lie open. Face three of them, one at a time and in any order. The fourth stays for the next room.',
-            'Vier Karten liegen offen. Stell dich dreien davon, einer nach der anderen und in beliebiger Reihenfolge. Die vierte bleibt für den nächsten Raum.',
+            'Vier Karten liegen offen. Stell dich dreien davon nacheinander. Du wählst die Reihenfolge. Die vierte bleibt für den nächsten Raum.',
           )}
         </p>
         <p>

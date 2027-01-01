@@ -8,16 +8,16 @@ export function InfernoRules() {
       <Part title={t('Goal', 'Ziel')}>
         <p>
           {t(
-            'Defeat five Jacks, five Queens and five Kings, in that order. If anyone cannot pay for an enemy’s hit, everybody loses.',
-            'Besiegt fünf Buben, fünf Damen und fünf Könige, in dieser Reihenfolge. Kann jemand den Treffer eines Gegners nicht bezahlen, verlieren alle.',
+            'Defeat five Jacks, five Queens and five Kings, in that order. If anyone can’t pay for a hit, everyone loses.',
+            'Besiegt fünf Buben, fünf Damen und fünf Könige, in dieser Reihenfolge. Kann jemand einen Treffer nicht bezahlen, verlieren alle.',
           )}
         </p>
       </Part>
       <Part title={t('Your turn', 'Dein Zug')}>
         <p>
           {t(
-            'Play a card. Its number is your attack, its suit adds a power. The powers work in this order:',
-            'Spiele eine Karte. Ihre Zahl ist dein Angriff, ihre Farbe bringt eine Kraft dazu. Die Kräfte wirken in dieser Reihenfolge:',
+            'Play a card. Its number sets your attack strength. Its suit adds a power. The powers work in this order:',
+            'Spiel eine Karte. Ihre Zahl bestimmt, wie stark du angreifst. Ihre Farbe gibt dir eine Kraft. Die Kräfte wirken in dieser Reihenfolge:',
           )}
         </p>
         <SuitRule suit="stars">
@@ -48,21 +48,21 @@ export function InfernoRules() {
         <p>
           {t(
             'An enemy ignores the power of its own suit. The damage still counts.',
-            'Die Kraft seiner eigenen Farbe wirkt gegen einen Gegner nicht. Der Schaden zählt trotzdem.',
+            'Ein Gegner ist gegen die Kraft seiner eigenen Farbe immun. Der Schaden zählt trotzdem.',
           )}
         </p>
       </Part>
       <Part title={t('The hit', 'Der Treffer')}>
         <p>
           {t(
-            'If the enemy stands, it hits back. Discard cards worth its attack or more, but none beyond that.',
+            'If the enemy survives, it hits back. Discard cards worth its attack or more, but none beyond that.',
             'Steht der Gegner noch, schlägt er zurück. Lege Karten ab, die mindestens so viel wert sind wie sein Angriff, aber keine darüber hinaus.',
           )}
         </p>
         <p>
           {t(
-            'Then the top card of the discard pile goes to the enemy, so the one you discard last. It hits harder by that number until it falls. This also happens when nothing had to be paid.',
-            'Danach bekommt der Gegner die oberste Karte vom Ablagestapel, also die, die du zuletzt ablegst. Um ihre Zahl trifft er härter, bis er fällt. Das gilt auch, wenn nichts zu bezahlen war.',
+            'The enemy takes the top card of the discard pile, even if you paid nothing. If you discarded cards, that’s the last one you discarded. Its number adds to the enemy’s attack until it falls.',
+            'Der Gegner nimmt die oberste Karte vom Ablagestapel, auch wenn du nichts bezahlen musstest. Hast du Karten abgelegt, ist es die letzte davon. Ihre Zahl verstärkt seinen Angriff, bis er fällt.',
           )}
         </p>
         <p>

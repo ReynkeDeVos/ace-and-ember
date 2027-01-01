@@ -28,8 +28,8 @@ export function Duel52Rules() {
       <Part title={t('Goal', 'Ziel')}>
         <p>
           {t(
-            'Three lanes, two sides. Once the draw pile is empty, you win a lane when no enemy is left in it and the other side has no hand card. Win two lanes.',
-            'Drei Bahnen, zwei Seiten. Ist der Nachziehstapel leer, gewinnst du eine Bahn, wenn dort kein Gegner mehr liegt und die andere Seite keine Handkarte mehr hat. Gewinne zwei Bahnen.',
+            'Win two of the three lanes. Once the draw pile is empty, you win a lane if it has no enemy cards and the other side has no cards in hand.',
+            'Gewinne zwei der drei Bahnen. Sobald der Nachziehstapel leer ist, gewinnst du eine Bahn, wenn dort keine gegnerische Karte mehr liegt und die andere Seite keine Handkarten mehr hat.',
           )}
         </p>
       </Part>
@@ -125,7 +125,7 @@ export function Duel52Rules() {
         <p>
           {t(
             'You bet on one side and then play both as well as you can. Threes and Fours are vampires: they heal one damage when their attack kills.',
-            'Du wettest auf eine Seite und spielst dann beide, so gut du kannst. Dreien und Vieren sind Vampire: Sie heilen einen Schaden, wenn ihr Angriff besiegt.',
+            'Du wettest auf eine Seite und spielst dann beide, so gut du kannst. Dreien und Vieren sind Vampire. Besiegt ihr Angriff eine Karte, heilen sie einen Schadenspunkt.',
           )}
         </p>
       </Part>
@@ -133,7 +133,7 @@ export function Duel52Rules() {
         <p>
           {t(
             'Everyone for themselves in four lanes, without sleeping cards. You hold a lane while you are alone in it. Once the draw pile is empty, whoever holds two lanes wins at once.',
-            'Jeder für sich in vier Bahnen, ohne schlafende Karten. Du hältst eine Bahn, solange du dort allein bist. Ist der Nachziehstapel leer, gewinnt sofort, wer zwei Bahnen hält.',
+            'Ihr spielt alle gegeneinander in vier Bahnen, ohne schlafende Karten. Du hältst eine Bahn, solange du dort allein bist. Ist der Nachziehstapel leer, gewinnt sofort, wer zwei Bahnen hält.',
           )}
         </p>
       </Part>
@@ -141,7 +141,7 @@ export function Duel52Rules() {
         <p>
           {t(
             'Two against two, partners sit across from each other. Partners share the lanes, but nobody may look at cards that lie face down, not even at their own.',
-            'Zwei gegen zwei, Partner sitzen sich gegenüber. Partner teilen sich die Bahnen, aber niemand darf verdeckte Karten ansehen, auch nicht die eigenen.',
+            'Zwei gegen zwei. Im Team sitzt ihr euch gegenüber und teilt euch die Bahnen. Niemand darf verdeckte Karten ansehen, auch nicht die eigenen.',
           )}
         </p>
       </Part>
@@ -149,7 +149,7 @@ export function Duel52Rules() {
         <p>
           {t(
             'Four players can also play a cup of normal duels for two. Two duels run at the same time, and then the winners meet in the final. A draw is played again.',
-            'Zu viert könnt ihr auch einen Pokal aus normalen Duellen zu zweit spielen. Zwei Duelle laufen gleichzeitig, danach treffen sich die Sieger im Finale. Ein Unentschieden wird wiederholt.',
+            'Zu viert könnt ihr auch einen Pokal aus normalen Duellen zu zweit spielen. Zwei Duelle laufen gleichzeitig. Wer gewinnt, kommt ins Finale. Ein Unentschieden wird wiederholt.',
           )}
         </p>
         <p>
@@ -160,9 +160,9 @@ export function Duel52Rules() {
               there for the first time, one last duel decides.
             </>,
             <>
-              <strong>Langer Pokal:</strong> Erst eine zweite Niederlage wirft dich raus. Die
-              Verlierer spielen unter sich weiter, und der Beste von ihnen kommt zurück ins Finale.
-              Verliert dort der andere zum ersten Mal, entscheidet ein letztes Duell.
+              <strong>Langer Pokal:</strong> Erst nach zwei Niederlagen scheidest du aus. Alle mit
+              einer Niederlage spielen untereinander um den zweiten Finalplatz. Verliert die bisher
+              ungeschlagene Seite im Finale, entscheidet ein letztes Duell.
             </>,
           )}
         </p>
@@ -307,7 +307,7 @@ export function CuttleRules() {
               '4',
               t(
                 'An enemy shows you three hand cards, and you scrap two of them.',
-                'Ein Gegner zeigt dir drei Handkarten, und du vernichtest zwei davon.',
+                'Jemand von der Gegenseite zeigt dir drei Handkarten. Du vernichtest zwei davon.',
               ),
             ],
             [
@@ -400,7 +400,8 @@ export function CuttleRules() {
               0.
             </>,
             <>
-              <strong>Zu dritt:</strong> jeder für sich. Das Ziel ist 14, mit Königen 9, 5 und 0.
+              <strong>Zu dritt:</strong> alle gegeneinander. Das Ziel ist 14, mit Königen 9, 5 und
+              0.
             </>,
           )}
         </p>
@@ -412,10 +413,10 @@ export function CuttleRules() {
               a lasting card, a Nine sends it back to their hand.
             </>,
             <>
-              <strong>Zu viert:</strong> Partner sitzen sich gegenüber. Ihr gewinnt gemeinsam, aber
-              einer von euch muss die 21 allein erreichen. Eine gestohlene Karte darf an jeden
-              gehen. Spielt ein Gegner eine bleibende Karte, schickt eine Neun sie auf seine Hand
-              zurück.
+              <strong>Zu viert:</strong> Im Team sitzt ihr euch gegenüber. Ihr gewinnt gemeinsam,
+              aber eine Person muss allein 21 Punkte erreichen. Eine gestohlene Karte darf an jede
+              Person am Tisch gehen. Spielt die Gegenseite eine bleibende Karte, schickt eine Neun
+              sie zurück auf die Hand.
             </>,
           )}
         </p>
@@ -441,8 +442,7 @@ export function CuttleRules() {
             </>,
             <>
               <strong>Pokal:</strong> Zu viert spielt ihr normale Duelle zu zweit. Zwei Duelle
-              laufen gleichzeitig, danach treffen sich die Sieger im Finale. Ein Unentschieden wird
-              wiederholt.
+              laufen gleichzeitig. Wer gewinnt, kommt ins Finale. Ein Unentschieden wird wiederholt.
             </>,
           )}
         </p>
@@ -454,9 +454,9 @@ export function CuttleRules() {
               there for the first time, one last duel decides.
             </>,
             <>
-              <strong>Langer Pokal:</strong> Erst eine zweite Niederlage wirft dich raus. Die
-              Verlierer spielen unter sich weiter, und der Beste von ihnen kommt zurück ins Finale.
-              Verliert dort der andere zum ersten Mal, entscheidet ein letztes Duell.
+              <strong>Langer Pokal:</strong> Erst nach zwei Niederlagen scheidest du aus. Alle mit
+              einer Niederlage spielen untereinander um den zweiten Finalplatz. Verliert die bisher
+              ungeschlagene Seite im Finale, entscheidet ein letztes Duell.
             </>,
           )}
         </p>
@@ -488,7 +488,7 @@ export function CrownRules() {
         <p>
           {t(
             'Whoever holds more cards places one, face down. With equal hands you take turns, and the Jester shows who begins. One card is left over, and it is thrown away.',
-            'Wer mehr Karten hält, legt eine verdeckt aus. Bei gleich vielen wechselt ihr euch ab, und der Narr zeigt, wer beginnt. Bei jedem bleibt eine Karte übrig, und die wird abgeworfen.',
+            'Wer mehr Karten hält, legt eine verdeckt aus. Bei gleich vielen wechselt ihr euch ab, und der Narr zeigt, wer beginnt. Ihr werft beide eure letzte Karte ab.',
           )}
         </p>
         <p>
@@ -614,7 +614,7 @@ export function GinRules() {
         <p>
           {t(
             'At the very start each player may take the first open card or leave it. If both leave it, the first one draws.',
-            'Ganz am Anfang darf jeder die erste offene Karte nehmen oder liegen lassen. Lassen beide sie liegen, zieht der Erste.',
+            'Zu Beginn dürft ihr beide die erste offene Karte nehmen oder liegen lassen. Verzichtet ihr beide, zieht die Person, die angefangen hat.',
           )}
         </p>
       </Part>
@@ -670,7 +670,7 @@ export function GinRules() {
         <p>
           {t(
             'The game ends at 100 points. The winner gets 100 more, or 200 if the others have nothing. Each hand you won adds 20.',
-            'Das Spiel endet bei 100 Punkten. Der Sieger bekommt 100 dazu, oder 200, wenn die anderen gar nichts haben. Jede gewonnene Runde bringt 20 dazu.',
+            'Das Spiel endet bei 100 Punkten. Wer gewinnt, bekommt 100 Punkte dazu, bei null Punkten auf der Gegenseite sogar 200. Jede gewonnene Runde bringt 20 dazu.',
           )}
         </p>
       </Part>
@@ -686,7 +686,7 @@ export function GinRules() {
         <p>
           {t(
             'Two play, one waits and deals. Whoever loses the hand has to wait next.',
-            'Zwei spielen, einer wartet und gibt. Wer die Runde verliert, setzt als Nächstes aus.',
+            'Zwei spielen, die dritte Person gibt und setzt aus. Wer die Runde verliert, setzt als Nächstes aus.',
           )}
         </p>
       </Part>
@@ -694,19 +694,19 @@ export function GinRules() {
         <p>
           {t(
             'Two teams, and partners sit across from each other. Everyone plays a hand of their own against one of the other team, both hands at the same time. The opponents change with every deal.',
-            'Zwei Teams, Partner sitzen sich gegenüber. Jeder spielt eine eigene Hand gegen jemanden aus dem anderen Team, beide Hände gleichzeitig. Die Gegner wechseln mit jeder Runde.',
+            'Im Team sitzt ihr euch gegenüber. Ihr spielt gleichzeitig je eine Hand gegen das andere Team. Die Paarungen wechseln mit jeder Runde.',
           )}
         </p>
         <p>
           {t(
             'If both partners win, their team gets the points of both. If each team wins a hand, the better one gets the difference. The first team with 125 points wins.',
-            'Gewinnen beide Partner, bekommt ihr Team die Punkte von beiden. Gewinnt jedes Team eine Hand, bekommt das bessere die Differenz. Das erste Team mit 125 Punkten gewinnt.',
+            'Gewinnt ein Team beide Hände, bekommt es die Punkte aus beiden. Gewinnt jedes Team eine Hand, bekommt das bessere die Differenz. Das erste Team mit 125 Punkten gewinnt.',
           )}
         </p>
         <p>
           {t(
             'After a knock, the game always adds cards to melds for you in the best way, so partners need not discuss it.',
-            'Nach dem Klopfen legt das Spiel für euch immer bestmöglich an, Partner müssen sich dabei nicht beraten.',
+            'Nach dem Klopfen legt das Spiel für euch bestmöglich an. Ihr müsst euch im Team nicht beraten.',
           )}
         </p>
       </Part>
@@ -727,7 +727,7 @@ export function CollapsiRules() {
     <>
       <Part title={t('Goal', 'Ziel')}>
         <p>
-          {t('Be the last one who can still move.', 'Sei der Letzte, der sich noch bewegen kann.')}
+          {t('Be the last one who can still move.', 'Du gewinnst, wenn nur du noch ziehen kannst.')}
         </p>
       </Part>
       <Part title={t('Your turn', 'Dein Zug')}>
@@ -740,7 +740,7 @@ export function CollapsiRules() {
         <p>
           {t(
             'Over the edge you come back on the other side. You may not step on the same stone twice in a move, and not end on another player.',
-            'Über den Rand kommst du auf der anderen Seite wieder heraus. In einem Zug darfst du keinen Stein zweimal betreten und nicht auf einem anderen Spieler enden.',
+            'Über den Rand kommst du auf der anderen Seite wieder heraus. In einem Zug darfst du keinen Stein zweimal betreten und nicht auf einer anderen Figur landen.',
           )}
         </p>
         <p>
@@ -760,20 +760,20 @@ export function CollapsiRules() {
         <p>
           {t(
             <>
-              <strong>Small:</strong> four by four, for two players.
+              <strong>Small:</strong> 4 × 4, for two players.
             </>,
             <>
-              <strong>Klein:</strong> vier mal vier, für zwei Spieler.
+              <strong>Klein:</strong> 4 × 4, für zwei Personen.
             </>,
           )}
         </p>
         <p>
           {t(
             <>
-              <strong>Big:</strong> six by six, for two to four.
+              <strong>Big:</strong> 6 × 6, for two to four.
             </>,
             <>
-              <strong>Groß:</strong> sechs mal sechs, für zwei bis vier.
+              <strong>Groß:</strong> 6 × 6, für zwei bis vier.
             </>,
           )}
         </p>
@@ -798,8 +798,8 @@ export function CollapsiRules() {
               on.
             </>,
             <>
-              <strong>Freier Start:</strong> Alle Buben stürzen ein, und jeder wählt einen Stein zum
-              Starten.
+              <strong>Freier Start:</strong> Alle Buben stürzen ein. Danach wählen alle ihren
+              Startstein.
             </>,
           )}
         </p>
@@ -813,8 +813,8 @@ export function CollapsiRules() {
             <>
               <strong>Partie:</strong> Zu zweit zählt ihr nach jeder Runde die Steine, die noch
               stehen, und wer zuerst {TARGET} Punkte hat, gewinnt. Zu dritt oder viert spielt ihr
-              eine Runde pro Spieler. Wer zuerst ausscheidet, bekommt nichts, der Nächste einen
-              Punkt, und so weiter.
+              eine Runde pro Person. Wer zuerst ausscheidet, bekommt nichts. Danach gibt es einen
+              Punkt, dann zwei und so weiter.
             </>,
           )}
         </p>
@@ -838,7 +838,7 @@ export function DuelsRules() {
         <p>
           {t(
             'Everyone has a hero and a deck of 52 cards. The deck is your life. Every hit moves its top cards to your wounds. Once you need a card and have none left, you lose.',
-            'Jeder hat einen Helden und ein Deck aus 52 Karten. Das Deck ist dein Leben. Jeder Treffer legt seine obersten Karten zu deinen Wunden. Brauchst du eine Karte und hast keine mehr, verlierst du.',
+            'Beide Seiten haben je einen Helden und ein Deck aus 52 Karten. Das Deck ist dein Leben. Jeder Treffer legt seine obersten Karten zu deinen Wunden. Brauchst du eine Karte und hast keine mehr, verlierst du.',
           )}
         </p>
       </Part>
@@ -972,7 +972,7 @@ export function DuelsRules() {
                 href="https://www.postmarkgames.com/52-duels"
                 target="_blank"
                 rel="noreferrer"
-                className="underline"
+                className="inline-flex min-h-11 items-center font-bold underline decoration-paper/50 underline-offset-4 hover:decoration-current"
               >
                 Postmark Games
               </a>
@@ -980,12 +980,12 @@ export function DuelsRules() {
             </>,
             <>
               Die Regeln sind von Matthew Dunstan und Rory Muldoon. Die sechs Helden hier sind
-              unsere eigenen. Die ursprünglichen sind Druckbögen, die du kaufen kannst bei{' '}
+              unsere eigenen. Die Originale bekommst du als Druckbögen bei{' '}
               <a
                 href="https://www.postmarkgames.com/52-duels"
                 target="_blank"
                 rel="noreferrer"
-                className="underline"
+                className="inline-flex min-h-11 items-center font-bold underline decoration-paper/50 underline-offset-4 hover:decoration-current"
               >
                 Postmark Games
               </a>

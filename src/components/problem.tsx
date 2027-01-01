@@ -23,7 +23,10 @@ const Home = () => (
 export const NotFound = () => (
   <Scene
     title={t('An empty stage', 'Eine leere Bühne')}
-    text={t('There is no page at this address.', 'Unter dieser Adresse gibt es keine Seite.')}
+    text={t(
+      'Page not found. Check the link or choose a game.',
+      'Seite nicht gefunden. Prüfe den Link oder wähle ein Spiel.',
+    )}
   >
     <Home />
   </Scene>
@@ -37,11 +40,11 @@ export function Problem({ error, reset }: { error: Error; reset: () => void }) {
     <Scene
       title={t('The curtain got stuck', 'Der Vorhang klemmt')}
       text={t(
-        'Something went wrong on this page. Your saved games are not affected.',
-        'Auf dieser Seite ist etwas schiefgegangen. Deine gespeicherten Spiele sind sicher.',
+        'This page couldn’t load. Your saved games are unaffected.',
+        'Die Seite konnte nicht geladen werden. Deine gespeicherten Spiele bleiben erhalten.',
       )}
     >
-      <Button onClick={reset}>{t('Try again', 'Noch einmal versuchen')}</Button>
+      <Button onClick={reset}>{t('Try again', 'Erneut versuchen')}</Button>
       <Home />
     </Scene>
   )
