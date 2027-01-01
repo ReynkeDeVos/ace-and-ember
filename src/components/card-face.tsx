@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 
 import { rankLabel, type AnyCard } from '#/games/cards'
 import { artFor, figureFor, valueFor, type GameId } from '#/games/catalog'
@@ -99,13 +99,22 @@ export function CardFace({
   )
 }
 
-export function CardBack({ game, className }: { game: GameId; className?: string }) {
+export function CardBack({
+  game,
+  style,
+  className,
+}: {
+  game: GameId
+  style?: CSSProperties
+  className?: string
+}) {
   return (
     <img
       src={`/art/${game}/back.webp`}
       alt=""
       data-back=""
       draggable={false}
+      style={style}
       className={cn(
         'block size-full rounded-card object-cover shadow-paper',
         // The dark back needs a light paper edge to read as a card on the dark table.
