@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
 
-import { Ending, Hero } from '#/components/ending'
+import { Ending, type Score } from '#/components/ending'
 import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import type { Outcome } from '#/games/duel'
@@ -93,6 +93,7 @@ export function DuelEnding({
   outcome,
   title,
   last,
+  scores,
   hero,
   actions,
   children,
@@ -101,14 +102,16 @@ export function DuelEnding({
   /** Said instead of the plain "You win". */
   title?: string
   last?: ReactNode
+  scores?: Score[]
   hero: ReactNode
   actions: ReactNode
-  children: ReactNode
+  children?: ReactNode
 }) {
   const won = outcome === 'won'
   return (
     <Ending
       won={won}
+      draw={outcome === 'draw'}
       title={
         title ??
         {
@@ -118,7 +121,8 @@ export function DuelEnding({
         }[outcome]
       }
       last={last}
-      hero={<Hero won={won}>{hero}</Hero>}
+      scores={scores}
+      hero={hero}
       actions={actions}
     >
       {children}

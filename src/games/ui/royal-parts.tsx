@@ -18,6 +18,12 @@ export const sorted = <C extends AnyCard>(cards: readonly C[]) =>
     (a, b) => a.rank - b.rank || (a.suit && b.suit ? ORDER[a.suit] - ORDER[b.suit] : 0),
   )
 
+/** How far everybody came, for the last scene. */
+export const royalsBeaten = (value: number, all: number) => ({
+  value,
+  label: t(`of ${all} royals defeated`, `von ${all} Adligen besiegt`),
+})
+
 /** What hearts bring back, and how many cards there are when they are fewer. Null when not yet sure. */
 export function recovers(heal: number, there: number | null) {
   const text = t(

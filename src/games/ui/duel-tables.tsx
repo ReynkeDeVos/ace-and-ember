@@ -1,10 +1,12 @@
+import { cn } from 'cn'
 import type { ReactNode } from 'react'
 import type { z } from 'zod'
 
 import { CardFace } from '#/components/card-face'
-import { card } from '#/games/cards'
+import type { Score } from '#/components/ending'
+import { card, range } from '#/games/cards'
 import type { TableGame } from '#/games/catalog'
-import { collapsiActionSchema, collapsiViewSchema } from '#/games/collapsi'
+import { collapsiActionSchema, collapsiViewSchema, type CollapsiView } from '#/games/collapsi'
 import { crownActionSchema, crownViewSchema, royalCard } from '#/games/crown'
 import { isCupView, isOut, type CupView } from '#/games/cup'
 import { goalFor, pointsOf } from '#/games/cuttle'
@@ -25,7 +27,7 @@ import { Duel52Board, newsOf as duel52News } from './duel52-board'
 import { DuelsBoard, heroName, lifeOf } from './duels-board'
 import { GinBoard, resultText } from './gin-board'
 import { GinTeamsBoard, teamName } from './gin-teams-board'
-import { does, tut, DuelEnding, namesOf, type BoardProps, type SeatInfo } from './table-parts'
+import { DuelEnding, namesOf, type BoardProps, type SeatInfo } from './table-parts'
 
 /** A board as the table page sees it. It reads the view and the moves with the schemas of its game. */
 export interface DuelTableProps {
@@ -95,11 +97,24 @@ function duelTable<View extends { me: number }, Action>({
   }
 }
 
+/** One number for each side of the table, your own first. */
+const allScores = (
+  sides: number,
+  mine: number,
+  labelOf: (side: number) => string,
+  valueOf: (side: number) => number,
+): Score[] =>
+  range(0, sides - 1)
+    .toSorted((a, b) => Number(b === mine) - Number(a === mine))
+    .map((side) => ({ value: valueOf(side), label: labelOf(side) }))
+
 /** A computer plays on for the cup, but a person who is out need not wait for that. */
 const cupOutcome = (view: CupView, alone: boolean) =>
   view.phase !== 'over' && alone && isOut(view, view.me)
     ? 'lost'
     : outcome(view.phase === 'over', view.winner, view.me)
+
+const standing = ({ tiles }: CollapsiView) => tiles.filter(({ down }) => !down).length
 
 export const DUEL_TABLES: Record<
   Exclude<TableGame, 'regicide' | 'inferno'>,
@@ -113,23 +128,19 @@ export const DUEL_TABLES: Record<
     End: ({ view, nameOf, ...end }) => (
       <DuelEnding
         {...end}
+        scores={
+          view.options.match
+            ? allScores(view.scores.length, view.me, nameOf, (seat) => view.scores[seat]!)
+            : [{ value: standing(view), label: t('stones still stand', 'Steine stehen noch') }]
+        }
         hero={
           <img
             src={`/art/collapsi/pawn-${(view.winner ?? view.me) + 1}.webp`}
             alt=""
-            className="size-full object-contain"
+            className="size-full rounded-card bg-paper object-contain p-1"
           />
         }
-      >
-        <p>
-          {view.options.match
-            ? view.scores.map((score, seat) => `${nameOf(seat)} ${score}`).join(', ')
-            : t(
-                `${view.tiles.filter((tile) => !tile.down).length} stones still stand.`,
-                `${view.tiles.filter((tile) => !tile.down).length} Steine stehen noch.`,
-              )}
-        </p>
-      </DuelEnding>
+      />
     ),
   }),
   gin: duelTable({
@@ -151,6 +162,12 @@ export const DUEL_TABLES: Record<
             `${teamName(view.winner ?? 0, view.me, nameOf)} reach ${view.scores[view.winner ?? 0]} points.`,
             `${teamName(view.winner ?? 0, view.me, nameOf)}: ${view.scores[view.winner ?? 0]} Punkte.`,
           )}
+          scores={allScores(
+            2,
+            teamOf(view.me),
+            (team) => teamName(team, view.me, nameOf),
+            (team) => view.scores[team]!,
+          )}
           hero={
             <CardFace
               card={view.hand.top ?? card(1, 'spades')}
@@ -158,17 +175,17 @@ export const DUEL_TABLES: Record<
               className="shadow-lift"
             />
           }
-        >
-          {[teamOf(view.me), 1 - teamOf(view.me)].map((team) => (
-            <p key={team} className="lining-nums">
-              {teamName(team, view.me, nameOf)}: <strong>{view.scores[team]}</strong>
-            </p>
-          ))}
-        </DuelEnding>
+        />
       ) : (
         <DuelEnding
           {...end}
           last={resultText(view, nameOf)}
+          scores={allScores(
+            view.scores.length,
+            view.me,
+            nameOf,
+            (seat) => finalScore(view, seat).total,
+          )}
           hero={
             <CardFace card={view.top ?? card(1, 'spades')} game="gin" className="shadow-lift" />
           }
@@ -176,13 +193,7 @@ export const DUEL_TABLES: Record<
           <table className="mx-auto text-left text-lg">
             <thead>
               <tr className="text-base">
-                {[
-                  '',
-                  t('Hands', 'Hände'),
-                  t('Game', 'Spiel'),
-                  t('Boxes', 'Boxen'),
-                  t('Total', 'Summe'),
-                ].map((head) => (
+                {['', t('Hands', 'Hände'), t('Game', 'Spiel'), t('Boxes', 'Boxen')].map((head) => (
                   <th key={head} className="px-2.5 font-medium">
                     {head}
                   </th>
@@ -199,7 +210,6 @@ export const DUEL_TABLES: Record<
                     <td className="px-2.5">{sum.hands}</td>
                     <td className="px-2.5">{sum.game}</td>
                     <td className="px-2.5">{sum.box}</td>
-                    <td className="px-2.5 font-extrabold">{sum.total}</td>
                   </tr>
                 )
               })}
@@ -236,6 +246,9 @@ export const DUEL_TABLES: Record<
       return (
         <DuelEnding
           {...end}
+          scores={allScores(view.players.length, view.me, nameOf, (seat) =>
+            pointsOf(view.players[seat]!),
+          )}
           hero={
             <CardFace
               card={best?.card ?? card(13, 'spades')}
@@ -247,8 +260,8 @@ export const DUEL_TABLES: Record<
           <p>
             {winner
               ? t(
-                  `${does(nameOf(view.winner!), 'reach')} ${pointsOf(winner)} points, ${goalFor(winner, view.seats)} were needed.`,
-                  `${tut(nameOf(view.winner!), 'erreichst', 'erreicht')} ${pointsOf(winner)} Punkte, ${goalFor(winner, view.seats)} waren nötig.`,
+                  `${goalFor(winner, view.seats)} points were needed.`,
+                  `${goalFor(winner, view.seats)} Punkte waren nötig.`,
                 )
               : t(
                   'The deck is empty and nobody plays any more.',
@@ -267,6 +280,12 @@ export const DUEL_TABLES: Record<
     End: ({ view, nameOf: _nameOf, ...end }) => (
       <DuelEnding
         {...end}
+        scores={[
+          {
+            value: view.round,
+            label: view.round === 1 ? t('round', 'Runde') : t('rounds', 'Runden'),
+          },
+        ]}
         hero={
           <CardFace
             card={royalCard(end.outcome === 'lost' ? view.theirs : view.mine)}
@@ -279,14 +298,8 @@ export const DUEL_TABLES: Record<
           {end.outcome === 'draw'
             ? t('Both Kings fall in the same moment.', 'Beide Könige fallen im selben Augenblick.')
             : end.outcome === 'won'
-              ? t(
-                  `Your house stands after ${view.round} rounds.`,
-                  `Dein Haus steht nach ${view.round} Runden.`,
-                )
-              : t(
-                  `Your house stood for ${view.round} rounds.`,
-                  `Dein Haus hielt ${view.round} Runden stand.`,
-                )}
+              ? t('Your house still stands.', 'Dein Haus steht noch.')
+              : t('That is how long your house stood.', 'So lange hielt dein Haus stand.')}
         </p>
       </DuelEnding>
     ),
@@ -302,24 +315,28 @@ export const DUEL_TABLES: Record<
       return (
         <DuelEnding
           {...end}
+          scores={[
+            { value: lifeOf(view.mine), label: heroName(view.mine) },
+            { value: lifeOf(view.theirs), label: heroName(view.theirs) },
+          ]}
           hero={
             <img
               src={`/art/duels/${hero}${won ? '' : '-dark'}.webp`}
               alt=""
-              className={won ? 'size-full object-contain' : 'size-full rounded-card object-cover'}
+              className={cn(
+                'size-full rounded-card',
+                won ? 'bg-paper object-contain p-1' : 'object-cover',
+              )}
             />
           }
         >
           <p>
             {won
               ? t(
-                  `${heroName(view.theirs)} has no card left. You still had ${lifeOf(view.mine)}.`,
-                  `${heroName(view.theirs)} hat keine Karte mehr. Du hattest noch ${lifeOf(view.mine)}.`,
+                  `${heroName(view.theirs)} has no card left.`,
+                  `${heroName(view.theirs)} hat keine Karte mehr.`,
                 )
-              : t(
-                  `You have no card left. ${heroName(view.theirs)} still had ${lifeOf(view.theirs)}.`,
-                  `Du hast keine Karte mehr. ${heroName(view.theirs)} hatte noch ${lifeOf(view.theirs)}.`,
-                )}
+              : t('You have no card left.', 'Du hast keine Karte mehr.')}
           </p>
         </DuelEnding>
       )
@@ -345,6 +362,8 @@ export const DUEL_TABLES: Record<
       if (isCupView(view)) return <CupEnding {...end} view={view} nameOf={nameOf} game="duel52" />
       const units = view.winner === null ? [] : view.lanes.flatMap((sides) => sides[view.winner!]!)
       const best = units.find((unit) => unit.open && unit.card)?.card
+      const lanesOf = (side: number | null) =>
+        view.won.filter((winner) => winner !== null && winner === side).length
       return (
         <DuelEnding
           {...end}
@@ -355,22 +374,37 @@ export const DUEL_TABLES: Record<
                 : t('You bet on the wrong side', 'Auf die falsche Seite gewettet')
               : undefined
           }
+          scores={
+            view.options.solo
+              ? [
+                  {
+                    value: lanesOf(view.winner),
+                    label: t(`of ${view.won.length} lanes`, `von ${view.won.length} Bahnen`),
+                  },
+                ]
+              : allScores(
+                  view.seats === 3 ? 3 : 2,
+                  sideOf(view, view.me),
+                  (side) =>
+                    range(0, view.seats - 1)
+                      .filter((seat) => sideOf(view, seat) === side)
+                      .map(nameOf)
+                      .join(t(' and ', ' und ')),
+                  lanesOf,
+                )
+          }
           hero={
             <CardFace card={best ?? card(13, 'spades')} game="duel52" className="shadow-lift" />
           }
         >
-          <p>
-            {t(
-              <>
-                {view.won.filter((side) => side !== null && side === view.winner).length} of{' '}
-                {view.won.length} lanes decided it.
-              </>,
-              <>
-                {view.won.filter((side) => side !== null && side === view.winner).length} von{' '}
-                {view.won.length} Bahnen haben es entschieden.
-              </>,
-            )}
-          </p>
+          {!view.options.solo && (
+            <p>
+              {t(
+                `${view.won.length} lanes were fought for.`,
+                `Gekämpft wurde um ${view.won.length} Bahnen.`,
+              )}
+            </p>
+          )}
         </DuelEnding>
       )
     },

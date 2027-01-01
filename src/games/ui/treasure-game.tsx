@@ -5,7 +5,6 @@ import { useState } from 'react'
 import { CardBack, CardFace, TurnedCard, useTurning } from '#/components/card-face'
 import { Change } from '#/components/change'
 import { Deck } from '#/components/deck'
-import { Hero } from '#/components/ending'
 import { ActionPanel } from '#/components/game-frame'
 import { SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
@@ -601,24 +600,18 @@ function TreasureEnding({
           ? t('You climb out into the sun.', 'Du kletterst hinaus in die Sonne.')
           : LAST()[state.end ?? 'stuck']
       }
-      hero={
-        hero && (
-          <Hero won={won}>
-            <CardFace card={hero} game="treasure" className="shadow-lift" />
-          </Hero>
-        )
-      }
+      scores={[
+        {
+          value: scoreOf(state),
+          label: scoreOf(state) === 1 ? t('point', 'Punkt') : t('points', 'Punkte'),
+        },
+      ]}
+      hero={hero && <CardFace card={hero} game="treasure" className="shadow-lift" />}
     >
       <p>
         {t(
-          <>
-            Score <strong className="text-2xl">{scoreOf(state)}</strong>, with {found(state)} of{' '}
-            {DIAMONDS} diamonds
-          </>,
-          <>
-            <strong className="text-2xl">{scoreOf(state)}</strong> Punkte, mit {found(state)} von{' '}
-            {DIAMONDS} Karokarten
-          </>,
+          `You found ${found(state)} of ${DIAMONDS} diamonds.`,
+          `Du hast ${found(state)} von ${DIAMONDS} Karokarten gefunden.`,
         )}
       </p>
     </SoloEnding>

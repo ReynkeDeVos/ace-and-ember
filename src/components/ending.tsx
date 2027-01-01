@@ -3,6 +3,7 @@ import { cn } from 'cn'
 import { ArrowLeft, ArrowRight, History } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
+import type { GameId } from '#/games/catalog'
 import { beatLength, isCalm } from '#/lib/beat'
 import { useCoach } from '#/lib/coach'
 import { t } from '#/lib/language'
@@ -19,30 +20,47 @@ import { Button, buttonVariants } from './ui/button'
 /** Where the sparks of a victory rise, in percent of the width. */
 const SPARKS = [6, 13, 21, 28, 34, 43, 52, 58, 66, 73, 79, 87, 94]
 
+/** What somebody has reached: a number, and what it counts or whose it is. */
+export interface Score {
+  value: number
+  label: string
+}
+
 /**
- * The last scene. A defeat puts the light out, and whoever brought it stands in the red glow.
- * A victory lets the light flood the stage. The next game lifts this curtain again.
+ * The last scene. A defeat puts the light out, a victory lets it flood the stage, and then a picture
+ * shows how the story of this game ends. The next game lifts this curtain again.
  */
 export function Ending({
   won,
+  draw = false,
+  game: named,
   title,
   last: words,
+  scores,
   hero,
   children,
   actions,
 }: {
   won: boolean
+  /** Nobody won, so the picture from the start of the game comes back. */
+  draw?: boolean
+  /** The game of the picture, where the table does not say it. */
+  game?: GameId
   title: string
   /** Explains the last move while it still plays out. What the table tells, if this says nothing. */
   last?: ReactNode
-  /** The card that decided the game. */
-  hero: ReactNode
+  /** The result in numbers, your own first. */
+  scores?: Score[]
+  /** The card that decided the game, small beside the picture. */
+  hero?: ReactNode
   children: ReactNode
   actions: ReactNode
 }) {
   const coach = useCoach()
   const replay = useReplayed()
   const last = words ?? replay?.last
+  const game = named ?? replay?.game
+  const picture = game && `/art/${game}/${draw ? 'stage-tall' : won ? 'won' : 'lost'}.webp`
   const own = useState<Scene>('none')
   const [shows, setShows] = replay ? ([replay.scene, replay.setScene] as const) : own
   /** The curtain falls only once, however often the table below it changes. */
@@ -65,6 +83,10 @@ export function Ending({
     return () => clearTimeout(timer)
   }, [setShows, waits, won])
   useEffect(() => wakeMusic, [])
+  useEffect(() => {
+    // It loads while the last blow lands.
+    if (picture) new Image().src = picture
+  }, [picture])
   useEffect(() => {
     if (!open) return
     // A modal, so nothing behind the curtain can be reached.
@@ -111,75 +133,94 @@ export function Ending({
                 : 'animate-dusk',
           )}
         >
-          {won && shows === 'open' && (
-            <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
-              {SPARKS.map((left, i) => (
-                <span
-                  key={left}
-                  style={{ left: `${left}%`, '--spark': i }}
-                  className="absolute bottom-0 h-3 w-1.5 animate-spark bg-light"
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain">
+            <div className="relative min-h-64 flex-1 overflow-hidden tight:min-h-36">
+              {picture && (
+                <img
+                  src={picture}
+                  alt=""
+                  className={cn(
+                    'absolute top-0 left-0 w-full object-cover sm:left-1/2 sm:w-auto sm:-translate-x-1/2 sm:mask-x-from-80%',
+                    // The title picture has its scene in the upper 65%.
+                    draw ? 'h-[154%] object-top sm:aspect-4/5' : 'h-full sm:aspect-square',
+                    won ? 'animate-after' : 'animate-unveil',
+                  )}
                 />
-              ))}
-            </div>
-          )}
-          <div className="relative mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col overflow-y-auto overscroll-contain pt-safe">
-            <div className="relative grid min-h-28 flex-1 grid-rows-1 place-items-center px-6 pt-8 pb-4 short:pt-4">
-              <div
-                className={cn(
-                  'relative flex h-full max-h-88 min-h-0 items-center justify-center',
-                  won ? 'animate-lift-up' : 'animate-emerge',
-                )}
-              >
-                {hero}
-              </div>
-            </div>
-            <div className="shrink-0 px-5 pb-safe">
-              <h2
-                id="ending"
-                ref={heading}
-                tabIndex={-1}
-                className={cn(
-                  'wrap-anywhere outline-none',
-                  // One long word, like Unentschieden, would leave the screen.
-                  /\S{12}/.test(title)
-                    ? 'text-[min(12vw,3rem)] leading-none'
-                    : 'text-6xl short:text-5xl',
-                  won ? 'animate-lift-up' : 'animate-drop',
-                )}
-              >
-                {title}
-              </h2>
-              <div className="animate-after">
-                {/* In a lesson the coach has the last word, and the lesson goes on from here. */}
-                <div className="mt-3 text-xl text-pretty short:text-lg">
-                  {coach?.next ? (
-                    <p>{coach.say}</p>
-                  ) : (
-                    <>
-                      <p className="font-bold">{last}</p>
-                      {children}
-                      {replay?.counts && <Tally />}
-                    </>
-                  )}
+              )}
+              {won && shows === 'open' && (
+                <div aria-hidden="true" className="absolute inset-0">
+                  {SPARKS.map((left, i) => (
+                    <span
+                      key={left}
+                      style={{ left: `${left}%`, '--spark': i }}
+                      className="absolute bottom-0 h-3 w-1.5 animate-spark bg-light"
+                    />
+                  ))}
                 </div>
-                {!coach?.next && replay && (
-                  <Button
-                    variant="bare"
-                    className="mt-3 w-full"
-                    onClick={() => !changeWaits() && withCardMotion(() => setShows('away'))}
-                  >
-                    <History />
-                    {t('Review last moves', 'Letzte Züge ansehen')}
-                  </Button>
-                )}
-                <div className="mt-4 grid auto-cols-fr grid-flow-col gap-3 pb-2 max-sm:*:px-2">
-                  {coach?.next ? (
-                    <Button size="large" disabled={!coach.next.ready} onClick={coach.next.go}>
-                      {coach.next.label}
-                    </Button>
-                  ) : (
-                    actions
+              )}
+              {hero && (
+                <div className="absolute inset-x-0 bottom-0 mx-auto max-w-lg">
+                  {/* It sticks out from behind the paper in front. */}
+                  <div className="absolute right-5 -bottom-1 aspect-[5/7] h-24 rotate-4 short:h-18">
+                    <div className="size-full animate-after">{hero}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="relative shrink-0 pt-3">
+              <span aria-hidden="true" className="absolute inset-x-0 -top-3 bottom-0 flex flex-col">
+                <PaperEdge className={won ? 'text-ground' : 'text-night'} />
+                <span className={cn('flex-1', won ? 'bg-ground' : 'bg-night')} />
+              </span>
+              <div className="relative mx-auto max-w-lg px-5 pb-safe">
+                <h2
+                  id="ending"
+                  ref={heading}
+                  tabIndex={-1}
+                  className={cn(
+                    'wrap-anywhere outline-none',
+                    // One long word, like Unentschieden, would leave the screen.
+                    /\S{12}/.test(title)
+                      ? 'text-[min(11vw,3rem)] leading-none'
+                      : 'text-5xl short:text-4xl',
+                    won ? 'animate-lift-up' : 'animate-drop',
                   )}
+                >
+                  {title}
+                </h2>
+                <div className="animate-after">
+                  {!coach?.next && scores && <Scores scores={scores} />}
+                  {/* In a lesson the coach has the last word, and the lesson goes on from here. */}
+                  <div className="mt-3 text-xl text-pretty short:text-lg">
+                    {coach?.next ? (
+                      <p>{coach.say}</p>
+                    ) : (
+                      <>
+                        <p className="font-bold">{last}</p>
+                        {children}
+                        {replay?.counts && <Tally />}
+                      </>
+                    )}
+                  </div>
+                  {!coach?.next && replay && (
+                    <Button
+                      variant="bare"
+                      className="mt-3 w-full"
+                      onClick={() => !changeWaits() && withCardMotion(() => setShows('away'))}
+                    >
+                      <History />
+                      {t('Review last moves', 'Letzte Züge ansehen')}
+                    </Button>
+                  )}
+                  <div className="mt-4 grid auto-cols-fr grid-flow-col gap-3 pb-2 max-sm:*:px-2">
+                    {coach?.next ? (
+                      <Button size="large" disabled={!coach.next.ready} onClick={coach.next.go}>
+                        {coach.next.label}
+                      </Button>
+                    ) : (
+                      actions
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -193,6 +234,37 @@ export function Ending({
         </dialog>
       )}
     </>
+  )
+}
+
+function Scores({ scores }: { scores: Score[] }) {
+  const alone = scores.length === 1
+  return (
+    <ul className="mt-2 flex items-end justify-center gap-x-8 gap-y-1">
+      {scores.map(({ value, label }, i) => (
+        <li
+          // The players of a table never change their places.
+          // oxlint-disable-next-line react/no-array-index-key
+          key={i}
+          className={cn(
+            'flex min-w-0 text-xl leading-tight font-bold',
+            alone ? 'items-baseline gap-2.5' : 'flex-col-reverse items-center',
+            i > 0 && 'text-paper-dim',
+          )}
+        >
+          <strong
+            className={cn(
+              'font-display leading-none font-normal lining-nums',
+              scores.length > 2 ? 'text-5xl' : 'text-7xl short:text-6xl',
+              i === 0 && 'text-light',
+            )}
+          >
+            {value}
+          </strong>
+          <span className="max-w-full truncate">{label}</span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -284,21 +356,5 @@ export function ToAllGames() {
     <Link to="/" className={buttonVariants({ variant: 'quiet', size: 'large' })}>
       {t('All games', 'Alle Spiele')}
     </Link>
-  )
-}
-
-/** One card in the light of the last scene. */
-export function Hero({ won, children }: { won: boolean; children: ReactNode }) {
-  return (
-    <div className="relative aspect-[5/7] h-full">
-      <span
-        aria-hidden="true"
-        className={cn(
-          'absolute -inset-[45%] bg-radial to-transparent to-70%',
-          won ? 'from-light/70' : 'from-danger/75',
-        )}
-      />
-      <div className="relative size-full">{children}</div>
-    </div>
   )
 }

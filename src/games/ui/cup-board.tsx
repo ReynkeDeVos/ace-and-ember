@@ -436,6 +436,17 @@ export function CupEnding({
                 `${tut(nameOf(winner), 'gewinnst', 'gewinnt')} das Turnier.`,
               )
       }
+      scores={(isMatch
+        ? [view.me, ...view.order.filter((seat) => seat !== view.me)]
+        : [view.me]
+      ).map((seat) => ({
+        value: winsOf(view, seat),
+        label: isMatch
+          ? nameOf(seat)
+          : winsOf(view, seat) === 1
+            ? t('duel won', 'Duell gewonnen')
+            : t('duels won', 'Duelle gewonnen'),
+      }))}
       hero={<CardFace card={card(13, 'spades')} game={game} className="shadow-lift" />}
     >
       <Results view={view} nameOf={nameOf} />

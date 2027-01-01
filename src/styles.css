@@ -51,7 +51,7 @@
   /* The last scene. */
   --animate-dusk: dusk calc(350ms + var(--beat)) cubic-bezier(0.5, 0, 0.3, 1) both;
   --animate-dawn: dawn calc(500ms + var(--beat)) var(--ease-paper) both;
-  --animate-emerge: emerge 850ms var(--ease-paper) calc(150ms + var(--beat) * 0.4) both;
+  --animate-unveil: unveil 1100ms var(--ease-paper) calc(150ms + var(--beat) * 0.4) both;
   --animate-drop: drop 380ms var(--ease-paper) calc(300ms + var(--beat) * 1.2) both;
   --animate-lift-up: rise 600ms var(--ease-paper) calc(var(--beat) * 0.5) both;
   --animate-after: fade 350ms ease-out calc(600ms + var(--beat) * 1.2) both;
@@ -647,15 +647,14 @@
     opacity: 0;
   }
 }
-@keyframes emerge {
+@keyframes unveil {
   from {
     opacity: 0;
-    scale: 0.82;
     filter: brightness(0);
   }
   35% {
     opacity: 1;
-    filter: brightness(0.05);
+    filter: brightness(0.1);
   }
 }
 @keyframes drop {
