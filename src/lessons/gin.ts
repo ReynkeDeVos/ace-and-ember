@@ -68,8 +68,8 @@ export const lesson = () =>
           },
           {
             say: t(
-              'All cards are shuffled, and each of you gets ten. One more card is turned open, and the other 31 are the hidden pile.',
-              'Alle Karten werden gemischt, und jeder bekommt zehn. Eine weitere wird aufgedeckt, die anderen 31 sind der verdeckte Stapel.',
+              'All cards are shuffled, and each of you gets ten. In the middle lies one open card, and beside it the other 31 as a closed pile.',
+              'Alle Karten werden gemischt, und jeder bekommt zehn. In der Mitte liegt eine Karte offen und daneben die anderen 31 als verdeckter Stapel.',
             ),
           },
         ],

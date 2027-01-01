@@ -59,6 +59,13 @@ export const lesson = () =>
             ),
             lit: [1],
           },
+          {
+            say: t(
+              'The cabin is a square of three by three open cards. Three zombies stand on each of its sides, and nobody knows which one is where.',
+              'Die Hütte ist ein Quadrat aus drei mal drei offenen Karten. An jeder Seite stehen drei Zombies, und du weißt nicht, welcher wo steht.',
+            ),
+            lit: [0, 1],
+          },
         ],
       },
       start: () => ({

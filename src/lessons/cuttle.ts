@@ -68,8 +68,8 @@ export const lesson = () =>
           },
           {
             say: t(
-              'All 52 are shuffled into one deck. Whoever begins gets five cards, the other one six.',
-              'Alle 52 werden zu einem Deck gemischt. Wer beginnt, bekommt fünf Karten, der andere sechs.',
+              'All 52 are shuffled. Whoever begins gets five cards, the other one six. The rest is the closed draw pile, and the table is still empty.',
+              'Alle 52 werden gemischt. Wer beginnt, bekommt fünf Karten, der andere sechs. Der Rest ist der verdeckte Nachziehstapel, und der Tisch ist noch leer.',
             ),
           },
         ],

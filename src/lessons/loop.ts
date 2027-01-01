@@ -49,6 +49,13 @@ export const lesson = () =>
             ),
             lit: [1],
           },
+          {
+            say: t(
+              'You begin on the top card of the ring. Jewels, traps and the exit can lie anywhere, even right beside you.',
+              'Du beginnst auf der obersten Karte des Rings. Juwelen, Fallen und der Ausgang können überall liegen, auch direkt neben dir.',
+            ),
+            lit: [0, 1, 3],
+          },
         ],
       },
       start: () => ({

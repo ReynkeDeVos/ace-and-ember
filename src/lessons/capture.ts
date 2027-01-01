@@ -57,6 +57,20 @@ export const lesson = () =>
             ),
             lit: [1, 2],
           },
+          {
+            say: t(
+              'Each pile is shuffled by itself. Four cards of the wild lie open in a row, and you draw four cards of your own.',
+              'Jeder Stapel wird für sich gemischt. Vier Karten der Wildnis liegen offen in einer Reihe, und von deinem Stapel ziehst du vier auf die Hand.',
+            ),
+            lit: [0, 1, 2],
+          },
+          {
+            say: t(
+              'If one of the first four is a noble, it goes to the very bottom of the wild. Other nobles can come at any time.',
+              'Ist unter den ersten vier schon ein Adliger, kommt er ganz nach unten in den Stapel. Die anderen Adligen können jederzeit auftauchen.',
+            ),
+            lit: [2],
+          },
         ],
       },
       start: () => ({

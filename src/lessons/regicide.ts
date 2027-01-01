@@ -84,6 +84,13 @@ export const lesson = () =>
             ),
             lit: [2],
           },
+          {
+            say: t(
+              'The Jacks are shuffled by themselves, and so are the Queens and the Kings. So you never know which suit comes next. The tavern is shuffled as well.',
+              'Die Buben werden für sich gemischt, ebenso die Damen und die Könige. Du weißt also nie, welche Farbe als Nächstes kommt. Auch die Taverne wird gemischt.',
+            ),
+            lit: [0, 1],
+          },
         ],
       },
       start: table({

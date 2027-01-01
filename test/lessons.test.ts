@@ -31,6 +31,9 @@ test.each(GAMES)('%s: the lesson is one game of legal moves', async (game) => {
       const names = kit.groups.flatMap(({ cards }) => cards.map(({ id }) => id))
       expect(new Set(names).size, `${title} shows every card once`).toBe(names.length)
       for (const { say } of kit.steps) expect(say.length, say).toBeLessThanOrEqual(175)
+      // Whoever knows how the table is laid also knows what can lie where.
+      const setup = kit.steps.map(({ say }) => say).join(' ')
+      if (part === 0) expect(setup, `${title} tells how the cards are laid out`).toMatch(/shuffle/)
       if (part === 0) {
         const used = kit.groups.flatMap(({ cards, out }) => (out ? [] : cards.map(({ id }) => id)))
         expect(used, `${title} plays with the cards it has shown`).toEqual(
