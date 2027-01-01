@@ -89,8 +89,8 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
           <span className="leading-tight">
             {t(
               <>
-                <strong className="lining-nums tabular-nums">{state.enemies.length}</strong> beasts
-                to come
+                <strong className="lining-nums tabular-nums">{state.enemies.length}</strong>{' '}
+                {state.enemies.length === 1 ? 'beast' : 'beasts'} to come
               </>,
               <>
                 noch <strong className="lining-nums tabular-nums">{state.enemies.length}</strong>{' '}
@@ -121,7 +121,7 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
             >
               <span
                 className={cn(
-                  'text-center text-sm leading-5',
+                  'mb-3 text-center text-sm leading-5',
                   place === 0 ? 'font-extrabold text-light' : 'text-paper-dim',
                 )}
               >
@@ -200,9 +200,8 @@ function Piles({ state, dealt }: { state: CaptureState; dealt: boolean }) {
       )}
       <span className="relative flex-1">
         <Change value={state.deck.length} className="-top-3 left-6" />
-        {t('', 'noch ')}
-        <strong className="lining-nums tabular-nums">{state.deck.length}</strong>
-        {t(' to draw', '')}
+        <strong className="lining-nums tabular-nums">{state.deck.length}</strong>{' '}
+        {t('to draw', 'im Deck')}
       </span>
       <span className="flex-1 text-right">
         <strong className="lining-nums tabular-nums">{state.discard.length}</strong>{' '}
@@ -247,20 +246,30 @@ function Moves({
     )
     return (
       <ActionPanel
-        hint={t(
-          'Tap cards you want to throw away. Then your hand fills up to four.',
-          'Tippe Karten an, die du abwerfen willst. Dann füllt sich deine Hand auf vier auf.',
-        )}
+        hint={
+          state.hand.length === 0
+            ? t('Your hand is empty.', 'Deine Hand ist leer.')
+            : t(
+                'Choose any cards to discard, then draw back up to four.',
+                'Wähle, was du abwirfst. Zieh dann auf vier Karten nach.',
+              )
+        }
       >
         <Button onClick={() => play({ type: 'draw', cardIds })}>
           {chosen.length > 0
             ? t(
-                `Throw ${chosen.length} away, draw ${missing}`,
+                `Discard ${chosen.length}, draw ${missing}`,
                 `${chosen.length} abwerfen, ${missing} ziehen`,
               )
-            : missing > 0
-              ? t(`Keep all, draw ${missing}`, `Alle behalten, ${missing} ziehen`)
-              : t('Keep them all', 'Alle behalten')}
+            : state.hand.length === 0
+              ? t(`Draw ${missing}`, `${missing} ziehen`)
+              : missing > 0
+                ? state.hand.length === 1
+                  ? t(`Keep it, draw ${missing}`, `Behalten, ${missing} ziehen`)
+                  : t(`Keep all, draw ${missing}`, `Alle behalten, ${missing} ziehen`)
+                : state.hand.length === 1
+                  ? t('Keep it', 'Behalten')
+                  : t('Keep them all', 'Alle behalten')}
         </Button>
       </ActionPanel>
     )
@@ -275,17 +284,19 @@ function Moves({
   const hint = !enemy
     ? chosen.length === 0
       ? t(
-          'Tap a beast you want to catch and cards of its suit.',
-          'Tippe ein Wesen an, das du fangen willst, und Karten seiner Farbe.',
+          'Choose a beast and cards of the same suit.',
+          'Wähle ein Wesen und Karten derselben Farbe.',
         )
-      : t(
-          'Now tap a beast, or give one card to the front.',
-          'Tippe jetzt ein Wesen an, oder gib eine Karte an das vorderste.',
-        )
+      : chosen.length === 1
+        ? t(
+            'Choose a beast or give this card to the front beast.',
+            'Wähle ein Wesen oder gib diese Karte dem vordersten.',
+          )
+        : t('Choose a beast for these cards.', 'Wähle ein Wesen für diese Karten.')
     : chosen.length === 0
       ? t(
-          `Needs ${valueOf(enemy)} in ${suitName(enemy.suit ?? 'clubs')}.`,
-          `Braucht ${valueOf(enemy)} in ${suitName(enemy.suit ?? 'clubs')}.`,
+          `You need at least ${valueOf(enemy)} in ${suitName(enemy.suit ?? 'clubs')}.`,
+          `Du brauchst mindestens ${valueOf(enemy)} in ${suitName(enemy.suit ?? 'clubs')}.`,
         )
       : canSacrifice && blocked
         ? t(
@@ -327,8 +338,8 @@ function Moves({
                   'Ein Ass oder eine Bildkarte wäre verloren. Ohne alle sechzehn kannst du nicht mehr gewinnen.',
                 )
               : t(
-                  `The ${front ? cardName(front) : 'beast'} leaves and takes your ${first ? nameOf(first) : 'card'} with it, both for good.`,
-                  `${front ? cardName(front) : 'Das Wesen'} geht und nimmt ${first ? nameOf(first) : 'deine Karte'} mit, beide endgültig.`,
+                  `You lose both the ${front ? cardName(front) : 'beast'} and your ${first ? nameOf(first) : 'card'} for good.`,
+                  `Du verlierst ${front ? cardName(front) : 'das Wesen'} und ${first ? nameOf(first) : 'deine Karte'} endgültig.`,
                 )
           }
           confirm={fatal ? t('Give up', 'Aufgeben') : t('Let it pass', 'Ziehen lassen')}

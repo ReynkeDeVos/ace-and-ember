@@ -41,6 +41,7 @@ import { getProfile, updateProfile, useProfile } from '#/lib/profile'
 import { useRounds } from '#/lib/use-rounds'
 
 import { SoloEnding, SoloFrame, useSolo, type SoloRules } from './solo'
+import { cardsText } from './table-parts'
 
 const isUntouched = ({ grid, spades }: TreasureState) =>
   spades === SPADES && grid.every((place, cell) => place?.open === cell < COLS)
@@ -55,7 +56,6 @@ const RULES: SoloRules<TreasureState, TreasureAction> = {
 }
 
 const ARROW = { up: ArrowUp, down: ArrowDown, left: ArrowLeft, right: ArrowRight }
-const COUNT = ['no', 'one', 'two']
 
 type Option =
   | { kind: 'move'; action: TreasureAction; cells: number[] }
@@ -140,7 +140,7 @@ function Dig({ onRestart }: { onRestart: () => void }) {
       <div
         role="group"
         aria-label={t('The ground', 'Der Boden')}
-        className="relative mx-3 mb-2 grid min-h-0 flex-1 grid-cols-5 grid-rows-8 gap-1 bg-black/40 p-1"
+        className="relative mx-3 mb-2 grid min-h-0 flex-1 grid-cols-5 grid-rows-8 gap-1 bg-black/40 p-1 short:mb-1 short:gap-y-0.5 short:py-0.5"
       >
         {!dealt && <Deck game="treasure" />}
         {(dealt ? state.grid : []).map((place, cell) => {
@@ -246,14 +246,14 @@ function Purse({
   const filling = fillerOf(state)
   const jewel = state.diamonds.at(-1)
   return (
-    <div className="grid shrink-0 grid-cols-3 items-center gap-2 px-4 pb-2 text-base leading-tight">
+    <div className="flex shrink-0 items-center justify-between gap-1 px-3 pb-2 text-base leading-tight short:pb-1">
       <p className="relative flex items-center gap-2">
         <SuitShape suit="spades" className="w-8 text-glow-spades" />
         <span>
           <strong className="block font-display text-3xl leading-none font-normal lining-nums">
             {state.spades}
           </strong>
-          {t('spades', 'Spaten')}
+          {state.spades === 1 ? t('spade', 'Spaten') : t('spades', 'Spaten')}
         </span>
         <Change value={state.spades} good="up" className="-top-1 left-14" />
       </p>
@@ -261,8 +261,8 @@ function Purse({
         <DrawerTrigger
           render={
             <Button size="small" variant="quiet" disabled={over} data-spot="trade">
-              <span className="flex items-center gap-2 text-left text-base leading-tight">
-                <span className="h-9 w-6.5 shrink-0 rounded-sm bg-black/30">
+              <span className="flex items-center gap-1.5 text-left text-base leading-tight whitespace-nowrap">
+                <span aria-hidden="true" className="h-9 w-6.5 shrink-0 rounded-sm bg-black/30">
                   {jewel && (
                     <span
                       key={jewel.id}
@@ -283,7 +283,7 @@ function Purse({
         />
         <TradeContent state={state} play={play} />
       </Drawer>
-      <p className="flex items-center justify-end gap-2 text-right">
+      <p className="flex items-center justify-end gap-1.5 text-right">
         <span>
           <strong className="block text-xl leading-none lining-nums">
             {state.clubs.length + state.hearts.length}
@@ -317,8 +317,8 @@ function TradeContent({
     <DrawerContent
       title={t('Trade treasure', 'Schätze tauschen')}
       description={t(
-        'Diamonds worth 15 points or more buy one spade. They still count as found, but not for your score.',
-        'Karokarten im Wert von mindestens 15 Punkten kaufen einen Spaten. Sie zählen weiter als gefunden, aber nicht mehr für deine Punkte.',
+        'Trade at least 15 points in diamonds for a spade. They still count as found, but you lose their points.',
+        'Tausche Karokarten im Wert von mindestens 15 Punkten gegen einen Spaten. Sie zählen weiter als gefunden, aber ihre Punkte gehen verloren.',
       )}
       footer={
         <>
@@ -334,7 +334,7 @@ function TradeContent({
               >
                 {sum < 15
                   ? t(`${sum} of 15 points`, `${sum} von 15 Punkten`)
-                  : t(`Buy a spade for ${sum}`, `Einen Spaten für ${sum} kaufen`)}
+                  : t(`Spade for ${sum}`, `Spaten für ${sum}`)}
               </Button>
             }
           />
@@ -404,12 +404,12 @@ function Moves({
         hint={
           untouched
             ? t(
-                'Touch the ground. Soil is free, rock costs a spade, closed cards are a risk.',
-                'Tippe auf den Boden. Erde kostet nichts, Fels kostet einen Spaten, verdeckte Karten sind ein Wagnis.',
+                'Start at the top. Soil is free, rock costs a spade. Digging blind is risky.',
+                'Beginne oben. Erde ist gratis, Fels kostet 1 Spaten. Blind graben ist riskant.',
               )
             : t(
-                'Touch a card beside your tunnel, or the tunnel itself.',
-                'Tippe eine Karte neben deinem Gang an, oder den Gang selbst.',
+                'Tap your tunnel or a card beside it.',
+                'Tippe auf deinen Gang oder eine Karte daneben.',
               )
         }
       >
@@ -428,16 +428,14 @@ function Moves({
               : t('Add the Captain’s Skull', 'Schädel des Kapitäns dazu')}
           </Button>
         ) : (
-          <Button disabled>{t('Nothing chosen', 'Nichts gewählt')}</Button>
+          <Button disabled>{t('Choose a spot', 'Stelle wählen')}</Button>
         )}
       </ActionPanel>
     )
 
   const place = state.grid[chosen]
   const { main } = options
-  const more = last
-    ? ''
-    : t(' Touch it again for another way.', ' Tippe noch einmal für einen anderen Weg.')
+  const more = last ? '' : t(' Tap again to switch.', ' Erneut tippen zum Wechseln.')
   /** An open card shows what will happen. A closed one keeps its secret. */
   const trial = main && place?.open ? playTreasure(state, main.action) : null
   const boom = trial?.ok && trial.state.end === 'blast'
@@ -462,8 +460,8 @@ function Moves({
                 )
               : cut
                 ? t(
-                    `Filling cuts the tunnel. You stay on the lit side.${more}`,
-                    `Zuschütten trennt den Gang. Du bleibst auf der hellen Seite.${more}`,
+                    `The tunnel splits. You stay on the lit side.${more}`,
+                    `Der Gang teilt sich. Du bleibst auf der hellen Seite.${more}`,
                   )
                 : t(
                     'Filling a hole keeps a trap quiet.',
@@ -477,8 +475,8 @@ function Moves({
         >
           {filling
             ? t(
-                `Put back the ${cardName(filling)} for a spade`,
-                `${cardName(filling)} für einen Spaten zurücklegen`,
+                `Fill with ${cardName(filling)}, 1 spade`,
+                `Mit ${cardName(filling)} füllen, 1 Spaten`,
               )
             : t('Fill it for a spade', 'Für einen Spaten zuschütten')}
         </Button>
@@ -495,16 +493,18 @@ function Moves({
           'Die Falle löst aus, wenn zwei Stellen neben ihr frei sind.',
         )
       : way
-        ? t(
-            `You cannot reach it yet, but a probe can.${more}`,
-            `Du kommst noch nicht heran, aber eine Sondierung schon.${more}`,
-          )
+        ? t(`Only a probe can reach it.${more}`, `Nur die Sonde reicht so weit.${more}`)
         : t('You cannot reach it yet.', 'Du kommst noch nicht heran.')
     : !place.open
-      ? t(
-          `A rock costs a spade, a trap ends the dig.${way ? ` A probe looks first.${more}` : ''}`,
-          `Ein Fels kostet einen Spaten, eine Falle beendet die Grabung.${way ? ` Sondieren schaut erst nach.${more}` : ''}`,
-        )
+      ? state.spades === 0
+        ? t(
+            'With no spades left, rock or a trap ends the dig.',
+            'Ohne Spaten endet die Grabung bei Fels oder Falle.',
+          )
+        : t(
+            `Rock costs 1 spade. Traps end the dig.${way ? (last ? ' Probe first to check.' : ' Tap again to switch probes.') : ''}`,
+            `Fels kostet 1 Spaten. Fallen beenden die Grabung.${way ? (last ? ' Die Sonde prüft vorab.' : ' Erneut tippen dreht die Sonde.') : ''}`,
+          )
       : boom
         ? t(
             'Careful: this sets off the trap beside it.',
@@ -515,34 +515,51 @@ function Moves({
   const closedOf = (cells: readonly number[]) =>
     cells.filter((cell) => !state.grid[cell]?.open).length
   const Arrow = way?.kind === 'probe' ? ARROW[way.direction] : null
+  const cost = (
+    <span className="inline-flex items-center gap-0.5">
+      1 <SuitShape suit="spades" className="size-4" />
+      <span className="sr-only">{t('spade', 'Spaten')}</span>
+    </span>
+  )
   return (
     <ActionPanel hint={hint}>
       {way && Arrow && (
         <Button
+          size="small"
           variant={main ? 'quiet' : 'primary'}
           disabled={state.spades === 0}
           onClick={() => play(way.action)}
         >
-          <Arrow />
-          {t(
-            `Probe ${COUNT[closedOf(way.cells)]}, 1 spade`,
-            `${closedOf(way.cells)} sondieren, 1 Spaten`,
-          )}
+          <span className="flex items-center gap-1">
+            <Arrow className="size-4" />
+            {t('Probe', 'Sondieren')}
+            {/* The glow on the ground shows how many. */}
+            <span className="sr-only">: {cardsText(closedOf(way.cells))}, </span>
+          </span>
+          {cost}
         </Button>
       )}
       {(main || !way) && (
         <Button
+          size="small"
           variant={boom ? 'danger' : 'primary'}
           disabled={!main || (costs && place.open && state.spades === 0)}
           onClick={() => main && play(main.action)}
         >
-          {!place.open
-            ? t('Turn it over', 'Aufdecken')
-            : suit === 'diamonds'
-              ? t('Take the treasure', 'Schatz nehmen')
-              : costs
-                ? t('Break it, 1 spade', 'Zerschlagen, 1 Spaten')
-                : t('Clear it', 'Wegräumen')}
+          {!place.open ? (
+            t('Turn it over', 'Aufdecken')
+          ) : suit === 'diamonds' ? (
+            t('Take the treasure', 'Schatz nehmen')
+          ) : costs ? (
+            <>
+              {isSkull(state, place.card)
+                ? t('Clear it', 'Wegräumen')
+                : t('Break rock', 'Zerschlagen')}{' '}
+              {cost}
+            </>
+          ) : (
+            t('Clear it', 'Wegräumen')
+          )}
         </Button>
       )}
     </ActionPanel>

@@ -52,6 +52,9 @@ type InfernoProps = Omit<BoardProps<InfernoView, InfernoAction>, 'moves'>
 const jesterName = () => t('Jester', 'Narr')
 const nameOfCard = (card: InfernoCard) => (card.rank === 0 ? jesterName() : cardName(card))
 
+/** German bends the name of the Jester after “bekommt”. */
+const givenName = (card: InfernoCard) => (card.rank === 0 ? 'den Narren' : cardName(card))
+
 /** What brought the end, while the last blow still lands. */
 export function lastWords(view: InfernoView) {
   const enemy = cardName(view.enemy)
@@ -106,8 +109,8 @@ function useChoice(view: InfernoView) {
     const helper = cards.find(helps)
     if (helper && !canJoin({ cards: cards.filter((card) => card !== helper) }, [helper]))
       return t(
-        'A helper only joins cards of the same number from your hand.',
-        'Ein Helfer schließt sich nur Handkarten mit derselben Zahl an.',
+        `This helper needs a ${helper.rank} from your hand.`,
+        `Dieser Helfer braucht eine ${helper.rank} aus deiner Hand.`,
       )
     return playBlocked(cards)
   }
@@ -238,7 +241,7 @@ export function InfernoBoard(props: InfernoProps) {
         data-kept={looks ? view.hand.map(({ id }) => id).join(' ') : undefined}
         className={cn(
           'relative grid min-h-0 flex-1 card-row gap-2 px-3 pt-4 pb-3 [--fit:8.5rem]',
-          'content-center',
+          'content-center short:pt-3 short:pb-2',
           shown.length > 15
             ? 'grid-cols-7 grid-rows-[repeat(3,minmax(0,auto))] gap-1 [--fit:5rem]'
             : shown.length > 8
@@ -336,7 +339,7 @@ function Enemy({
   return (
     <section
       aria-label={t('Enemy', 'Gegner')}
-      className="flex h-50 shrink-0 gap-4 px-4 short:h-44 wide:h-60"
+      className="flex h-50 shrink-0 gap-4 px-4 max-[420px]:gap-2 short:h-44 wide:h-60"
     >
       <RoyalCard
         game="inferno"
@@ -353,9 +356,11 @@ function Enemy({
         style={{ viewTransitionName: `about-${enemy.id}`, viewTransitionClass: 'royal-text' }}
         className="flex min-w-0 flex-1 flex-col justify-between"
       >
-        <h2 className="truncate text-2xl short:text-xl wide:text-3xl">{cardName(enemy)}</h2>
+        <h2 className="text-2xl leading-tight max-[420px]:text-xl short:text-xl wide:text-3xl">
+          {cardName(enemy)}
+        </h2>
         <div>
-          <p className="mb-1 flex items-baseline justify-between gap-2 text-lg leading-none">
+          <p className="mb-1 flex items-baseline justify-between gap-1 text-lg leading-none max-[420px]:text-base">
             <span className="relative whitespace-nowrap">
               <Change value={health} good="down" className="-top-3 left-full ml-2" />
               <strong className="font-display text-3xl leading-none font-normal lining-nums tabular-nums short:text-2xl">
@@ -364,7 +369,7 @@ function Enemy({
               {t('health', 'Leben')}
             </span>
             {preview && (
-              <span className="text-base font-extrabold whitespace-nowrap text-light">
+              <span className="text-base font-extrabold whitespace-nowrap text-light max-[380px]:text-sm">
                 {left > 0
                   ? preview.look > 0
                     ? // The card that the mage adds still comes on top.
@@ -383,8 +388,8 @@ function Enemy({
             preview={preview?.damage ?? 0}
           />
         </div>
-        <p className="flex items-center gap-2 text-lg leading-none max-[380px]:gap-1.5 max-[380px]:text-base">
-          <Swords className="size-5 shrink-0 text-light" aria-hidden="true" />
+        <p className="flex items-center gap-2 text-lg leading-none max-[420px]:gap-1 max-[420px]:text-base">
+          <Swords className="size-5 shrink-0 text-light max-[420px]:size-4" aria-hidden="true" />
           <span className="whitespace-nowrap">
             {t('Hits for', 'Trifft für')}{' '}
             <strong className="text-xl leading-none lining-nums tabular-nums">{hit}</strong>
@@ -394,7 +399,8 @@ function Enemy({
             <Change value={shieldOf(view)} good="up" className="-top-2 left-full ml-1.5" />
             {shield > 0 && (
               <span className="flex items-center gap-1 text-glow-spades">
-                <Shield className="size-5 shrink-0" aria-hidden="true" /> {shield}
+                <Shield className="size-5 shrink-0 max-[420px]:size-4" aria-hidden="true" />{' '}
+                {shield}
                 <span className="sr-only">{t('blocked', 'abgewehrt')}</span>
               </span>
             )}
@@ -430,8 +436,8 @@ function Enemy({
           all={ROYALS}
           columns="max-w-96 grid-cols-5"
           description={t(
-            'Bright cards can still come: first the Jacks, then the Queens, then the Kings. Nobody knows in which order the suits come, but the royal of stars is always the last of its rank.',
-            'Helle Karten können noch kommen: erst die Buben, dann die Damen, dann die Könige. In welcher Reihenfolge die Farben kommen, weiß niemand, aber der Stern ist immer der letzte seines Rangs.',
+            'The bright cards are still in play. Jacks come first, then Queens, then Kings. Suits come in random order, except Stars always come last in each rank.',
+            'Die hellen Karten sind noch im Spiel. Erst kommen die Buben, dann die Damen, dann die Könige. Die Reihenfolge der Farben ist zufällig, nur Stern kommt in jedem Rang zuletzt.',
           )}
         />
       </div>
@@ -524,8 +530,8 @@ function Played({ view, dealt, choice }: { view: InfernoView; dealt: boolean; ch
         className="flex h-full min-w-0 flex-1 gap-0.5"
       >
         {done.length + open.length === 0 && (
-          <p className="self-center text-base text-paper-dim">
-            {t('Nothing played yet', 'Noch nichts gespielt')}
+          <p className="self-center text-base leading-tight text-paper-dim">
+            {t('No cards played', 'Nichts gespielt')}
           </p>
         )}
         {[...done, ...open].map((card) => (
@@ -583,8 +589,8 @@ function Played({ view, dealt, choice }: { view: InfernoView; dealt: boolean; ch
         <DrawerContent
           title={t('The piles', 'Die Stapel')}
           description={t(
-            `More royals in the castle: ${view.castleCount}. Cards left to draw: ${view.tavernCount}.`,
-            `Adlige im Schloss: ${view.castleCount}. Karten zum Ziehen: ${view.tavernCount}.`,
+            `${view.castleCount} in the castle, ${view.tavernCount} in the tavern.`,
+            `${view.castleCount} im Schloss, ${view.tavernCount} in der Taverne.`,
           )}
           footer={<BackToTable />}
         >
@@ -668,11 +674,14 @@ function Helpers({
     <div
       role="group"
       aria-label={t('Your helpers', 'Deine Helfer')}
-      className={cn('mt-2 flex h-14 shrink-0 gap-1.5 px-4 short:h-12', className)}
+      className={cn(
+        'relative mt-2 flex h-14 shrink-0 gap-1.5 px-4 max-[460px]:mt-9 max-[460px]:gap-1 max-[460px]:px-2 short:h-11',
+        className,
+      )}
     >
       {dealt && (
         <>
-          <span className="w-13 shrink-0 self-center text-base leading-tight">
+          <span className="w-13 shrink-0 self-center text-base leading-tight max-[460px]:absolute max-[460px]:bottom-full max-[460px]:mb-3 max-[460px]:w-auto max-[460px]:leading-none">
             {t('Your helpers', 'Deine Helfer')}
           </span>
           {view.helpers.map((card) => (
@@ -684,7 +693,7 @@ function Helpers({
               dim={playing && !choice.fits(card)}
               disabled={disabled || !playing}
               onClick={() => choice.toggle(card)}
-              className="h-full w-11"
+              className="h-full w-11 min-w-[44px]"
             />
           ))}
           <span className="flex-1" />
@@ -729,15 +738,15 @@ function JesterButton({
         disabled={disabled}
         aria-label={t('Attack with a Jester', 'Mit einem Narren angreifen')}
         data-jester="any"
-        className="h-full w-11 shrink-0"
+        className="h-full w-11 shrink-0 max-[460px]:w-[44px]"
       >
         <CardFace card={joker()} game="inferno" />
       </DrawerTrigger>
       <DrawerContent
         title={t('Attack with a Jester', 'Mit einem Narren angreifen')}
         description={t(
-          `The Jester attacks alone with ${JESTER_STRENGTH}, as the suit you choose. No enemy is immune to it. Each one can be used once.`,
-          `Der Narr greift allein mit ${JESTER_STRENGTH} an, als die Farbe, die du wählst. Dagegen ist kein Gegner immun. Jeder geht nur einmal.`,
+          `Choose a suit. Each Jester attacks alone once, with strength ${JESTER_STRENGTH}, ignoring immunity.`,
+          `Wähle eine Farbe. Jeder Narr greift einmal allein mit Stärke ${JESTER_STRENGTH} an und ignoriert Immunität.`,
         )}
         footer={
           <DrawerClose render={<Button variant="quiet">{t('Cancel', 'Abbrechen')}</Button>} />
@@ -749,7 +758,7 @@ function JesterButton({
               key={suit}
               render={
                 <Button variant="quiet" data-jester={suit} onClick={() => onPlay(suit)}>
-                  <span className="flex w-full items-center gap-3 text-left">
+                  <span className="flex w-full items-center gap-2 text-left max-[420px]:text-base">
                     <SuitShape suit={suit} className={cn('w-6', SUIT_GLOW[suit])} />
                     {suitName(suit)}: {jesterEffect(suit, previewAttack(view, [joker()], suit))}
                   </span>
@@ -861,8 +870,8 @@ function Moves({ view, seats, notice, onAction, choice }: InfernoProps & { choic
           : effects(preview)
         : blocked ||
             t(
-              'Your mage found these. Add one to the attack. The rest is discarded.',
-              'Das hat dein Magier gefunden. Nimm eine Karte dazu. Der Rest wird abgelegt.',
+              'Add one card to the attack. Discard the rest.',
+              'Nimm eine Karte zum Angriff dazu. Der Rest kommt auf die Ablage.',
             ),
       <Button
         disabled={!ready}
@@ -880,7 +889,6 @@ function Moves({ view, seats, notice, onAction, choice }: InfernoProps & { choic
   if (question === 'suffer') {
     const need = incomingDamage(view)
     const paid = sumOf(chosen)
-    const enemy = cardName(view.enemy)
     const last = chosen.at(-1)
     /** Discards the whole hand. The weakest card does the least harm, unless another one is chosen. */
     const feign = canFeign(view.hand, view.handCounts.length)
@@ -898,25 +906,25 @@ function Moves({ view, seats, notice, onAction, choice }: InfernoProps & { choic
     if (feign && mustFeign)
       return panel(
         t(
-          `A hit for ${need} is too much. But your hand is full, so you can play dead and discard it all. The enemy gets: ${top ? nameOfCard(top) : ''}.`,
-          `${need} Schaden sind zu viel. Aber deine Hand ist voll, also stell dich tot und leg alles ab. Der Gegner bekommt: ${top ? nameOfCard(top) : ''}.`,
+          `Only discarding your full hand stops ${need} damage. The enemy takes the ${top ? nameOfCard(top) : ''}.`,
+          `Leg gegen ${need} Schaden deine ganze Hand ab. Der Gegner bekommt ${top ? givenName(top) : ''}.`,
         ),
         feigns,
       )
     return panel(
       last
         ? t(
-            `${nameOfCard(last)} goes to the enemy, because it is discarded last.`,
-            `${nameOfCard(last)} geht zum Gegner, weil du diese Karte zuletzt ablegst.`,
+            `The enemy takes your last discard, the ${nameOfCard(last)}.${feign ? ' Playing dead discards your whole hand.' : ''}`,
+            `Der Gegner bekommt die letzte Karte, ${givenName(last)}.${feign ? ' Stellst du dich tot, legst du alles ab.' : ''}`,
           )
         : feign
           ? t(
-              `The ${enemy} hits for ${need}. Choose cards, the enemy gets the last one. Or play dead: a full hand is always enough.`,
-              `${enemy} trifft für ${need}. Wähle Karten, die letzte bekommt der Gegner. Oder stell dich tot: Die volle Hand genügt immer.`,
+              `Discard cards worth at least ${need} or play dead and discard all. The enemy takes the last card.`,
+              `Leg Karten im Wert von mindestens ${need} ab, oder stell dich tot und leg alles ab. Die letzte Karte geht an den Gegner.`,
             )
           : t(
-              `The ${enemy} hits for ${need}. Choose cards to discard. The enemy gets the last one.`,
-              `${enemy} trifft für ${need}. Wähle Karten zum Ablegen. Die letzte bekommt der Gegner.`,
+              `Discard cards worth at least ${need}. The enemy takes the last card.`,
+              `Leg Karten im Wert von mindestens ${need} ab. Die letzte bekommt der Gegner.`,
             ),
       <>
         {feign && feigns}
