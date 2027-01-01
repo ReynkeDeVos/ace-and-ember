@@ -11,7 +11,7 @@ import { duel52Schema } from '#/games/duel52'
 import { duelsSchema } from '#/games/duels'
 import { emissarySchema } from '#/games/emissary'
 import { ginSchema } from '#/games/gin'
-import { infernoSchema } from '#/games/inferno'
+import { helperSuits, infernoSchema } from '#/games/inferno'
 import { loopSchema } from '#/games/loop'
 import { regicideSchema } from '#/games/regicide'
 import { scoundrelSchema } from '#/games/scoundrel'
@@ -82,6 +82,8 @@ const profileSchema = z.object({
   skull: z.boolean().catch(false),
   /** Dead Center: fewer Jokers make a harder game. */
   jokers: z.int().min(0).max(2).catch(2),
+  /** Inferno alone: the suits of the helpers 2 to 6, or null to leave them to chance. */
+  helpers: helperSuits.nullable().catch(null),
 })
 export type Profile = z.infer<typeof profileSchema>
 export type Saves = Profile['saves']
@@ -122,6 +124,7 @@ export const createProfile = (): Profile => ({
   records: forAll(() => noRecord),
   skull: false,
   jokers: 2,
+  helpers: null,
 })
 
 export function getProfile(): Profile {
@@ -221,6 +224,7 @@ export function merge(stored: Profile, local: Profile): Profile {
     sounds: local.sounds && stored.sounds,
     skull: local.skull || stored.skull,
     jokers: Math.min(local.jokers, stored.jokers),
+    helpers: local.helpers ?? stored.helpers,
     // A game that was started here is newer than the one in the vault.
     saves: { ...stored.saves, ...started(local.saves) },
     records: forAll((game) => add(stored.records[game], local.records[game])),

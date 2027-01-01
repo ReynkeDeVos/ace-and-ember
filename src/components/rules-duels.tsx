@@ -389,6 +389,13 @@ export function CuttleRules() {
               ),
             ],
             [t('King', 'König'), t('Lowers your goal.', 'Senkt dein Ziel.')],
+            [
+              'Joker',
+              t(
+                'Steals a lasting card. Two players decide before the game whether the two Jokers join.',
+                'Stiehlt eine bleibende Karte. Zu zweit entscheidet ihr vor dem Spiel, ob die zwei Joker mitspielen.',
+              ),
+            ],
           ]}
         />
         <p>
@@ -401,16 +408,16 @@ export function CuttleRules() {
       <Part title={t('Empty deck', 'Leeres Deck')}>
         <p>
           {t(
-            'Then a draw becomes a pass. Three passes in a row, or four with four players, end the game in a draw. With two players both hands are open from then on.',
-            'Dann wird aus dem Ziehen ein Passen. Dreimal Passen hintereinander, zu viert viermal, beendet das Spiel unentschieden. Zu zweit liegen ab dann beide Hände offen.',
+            'Then a draw becomes a pass. Three passes in a row end the game in a draw. With two players both hands are open from then on.',
+            'Dann wird aus dem Ziehen ein Passen. Dreimal Passen hintereinander beendet das Spiel unentschieden. Zu zweit liegen ab dann beide Hände offen.',
           )}
         </p>
       </Part>
       <Part title={t('Three or four players', 'Zu dritt oder viert')}>
         <p>
           {t(
-            'Two Jokers join the deck. A Joker steals a lasting card. You keep at most seven cards at the end of your turn. The first to throw a Two decides, in the order of seats.',
-            'Zwei Joker kommen ins Deck. Ein Joker stiehlt eine bleibende Karte. Am Ende deines Zugs behältst du höchstens sieben Karten. Wer zuerst eine Zwei wirft, entscheidet sich in der Sitzreihenfolge.',
+            'Two Jokers join the deck. You keep at most seven cards at the end of your turn. The first to throw a Two decides, in the order of seats.',
+            'Zwei Joker kommen ins Deck. Am Ende deines Zugs behältst du höchstens sieben Karten. Wer zuerst eine Zwei wirft, entscheidet sich in der Sitzreihenfolge.',
           )}
         </p>
         <p>
@@ -999,8 +1006,8 @@ export function DuelsRules() {
         </p>
         <p>
           {t(
-            'You always begin, with two actions. A stronger Nemesis starts with two or five court cards.',
-            'Du beginnst immer, mit zwei Aktionen. Eine stärkere Nemesis startet mit zwei oder fünf Bildkarten.',
+            'You always begin, with two actions. A stronger Nemesis starts with two, five or eight court cards, so with one, two or all three levels.',
+            'Du beginnst immer, mit zwei Aktionen. Eine stärkere Nemesis startet mit zwei, fünf oder acht Bildkarten, also mit einer, zwei oder allen drei Stufen.',
           )}
         </p>
       </Part>

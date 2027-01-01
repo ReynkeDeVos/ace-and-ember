@@ -41,7 +41,7 @@ const duelsOptionsSchema = z.object({
   /** The Nemesis follows the rules for one player and has a sheet of its own. */
   rival: z.enum(['hero', 'nemesis']),
   /** Court cards that the Nemesis begins with. */
-  start: z.union([z.literal(0), z.literal(2), z.literal(5)]),
+  start: z.union([z.literal(0), z.literal(2), z.literal(5), z.literal(8)]),
 })
 export type DuelsOptions = z.infer<typeof duelsOptionsSchema>
 export const PLAIN_DUEL: DuelsOptions = { rival: 'hero', start: 0 }

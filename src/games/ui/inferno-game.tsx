@@ -16,12 +16,13 @@ import {
 } from '#/games/inferno'
 import { t } from '#/lib/language'
 import { changeWaits, withCardMotion } from '#/lib/motion'
-import { recordResult, saveGame, useSavedGame } from '#/lib/profile'
+import { getProfile, recordResult, saveGame, updateProfile, useSavedGame } from '#/lib/profile'
 import { useReplay } from '#/lib/replay'
 import { playCues } from '#/lib/sound'
 import { useRounds } from '#/lib/use-rounds'
 
 import { InfernoBoard, lastWords } from './inferno-board'
+import { HelperChoice } from './inferno-choices'
 import { SoloFrame } from './solo'
 import { you } from './table-parts'
 import { looksSame, tableTale } from './table-tale'
@@ -46,7 +47,9 @@ export function InfernoGame() {
 }
 
 function Game({ onRestart }: { onRestart: () => void }) {
-  const [state, setState] = useSavedGame('inferno', () => createInferno(newSeed()))
+  const [state, setState] = useSavedGame('inferno', () =>
+    createInferno(newSeed(), 1, getProfile().helpers),
+  )
   const view = viewFor(state, 0)
   const replay = useReplay(
     view,
@@ -73,6 +76,18 @@ function Game({ onRestart }: { onRestart: () => void }) {
         view={replay.shown}
         seats={[]}
         onAction={play}
+        setup={
+          // Every move leaves a trace, so without one nobody has played yet.
+          view.events.length === 0 && (
+            <HelperChoice
+              suits={view.helpers.flatMap(({ suit }) => suit ?? [])}
+              onDeal={(helpers) => {
+                updateProfile({ helpers })
+                onRestart()
+              }}
+            />
+          )
+        }
         result={
           over && (
             <Ending

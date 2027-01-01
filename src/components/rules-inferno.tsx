@@ -22,8 +22,8 @@ export function InfernoRules() {
         </p>
         <SuitRule suit="stars">
           {t(
-            'look at that many cards from the top of the tavern, add one of them to the attack and discard the rest. If you add another star, look again with its number alone.',
-            'Sieh dir so viele Karten oben von der Taverne an, nimm eine davon zum Angriff dazu und lege den Rest ab. Ist es wieder ein Stern, siehst du mit dessen Zahl noch einmal nach.',
+            'look at that many cards from the top of the tavern, add one of them to the attack and discard the rest in any order. If you add another star, look again with its number alone.',
+            'Sieh dir so viele Karten oben von der Taverne an, nimm eine davon zum Angriff dazu und lege den Rest in beliebiger Reihenfolge ab. Ist es wieder ein Stern, siehst du mit dessen Zahl noch einmal nach.',
           )}
         </SuitRule>
         <SuitRule suit="hearts">
@@ -109,8 +109,8 @@ export function InfernoRules() {
       <Part title={t('Playing alone', 'Allein spielen')}>
         <p>
           {t(
-            'You hold up to 8 cards. Five helpers from 2 to 6 lie beside the table. Each can join one attack with cards of its number from your hand, up to 12 together.',
-            'Du hast bis zu 8 Karten. Fünf Helfer von 2 bis 6 liegen neben dem Tisch. Jeder kann sich einmal einem Angriff mit Handkarten seiner Zahl anschließen, zusammen höchstens 12.',
+            'You hold up to 8 cards. Five helpers from 2 to 6 lie beside the table, each of another suit. Before your first move you can choose them yourself. Each can join one attack with cards of its number from your hand, up to 12 together.',
+            'Du hast bis zu 8 Karten. Fünf Helfer von 2 bis 6 liegen neben dem Tisch, jeder aus einer anderen Farbe. Vor deinem ersten Zug kannst du sie selbst aussuchen. Jeder kann sich einmal einem Angriff mit Handkarten seiner Zahl anschließen, zusammen höchstens 12.',
           )}
         </p>
         <p>

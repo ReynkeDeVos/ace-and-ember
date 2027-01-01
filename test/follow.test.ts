@@ -73,7 +73,7 @@ describe('following the others', () => {
     const ace = { id: 'clubs-1', rank: 1, suit: 'clubs' } as const
     const two = { id: 'hearts-2', rank: 2, suit: 'hearts' } as const
     const deal = (hand: Card[]): CuttleState => ({
-      ...cuttle.create(1, 2, {}),
+      ...cuttle.create(1, 2, { jokers: false }),
       turn: 0,
       players: [
         { hand: [ace], points: [], royals: [] },

@@ -16,6 +16,7 @@ import {
   canJoin,
   canYield,
   fullStrength,
+  hasMage,
   healthOf,
   immunitiesOf,
   incomingDamage,
@@ -25,6 +26,7 @@ import {
   maxHand,
   MOST_TOGETHER,
   newsOf,
+  othersOf,
   playBlocked,
   previewAttack,
   ROYALS,
@@ -44,10 +46,14 @@ import { capital, t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { useDeal } from '#/lib/use-deal'
 
+import { TopChoice } from './inferno-choices'
 import { After, Castle, PassOn, RoyalCard, sorted } from './royal-parts'
 import { does, cardsText, namesOf, Players, tut, type BoardProps } from './table-parts'
 
-type InfernoProps = Omit<BoardProps<InfernoView, InfernoAction>, 'moves'>
+type InfernoProps = Omit<BoardProps<InfernoView, InfernoAction>, 'moves'> & {
+  /** What can still be changed before the first move. */
+  setup?: ReactNode
+}
 
 const jesterName = () => t('Jester', 'Narr')
 const nameOfCard = (card: InfernoCard) => (card.rank === 0 ? jesterName() : cardName(card))
@@ -152,7 +158,7 @@ function useChoice(view: InfernoView) {
   // The mages that lie there already have looked.
   if (preview && question === 'choose') {
     const mage = chosen[0]?.suit === 'stars' ? valueOf(chosen[0]) : 0
-    preview.look = mage
+    preview.look = Math.min(mage, view.tavernCount)
   }
   return { question, chosen, blocked, preview, fits, toggle, helps }
 }
@@ -772,8 +778,19 @@ function JesterButton({
   )
 }
 
-function Moves({ view, seats, notice, onAction, choice }: InfernoProps & { choice: Choice }) {
+function Moves({
+  view,
+  seats,
+  notice,
+  onAction,
+  setup,
+  choice,
+}: InfernoProps & { choice: Choice }) {
   const { question, chosen, blocked, preview } = choice
+  // The wish counts for these cards alone. The next mage starts with the weakest card again.
+  const looked = [...chosen, ...view.seen].map(({ id }) => id).join()
+  const [wish, setWish] = useState({ looked, id: '' })
+  const topId = wish.looked === looked ? wish.id : null
   const solo = seats.length === 0
   const nameOf = namesOf(seats, view.me)
   const news = describe(useTurn(view), nameOf)
@@ -856,6 +873,9 @@ function Moves({ view, seats, notice, onAction, choice }: InfernoProps & { choic
 
   if (question === 'choose') {
     const ready = chosen.length > 0 && blocked === null && preview
+    const fate = ready ? fateOfRest(view, chosen, preview) : null
+    const others = fate ? othersOf(view.seen, chosen[0]!) : []
+    const top = others.find(({ id }) => id === topId) ?? others.at(-1)
     return panel(
       ready
         ? preview.look > 0
@@ -867,22 +887,40 @@ function Moves({ view, seats, notice, onAction, choice }: InfernoProps & { choic
                 ? 'Noch ein Magier: Du nimmst die nächste Karte dazu.'
                 : `Noch ein Magier: Du siehst dir weitere ${preview.look} Karten an.`,
             )
-          : effects(preview)
+          : `${effects(preview)}${top && fate === 'fed' ? t(` The enemy takes the ${nameOfCard(top)}.`, ` Der Gegner bekommt ${givenName(top)}.`) : ''}`
         : blocked ||
             t(
               'Add one card to the attack. Discard the rest.',
               'Nimm eine Karte zum Angriff dazu. Der Rest kommt auf die Ablage.',
             ),
-      <Button
-        disabled={!ready}
-        onClick={() => chosen[0] && onAction({ type: 'choose', cardId: chosen[0].id })}
-      >
-        {ready
-          ? preview.look > 0
-            ? t('Add the mage', 'Magier dazunehmen')
-            : t(`Attack for ${preview.damage}`, `Angriff mit ${preview.damage}`)
-          : t('Choose a card', 'Karte wählen')}
-      </Button>,
+      <>
+        {top && others.length > 1 && (
+          <TopChoice
+            cards={others}
+            top={top}
+            fed={fate === 'fed'}
+            onChoose={({ id }) => setWish({ looked, id })}
+          />
+        )}
+        <Button
+          disabled={!ready}
+          onClick={() =>
+            chosen[0] &&
+            onAction({
+              type: 'choose',
+              cardId: chosen[0].id,
+              // Without a wish the weakest card comes to lie on top.
+              ...(top && top.id === topId && { topId }),
+            })
+          }
+        >
+          {ready
+            ? preview.look > 0
+              ? t('Add the mage', 'Magier dazunehmen')
+              : t(`Attack for ${preview.damage}`, `Angriff mit ${preview.damage}`)
+            : t('Choose a card', 'Karte wählen')}
+        </Button>
+      </>,
     )
   }
 
@@ -960,6 +998,7 @@ function Moves({ view, seats, notice, onAction, choice }: InfernoProps & { choic
         ? effects(preview)
         : blocked || idle,
     <>
+      {chosen.length === 0 && setup}
       {!solo && !view.jester && (
         <Button
           variant="quiet"
@@ -978,6 +1017,26 @@ function Moves({ view, seats, notice, onAction, choice }: InfernoProps & { choic
       </Button>
     </>,
   )
+}
+
+/**
+ * What becomes of the top card that a mage leaves. The enemy is fed with it at once when its whole
+ * hit is blocked. Otherwise it may be fed with it later. Null when other cards cover it or a heart
+ * shuffles it away.
+ */
+function fateOfRest(
+  view: InfernoView,
+  chosen: InfernoCard[],
+  { damage, heal, look }: AttackPreview,
+): 'fed' | 'later' | null {
+  // A mage that looks at a single card adds it and leaves nothing.
+  if (heal > 0 || look > 1) return null
+  const cards = [...(view.forming?.cards ?? []), ...chosen]
+  const left = healthOf(view.enemy) - view.damage - damage
+  const others = [...view.zone, ...view.played.filter((play) => !hasMage(play))]
+  if (left <= 0) return left === 0 && others.length === 0 ? 'later' : null
+  const after = { ...view, played: [...view.played, { player: view.me, cards }] }
+  return look === 0 && incomingDamage(after) === 0 ? 'fed' : 'later'
 }
 
 function effects({ damage, look, draw, heal, shield, blocked, value }: AttackPreview): string {

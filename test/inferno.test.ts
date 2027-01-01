@@ -11,6 +11,7 @@ import {
   ENEMIES,
   fullStrength,
   healthOf,
+  helperSuits,
   immunitiesOf,
   incomingDamage,
   infernoSchema,
@@ -29,6 +30,7 @@ import {
   type InfernoState,
 } from '#/games/inferno'
 import { previewPiles } from '#/games/ui/inferno-board'
+import { withSuit } from '#/games/ui/inferno-choices'
 
 const suitOf = (name: string) =>
   FIVE_SUITS.find((suit) => suit.startsWith({ M: 'st', S: 'sp' }[name] ?? name.toLowerCase()))!
@@ -200,6 +202,39 @@ test('a mage looks at as many cards as the attack is worth and adds one of them'
   expect(names(after.discard)).toEqual(ids('H9 J'))
   expect(names(after.tavern)).toEqual(ids('D2'))
   expect(names(after.played[0]!.cards)).toEqual(ids('M3 C5'))
+})
+
+test('the player decides which of the other cards lies on top, and the enemy gets it', () => {
+  const start = table({
+    enemy: one('H12'),
+    hands: [cards('M6 C2')],
+    played: [{ player: 0, cards: cards('S10 S9') }],
+    tavern: cards('D4 C2 S5 H9'),
+  })
+  const looks = attack(start, 'M6')
+  const choice = { type: 'choose', cardId: 'hearts-9' } as const
+  expect(names(play(looks, choice).zone), 'the weakest by itself').toEqual(ids('C2'))
+  const after = play(looks, { ...choice, topId: 'spades-5' })
+  expect(names(after.zone)).toEqual(ids('S5'))
+  expect(names(after.discard)).toEqual(ids('D4 C2'))
+  for (const topId of ['hearts-9', 'clubs-10'])
+    expect(reasonOf(looks, { ...choice, topId })).not.toBeNull()
+})
+
+test('alone you can choose the helpers, and they are not in the tavern', () => {
+  const suits = ['clubs', 'stars', 'spades', 'hearts', 'diamonds'] as const
+  const state = createInferno(3, 1, [...suits])
+  expect(names(state.helpers)).toEqual(ids('C2 M3 S4 H5 D6'))
+  expect(new Set(names(allCards(state))).size).toBe(allCards(state).length)
+  // A suit that is taken changes places, so the choice always follows the rule.
+  expect(withSuit([...suits], 0, 'hearts')).toEqual([
+    'hearts',
+    'stars',
+    'spades',
+    'clubs',
+    'diamonds',
+  ])
+  expect(helperSuits.safeParse(['clubs', 'clubs', 'spades', 'hearts', 'stars']).success).toBe(false)
 })
 
 test('a second mage looks again with its own strength only', () => {

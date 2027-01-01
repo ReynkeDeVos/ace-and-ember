@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { ChevronDown } from 'lucide-react'
 
 import type { Level } from '#/bots/levels'
@@ -74,6 +75,16 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
       ),
       only: (players) => players <= 2,
     },
+    {
+      key: 'jokers',
+      label: t('With Jokers', 'Mit Jokern'),
+      note: t(
+        'Two Jokers join. Each steals a lasting card.',
+        'Zwei Joker spielen mit. Jeder stiehlt eine bleibende Karte.',
+      ),
+      // With more players they always join.
+      only: (players) => players <= 2,
+    },
     fourPlayers(),
   ],
   duel52: [
@@ -143,6 +154,7 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
         [0, t('Weak', 'Schwach'), t('Without a level.', 'Ohne Stufe.')],
         [2, t('Strong', 'Stark'), t('On level 1.', 'Auf Stufe 1.')],
         [5, t('Cruel', 'Grausam'), t('On level 2.', 'Auf Stufe 2.')],
+        [8, t('Merciless', 'Gnadenlos'), t('On level 3.', 'Auf Stufe 3.')],
       ],
       only: (_, { rival }) => rival === 'nemesis',
       alone: true,
@@ -202,7 +214,15 @@ export function Choice<Value extends string | number>({
   return (
     <fieldset>
       <legend className="mb-1.5 text-base font-bold">{label}</legend>
-      <div className="grid auto-cols-fr grid-flow-col gap-2">
+      <div
+        className={cn(
+          'grid gap-2',
+          // Four names side by side are too wide for a phone, four numbers are not.
+          values.length > 3 && values.some(([, , note]) => note)
+            ? 'grid-cols-2 wide:grid-cols-4'
+            : 'auto-cols-fr grid-flow-col',
+        )}
+      >
         {values.map(([value, name, note]) => (
           <Button
             key={value}

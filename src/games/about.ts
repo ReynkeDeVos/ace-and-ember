@@ -193,8 +193,8 @@ export const ABOUT: Record<GameId, () => About> = {
   cuttle: () => ({
     kind: t('Card battle', 'Kampfkartenspiel'),
     deck: t(
-      '52 cards, with 3 or 4 players also 2 Jokers',
-      '52 Karten, zu dritt und zu viert dazu 2 Joker',
+      '52 cards, with 3 or 4 players also 2 Jokers (with 2 players if you like)',
+      '52 Karten, zu dritt und zu viert dazu 2 Joker (zu zweit auf Wunsch)',
     ),
     what: t(
       'Probably the oldest card battle game there is, from the 1970s. Collect 21 points in front of you before somebody destroys them.',
