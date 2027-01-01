@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom'
 import type { Cue } from '#/games/cues'
 
 import { beatLength, isCalm } from './beat'
-import { playCues } from './sound'
+import { hushAll, playCues } from './sound'
 
 /**
  * How long a deck is shuffled, in milliseconds. This is one of the few moments that no game hurries:
@@ -87,6 +87,13 @@ export function watchShuffling(watcher: () => void) {
 
 /** The movement that runs right now. */
 let moving: Promise<unknown> | null = null
+/** Ends that movement at once. Not while it draws the new table itself. */
+let cut: (() => void) | null = null
+/** Somebody goes away from a table. Nothing of it may go on behind the next page. */
+export function leaveTable() {
+  hushAll()
+  cut?.()
+}
 /** When something with a name of its own goes away in between, the browser drops the whole movement. */
 export async function whenStill(): Promise<void> {
   if (!moving) return
@@ -131,6 +138,7 @@ export function withCardMotion(
     return
   }
   const { dataset, style } = document.documentElement
+  cut = null
   if (beat) dataset['beat'] = beat
   else delete dataset['beat']
 
@@ -152,13 +160,24 @@ export function withCardMotion(
   let lead = 0
   let dealing = 0
   waiting += 1
+  let waits = true
+  const release = () => {
+    if (waits) waiting -= 1
+    waits = false
+  }
   const transition = document.startViewTransition(() => {
     for (const [card, name] of old) card.style.setProperty('view-transition-name', name)
     try {
       flushSync(change)
     } catch (error) {
-      waiting -= 1
+      release()
       throw error
+    }
+    cut = () => {
+      cut = null
+      release()
+      dealt = null
+      transition.skipTransition()
     }
     // A board with a place for the deck shuffles it there, see useDeal.
     if (deals && !shuffled && !theDeck() && (newCards().length > 0 || lyingThings().length > 0)) {
@@ -172,7 +191,7 @@ export function withCardMotion(
       }
     }
     // Nothing can be played before the cards are there.
-    setTimeout(() => (waiting -= 1), lead)
+    setTimeout(release, lead)
     drawn = newCards().map((card) => ({
       card,
       kinds: card.style.getPropertyValue('view-transition-class'),

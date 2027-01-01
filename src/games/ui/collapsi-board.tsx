@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { ActionPanel } from '#/components/game-frame'
 import { SUIT_INK, SuitShape } from '#/components/suit-shape'
@@ -36,7 +36,7 @@ const PAWNS = spoken(() => [
 const pawnArt = (seat: number) => `/art/collapsi/pawn-${seat + 1}.webp`
 
 export function CollapsiBoard({
-  view,
+  view: now,
   moves,
   seats,
   notice,
@@ -46,6 +46,7 @@ export function CollapsiBoard({
   const [picked, setPicked] = useState<{ round: number; from: number | null; tile: number } | null>(
     null,
   )
+  const view = useWalkFirst(now)
   const nameOf = namesOf(seats, view.me)
   const mine = moves.length > 0 && !result
   const at = view.pawns[view.me] ?? null
@@ -245,6 +246,48 @@ export function CollapsiBoard({
   )
 }
 
+/** How long a pawn walks, from stone to stone. */
+const walkTime = (path: NonNullable<CollapsiView['path']>) => (path.tiles.length - 1) * beatLength()
+
+/** A line slides only after the pawn has arrived, so the stones stay where they are until then. */
+function useWalkFirst(view: CollapsiView): CollapsiView {
+  const [shown, setShown] = useState({ view, tiles: view.tiles })
+  const last = shown.view
+  if (last !== view) {
+    const walks =
+      view.options.shift &&
+      view.path !== null &&
+      view.round === last.round &&
+      JSON.stringify(view.path) !== JSON.stringify(last.path) &&
+      !isCalm()
+    // Another view may come while the pawn still walks.
+    const waits =
+      shown.tiles !== last.tiles && JSON.stringify(view.path) === JSON.stringify(last.path)
+    setShown({ view, tiles: walks ? last.tiles : waits ? shown.tiles : view.tiles })
+  }
+  const waiting = shown.tiles !== view.tiles && shown.view === view
+  const time = view.path ? walkTime(view.path) : 0
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setTimeout(
+      () => setShown((old) => ({ ...old, tiles: old.view.tiles })),
+      // A short rest, so both can be told apart.
+      time + 250,
+    )
+    return () => clearTimeout(timer)
+  }, [waiting, time])
+  return useMemo(
+    () => ({
+      ...view,
+      tiles: view.tiles.map((tile, i) => {
+        const { row, col } = shown.tiles[i] ?? tile
+        return { ...tile, row, col }
+      }),
+    }),
+    [view, shown.tiles],
+  )
+}
+
 /** Walks the way of its last move stone by stone. Over the edge it comes back on the other side. */
 function Pawn({
   view,
@@ -286,11 +329,15 @@ function Pawn({
       }
       frames.push({ offset, translate: `${x}% ${y}%`, opacity: 1 })
     })
-    element.animate(frames, {
-      duration: (stones.length - 1) * beatLength(),
+    // Its place changes at once. If it glided there too, the pawn would set out from the wrong side.
+    element.style.transitionProperty = 'none'
+    const walk = element.animate(frames, {
+      duration: walkTime(view.path),
       easing: 'ease-in-out',
       fill: 'backwards',
     })
+    // With a line that slides, it rides along again.
+    walk.onfinish = () => element.style.removeProperty('transition-property')
   }, [view, seat])
   return (
     <span

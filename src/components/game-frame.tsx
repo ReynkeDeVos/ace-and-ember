@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { cn } from 'cn'
 import { ArrowLeft, BookOpen, GraduationCap } from 'lucide-react'
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 
 import { Deck } from '#/components/deck'
 import { MusicButton, MusicSettings, SoundSettings } from '#/components/music-button'
@@ -12,7 +12,7 @@ import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/
 import { GAME_INFO, type GameId } from '#/games/catalog'
 import { useCoach, type Coach } from '#/lib/coach'
 import { t } from '#/lib/language'
-import { isShuffling, watchShuffling } from '#/lib/motion'
+import { isShuffling, leaveTable, watchShuffling } from '#/lib/motion'
 import { setScene } from '#/lib/music'
 
 /** The stage around a table: fills the phone once and never scrolls. */
@@ -40,6 +40,7 @@ export function GameFrame({
       delete document.documentElement.dataset['game']
     }
   }, [game])
+  useLayoutEffect(() => leaveTable, [])
 
   return (
     <div data-game={game} className="relative isolate overflow-x-clip bg-ground">

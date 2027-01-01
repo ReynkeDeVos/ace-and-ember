@@ -640,8 +640,8 @@ function Moves({
         hint={
           notice ??
           t(
-            `${nameOf(view.turn)} played a Jester and picks who goes next.`,
-            `${nameOf(view.turn)} hat einen Narren gespielt und bestimmt, wer als Nächstes dran ist.`,
+            `${nameOf(view.turn)} played a Jester. Would you like to go next?`,
+            `${nameOf(view.turn)} hat einen Narren gespielt. Möchtest du als Nächstes dran sein?`,
           )
         }
       >
