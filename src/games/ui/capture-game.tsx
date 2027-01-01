@@ -132,8 +132,8 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
                   from="enemies"
                   chosen={card.id === enemyId}
                   label={t(
-                    `${cardName(card)}, strength ${valueOf(card)}${place === 0 ? ', in front' : ''}`,
-                    `${cardName(card)}, Stärke ${valueOf(card)}${place === 0 ? ', ganz vorn' : ''}`,
+                    `${cardName(card)}${place === 0 ? ', in front' : ''}`,
+                    `${cardName(card)}${place === 0 ? ', ganz vorn' : ''}`,
                   )}
                   disabled={!!end || throwing}
                   onClick={() => setEnemyId(card.id === enemyId ? null : card.id)}
