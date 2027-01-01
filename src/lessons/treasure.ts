@@ -52,15 +52,15 @@ export const lesson = () =>
           },
           {
             say: t(
-              'All thirteen spades are yours. You pay with them while you dig.',
-              'Alle dreizehn Pikkarten sind deine Spaten. Mit ihnen bezahlst du beim Graben.',
+              'You start with all 13 spades. Each pays for one use of your shovel.',
+              'Du startest mit allen 13 Pik-Karten. Jede steht für einen Spaten, den du einmal ausgeben kannst.',
             ),
             lit: [0],
           },
           {
             say: t(
-              'Everything else is buried. Clubs are soil, hearts are rock, and diamonds are the treasure.',
-              'Alles andere liegt vergraben. Kreuz ist Erde, Herz ist Fels, und Karo ist der Schatz.',
+              'Clubs are soil, hearts are rock and diamonds are treasure. Dig out all 13 diamonds and get back to the surface.',
+              'Kreuz ist Erde, Herz ist Fels und Karo ist der Schatz. Grabe alle 13 Karokarten aus und komm zurück an die Oberfläche.',
             ),
             lit: [1, 2, 3],
           },
@@ -113,22 +113,22 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'This is the ground, and only its first row is open. Dig out all thirteen diamonds and come back up. Your spades have to be enough.',
-            'Das ist der Boden, und nur die erste Reihe liegt offen. Grabe alle dreizehn Karokarten aus und komm wieder hoch. Dafür müssen deine Spaten reichen.',
+            'You start above the ground, so you can reach any card in the open top row. A cleared space becomes part of your tunnel.',
+            'Du startest an der Oberfläche. Deshalb erreichst du jede Karte in der offenen obersten Reihe. Jede Stelle, die du freiräumst, wird Teil deines Gangs.',
           ),
         },
         {
           say: t(
-            'Clearing soil is free. Clear the 4.',
-            'Erde wegzuräumen kostet nichts. Räume die 4 weg.',
+            'Clubs are soil, so they cost no spades to clear. Tap the 4 of Clubs and clear it.',
+            'Kreuz ist Erde. Du kannst sie kostenlos wegräumen. Tippe auf die Kreuz-4 und räum sie weg.',
           ),
           do: clear(1, 1),
           look: [place(1, 1)],
         },
         {
           say: t(
-            'Now you reach the closed card below. Turn it over.',
-            'Jetzt erreichst du die verdeckte Karte darunter. Decke sie auf.',
+            'The 4 is set aside to fill holes later. The gap lets you reach the face-down card below. Turn it over.',
+            'Die 4 liegt zum Füllen bereit. Durch die Lücke erreichst du die verdeckte Karte darunter. Decke sie auf.',
           ),
           do: dig(2, 1),
           look: [place(2, 1)],
@@ -140,16 +140,16 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You reach every card beside your tunnel, also to the side. Turn over this one.',
-            'Du erreichst jede Karte neben deinem Gang, auch zur Seite. Decke diese auf.',
+            'The 7 now covers the 4 in your supply. From anywhere in the tunnel you can reach up, down, left or right. Turn over the card on the right.',
+            'Zum Füllen liegt jetzt die 7 auf der 4. Von jeder Stelle im Gang aus erreichst du die Karten oben, unten, links und rechts. Decke die Karte rechts auf.',
           ),
           do: dig(2, 2),
           look: [place(2, 2)],
         },
         {
           say: t(
-            'Hearts are rock. It lay face down, so turning it over has already cost you a spade. Clearing it costs another one, two in all.',
-            'Herz ist Fels. Er lag verdeckt, darum hat schon das Aufdecken einen Spaten gekostet. Das Wegräumen kostet noch einen, zusammen also zwei.',
+            'Hearts are rock. Turning over the 3 cost 1 spade, leaving 12. Clearing it would cost 1 more.',
+            'Herz ist Fels. Das Aufdecken der 3 hat dich 1 Spaten gekostet, also bleiben 12. Das Wegräumen würde noch 1 kosten.',
           ),
           look: [place(2, 2)],
         },
@@ -170,8 +170,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'A diamond! Treasure costs nothing. Take it.',
-            'Ein Karo! Schätze kosten nichts. Nimm es.',
+            'The 10 of Diamonds is treasure. Take it for free. It will count as the first of 13 diamonds.',
+            'Die Karo-10 ist ein Schatz. Nimm sie kostenlos. Damit hast du die erste von 13 Karokarten.',
           ),
           do: clear(3, 1),
           look: [place(3, 1)],
@@ -189,31 +189,31 @@ export const lesson = () =>
         },
         {
           say: t(
-            'A probe is safe. For one spade it opens the next two cards in a straight line, and rock costs nothing extra. Probe to the right.',
-            'Sondieren ist sicher: Für einen Spaten siehst du die nächsten zwei Karten in gerader Linie, und Fels kostet dabei nichts extra. Sondiere nach rechts.',
+            'A probe costs 1 spade. It opens up to two cards in a straight line, with no extra cost for rock. Tap the card to the right of your tunnel and probe right.',
+            'Sondieren kostet 1 Spaten und deckt bis zu zwei Karten in gerader Linie auf. Fels kostet dabei nichts extra. Tippe rechts neben den Gang und sondiere nach rechts.',
           ),
           do: { type: 'probe', from: at(3, 1), direction: 'right' },
           look: [place(3, 2)],
         },
         {
           say: t(
-            'There it is! An open trap only waits. It goes off once two places right beside it are cleared: above, below, left or right.',
-            'Da ist sie! Eine offene Falle wartet nur. Sie löst erst aus, wenn zwei Stellen direkt neben ihr frei sind: oben, unten, links oder rechts.',
+            'The probe left you 11 spades and revealed a trap safely. An open trap goes off if two neighbours are clear. Only up, down, left and right count.',
+            'Nach der Sonde bleiben 11 Spaten. Die Falle liegt offen und löst erst aus, wenn zwei Nachbarfelder frei sind. Nur oben, unten, links und rechts zählen.',
           ),
           look: [place(3, 3)],
         },
         {
           say: t(
-            'One place is allowed, so take the diamond beside it.',
-            'Eine Stelle ist erlaubt, also nimm das Karo daneben.',
+            'The trap has no gaps beside it yet. Take the 3 of Diamonds to make the first gap.',
+            'Direkt neben der Falle ist noch keine Stelle frei. Nimm die Karo-3, dann entsteht die erste Lücke.',
           ),
           do: clear(3, 2),
           look: [place(3, 2)],
         },
         {
           say: t(
-            'You dig on below, and find even more.',
-            'Du gräbst darunter weiter und findest noch mehr.',
+            'Watch the tunnel grow along the row below. Turning over diamonds and taking them costs nothing. Keep an eye on the space just under the trap.',
+            'Achte auf den Gang in der Reihe darunter. Karokarten aufzudecken und zu nehmen kostet nichts. Behalte das Feld direkt unter der Falle im Blick.',
           ),
           auto: [...both(4, 1), ...both(4, 2), dig(4, 3)],
         },
@@ -231,21 +231,24 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'So put a card back on its left, for a spade. It is always the soil you cleared last, here the 7 of Clubs at the top right. You use rock only without soil.',
-            'Lege also links von ihr eine Karte zurück, für einen Spaten. Es ist immer deine zuletzt weggeräumte Erde, hier die Kreuz 7 oben rechts. Nur ohne Erde nimmst du Fels.',
+            'Fill the gap left of the trap for 1 spade. You use the last soil you cleared, the 7 of Clubs. Only when you have no soil left do you use rock.',
+            'Schütte die Lücke links der Falle für 1 Spaten zu. Du nimmst die zuletzt entfernte Erde, also die Kreuz-7. Nur wenn du keine Erde mehr hast, nimmst du Fels.',
           ),
           do: { type: 'fill', cell: at(3, 2), stay: at(4, 2) },
           look: [place(3, 2), '[data-spot="fill"]'],
         },
         {
-          say: t('Now it is safe. Take the diamond.', 'Jetzt ist es sicher. Nimm das Karo.'),
+          say: t(
+            'The 7 closed the gap, leaving 10 spades. Take the Jack below the trap. That will be the only gap next to it.',
+            'Die 7 schließt die Lücke. Dir bleiben 10 Spaten. Nimm den Buben unter der Falle, dann ist nur dort eine Stelle neben ihr frei.',
+          ),
           do: clear(4, 3),
           look: [place(4, 3)],
         },
         {
           say: t(
-            'A trap itself can never be cleared. You probe down and find a good way.',
-            'Die Falle selbst lässt sich nie wegräumen. Du sondierst nach unten und findest einen guten Weg.',
+            'You can never clear a trap. Watch the probe go down for 1 spade, then follow the tunnel down the middle.',
+            'Die Falle selbst kannst du nie wegräumen. Achte auf die Sonde nach unten für 1 Spaten und folge dann dem Gang in der Mitte.',
           ),
           auto: [
             { type: 'probe', from: at(4, 3), direction: 'down' },
@@ -256,29 +259,36 @@ export const lesson = () =>
         },
         {
           say: t(
-            'The other trap still hides somewhere. Probe to the left.',
-            'Die andere Falle steckt noch irgendwo. Sondiere nach links.',
+            'Three more diamonds bring you to 8. You have 9 spades left. Probe to the left from the middle of row 6 to check for the other trap.',
+            'Drei weitere Karokarten ergeben 8. Du hast noch 9 Spaten. Sondiere von der Mitte der sechsten Reihe nach links, um nach der zweiten Falle zu suchen.',
           ),
           do: { type: 'probe', from: at(6, 3), direction: 'left' },
           look: [place(6, 2)],
         },
         {
           say: t(
-            'There it is, and you have cleared the place on its right. Turn over the card below it.',
-            'Da ist sie, und die Stelle rechts von ihr hast du schon freigeräumt. Decke die Karte darunter auf.',
+            'The second trap already has a gap on its right. Both traps are visible now, so you can turn over the card below it without risking another one.',
+            'Rechts neben der zweiten Falle ist schon eine Lücke. Jetzt siehst du beide Fallen. Decke die Karte unter der zweiten auf, dort kann keine weitere Falle sein.',
           ),
           do: dig(7, 2),
           look: [place(7, 2)],
         },
         {
           say: t(
-            'You want this one too. So fill the tunnel beside the trap. That cuts it in two, and you choose your side: touch it twice to stay below.',
-            'Die willst du auch. Schütte also den Gang neben der Falle zu. Das teilt ihn, und du wählst, wo du bleibst: Tippe zweimal, um unten zu bleiben.',
+            'Taking the 2 now would set off the trap. Fill the gap to its right with the 4 for 1 spade. Tap the gap twice to stay below the cut, then confirm.',
+            'Die 2 zu nehmen würde die Falle auslösen. Schütte die Lücke rechts davon für 1 Spaten mit der 4 zu. Tippe die Lücke zweimal an, um unten zu bleiben, und bestätige.',
           ),
           do: { type: 'fill', cell: at(6, 3), stay: at(7, 3) },
           look: [place(6, 3)],
         },
-        { say: t('And take it.', 'Und nimm sie.'), do: clear(7, 2), look: [place(7, 2)] },
+        {
+          say: t(
+            'The 4 protects you from the blast. Take the 2 below the trap for your ninth diamond.',
+            'Die 4 verhindert, dass die Falle auslöst. Nimm die 2 darunter als neunte Karokarte.',
+          ),
+          do: clear(7, 2),
+          look: [place(7, 2)],
+        },
         {
           say: t(
             'You move freely through your tunnel, but the upper part is out of reach now. You have to dig a new way up.',
@@ -292,8 +302,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'If you run low, diamonds buy spades: the 10 and court cards are worth 10 points, the others 5. Try it once: 15 points buy one spade.',
-            'Werden die Spaten knapp, kannst du mit Karo neue kaufen. Die 10 und die Bildkarten sind 10 Punkte wert, die anderen 5. Probier es: 15 Punkte für einen Spaten.',
+            'Tap Trade. One spade costs at least 15 points. Trade the 10 for 10 points and the 3 for 5.',
+            'Tippe auf „Tausch“. Ein Spaten kostet mindestens 15 Punkte. Wähle die 10 für 10 Punkte und die 3 für 5 und kauf einen Spaten.',
           ),
           do: { type: 'trade', cardIds: ['diamonds-10', 'diamonds-3'] },
           look: [
@@ -304,35 +314,43 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Traded diamonds still count as found. You only lose their points.',
-            'Getauschte Karokarten gelten weiter als gefunden. Du verlierst nur ihre Punkte.',
+            'You’re back up to 8 spades. Both diamonds still count as found, but you gave up their 15 points. Tens and face cards are worth 10 each, all other diamonds 5.',
+            'Jetzt hast du wieder 8 Spaten. Beide Karokarten zählen als gefunden, aber ihre 15 Punkte sind weg. Die 10 und die Bildkarten zählen je 10 Punkte, alle anderen je 5.',
           ),
         },
         {
-          say: t('You dig on and find the last ones.', 'Du gräbst weiter und findest die letzten.'),
+          say: t(
+            'Watch the bottom three rows. With both traps in sight, the tunnel can grow to the right without a probe.',
+            'Achte auf die untersten drei Reihen. Weil du beide Fallen siehst, kannst du den Gang ohne Sonde nach rechts verlängern.',
+          ),
           auto: [...both(8, 3), ...both(7, 4), ...both(8, 4), ...both(6, 4)],
-          fast: true,
         },
         {
           say: t(
-            'All thirteen! But you are not home yet. Your tunnel has to reach the surface. Turn over the card above you.',
-            'Alle dreizehn! Aber du bist noch nicht zu Hause. Dein Gang muss bis an die Oberfläche reichen. Decke die Karte über dir auf.',
+            'All thirteen! To get home, your tunnel has to reach the surface again. Turn over the card above you.',
+            'Alle dreizehn! Für die Heimkehr muss dein Gang wieder bis zur Oberfläche reichen. Decke die Karte über dir auf.',
           ),
           do: dig(5, 4),
           look: [place(5, 4)],
         },
         {
           say: t(
-            'Only soil. Clear it, and you are back in your old tunnel.',
-            'Nur Erde. Räume sie weg, und du bist wieder in deinem alten Gang.',
+            'The 3 of Clubs is soil. Clear it for free to join the two tunnels. An unbroken path to the top is enough to get home.',
+            'Die Kreuz-3 ist Erde. Räume sie kostenlos weg und verbinde die beiden Gänge. Ein durchgehender Weg nach oben reicht für die Heimkehr.',
           ),
           do: clear(5, 4),
           look: [place(5, 4)],
         },
         {
           say: t(
-            'You are up, and you have won: 100 points, plus the diamonds you still hold, plus 2 for every spade left.',
-            'Du bist oben und hast gewonnen! Das gibt 100 Punkte, dazu den Wert deiner Karokarten und 2 für jeden übrigen Spaten.',
+            'Home with all 13 diamonds found! Of the 11 you kept, three face cards give 30 points and eight smaller cards give 40. That’s 70 for treasure.',
+            'Zurück mit allen 13 gefundenen Karokarten! Von den 11 behaltenen Karten bringen drei Bildkarten 30 Punkte und acht kleine Karten 40. Das sind 70 Punkte für Schätze.',
+          ),
+        },
+        {
+          say: t(
+            'You get 100 points for coming home and 2 for each of your 8 unused spades. That makes 100 + 70 + 16 = 186 points.',
+            'Für die Heimkehr bekommst du 100 Punkte und für jeden deiner 8 übrigen Spaten 2. Zusammen sind das 100 + 70 + 16 = 186 Punkte.',
           ),
         },
         {
