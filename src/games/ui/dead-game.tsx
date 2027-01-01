@@ -83,7 +83,7 @@ function Night({ onRestart }: { onRestart: () => void }) {
 
   return (
     <SoloFrame game="dead" what="night" over={!!end} replay={replay} onRestart={onRestart}>
-      <div className="relative grid min-h-0 flex-1 grid-cols-5 grid-rows-5 gap-1.5 px-3 pb-2">
+      <div className="relative grid min-h-0 flex-1 grid-cols-5 grid-rows-5 gap-1.5 px-3 pb-6">
         <p className="flex flex-col items-center justify-center text-center text-sm leading-tight">
           {dealt && (
             <Pile
@@ -248,7 +248,7 @@ function Moves({
           [0, 1, 2].map((jokers) => (
             <Button
               key={jokers}
-              className="px-1"
+              size="small"
               variant={state.jokers === jokers ? 'glow' : 'quiet'}
               aria-pressed={state.jokers === jokers}
               onClick={() => {
