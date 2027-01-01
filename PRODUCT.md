@@ -33,7 +33,7 @@ Mostly portrait phone screens and touch input, sometimes a tablet, a Full HD or 
 - Loot the Loop, The Emissary, Dead Center: solo only. Rules by Wilhelm Su.
 - Card Capture (Lucas Gentry) and Treasure, in Spades (D. Teuber): solo only.
 - Gin Rummy: 2 or 3 players, or 4 in two teams with two hands at the same time. Oklahoma is an option for 2 and 3.
-- Cuttle: 2 to 4 players, rules of cuttle.cards.
+- Cuttle: 2 to 4 players, rules of cuttle.cards. Two can play a match until one has won twice, and four a cup of duels with single or double elimination. The seasons and rankings of cuttle.cards are left out, because this site has no accounts.
 - Duel 52: solo, or 2 to 4 players, with its official variants and the Heroes & Bannermen expansion.
 - 52 Duels: 2 players, or solo against a Nemesis. Rules by Matthew Dunstan and Rory Muldoon. The six heroes are our own, because the original ones are printed sheets that are sold.
 - Regicide: Crown Duels: 2 players. Rules by Badgers from Mars.

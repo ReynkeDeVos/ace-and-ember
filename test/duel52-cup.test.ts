@@ -1,19 +1,20 @@
 import { expect, test } from 'vitest'
 
 import {
-  duel52ForAll,
   duelOf,
   isOut,
   lossesOf,
   nextUp,
-  PLAIN_TABLE,
   playersOf,
-  type CupState,
-} from '#/games/duel52-cup'
+  type CupState as AnyCupState,
+} from '#/games/cup'
+import type { Duel52State } from '#/games/duel52'
+import { duel52ForAll, PLAIN_TABLE } from '#/games/duel52-cup'
 import { isAcross } from '#/games/tables'
 
 import { expectSecret, playOut } from './playout'
 
+type CupState = AnyCupState<Duel52State>
 const start = (cup: 'single' | 'double', seed = 1) => must(create(cup, seed))
 const create = (cup: 'single' | 'double', seed: number) =>
   duel52ForAll.create(seed, 4, { ...PLAIN_TABLE, cup })
@@ -77,7 +78,7 @@ test('random tournaments end with one winner and keep every secret', { timeout: 
             if (own && own.duel.phase !== 'over')
               expectSecret(view.mine?.view, own.duel.hands[1 - own.place]!)
             for (const other of view.across)
-              expect(Object.keys(other)).toEqual(['n', 'at', 'turn', 'won', 'left'])
+              expect(Object.keys(other)).toEqual(['n', 'at', 'turn', 'score', 'left'])
           },
         ),
       )

@@ -14,7 +14,11 @@ type IsComputer = (seat: number) => boolean
 
 /** A companion always does its best. A duel that nobody watches only has to be quick. */
 export const levelOf = (game: TableGame, level: Level, beside: boolean): Level =>
-  game === 'regicide' ? 'strong' : beside && game === 'duel52' ? 'easy' : level
+  game === 'regicide'
+    ? 'strong'
+    : beside && (game === 'duel52' || game === 'cuttle')
+      ? 'easy'
+      : level
 
 /** The computer that moves next. A table with a person at it comes before the games beside it. */
 export function nextComputer(

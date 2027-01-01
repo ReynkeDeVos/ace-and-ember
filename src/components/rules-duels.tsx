@@ -420,6 +420,47 @@ export function CuttleRules() {
           )}
         </p>
       </Part>
+      <Part title={t('Match and tournament', 'Partie und Turnier')}>
+        <p>
+          {t(
+            <>
+              <strong>Match:</strong> two players play on until one of them has won two games. You
+              take turns in going first, and a draw does not count.
+            </>,
+            <>
+              <strong>Partie:</strong> Zu zweit spielt ihr, bis jemand zwei Spiele gewonnen hat. Ihr
+              beginnt abwechselnd, und ein Unentschieden zählt nicht.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Cup:</strong> four players play normal duels for two. Two duels run at the
+              same time, and then the winners meet in the final. A draw is played again.
+            </>,
+            <>
+              <strong>Pokal:</strong> Zu viert spielt ihr normale Duelle zu zweit. Zwei Duelle
+              laufen gleichzeitig, danach treffen sich die Sieger im Finale. Ein Unentschieden wird
+              wiederholt.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Long cup:</strong> only a second loss puts you out. The losers play on among
+              themselves, and the best of them comes back into the final. If the other one loses
+              there for the first time, one last duel decides.
+            </>,
+            <>
+              <strong>Langer Pokal:</strong> Erst eine zweite Niederlage wirft dich raus. Die
+              Verlierer spielen unter sich weiter, und der Beste von ihnen kommt zurück ins Finale.
+              Verliert dort der andere zum ersten Mal, entscheidet ein letztes Duell.
+            </>,
+          )}
+        </p>
+      </Part>
       <Part title={t('Origin', 'Herkunft')}>
         <p>
           {t(

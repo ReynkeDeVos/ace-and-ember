@@ -6,16 +6,12 @@ import { card } from '#/games/cards'
 import type { TableGame } from '#/games/catalog'
 import { collapsiActionSchema, collapsiViewSchema } from '#/games/collapsi'
 import { crownActionSchema, crownViewSchema, royalCard } from '#/games/crown'
-import { cuttleActionSchema, cuttleViewSchema, goalFor, pointsOf } from '#/games/cuttle'
+import { isCupView, isOut, type CupView } from '#/games/cup'
+import { goalFor, pointsOf } from '#/games/cuttle'
+import { cuttleForAll } from '#/games/cuttle-cup'
 import { outcome, type Outcome } from '#/games/duel'
-import { sideOf, type Duel52View } from '#/games/duel52'
-import {
-  cupActionSchema,
-  duel52ForAll,
-  isOut,
-  type CupAction,
-  type CupView,
-} from '#/games/duel52-cup'
+import { sideOf } from '#/games/duel52'
+import { duel52ForAll } from '#/games/duel52-cup'
 import { duelsActionSchema, duelsViewSchema } from '#/games/duels'
 import { finalScore, ginActionSchema, type GinAction, type GinView } from '#/games/gin'
 import { ginForAll, teamOf, type GinTeamsView } from '#/games/gin-teams'
@@ -23,7 +19,7 @@ import { t } from '#/lib/language'
 
 import { CollapsiBoard } from './collapsi-board'
 import { CrownBoard } from './crown-board'
-import { CupBoard, Results } from './cup-board'
+import { CupEnding, withCup } from './cup-board'
 import { CuttleBoard, newsOf as cuttleNews } from './cuttle-board'
 import { Duel52Board, newsOf as duel52News } from './duel52-board'
 import { DuelsBoard, heroName, lifeOf } from './duels-board'
@@ -95,6 +91,12 @@ function duelTable<View extends { me: number }, Action>({
     )
   }
 }
+
+/** A computer plays on for the cup, but a person who is out need not wait for that. */
+const cupOutcome = (view: CupView, alone: boolean) =>
+  view.phase !== 'over' && alone && isOut(view, view.me)
+    ? 'lost'
+    : outcome(view.phase === 'over', view.winner, view.me)
 
 const winnerText = (nameOf: (seat: number) => string, winner: number | null) =>
   winner === null
@@ -213,16 +215,23 @@ export const DUEL_TABLES: Record<
       ),
   }),
   cuttle: duelTable({
-    viewSchema: cuttleViewSchema,
-    actionSchema: cuttleActionSchema,
-    outcomeOf: (view) =>
-      outcome(
-        view.phase === 'over',
-        view.winner === null || view.seats !== 4 ? view.winner : view.winner % 2,
-        view.seats === 4 ? view.me % 2 : view.me,
-      ),
-    Board: CuttleBoard,
+    viewSchema: cuttleForAll.viewSchema,
+    actionSchema: cuttleForAll.actionSchema,
+    outcomeOf: (view, alone) =>
+      isCupView(view)
+        ? cupOutcome(view, alone)
+        : outcome(
+            view.phase === 'over',
+            view.winner === null || view.seats !== 4 ? view.winner : view.winner % 2,
+            view.seats === 4 ? view.me % 2 : view.me,
+          ),
+    Board: withCup({
+      Board: CuttleBoard,
+      newsOf: cuttleNews,
+      score: (n) => `${n} ${n === 1 ? t('point', 'Punkt') : t('points', 'Punkte')}`,
+    }),
     End: ({ view, nameOf, ...end }) => {
+      if (isCupView(view)) return <CupEnding {...end} view={view} nameOf={nameOf} game="cuttle" />
       const winner = view.winner === null ? null : view.players[view.winner]!
       const best = winner && [...winner.points].toSorted((a, b) => b.card.rank - a.card.rank)[0]
       return (
@@ -322,55 +331,22 @@ export const DUEL_TABLES: Record<
   }),
   duel52: duelTable({
     viewSchema: duel52ForAll.viewSchema,
-    actionSchema: cupActionSchema,
+    actionSchema: duel52ForAll.actionSchema,
     outcomeOf: (view, alone) =>
-      'cup' in view
-        ? view.phase !== 'over' && alone && isOut(view, view.me)
-          ? 'lost'
-          : outcome(view.phase === 'over', view.winner, view.me)
+      isCupView(view)
+        ? cupOutcome(view, alone)
         : outcome(
             view.phase === 'over',
             view.winner,
             view.options.solo ? (view.bet ?? 0) : sideOf(view, view.me),
           ),
-    Board: ({ view, ...props }: BoardProps<Duel52View | CupView, CupAction>) =>
-      'cup' in view ? (
-        <CupBoard {...props} view={view} />
-      ) : (
-        <Duel52Board
-          {...props}
-          view={view}
-          moves={props.moves.filter((move) => move.type !== 'onward')}
-        />
-      ),
+    Board: withCup({
+      Board: Duel52Board,
+      newsOf: duel52News,
+      score: (n) => `${n} ${n === 1 ? t('lane', 'Bahn') : t('lanes', 'Bahnen')}`,
+    }),
     End: ({ view, nameOf, ...end }) => {
-      if ('cup' in view)
-        return (
-          <DuelEnding
-            {...end}
-            title={
-              end.outcome === 'won'
-                ? t('You win the cup', 'Du gewinnst den Pokal')
-                : view.phase === 'over'
-                  ? undefined
-                  : t('You are out', 'Du bist ausgeschieden')
-            }
-            last={
-              view.phase === 'over'
-                ? t(
-                    `${does(nameOf(view.winner!), 'win')} the tournament.`,
-                    `${tut(nameOf(view.winner!), 'gewinnst', 'gewinnt')} das Turnier.`,
-                  )
-                : t(
-                    'The others play for the cup without you.',
-                    'Die anderen spielen ohne dich um den Pokal.',
-                  )
-            }
-            hero={<CardFace card={card(13, 'spades')} game="duel52" className="shadow-lift" />}
-          >
-            <Results view={view} nameOf={nameOf} />
-          </DuelEnding>
-        )
+      if (isCupView(view)) return <CupEnding {...end} view={view} nameOf={nameOf} game="duel52" />
       const units = view.winner === null ? [] : view.lanes.flatMap((sides) => sides[view.winner!]!)
       const best = units.find((unit) => unit.open && unit.card)?.card
       return (

@@ -21,7 +21,7 @@ Thirteen card games for your phone. All they need is an ordinary deck of 52 card
 
 - **Regicide**: together against twelve corrupted royals. Also good alone, and hard either way.
 - **Gin Rummy**: the classic, for two or three, or for four in teams.
-- **Cuttle**: every card is points or a spell.
+- **Cuttle**: every card is points or a spell. Also as a tournament.
 - **Duel 52**: three lanes of hidden troops. Also with heroes, or as a tournament.
 - **52 Duels**: six heroes, and your deck is your life.
 - **Regicide: Crown Duels**: two royal houses and a lot of bluffing.

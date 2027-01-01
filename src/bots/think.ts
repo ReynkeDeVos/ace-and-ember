@@ -1,8 +1,10 @@
 import type { TableGame } from '#/games/catalog'
 import { collapsiSchema } from '#/games/collapsi'
 import { crownSchema } from '#/games/crown'
-import { cuttleSchema } from '#/games/cuttle'
-import { duel52ForAll, duelOf } from '#/games/duel52-cup'
+import { duelOf, type CupState, type DuelState, type Onward } from '#/games/cup'
+import { cuttleForAll } from '#/games/cuttle-cup'
+import type { DuelRules } from '#/games/duel'
+import { duel52ForAll } from '#/games/duel52-cup'
 import { duelsSchema } from '#/games/duels'
 import { ginForAll, handOf } from '#/games/gin-teams'
 import { regicideSchema } from '#/games/regicide'
@@ -16,6 +18,22 @@ import { search, type Random } from './search'
 /** Tables it plays through in the head for each possible move. The time may be up earlier. */
 const ROUNDS: Record<Level, number> = { easy: 8, strong: 400 }
 const MOST: Record<Level, number> = { easy: 200, strong: 4000 }
+
+/** The duel that a seat has to think about, alone or in a cup. */
+function duelIn<Duel extends DuelState, Action, View, Options>(
+  rules: DuelRules<Duel | CupState<Duel>, Action, View, Options>,
+  state: unknown,
+  seat?: number,
+): { duel: Duel; move?: undefined } | { duel?: undefined; move: Onward | null } {
+  const isCup = (all: Duel | CupState<Duel>): all is CupState<Duel> => 'cup' in all
+  const all = rules.stateSchema.parse(state)
+  if (!isCup(all)) return { duel: all }
+  const who = seat ?? rules.turnOf(all)
+  if (who === null) return { move: null }
+  const own = duelOf(all, who)
+  // Between two duels there is nothing to think about.
+  return own && own.duel.phase !== 'over' ? { duel: own.duel } : { move: { type: 'onward' } }
+}
 
 /** The move of a computer player for whoever has to decide. Null when there is nothing to do. */
 export function think(
@@ -48,8 +66,10 @@ export function think(
       if (all.gain) return { type: 'next' }
       return ginMove(handOf(all, who).hand, level === 'strong', random)
     }
-    case 'cuttle':
-      return search(cuttleMind, cuttleSchema.parse(state), goOn, random)
+    case 'cuttle': {
+      const now = duelIn(cuttleForAll, state, seat)
+      return now.duel ? search(cuttleMind, now.duel, goOn, random) : now.move
+    }
     case 'crown':
       return search(crownMind, crownSchema.parse(state), goOn, random)
     case 'duels':
@@ -57,15 +77,8 @@ export function think(
     case 'collapsi':
       return search(collapsiMind, collapsiSchema.parse(state), goOn, random)
     case 'duel52': {
-      const all = duel52ForAll.stateSchema.parse(state)
-      if (!('cup' in all)) return search(duel52Mind, all, goOn, random)
-      const who = seat ?? duel52ForAll.turnOf(all)
-      if (who === null) return null
-      const own = duelOf(all, who)
-      // Between two duels there is nothing to think about.
-      return own && own.duel.phase !== 'over'
-        ? search(duel52Mind, own.duel, goOn, random)
-        : { type: 'onward' }
+      const now = duelIn(duel52ForAll, state, seat)
+      return now.duel ? search(duel52Mind, now.duel, goOn, random) : now.move
     }
     case 'regicide':
       return search(regicideMind, regicideSchema.parse(state), goOn, random)

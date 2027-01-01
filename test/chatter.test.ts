@@ -14,6 +14,7 @@ const TABLE: [TableGame, number, object][] = [
   ['gin', 4, {}],
   ['cuttle', 2, {}],
   ['cuttle', 4, {}],
+  ['cuttle', 2, { match: true }],
   ['crown', 2, {}],
   ['duel52', 2, {}],
   ['duel52', 4, { cup: 'single' }],

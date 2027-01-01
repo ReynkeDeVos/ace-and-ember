@@ -1,22 +1,28 @@
 import { cn } from 'cn'
 import { ChevronDown, Trophy } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
+import { CardFace } from '#/components/card-face'
 import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
+import { card } from '#/games/cards'
+import type { TableGame } from '#/games/catalog'
 import {
+  isCupView,
   isOut,
+  lossesOf,
   nextUp,
   playersOf,
-  type CupAction,
+  winsOf,
   type CupView,
   type Fixture,
-} from '#/games/duel52-cup'
+  type Onward,
+} from '#/games/cup'
+import type { Outcome } from '#/games/duel'
 import { spoken, t } from '#/lib/language'
 
-import { Duel52Board, newsOf } from './duel52-board'
-import { does, tut, namesOf, type BoardProps } from './table-parts'
+import { does, DuelEnding, tut, namesOf, type BoardProps } from './table-parts'
 
 type NameOf = (seat: number) => string
 
@@ -79,73 +85,139 @@ const SHEET = spoken(() => ({
   ],
 }))
 const nameOfDuel = ({ cup }: CupView, n: number) => {
+  if (cup === 'match') return t(`Game ${n}`, `Spiel ${n}`)
   const rounds = SHEET()[cup]
   const duel = rounds.flat().find((each) => each.n === n)
   return duel?.name.split(',')[0] ?? t(`Duel ${n}`, `Duell ${n}`)
 }
 
-/** A tournament: your own duel, and the sheet between two duels. */
-export function CupBoard({
+/** What is different in each game that is played for a cup. */
+interface CupGame<View, Action> {
+  Board: (props: BoardProps<View, Action>) => ReactNode
+  newsOf: (view: View, nameOf: NameOf) => string
+  /** How far somebody is, such as "2 lanes". */
+  score: (n: number) => string
+}
+
+/** The table of a game whose duels can belong to a cup. */
+export function withCup<View extends { phase: string; winner: number | null }, Action>(
+  game: CupGame<View, Action>,
+) {
+  return function Table({
+    view,
+    moves,
+    onAction,
+    ...props
+  }: BoardProps<View | CupView<View>, Action | Onward>) {
+    const isOwn = (move: Action | Onward): move is Action =>
+      !(typeof move === 'object' && move && 'type' in move && move.type === 'onward')
+    const own = moves.filter(isOwn)
+    return isCupView(view) ? (
+      <CupBoard
+        {...props}
+        game={game}
+        view={view}
+        moves={own}
+        onAction={onAction}
+        onOnward={own.length < moves.length ? () => onAction({ type: 'onward' }) : null}
+      />
+    ) : (
+      <game.Board {...props} view={view} moves={own} onAction={onAction} />
+    )
+  }
+}
+
+/** Your own duel, and the sheet of the tournament between two duels. A match needs no sheet. */
+function CupBoard<View extends { phase: string; winner: number | null }, Action>({
+  game: { Board, newsOf, score },
   view,
   moves,
   seats,
   notice,
   onAction,
+  onOnward,
   result,
-}: BoardProps<CupView, CupAction>) {
+}: BoardProps<CupView<View>, Action> & {
+  game: CupGame<View, Action>
+  /** Ready for the next duel. Null while there is nothing to be ready for. */
+  onOnward: (() => void) | null
+}) {
   const { mine, me } = view
   const nameOf = namesOf(seats, me)
+  const isMatch = view.cup === 'match'
   const over = mine?.view.phase === 'over'
   /** The last look at a duel is over, and the sheet is open. */
   const [left, setLeft] = useState(false)
   if (left && mine && !over) setLeft(false)
 
-  if (mine && !(over && (left || result))) {
+  if (mine && !(over && !isMatch && (left || result))) {
     const names = mine.at.map((seat) => seats[seat]!)
+    const rival = mine.at.find((seat) => seat !== me) ?? me
+    const onGo = isMatch ? onOnward : () => setLeft(true)
+    const { winner } = mine.view
     return (
       <>
-        <Drawer>
-          <DrawerTrigger className="relative mb-1.5 h-7 shrink-0 text-left text-base after:absolute after:inset-x-0 after:top-0 after:-bottom-4">
-            <span className="flex h-full items-center gap-2 px-3">
-              <Trophy className="size-4.5 shrink-0 text-light" aria-hidden="true" />
-              <span className="min-w-0 truncate">
-                {nameOfDuel(view, mine.n)}
-                {view.across.map((duel) => `. ${newsOfDuel(duel, nameOf)}`)}
-              </span>
-              <ChevronDown className="ml-auto size-5 shrink-0" aria-hidden="true" />
+        {isMatch ? (
+          <p className="mb-1.5 flex h-7 shrink-0 items-center gap-2 px-3 text-base lining-nums">
+            <Trophy className="size-4.5 shrink-0 text-light" aria-hidden="true" />
+            <span className="min-w-0 truncate">
+              {nameOfDuel(view, mine.n)}. {nameOf(me)} {winsOf(view, me)}:{winsOf(view, rival)}{' '}
+              {nameOf(rival)}
             </span>
-          </DrawerTrigger>
-          <DrawerContent
-            title={t('The tournament', 'Das Turnier')}
-            footer={
-              <DrawerClose render={<Button>{t('Back to the duel', 'Zurück zum Duell')}</Button>} />
-            }
-          >
-            <div className="mt-4">
-              <Sheet view={view} nameOf={nameOf} />
-            </div>
-          </DrawerContent>
-        </Drawer>
-        <Duel52Board
+          </p>
+        ) : (
+          <Drawer>
+            <DrawerTrigger className="relative mb-1.5 h-7 shrink-0 text-left text-base after:absolute after:inset-x-0 after:top-0 after:-bottom-4">
+              <span className="flex h-full items-center gap-2 px-3">
+                <Trophy className="size-4.5 shrink-0 text-light" aria-hidden="true" />
+                <span className="min-w-0 truncate">
+                  {nameOfDuel(view, mine.n)}
+                  {view.across.map((duel) => `. ${newsOfDuel(duel, nameOf)}`)}
+                </span>
+                <ChevronDown className="ml-auto size-5 shrink-0" aria-hidden="true" />
+              </span>
+            </DrawerTrigger>
+            <DrawerContent
+              title={t('The tournament', 'Das Turnier')}
+              footer={
+                <DrawerClose
+                  render={<Button>{t('Back to the duel', 'Zurück zum Duell')}</Button>}
+                />
+              }
+            >
+              <div className="mt-4">
+                <Sheet view={view} nameOf={nameOf} score={score} />
+              </div>
+            </DrawerContent>
+          </Drawer>
+        )}
+        <Board
           key={mine.n}
           view={mine.view}
-          moves={moves.filter((move) => move.type !== 'onward')}
+          moves={moves}
           seats={names}
           notice={notice}
           onAction={onAction}
           result={
-            over && (
+            result ||
+            (over ? (
               <ActionPanel hint={notice ?? newsOf(mine.view, (place) => nameOf(mine.at[place]!))}>
-                <Button onClick={() => setLeft(true)}>
-                  {mine.view.winner === null
-                    ? t('A draw. Go on', 'Unentschieden. Weiter')
-                    : t(
-                        `${does(nameOf(mine.at[mine.view.winner]!), 'win')}. Go on`,
-                        `${tut(nameOf(mine.at[mine.view.winner]!), 'gewinnst', 'gewinnt')}. Weiter`,
-                      )}
-                </Button>
+                {onGo ? (
+                  <Button onClick={onGo}>
+                    {winner === null
+                      ? t('A draw. Go on', 'Unentschieden. Weiter')
+                      : t(
+                          `${does(nameOf(mine.at[winner]!), 'win')}. Go on`,
+                          `${tut(nameOf(mine.at[winner]!), 'gewinnst', 'gewinnt')}. Weiter`,
+                        )}
+                  </Button>
+                ) : (
+                  <Button disabled>
+                    {t(`Waiting for ${nameOf(rival)}`, `Warten auf ${nameOf(rival)}`)}
+                  </Button>
+                )}
               </ActionPanel>
-            )
+            ) : null)
           }
         />
       </>
@@ -156,11 +228,10 @@ export function CupBoard({
   const next = running ? [] : nextUp(view)
   const own = next.find(({ at }) => at.includes(me))
   const rival = own?.at.find((seat) => seat !== me)
-  const ready = moves.some((move) => move.type === 'onward')
   return (
     <>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
-        <Sheet view={view} nameOf={nameOf} />
+        <Sheet view={view} nameOf={nameOf} score={score} />
       </div>
       {result ?? (
         <ActionPanel
@@ -182,8 +253,8 @@ export function CupBoard({
                   ))
           }
         >
-          {ready && own ? (
-            <Button onClick={() => onAction({ type: 'onward' })}>
+          {onOnward && own ? (
+            <Button onClick={onOnward}>
               {t(
                 <>Play {nameOfDuel(view, own.n).toLowerCase()}</>,
                 <>{nameOfDuel(view, own.n)} spielen</>,
@@ -202,25 +273,34 @@ export function CupBoard({
   )
 }
 
-const newsOfDuel = ({ at, turn, won, left }: CupView['across'][number], nameOf: NameOf) =>
+const newsOfDuel = ({ at, turn, score, left }: CupView['across'][number], nameOf: NameOf) =>
   turn === null
     ? t(
         `${nameOf(at[0])} and ${nameOf(at[1])} are done`,
         `${nameOf(at[0])} und ${nameOf(at[1])} sind fertig`,
       )
     : t(
-        `${nameOf(at[0])} ${won[0]}:${won[1]} ${nameOf(at[1])}, ${left} cards left`,
-        `${nameOf(at[0])} ${won[0]}:${won[1]} ${nameOf(at[1])}, noch ${left} Karten`,
+        `${nameOf(at[0])} ${score[0]}:${score[1]} ${nameOf(at[1])}, ${left} cards left`,
+        `${nameOf(at[0])} ${score[0]}:${score[1]} ${nameOf(at[1])}, noch ${left} Karten`,
       )
 
 /** All duels of the tournament from the first round to the final. */
-function Sheet({ view, nameOf }: { view: CupView; nameOf: NameOf }) {
+function Sheet({
+  view,
+  nameOf,
+  score,
+}: {
+  view: CupView
+  nameOf: NameOf
+  score: (n: number) => string
+}) {
+  if (view.cup === 'match') return null
   return (
     <ol className="grid gap-2">
       {SHEET()[view.cup].map((round) => (
         <li key={round[0]!.n} className="grid auto-cols-fr grid-flow-col gap-2">
           {round.map(({ n, name, from }) => (
-            <Duel key={n} n={n} name={name} from={from} view={view} nameOf={nameOf} />
+            <Duel key={n} n={n} name={name} from={from} view={view} nameOf={nameOf} score={score} />
           ))}
         </li>
       ))}
@@ -234,12 +314,14 @@ function Duel({
   from,
   view,
   nameOf,
+  score,
 }: {
   n: number
   name: string
   from: string[]
   view: CupView
   nameOf: NameOf
+  score: (n: number) => string
 }) {
   const at: Fixture['at'] | null = playersOf(view, n)
   const done = view.done.find((duel) => duel.n === n)
@@ -263,7 +345,7 @@ function Duel({
       {[0, 1].map((place) => {
         const seat = at?.[place]
         const won = done && done.winner === seat
-        const lanes = live && live.won[live.at.indexOf(seat ?? -1)]
+        const reached = live && live.score[live.at.indexOf(seat ?? -1)]
         return (
           <p
             key={place}
@@ -278,11 +360,7 @@ function Duel({
               {seat === undefined ? from[place] : nameOf(seat)}
             </span>
             {won && <Trophy className="size-4 shrink-0" aria-label={t('won', 'gewonnen')} />}
-            {lanes !== undefined && (
-              <span className="ml-auto lining-nums">
-                {lanes} {lanes === 1 ? t('lane', 'Bahn') : t('lanes', 'Bahnen')}
-              </span>
-            )}
+            {reached !== undefined && <span className="ml-auto lining-nums">{score(reached)}</span>}
           </p>
         )
       })}
@@ -291,7 +369,7 @@ function Duel({
 }
 
 /** Who has beaten whom, in short. */
-export function Results({ view, nameOf }: { view: CupView; nameOf: NameOf }) {
+function Results({ view, nameOf }: { view: CupView; nameOf: NameOf }) {
   return (
     <ol className="text-base">
       {view.done.map(({ n, winner, loser }) => (
@@ -302,5 +380,57 @@ export function Results({ view, nameOf }: { view: CupView; nameOf: NameOf }) {
         </li>
       ))}
     </ol>
+  )
+}
+
+/** The last scene of a cup or a match. */
+export function CupEnding({
+  view,
+  game,
+  outcome,
+  nameOf,
+  actions,
+}: {
+  view: CupView
+  game: TableGame
+  outcome: Outcome
+  nameOf: NameOf
+  actions: ReactNode
+}) {
+  const { winner } = view
+  const isMatch = view.cup === 'match'
+  return (
+    <DuelEnding
+      outcome={outcome}
+      actions={actions}
+      title={
+        outcome === 'won'
+          ? isMatch
+            ? t('You win the match', 'Du gewinnst die Partie')
+            : t('You win the cup', 'Du gewinnst den Pokal')
+          : view.phase === 'over'
+            ? undefined
+            : t('You are out', 'Du bist ausgeschieden')
+      }
+      last={
+        winner === null
+          ? t(
+              'The others play for the cup without you.',
+              'Die anderen spielen ohne dich um den Pokal.',
+            )
+          : isMatch
+            ? t(
+                `${does(nameOf(winner), 'win')} ${winsOf(view, winner)} to ${lossesOf(view, winner)}.`,
+                `${tut(nameOf(winner), 'gewinnst', 'gewinnt')} ${winsOf(view, winner)} zu ${lossesOf(view, winner)}.`,
+              )
+            : t(
+                `${does(nameOf(winner), 'win')} the tournament.`,
+                `${tut(nameOf(winner), 'gewinnst', 'gewinnt')} das Turnier.`,
+              )
+      }
+      hero={<CardFace card={card(13, 'spades')} game={game} className="shadow-lift" />}
+    >
+      <Results view={view} nameOf={nameOf} />
+    </DuelEnding>
   )
 }
