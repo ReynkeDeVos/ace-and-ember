@@ -1,8 +1,9 @@
 import { z } from 'zod'
 
-import type { Card } from './cards'
+import type { AnyCard } from './cards'
 import type { TableGame } from './catalog'
 import { cuttleViewSchema } from './cuttle'
+import { infernoViewSchema, newsOf } from './inferno'
 import { regicideViewSchema } from './regicide'
 import { TABLES } from './tables'
 
@@ -14,6 +15,7 @@ import { TABLES } from './tables'
 /** The same `--beat` as in styles.css, which the server cannot read. */
 export const BEATS: Record<TableGame, number> = {
   regicide: 420,
+  inferno: 420,
   cuttle: 320,
   duel52: 280,
   crown: 360,
@@ -26,7 +28,7 @@ export const BEATS: Record<TableGame, number> = {
 export interface Shown {
   /** In a cup the two players of a duel count as 0 and 1, like on their board. */
   seat: number
-  cards: Card[]
+  cards: AnyCard[]
 }
 
 const inCupSchema = z.object({
@@ -49,6 +51,7 @@ export function shownOf(game: TableGame, before: unknown, after: unknown): Shown
           : null
     return cards ? { seat: event.player, cards } : null
   }
+  if (game === 'inferno') return infernoShown(before, after)
   if (game === 'cuttle') {
     const [old, now] = [duelInCup(before), duelInCup(after)]
     // Somebody else going on to the next duel leaves the last card of this one on the table.
@@ -72,13 +75,45 @@ export function shownOf(game: TableGame, before: unknown, after: unknown): Shown
   return null
 }
 
+/** The cards of an attack are shown once, each when it comes to the table. */
+function infernoShown(before: unknown, after: unknown): Shown | null {
+  const [old, view] = [
+    infernoViewSchema.safeParse(before).data,
+    infernoViewSchema.safeParse(after).data,
+  ]
+  if (!view) return null
+  const news = newsOf(old, view)
+  const attack = news.find(({ type }) => type === 'attack')
+  for (const event of news) {
+    if (event.player === view.me) continue
+    switch (event.type) {
+      case 'jester':
+        return view.jester ? { seat: event.player, cards: [view.jester] } : null
+      case 'joined':
+      case 'suffered':
+        return { seat: event.player, cards: event.cards }
+      case 'formed':
+      case 'looked':
+      case 'attack': {
+        const all = attack?.type === 'attack' ? attack.cards : (view.forming?.cards ?? [])
+        // What lay there before only takes effect now.
+        const known = new Set([...(old?.forming?.cards ?? []), old?.jester].map((card) => card?.id))
+        const cards = all.filter(({ id }) => !known.has(id))
+        return cards.length === 0 ? null : { seat: event.player, cards }
+      }
+      default:
+    }
+  }
+  return null
+}
+
 /** From the first card that leaves the hand until the last one is read without hurry. A tap is faster. */
 export const timeToShow = ({ cards }: Shown) => 3200 + 500 * Math.min(cards.length - 1, 4)
 
 const happenedSchema = z.object({ events: z.array(z.object({ type: z.string() })) })
 
 /** How many things there are to take in after a move. */
-function newsIn(game: TableGame, after: unknown): number {
+function newsIn(game: TableGame, before: unknown, after: unknown): number {
   // Both place their cards in secret.
   if (game === 'crown') return 0
   if (game === 'regicide')
@@ -88,6 +123,18 @@ function newsIn(game: TableGame, after: unknown): number {
       if (event.type === 'yield') return sum + 1
       return event.type === 'attack' && event.drawn > 0 ? sum + 1 : sum
     }, 0)
+  if (game === 'inferno') {
+    const view = infernoViewSchema.safeParse(after).data
+    return (view ? newsOf(infernoViewSchema.safeParse(before).data, view) : []).reduce(
+      (sum, event) => {
+        if (event.type === 'defeated') return sum + 3
+        if (event.type === 'claimed') return sum + 2
+        if (event.type === 'yield' || event.type === 'fed') return sum + 1
+        return event.type === 'attack' && event.drawn > 0 ? sum + 1 : sum
+      },
+      0,
+    )
+  }
   const events = happenedSchema.safeParse(duelInCup(after)?.view ?? after).data?.events
   if (!events) return 1
   // What a spell does has to be read.
@@ -102,5 +149,5 @@ export function timeToFollow(game: TableGame, before: unknown, after: unknown): 
   const cues = TABLES[game].cues(before, after)
   if (cues.some(([sound]) => sound === 'shuffle')) return DEAL_TIME
   const last = Math.max(0, ...cues.map(([, beat]) => beat))
-  return (last + 1) * BEATS[game] + 600 + 350 * Math.min(newsIn(game, after), 4)
+  return (last + 1) * BEATS[game] + 600 + 350 * Math.min(newsIn(game, before, after), 4)
 }

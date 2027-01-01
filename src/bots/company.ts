@@ -1,5 +1,6 @@
-import type { TableGame } from '#/games/catalog'
+import { isTeam, type TableGame } from '#/games/catalog'
 import type { Remark } from '#/games/chatter'
+import { infernoSchema } from '#/games/inferno'
 import { TABLES } from '#/games/tables'
 
 import type { Level } from './levels'
@@ -16,11 +17,7 @@ type IsComputer = (seat: number) => boolean
 
 /** A companion always does its best. A duel that nobody watches only has to be quick. */
 export const levelOf = (game: TableGame, level: Level, beside: boolean): Level =>
-  game === 'regicide'
-    ? 'strong'
-    : beside && (game === 'duel52' || game === 'cuttle')
-      ? 'easy'
-      : level
+  isTeam(game) ? 'strong' : beside && (game === 'duel52' || game === 'cuttle') ? 'easy' : level
 
 /** The computer that moves next. A table with a person at it comes before the games beside it. */
 export function nextComputer(
@@ -41,9 +38,18 @@ export function nextComputer(
 }
 
 /** A computer has to choose after a Jester, and somebody has not said yet what they would like. */
-export const awaitsSignal = (game: TableGame, state: object, isComputer: IsComputer) =>
-  choosingNext(game, state)?.signals.some((signal, seat) => signal === null && !isComputer(seat)) ??
-  false
+export function awaitsSignal(game: TableGame, state: object, isComputer: IsComputer) {
+  if (game === 'inferno') {
+    const { phase, waiting } = infernoSchema.parse(state)
+    // People may take the Jester first.
+    return phase === 'claim' && waiting.some((seat) => !isComputer(seat))
+  }
+  return (
+    choosingNext(game, state)?.signals.some(
+      (signal, seat) => signal === null && !isComputer(seat),
+    ) ?? false
+  )
+}
 
 /**
  * How long a computer waits before it chooses. A person who plays with computers alone takes all the
@@ -81,8 +87,8 @@ export function tableTalk(
     .flatMap((person) => talk(viewFor(before, person), viewFor(after, person)))
     .flatMap((remark) => {
       if (isComputer(remark.seat)) return [remark]
-      // In Regicide all are on one side, so a computer may say what the next person keeps quiet about.
-      return game === 'regicide' && remark.seat !== mover && mate !== undefined
+      // In Regicide and Inferno all are on one side, so a computer may say what the next person keeps quiet about.
+      return isTeam(game) && remark.seat !== mover && mate !== undefined
         ? [{ ...remark, seat: mate }]
         : []
     })

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { imagineDuel } from '#/bots/duels'
+import { infernoMind } from '#/bots/inferno'
 import { collapsiMind, crownMind, cuttleMind, duel52Mind, regicideMind } from '#/bots/minds'
 import type { Mind } from '#/bots/search'
 import { think } from '#/bots/think'
@@ -16,6 +17,7 @@ describe('the computer knows no more than a player', () => {
   // oxlint-disable-next-line typescript/no-explicit-any
   const minds: Partial<Record<TableGame, Pick<Mind<any, any>, 'imagine'>>> = {
     regicide: regicideMind,
+    inferno: infernoMind,
     cuttle: cuttleMind,
     crown: crownMind,
     duel52: duel52Mind,

@@ -2,11 +2,13 @@ import { expect, test } from 'vitest'
 
 import { awaitsSignal, nextComputer, tableTalk, TIME_TO_ANSWER, timeToChoose } from '#/bots/company'
 import { imagineDuel } from '#/bots/duels'
+import { infernoMind } from '#/bots/inferno'
 import { crownMind, cuttleMind, duel52Mind, regicideMind } from '#/bots/minds'
 import { heedSignals, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
 import { card } from '#/games/cards'
 import { TABLE_GAMES, type TableGame } from '#/games/catalog'
+import { createInferno } from '#/games/inferno'
 import { createRegicide, type RegicideState } from '#/games/regicide'
 import { TABLES } from '#/games/tables'
 import { setLanguageSource } from '#/lib/language'
@@ -46,6 +48,11 @@ const choose = (player: number) => ({ type: 'chooseNext', player })
 const wait = (signals: RegicideState['signals'], people: number) =>
   timeToChoose('regicide', asked(signals), 4, (seat) => seat >= people)
 
+const claim = (waiting: number[], people: number) => {
+  const state = { ...createInferno(1, 4), phase: 'claim' as const, turn: 3, waiting }
+  return timeToChoose('inferno', state, 4, (seat) => seat >= people)
+}
+
 test('a computer that asks who goes next has patience', () => {
   expect(wait([null, null, null, null], 1), 'one person has all the time').toBe(Infinity)
   expect(wait([null, 'pass', null, null], 2), 'several have some time').toBe(TIME_TO_ANSWER)
@@ -53,6 +60,10 @@ test('a computer that asks who goes next has patience', () => {
   expect(answered, 'then it chooses soon').toBeGreaterThan(0)
   expect(answered).toBeLessThan(5000)
   expect(timeToChoose('regicide', createRegicide(1, 4), 4, isLate), 'nobody is asked').toBeNull()
+  // In Inferno whoever wants the Jester takes it, so the people are asked first as well.
+  expect(claim([0, 2], 1)).toBe(Infinity)
+  expect(claim([1, 2], 2)).toBe(TIME_TO_ANSWER)
+  expect(claim([2], 1), 'every person has passed').toBeNull()
 })
 
 test('after a Jester a computer waits for the people and heeds them', () => {
@@ -75,6 +86,7 @@ test('after a Jester a computer waits for the people and heeds them', () => {
 // oxlint-disable-next-line typescript/no-explicit-any
 const IMAGINE: [TableGame, (state: any, seat: number, random: () => number) => object][] = [
   ['regicide', regicideMind.imagine],
+  ['inferno', infernoMind.imagine],
   ['cuttle', cuttleMind.imagine],
   ['crown', crownMind.imagine],
   ['duel52', duel52Mind.imagine],

@@ -5,6 +5,7 @@ import type { Lesson } from './lesson'
 /** Loaded one by one, so a player only fetches the lesson they open. */
 export const LESSONS: Record<GameId, () => Promise<Lesson>> = {
   regicide: () => import('./regicide').then((m) => m.lesson()),
+  inferno: () => import('./inferno').then((m) => m.lesson()),
   scoundrel: () => import('./scoundrel').then((m) => m.lesson()),
   loop: () => import('./loop').then((m) => m.lesson()),
   gin: () => import('./gin').then((m) => m.lesson()),

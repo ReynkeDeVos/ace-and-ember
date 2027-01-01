@@ -3,16 +3,20 @@ import { VenetianMask } from 'lucide-react'
 import { useLayoutEffect } from 'react'
 
 import { SUIT_INK, SuitShape } from '#/components/suit-shape'
-import { rankLabel, SUITS, type Card } from '#/games/cards'
+import { FIVE_SUITS, rankLabel, type AnyCard } from '#/games/cards'
 import type { Kit } from '#/lessons/lesson'
 import { layTable } from '#/lib/motion'
 
 import { cardsText } from './table-parts'
 
-/** One row for each suit. Cards of a single number share one row, and so do the Jokers. */
-function rowsOf(cards: readonly Card[]) {
-  if (cards.every(({ rank }) => rank === cards[0]?.rank)) return [cards]
-  return [...SUITS, null]
+/** One row for each suit. Cards of a single number share one row, and so do Jokers and single cards. */
+function rowsOf(cards: readonly AnyCard[]) {
+  if (
+    cards.every(({ rank }) => rank === cards[0]?.rank) ||
+    new Set(cards.map(({ suit }) => suit)).size === cards.length
+  )
+    return [cards]
+  return [...FIVE_SUITS, null]
     .map((suit) => cards.filter((card) => card.suit === suit))
     .filter((row) => row.length > 0)
 }
@@ -53,7 +57,7 @@ export function LessonKit({ kit: { groups }, lit }: { kit: Kit; lit: readonly nu
 }
 
 /** A card so small that only its number and its suit find room. */
-function Mini({ card }: { card: Card }) {
+function Mini({ card }: { card: AnyCard }) {
   return (
     <span
       data-lies=""

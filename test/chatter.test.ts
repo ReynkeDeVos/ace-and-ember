@@ -3,7 +3,7 @@ import { afterEach, expect, test } from 'vitest'
 import { heedSignals, signalFor, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
 import { card } from '#/games/cards'
-import type { TableGame } from '#/games/catalog'
+import { isTeam, type TableGame } from '#/games/catalog'
 import { createRegicide, type RegicideState } from '#/games/regicide'
 import { TABLES } from '#/games/tables'
 import { setLanguageSource } from '#/lib/language'
@@ -11,6 +11,7 @@ import { setLanguageSource } from '#/lib/language'
 const TABLE: [TableGame, number, object][] = [
   ['regicide', 2, {}],
   ['regicide', 4, {}],
+  ['inferno', 3, {}],
   ['gin', 3, {}],
   ['gin', 4, {}],
   ['cuttle', 2, {}],
@@ -47,10 +48,10 @@ test.each(TABLE)(
       }
     }
     expect(lines.size).toBeGreaterThan(1)
-    // Regicide forbids every word about what a hand holds or needs.
-    if (game === 'regicide')
+    // Both games against the royals forbid every word about what a hand holds or needs.
+    if (isTeam(game))
       expect([...lines].join(' ')).not.toMatch(
-        /heart|diamond|club|spade|need|please|leave|wish|hope/i,
+        /heart|diamond|club|spade|\bstars?\b|mage|need|please|leave|wish|hope/i,
       )
   },
 )

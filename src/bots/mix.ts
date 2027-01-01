@@ -1,4 +1,4 @@
-import { shuffle, type Card } from '#/games/cards'
+import { shuffle, type AnyCard } from '#/games/cards'
 
 import type { Random } from './search'
 
@@ -8,7 +8,7 @@ export const shuffled = <T>(items: readonly T[], random: Random) =>
   shuffle(items, anySeed(random))[0]
 
 /** Deals all cards in these piles and places anew. Cards from outside the game may come in. */
-export function mix<C extends Card>(
+export function mix<C extends AnyCard>(
   piles: C[][],
   places: { card: C }[],
   random: Random,

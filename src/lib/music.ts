@@ -32,15 +32,23 @@ const AUTUMN = track('scoundrel-autumn', 'Medieval Autumn', 'Eldritch Grim', 'me
 const BATTLE = track('scoundrel-battle', 'Battle', 'RandomMind', 'medieval-battle')
 const BAMBOO = track('loop-bamboo', 'Bamboo Blitz', 'Tsorthan Grove', 'bamboo-blitz')
 const KRAKATOA = track('loop-krakatoa', 'Krakatoa', 'Kistol', 'krakatoa')
+/** Made for this site, so it has no page of its own. */
+const ASH: Track = {
+  file: '/music/inferno-ash.mp3',
+  title: 'Beneath the Ash',
+  artist: 'Ace & Ember, OpenAI Sound',
+  source: '/music/inferno-ash.mp3',
+}
 const JUNGLE = track('loop-battle', 'Jungle Battle Loop', 'omfgdude', 'jungle-battle-loop')
 
 /**
  * The music keeps the pace of the game: room to think in Regicide, a brisk threat in Scoundrel, drums
- * that push on in Loot the Loop. All tracks are CC0. They are credited on the credits page anyway.
+ * that push on in Loot the Loop. All tracks but the one made for Inferno are CC0. They are credited on the credits page anyway.
  */
 export const TRACKS: Record<Scene, Track[]> = {
   home: [INN],
   regicide: [EXPLORATION, BARD, FEAST],
+  inferno: [ASH, BATTLE, EXPLORATION],
   scoundrel: [PURSUIT, AUTUMN, BATTLE],
   loop: [BAMBOO, KRAKATOA, JUNGLE],
   gin: [BARD, INN],

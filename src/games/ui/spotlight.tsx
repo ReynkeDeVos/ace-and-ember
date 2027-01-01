@@ -8,6 +8,7 @@ import { t } from '#/lib/language'
 import { changeWaits, ignoreTaps, travels } from '#/lib/motion'
 
 import { captionOf as cuttleCaption } from './cuttle-board'
+import { captionOf as infernoCaption } from './inferno-board'
 import { captionOf as regicideCaption } from './regicide-board'
 
 /** A move of somebody else that is about to take effect. */
@@ -41,9 +42,11 @@ export function Spotlight({
   const [title, detail] =
     game === 'regicide'
       ? regicideCaption(before, after, nameOf)
-      : cup
-        ? cuttleCaption(cup.view, (place) => nameOf(cup.at[place] ?? place))
-        : cuttleCaption(after, nameOf)
+      : game === 'inferno'
+        ? infernoCaption(before, after, nameOf)
+        : cup
+          ? cuttleCaption(cup.view, (place) => nameOf(cup.at[place] ?? place))
+          : cuttleCaption(after, nameOf)
   const told = [title, shown.cards.map(cardName).join(', '), detail].filter(Boolean).join('. ')
   return (
     <button

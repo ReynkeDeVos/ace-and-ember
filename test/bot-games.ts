@@ -18,6 +18,8 @@ const ALL = { ...PLAIN, length: 'standard', heroes: true, banners: true, forts: 
 export const GAMES: [game: TableGame, players: number, options: object][] = [
   ['regicide', 2, {}],
   ['regicide', 4, {}],
+  ['inferno', 2, {}],
+  ['inferno', 3, {}],
   ['gin', 2, { mode: 'classic' }],
   ['gin', 3, { mode: 'oklahoma' }],
   ['gin', 4, {}],

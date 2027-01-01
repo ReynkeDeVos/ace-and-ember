@@ -39,7 +39,7 @@ export function useLocalTable(
     if (isAcross(view, seen)) return change()
     setNotice(null)
     withCardMotion(change, {
-      beat: isExactKill(game, seen) ? 'exact' : undefined,
+      beat: isExactKill(game, view, seen) ? 'exact' : undefined,
       cues: rules.cues(view, seen),
     })
   }

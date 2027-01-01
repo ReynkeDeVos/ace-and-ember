@@ -1,6 +1,6 @@
 import { spoken, t } from '#/lib/language'
 
-import type { TableGame } from './catalog'
+import { isTeam, type TableGame } from './catalog'
 import { hasWalked, type CollapsiView } from './collapsi'
 import type { CrownView } from './crown'
 import { isCupView, type CupView } from './cup'
@@ -9,7 +9,8 @@ import { sideOf, type Duel52View } from './duel52'
 import type { DuelsView } from './duels'
 import type { GinView } from './gin'
 import type { GinTeamsView } from './gin-teams'
-import type { RegicideView } from './regicide'
+import { newsOf, type InfernoView } from './inferno'
+import type { RegicideEvent, RegicideView } from './regicide'
 
 /**
  * What the computer players may say. It is written from the view of the person at the phone, so
@@ -57,7 +58,17 @@ const seated = (remarks: readonly Remark[], at: readonly number[]) =>
  * Regicide forbids every hint about the own hand and every wish. Players may only name what all can
  * see, so these lines look back at a move or count cards that lie open.
  */
-export function regicideTalk(before: RegicideView, after: RegicideView): Remark[] {
+type Battle = Pick<RegicideView, 'me' | 'turn' | 'handCounts' | 'castleCount' | 'tavernCount'> & {
+  enemy: { rank: number }
+  events: readonly Told[]
+}
+/** What both battles have in common. */
+type Told =
+  | { type: 'attack'; player: number; damage: number; drawn: number; healed: number }
+  | { type: 'suffered'; player: number; cards: readonly unknown[] }
+  | { type: 'defeated'; player: number; exact: boolean }
+  | { type: Exclude<RegicideEvent['type'], 'attack' | 'suffered' | 'defeated'>; player: number }
+export function regicideTalk(before: Battle, after: Battle): Remark[] {
   const { me } = after
   /** Whoever moved speaks, or the next one in line when it was the person at the phone. */
   const mate = (seat: number) => (seat === me ? (me + 1) % after.handCounts.length : seat)
@@ -153,6 +164,58 @@ export function regicideTalk(before: RegicideView, after: RegicideView): Remark[
           : t('The Kings. Now it gets serious.', 'Die Könige. Jetzt wird es ernst.'),
       ),
     )
+  return remarks
+}
+
+const battle = (view: InfernoView, events: readonly Told[]) => ({ ...view, events })
+/** The same rule on talking holds in Inferno. */
+export function infernoTalk(before: InfernoView, after: InfernoView): Remark[] {
+  const { me, phase, waiting, handCounts } = after
+  const news = newsOf(before, after)
+  const remarks = regicideTalk(
+    battle(before, []),
+    battle(
+      after,
+      news.flatMap((event): Told[] =>
+        event.type === 'attack' ||
+        event.type === 'suffered' ||
+        event.type === 'defeated' ||
+        event.type === 'jester'
+          ? [event]
+          : [],
+      ),
+    ),
+  )
+  for (const event of news) {
+    const other = (event.player === me ? me + 1 : event.player) % handCounts.length
+    if (event.type === 'joined')
+      remarks.push(
+        ...say(
+          other,
+          2,
+          ...(event.player === me
+            ? [t('Together!', 'Zusammen!'), t('Well timed!', 'Genau im richtigen Moment!')]
+            : [t('I am with you!', 'Ich bin dabei!'), t('And one more!', 'Und noch eine dazu!')]),
+        ),
+      )
+    if (event.type === 'claimed' && event.player !== me)
+      remarks.push(...say(event.player, 3, ...SIGNALS().ready))
+    if (event.type === 'fed' && after.zone.length >= 4)
+      remarks.push(
+        ...say(
+          other,
+          1,
+          t('The flames grow higher.', 'Die Flammen schlagen immer höher.'),
+          t('It gets stronger with every turn.', 'Mit jedem Zug wird es stärker.'),
+        ),
+      )
+  }
+  // Whoever leaves the Jester to the others says so, unless the hand is empty anyway.
+  const asked = before.phase === 'claim' ? before.waiting : handCounts.map((_, seat) => seat)
+  if (phase === 'claim')
+    for (const seat of asked)
+      if (seat !== me && !waiting.includes(seat) && handCounts[seat])
+        remarks.push(...say(seat, 3, ...SIGNALS().pass))
   return remarks
 }
 
@@ -398,7 +461,7 @@ export const SIGNALS = spoken(() => ({
 }))
 
 export const greetings = (game: TableGame): string[] =>
-  game === 'regicide'
+  isTeam(game)
     ? [
         t('Together we can do it.', 'Zusammen schaffen wir das.'),
         t('For the realm!', 'Für das Reich!'),

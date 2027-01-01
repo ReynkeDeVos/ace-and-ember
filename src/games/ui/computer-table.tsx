@@ -142,7 +142,9 @@ export function ComputerTable({
     const rules = TABLES[game]
     const result = rules.play(state, seat, action)
     if (!result.ok || document.visibilityState === 'hidden') return 0
-    const [before, after] = [rules.viewFor(state, me), rules.viewFor(result.state, me)]
+    // Whoever has nothing to add says so at once, like in the move itself.
+    const next = withSignals(game, result.state, isComputer)
+    const [before, after] = [rules.viewFor(state, me), rules.viewFor(next, me)]
     const shown = shownOf(game, before, after)
     if (!shown) return 0
     withCardMotion(() => setSpot({ state, shown, before, after, go }))

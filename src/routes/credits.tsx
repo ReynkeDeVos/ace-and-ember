@@ -24,6 +24,14 @@ const credited = () => [
     url: 'https://www.badgersfrommars.com/regicide',
   },
   {
+    name: 'Regicide: Inferno',
+    by: t(
+      'Badgers from Mars. The pictures here are our own',
+      'Badgers from Mars. Die Bilder hier sind unsere eigenen',
+    ),
+    url: 'https://boardgamegeek.com/boardgame/460927/regicide-inferno',
+  },
+  {
     name: 'Scoundrel',
     by: t('Zach Gage and Kurt Bieg, 2011', 'Zach Gage und Kurt Bieg, 2011'),
     url: 'http://stfj.net/art/2011/Scoundrel.pdf',
@@ -140,8 +148,8 @@ function Credits() {
       <h2 className="mt-8 text-3xl">{t('Music and sounds', 'Musik und Geräusche')}</h2>
       <p className="mt-3 text-lg">
         {t(
-          'All recordings are in the public domain (CC0).',
-          'Alle Aufnahmen sind gemeinfrei (CC0).',
+          'Beneath the Ash was made for this site with OpenAI Sound. All other recordings are in the public domain (CC0).',
+          'Beneath the Ash wurde mit OpenAI Sound für diese Seite erstellt. Alle anderen Aufnahmen sind gemeinfrei (CC0).',
         )}
       </p>
       <ul className="mt-3 space-y-2 text-lg">

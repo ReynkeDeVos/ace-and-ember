@@ -6,7 +6,7 @@ import { Ending } from '#/components/ending'
 import { ActionPanel, GameFrame } from '#/components/game-frame'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { DrawerClose } from '#/components/ui/drawer'
-import { GAME_INFO, isSolo, isTableGame, type GameId } from '#/games/catalog'
+import { GAME_INFO, isSolo, isTableGame, isTeam, type GameId } from '#/games/catalog'
 import { cardsIn, sameMove, type Lesson } from '#/lessons/lesson'
 import { tableAt } from '#/lessons/play'
 import { isCalm } from '#/lib/beat'
@@ -160,7 +160,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           step.fast ? 750 : 1100,
         ),
         allows(action) {
-          if (action === auto || (step.do && sameMove(action, step.do))) return true
+          if (action === auto || (step.do && sameMove(action, step.do, step.ordered))) return true
           setNudged((times) => times + 1)
           return false
         },
@@ -219,7 +219,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           key={table.number}
           game={game}
           start={table.start}
-          names={chapter.names ?? (game === 'regicide' ? [] : ['You', 'Mia'])}
+          names={chapter.names ?? (isTeam(game) ? [] : ['You', 'Mia'])}
         />
       )}
     </CoachContext>

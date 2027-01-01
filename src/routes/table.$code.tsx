@@ -6,7 +6,7 @@ import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { NameField } from '#/components/name-field'
 import { PaperEdge } from '#/components/paper-edge'
 import { Button, buttonVariants } from '#/components/ui/button'
-import { friendsFor, GAME_INFO } from '#/games/catalog'
+import { friendsFor, GAME_INFO, isTeam } from '#/games/catalog'
 import { codeSchema, type TableState } from '#/games/table-protocol'
 import { isOver, TABLES } from '#/games/tables'
 import { Speeches, useSpeech } from '#/games/ui/speech'
@@ -303,7 +303,7 @@ function Lobby({
               onChoose={(count) => send({ type: 'computers', count, level })}
             />
           )}
-          {computers > 0 && gameId !== 'regicide' && (
+          {computers > 0 && !isTeam(gameId) && (
             <ComputerLevel
               level={level}
               onChoose={(next) => send({ type: 'computers', count: computers, level: next })}

@@ -11,6 +11,7 @@ import {
   DuelsRules,
   GinRules,
 } from './rules-duels'
+import { InfernoRules } from './rules-inferno'
 import { Part, SuitRule } from './rules-parts'
 import { CaptureRules, DeadRules, EmissaryRules, TreasureRules } from './rules-solo'
 
@@ -323,6 +324,7 @@ function LoopRules() {
 
 const RULES: Record<GameId, () => ReactNode> = {
   regicide: RegicideRules,
+  inferno: InfernoRules,
   scoundrel: ScoundrelRules,
   loop: LoopRules,
   gin: GinRules,

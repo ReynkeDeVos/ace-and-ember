@@ -2,10 +2,17 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
-import type { Card } from '#/games/cards'
+import { joker, type AnySuit, type Card } from '#/games/cards'
 import { TABLE_GAMES } from '#/games/catalog'
 import { cuttle, type CuttleState } from '#/games/cuttle'
 import { BEATS, shownOf, timeToFollow, timeToShow } from '#/games/follow'
+import {
+  createInferno,
+  playInferno,
+  viewFor as infernoView,
+  type InfernoAction,
+  type InfernoState,
+} from '#/games/inferno'
 import { createRegicide, playRegicide, viewFor, type RegicideState } from '#/games/regicide'
 
 const css = readFileSync('src/styles.css', 'utf8')
@@ -81,5 +88,48 @@ describe('following the others', () => {
     }
     expect(shown([two])).toBeNull()
     expect(shown([])).toEqual({ seat: 0, cards: [ace] })
+  })
+})
+
+const cardOf = (rank: number, suit: AnySuit) => ({ id: `${suit}-${rank}`, rank, suit })
+const playSeen = (state: InfernoState, seat: number, action: InfernoAction) => {
+  const result = playInferno(state, seat, action)
+  if (!result.ok) throw new Error(result.reason)
+  return {
+    state: result.state,
+    shown: shownOf('inferno', infernoView(state, 1), infernoView(result.state, 1))?.cards,
+  }
+}
+
+describe('following the others in Inferno', () => {
+  it('shows each card of an attack once, when it comes to the table', () => {
+    const [mage, found] = [cardOf(3, 'stars'), cardOf(7, 'hearts')]
+    const start: InfernoState = {
+      ...createInferno(1, 2),
+      enemy: cardOf(11, 'clubs'),
+      hands: [[mage, cardOf(10, 'hearts')], [cardOf(9, 'spades')]],
+      tavern: [found, cardOf(2, 'clubs'), cardOf(4, 'clubs')],
+    }
+    const attack = playSeen(start, 0, { type: 'attack', cardIds: [mage.id] })
+    expect(attack.shown).toEqual([mage])
+    expect(playSeen(attack.state, 0, { type: 'choose', cardId: found.id }).shown).toEqual([found])
+  })
+
+  it('leaves the Jester on the table when the attack with it comes', () => {
+    const [jester, club] = [joker(1), cardOf(5, 'clubs')]
+    const start: InfernoState = {
+      ...createInferno(1, 3),
+      enemy: cardOf(11, 'clubs'),
+      hands: [
+        [jester, cardOf(10, 'hearts')],
+        [cardOf(9, 'spades')],
+        [club, cardOf(10, 'diamonds')],
+      ],
+    }
+    const first = playSeen(start, 0, { type: 'attack', cardIds: [jester.id] })
+    expect(first.shown).toEqual([jester])
+    const claimed = playSeen(first.state, 2, { type: 'claim' })
+    expect(claimed.shown).toBeUndefined()
+    expect(playSeen(claimed.state, 2, { type: 'attack', cardIds: [club.id] }).shown).toEqual([club])
   })
 })

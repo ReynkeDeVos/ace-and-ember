@@ -1,0 +1,1136 @@
+import { cn } from 'cn'
+import { Flame, Shield, Swords } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+
+import { CardButton } from '#/components/card-button'
+import { CardFace } from '#/components/card-face'
+import { Change } from '#/components/change'
+import { Deck, Pile } from '#/components/deck'
+import { ActionPanel, BackToTable, Meter } from '#/components/game-frame'
+import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
+import { Button } from '#/components/ui/button'
+import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
+import { cardName, joker, suitName, type Suit } from '#/games/cards'
+import {
+  canFeign,
+  canJoin,
+  canYield,
+  fullStrength,
+  healthOf,
+  immunitiesOf,
+  incomingDamage,
+  infernoViewSchema,
+  JESTER_STRENGTH,
+  JESTER_SUITS,
+  maxHand,
+  MOST_TOGETHER,
+  newsOf,
+  playBlocked,
+  previewAttack,
+  ROYALS,
+  shieldOf,
+  SOLO_JESTERS,
+  suitList,
+  sumOf,
+  type AttackPreview,
+  type InfernoAction,
+  type InfernoCard,
+  type InfernoEvent,
+  type InfernoView,
+} from '#/games/inferno'
+import { valueOf } from '#/games/regicide'
+import { useCoach } from '#/lib/coach'
+import { capital, t } from '#/lib/language'
+import { travels } from '#/lib/motion'
+import { useDeal } from '#/lib/use-deal'
+
+import { After, Castle, PassOn, RoyalCard, sorted } from './royal-parts'
+import { cardsText, namesOf, Players, tut, type BoardProps } from './table-parts'
+
+type InfernoProps = Omit<BoardProps<InfernoView, InfernoAction>, 'moves'>
+
+const jesterName = () => t('Jester', 'Narr')
+const nameOfCard = (card: InfernoCard) => (card.rank === 0 ? jesterName() : cardName(card))
+
+/** What brought the end, while the last blow still lands. */
+export function lastWords(view: InfernoView) {
+  const enemy = cardName(view.enemy)
+  if (view.phase === 'won') return t(`The ${enemy} falls.`, `${enemy} fällt.`)
+  const last = view.events.at(-1)?.type
+  return last === 'attack' || last === 'yield'
+    ? t(
+        `The ${enemy} hits for ${incomingDamage(view)}.`,
+        `${enemy} trifft für ${incomingDamage(view)}.`,
+      )
+    : t('No card is left to play.', 'Keine Karte ist mehr zum Spielen da.')
+}
+
+/** What the person at the phone has to decide. */
+type Question = 'play' | 'join' | 'choose' | 'suffer' | null
+function questionFor({ phase, turn, me, waiting }: InfernoView): Question {
+  if (phase === 'join') return waiting.includes(me) ? 'join' : null
+  // Whoever thinks about the Jester can try out an attack before they take it.
+  if (phase === 'claim') return waiting.includes(me) ? 'play' : null
+  if (turn !== me) return null
+  return phase === 'play' || phase === 'choose' || phase === 'suffer' ? phase : null
+}
+
+/** The chosen cards, in the order they were touched, and what they would do. */
+function useChoice(view: InfernoView) {
+  const question = questionFor(view)
+  const pool = question === 'choose' ? view.seen : [...view.hand, ...view.helpers]
+  // A choice only counts for the cards and the question it was made for.
+  const moment = `${question} ${pool.map(({ id }) => id).join()}`
+  const [choice, setChoice] = useState<{ moment: string; ids: string[] }>({ moment, ids: [] })
+  const chosen =
+    choice.moment === moment
+      ? choice.ids.flatMap((id) => pool.find((card) => card.id === id) ?? [])
+      : []
+  const helps = (card: InfernoCard) => view.helpers.includes(card)
+  const need = incomingDamage(view)
+
+  /** Why these cards are no move, or null when they are one. */
+  function blockedFor(cards: InfernoCard[]): string | null {
+    if (question === 'suffer') return sumOf(cards) >= need ? null : ''
+    if (question === 'choose')
+      return cards.length === 1 && cards[0]?.rank !== 0
+        ? null
+        : t('A mage cannot take the Jester.', 'Den Narren kann ein Magier nicht nehmen.')
+    if (question === 'join')
+      return canJoin(view.forming, cards)
+        ? null
+        : t(
+            `Only the same number fits, up to ${MOST_TOGETHER} together.`,
+            `Nur dieselbe Zahl passt dazu, zusammen höchstens ${MOST_TOGETHER}.`,
+          )
+    const helper = cards.find(helps)
+    if (helper && !canJoin({ cards: cards.filter((card) => card !== helper) }, [helper]))
+      return t(
+        'A helper only joins cards of the same number from your hand.',
+        'Ein Helfer schließt sich nur Handkarten mit derselben Zahl an.',
+      )
+    return playBlocked(cards)
+  }
+  function fits(card: InfernoCard): boolean {
+    if (chosen.includes(card)) return true
+    if (question === 'choose') return card.rank !== 0
+    if (question === 'suffer') return sumOf(chosen) < need
+    if (question === 'join') return canJoin(view.forming, [...chosen, card])
+    if (helps(card) && chosen.length === 0)
+      return view.hand.some((own) => canJoin({ cards: [own] }, [card]))
+    return !(helps(card) && chosen.some(helps)) && blockedFor([...chosen, card]) === null
+  }
+  function toggle(card: InfernoCard) {
+    const own = view.hand.find((other) => canJoin({ cards: [other] }, [card]))
+    const next = chosen.includes(card)
+      ? chosen.filter((other) => other !== card)
+      : question === 'choose'
+        ? [card]
+        : chosen.length > 0 && fits(card)
+          ? [...chosen, card]
+          : // A helper never comes alone, so it brings the card that it joins.
+            helps(card) && own
+            ? [own, card]
+            : [card]
+    setChoice({ moment, ids: next.map(({ id }) => id) })
+  }
+
+  const blocked = chosen.length === 0 ? '' : blockedFor(chosen)
+  const inAttack = question === 'join' || question === 'choose' ? (view.forming?.cards ?? []) : []
+  const attacks = question !== 'suffer' && chosen[0]?.rank !== 0
+  const preview =
+    attacks && blocked === null
+      ? previewAttack(view, [...inAttack, ...chosen])
+      : view.forming && !question
+        ? previewAttack(view, view.forming.cards)
+        : question === 'join' || question === 'choose'
+          ? previewAttack(view, inAttack)
+          : null
+  // The mages that lie there already have looked.
+  if (preview && question === 'choose') {
+    const mage = chosen[0]?.suit === 'stars' ? valueOf(chosen[0]) : 0
+    preview.look = mage
+  }
+  return { question, chosen, blocked, preview, fits, toggle, helps }
+}
+type Choice = ReturnType<typeof useChoice>
+
+export function InfernoBoard(props: InfernoProps) {
+  const { view, seats, result } = props
+  const dealt = useDeal(view.events.length === 0 && view.played.length === 0 && !view.forming)
+  const coached = useCoach() !== null
+  /** A royal that fell before this page was opened does not fall again. */
+  const [first] = useState(view.enemy.id)
+  const choice = useChoice(view)
+  const { question, chosen, fits, toggle } = choice
+  const suffering = question === 'suffer'
+  const places = Math.max(maxHand(view.handCounts.length), view.hand.length)
+  const looks = question === 'choose'
+  const shown = looks ? view.seen : sorted(view.hand)
+  const last = suffering ? chosen.at(-1) : undefined
+
+  return (
+    <>
+      {suffering && (
+        <span
+          data-threat=""
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-20 animate-threat shadow-[inset_0_0_2.25rem_var(--color-danger),inset_0_0_0.6rem_var(--color-danger)] wide:shadow-[inset_0_0_5rem_var(--color-danger),inset_0_0_1rem_var(--color-danger)]"
+        />
+      )}
+      {dealt ? (
+        <Enemy
+          key={view.enemy.id}
+          view={view}
+          preview={choice.preview}
+          fallen={view.enemy.id === first && view.phase !== 'won' ? null : fallenIn(view)}
+        />
+      ) : (
+        <div className="h-50 shrink-0 short:h-44 wide:h-60" />
+      )}
+      {seats.length > 0 && (
+        <Players seats={seats} me={view.me} turn={view.turn} className="mt-2 px-4 pb-0">
+          {(seat) =>
+            view.phase === 'claim' && view.handCounts[seat]
+              ? view.waiting.includes(seat)
+                ? t('Thinking', 'Überlegt')
+                : t('Rather not', 'Lieber nicht')
+              : cardsText(view.handCounts[seat])
+          }
+        </Players>
+      )}
+      <Played view={view} dealt={dealt} choice={choice} />
+      {/* They cannot help against a hit or with what a mage finds, and the cards need the room. */}
+      {seats.length === 0 && !looks && (
+        <Helpers
+          {...props}
+          dealt={dealt}
+          choice={choice}
+          disabled={!!result}
+          className={suffering ? 'short:hidden' : undefined}
+        />
+      )}
+      {looks && view.hand.length > 0 && (
+        <div className="mt-2 flex h-9 shrink-0 items-center gap-0.5 px-4 short:h-7">
+          <span className="mr-1.5 text-base">{t('Your hand', 'Deine Hand')}</span>
+          {sorted(view.hand).map((card) => (
+            <span
+              key={card.id}
+              role="img"
+              aria-label={nameOfCard(card)}
+              className="h-full w-6.5 short:w-5"
+            >
+              <CardFace card={card} game="inferno" />
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div
+        data-looks={looks ? '' : undefined}
+        className={cn(
+          'relative grid min-h-0 flex-1 card-row gap-2 px-3 pt-4 pb-3 [--fit:8.5rem]',
+          'content-center',
+          shown.length > 15
+            ? 'grid-cols-7 grid-rows-[repeat(3,minmax(0,auto))] gap-1 [--fit:5rem]'
+            : shown.length > 8
+              ? 'grid-cols-5 grid-rows-[repeat(3,minmax(0,auto))] gap-1.5 [--fit:6rem]'
+              : 'grid-cols-4 grid-rows-[repeat(2,minmax(0,auto))]',
+          // With a coach and other players there is only room for one row on a short screen.
+          coached && seats.length > 0 && 'tight:grid-cols-7 tight:grid-rows-1 tight:gap-1',
+        )}
+      >
+        {!dealt && <Deck game="inferno" />}
+        {(dealt ? shown : []).map((card) => (
+          <CardButton
+            key={card.id}
+            card={card}
+            game="inferno"
+            chosen={chosen.includes(card)}
+            dim={question !== null && !fits(card)}
+            label={nameOfCard(card)}
+            disabled={!!result}
+            onClick={() => toggle(card)}
+            className="card-place"
+          >
+            {card === last && (
+              // The enemy takes what is discarded last.
+              <span
+                data-fed=""
+                className="absolute -bottom-2 left-1/2 flex -translate-x-1/2 items-center rounded-sm bg-danger px-1.5 py-0.5 text-paper"
+              >
+                <Flame className="size-4" aria-hidden="true" />
+                <span className="sr-only">{t('goes to the enemy', 'geht zum Gegner')}</span>
+              </span>
+            )}
+          </CardButton>
+        ))}
+        {dealt &&
+          !looks &&
+          Array.from({ length: places - view.hand.length }, (_, i) => (
+            <span
+              key={`free-${i}`}
+              data-free=""
+              aria-hidden="true"
+              className="card-place rounded-card border-2 border-dashed border-paper/20"
+            />
+          ))}
+        {dealt && !looks && view.hand.length < places && (
+          <span className="sr-only">
+            {t(
+              `Room for ${places - view.hand.length} more`,
+              `Noch Platz für ${places - view.hand.length}`,
+            )}
+          </span>
+        )}
+      </div>
+
+      {result || (
+        <div inert={!dealt} className="contents">
+          {/* A second tap on the button that started the game must not play a move. */}
+          <Moves {...props} choice={choice} />
+        </div>
+      )}
+    </>
+  )
+}
+
+/** Who was cut down by the last move. A royal that is hit exactly changes sides instead. */
+const fallenIn = ({ events, phase }: InfernoView) =>
+  events.flatMap((event) =>
+    event.type === 'defeated' && (!event.exact || phase === 'won') ? [event.enemy] : [],
+  )[0] ?? null
+
+const attackIn = ({ events }: InfernoView) => events.find((event) => event.type === 'attack')
+
+function Enemy({
+  view,
+  preview,
+  fallen,
+}: {
+  view: InfernoView
+  preview: AttackPreview | null
+  fallen: InfernoCard | null
+}) {
+  const { enemy, damage, zone } = view
+  const health = Math.max(0, healthOf(enemy) - damage)
+  const shield = shieldOf(view) + (preview?.shield ?? 0)
+  const hit = incomingDamage(view)
+  const hitAfter = Math.max(0, fullStrength(view) - shield)
+  const left = health - (preview?.damage ?? 0)
+  const blow = attackIn(view)
+  const suits = blow ? (blow.as ? [blow.as] : blow.cards.flatMap(({ suit }) => suit ?? [])) : []
+  const immune = immunitiesOf(view)
+  // While somebody thinks about the Jester, immunity does not count.
+  const broken =
+    view.jester !== null || (view.forming?.cards.some(({ rank }) => rank === 0) ?? false)
+
+  return (
+    <section
+      aria-label={t('Enemy', 'Gegner')}
+      className="flex h-50 shrink-0 gap-4 px-4 short:h-44 wide:h-60"
+    >
+      <RoyalCard
+        game="inferno"
+        enemy={enemy}
+        fallen={fallen}
+        last={view.phase === 'won'}
+        blow={blow ? { suits, damage: blow.damage } : null}
+        damage={damage}
+        moment={`${damage} ${view.phase} ${view.turn}`}
+        strikes={view.phase === 'suffer' || view.phase === 'lost'}
+        threatens={view.phase === 'suffer' && view.turn === view.me}
+      />
+      <div
+        style={{ viewTransitionName: `about-${enemy.id}`, viewTransitionClass: 'royal-text' }}
+        className="flex min-w-0 flex-1 flex-col justify-between"
+      >
+        <h2 className="truncate text-2xl short:text-xl wide:text-3xl">{cardName(enemy)}</h2>
+        <div>
+          <p className="mb-1 flex items-baseline justify-between gap-2 text-lg leading-none">
+            <span className="relative whitespace-nowrap">
+              <Change value={health} good="down" className="-top-3 left-full ml-2" />
+              <strong className="font-display text-3xl leading-none font-normal lining-nums tabular-nums short:text-2xl">
+                {health}
+              </strong>{' '}
+              {t('health', 'Leben')}
+            </span>
+            {preview && (
+              <span className="text-base font-extrabold whitespace-nowrap text-light">
+                {left > 0
+                  ? preview.look > 0
+                    ? // The card that the mage adds still comes on top.
+                      t(`${left} at most`, `höchstens ${left}`)
+                    : t(`${left} after this`, `danach ${left}`)
+                  : left === 0 && preview.look === 0
+                    ? t('Exact kill', 'Genau getroffen')
+                    : t('Falls', 'Fällt')}
+              </span>
+            )}
+          </p>
+          <Meter
+            label={t('Enemy health', 'Leben des Gegners')}
+            value={health}
+            max={healthOf(enemy)}
+            preview={preview?.damage ?? 0}
+          />
+        </div>
+        <p className="flex items-center gap-2 text-lg leading-none max-[380px]:gap-1.5 max-[380px]:text-base">
+          <Swords className="size-5 shrink-0 text-light" aria-hidden="true" />
+          <span className="whitespace-nowrap">
+            {t('Hits for', 'Trifft für')}{' '}
+            <strong className="text-xl leading-none lining-nums tabular-nums">{hit}</strong>
+            {hitAfter !== hit && <After value={hitAfter} />}
+          </span>
+          <span className="relative">
+            <Change value={shieldOf(view)} good="up" className="-top-2 left-full ml-1.5" />
+            {shield > 0 && (
+              <span className="flex items-center gap-1 text-glow-spades">
+                <Shield className="size-5 shrink-0" aria-hidden="true" /> {shield}
+                <span className="sr-only">{t('blocked', 'abgewehrt')}</span>
+              </span>
+            )}
+          </span>
+        </p>
+        <p
+          className={cn(
+            'flex items-center gap-1 text-base leading-none max-[420px]:gap-0.5 short:text-sm',
+            // This is why the chosen card does not do what it does elsewhere.
+            preview && preview.blocked.length > 0 && 'font-extrabold text-light',
+          )}
+        >
+          {broken ? (
+            t('Immunity is broken', 'Immunität gebrochen')
+          ) : (
+            <>
+              <span className="mr-0.5 whitespace-nowrap">{t('Immune to', 'Immun gegen')}</span>
+              {immune.map((suit) => (
+                <SuitShape
+                  key={suit}
+                  suit={suit}
+                  className={cn('w-4.5 max-[420px]:w-4', SUIT_GLOW[suit])}
+                />
+              ))}
+              <span className="sr-only">{suitList(immune)}</span>
+            </>
+          )}
+        </p>
+        <Zone zone={zone} />
+        <Castle
+          game="inferno"
+          {...view}
+          all={ROYALS}
+          columns="max-w-96 grid-cols-5"
+          description={t(
+            'Bright cards can still come: first the Jacks, then the Queens, then the Kings. Nobody knows in which order the suits come, but the royal of stars is always the last of its rank.',
+            'Helle Karten können noch kommen: erst die Buben, dann die Damen, dann die Könige. In welcher Reihenfolge die Farben kommen, weiß niemand, aber der Stern ist immer der letzte seines Rangs.',
+          )}
+        />
+      </div>
+    </section>
+  )
+}
+
+/** The cards that feed the enemy. Each one makes it hit harder. */
+function Zone({ zone }: { zone: InfernoCard[] }) {
+  return (
+    <div
+      data-zone=""
+      role="group"
+      aria-label={t(
+        `Flames of the enemy: ${sumOf(zone)} more`,
+        `Flammen des Gegners: ${sumOf(zone)} mehr`,
+      )}
+      className="relative flex h-10 items-center gap-0.5 rounded-sm bg-black/35 px-1.5 short:h-8"
+    >
+      <Change value={zone.length === 0 ? 0 : sumOf(zone)} good="down" className="-top-3 left-6" />
+      <Flame className="size-5 shrink-0 text-accent" aria-hidden="true" />
+      {zone.length === 0 ? (
+        <span className="ml-1 text-base leading-none text-paper-dim short:text-sm">
+          {t('No card yet', 'Noch keine Karte')}
+        </span>
+      ) : (
+        <>
+          <strong className="mr-1 text-lg leading-none lining-nums tabular-nums">
+            +{sumOf(zone)}
+          </strong>
+          {zone.map((card) => (
+            <span
+              key={card.id}
+              role="img"
+              aria-label={nameOfCard(card)}
+              style={travels(card.id, 'played')}
+              className="h-9 w-6.5 min-w-3.5 shrink short:h-7 short:w-5"
+            >
+              <CardFace card={card} game="inferno" />
+            </span>
+          ))}
+        </>
+      )}
+    </div>
+  )
+}
+
+/** How many cards lie in the tavern and on the discard pile after an attack, as far as it is sure. */
+export function previewPiles(
+  view: InfernoView,
+  { question, chosen, preview }: Pick<Choice, 'question' | 'chosen' | 'preview'>,
+) {
+  if (!preview || question === 'choose' || chosen.length === 0) return null
+  const { look, heal, draw, damage } = preview
+  // What a mage finds decides the rest.
+  if (look > 0) return { tavern: Math.max(0, view.tavernCount - look), discard: null }
+  const healed = Math.min(heal, view.discard.length)
+  const players = view.handCounts.length
+  const fromHand = chosen.filter((card) => view.hand.includes(card)).length
+  const room = view.handCounts.reduce((sum, count) => sum + maxHand(players) - count, fromHand)
+  const drawn = Math.max(0, Math.min(draw, room, view.tavernCount + healed))
+  const tavern = view.tavernCount + healed - drawn
+  const discard = view.discard.length - healed
+  const left = healthOf(view.enemy) - view.damage - damage
+  if (left > 0) return { tavern, discard }
+  // The enemy falls, and the whole table is cleared. Attacks with a mage leave the game.
+  const attack = [...(view.forming?.cards ?? []), ...(view.jester ? [view.jester] : []), ...chosen]
+  const cleared = [...view.played.filter(({ as }) => !as).map(({ cards }) => cards), attack]
+    .filter((cards) => cards.every(({ suit }) => suit !== 'stars'))
+    .flat().length
+  return {
+    tavern: tavern + (left === 0 ? 1 : 0),
+    discard: discard + view.zone.length + cleared + (left < 0 ? 1 : 0),
+  }
+}
+
+function Played({ view, dealt, choice }: { view: InfernoView; dealt: boolean; choice: Choice }) {
+  const { forming, jester } = view
+  const done = view.played.flatMap(({ cards }) => cards)
+  /** They do not count yet, so they stand out. */
+  const open = [...(forming?.cards ?? []), ...(jester ? [jester] : [])]
+  const next = previewPiles(view, choice)
+  const blow = attackIn(view)
+  const moment = JSON.stringify(view.events)
+  return (
+    <div className="mt-2 flex h-11 shrink-0 items-center gap-3 px-4">
+      <div
+        role="group"
+        aria-label={t('Played against this enemy', 'Gegen diesen Gegner gespielt')}
+        className="flex h-full min-w-0 flex-1 gap-0.5"
+      >
+        {done.length + open.length === 0 && (
+          <p className="self-center text-base text-paper-dim">
+            {t('Nothing played yet', 'Noch nichts gespielt')}
+          </p>
+        )}
+        {[...done, ...open].map((card) => (
+          <span
+            key={card.id}
+            role="img"
+            aria-label={nameOfCard(card)}
+            style={travels(card.id, 'played')}
+            className={cn(
+              'h-full w-8 min-w-4 shrink rounded-card',
+              open.includes(card) && 'outline-2 outline-light',
+            )}
+          >
+            <CardFace card={card} game="inferno" />
+          </span>
+        ))}
+      </div>
+      <Drawer>
+        <DrawerTrigger className="min-h-11 shrink-0 text-right text-base leading-tight">
+          <span className="grid grid-cols-[auto_auto] items-center gap-x-2.5">
+            <span className="relative row-span-2 h-10 w-7">
+              {dealt && (
+                <Pile game="inferno" empty={view.tavernCount === 0} className="size-full" />
+              )}
+              {blow && blow.healed > 0 && (
+                <PassOn
+                  key={`back ${moment}`}
+                  game="inferno"
+                  count={blow.healed}
+                  suit="hearts"
+                  from="6rem 2rem"
+                  to="0 0"
+                />
+              )}
+              {blow && blow.drawn > 0 && blow.player !== view.me && (
+                <PassOn
+                  key={`drawn ${moment}`}
+                  game="inferno"
+                  count={blow.drawn}
+                  suit="diamonds"
+                  from="0 0"
+                  to="-5rem -3.5rem"
+                />
+              )}
+            </span>
+            <span className="relative block">
+              <Change value={view.tavernCount} className="-top-2 right-full mr-1" />
+              <strong className="lining-nums tabular-nums">{view.tavernCount}</strong>
+              {next && next.tavern !== view.tavernCount && <After value={next.tavern} />}{' '}
+              {t('in the tavern', 'in der Taverne')}
+            </span>
+            <span className="relative block underline decoration-paper/50 underline-offset-3">
+              <Change value={view.discard.length} className="-top-1 right-full mr-1" />
+              <strong className="lining-nums tabular-nums">{view.discard.length}</strong>
+              {next?.discard != null && next.discard !== view.discard.length && (
+                <After value={next.discard} />
+              )}{' '}
+              {t('discarded', 'abgelegt')}
+            </span>
+          </span>
+        </DrawerTrigger>
+        <DrawerContent
+          title={t('The piles', 'Die Stapel')}
+          description={t(
+            `More royals in the castle: ${view.castleCount}. Cards left to draw: ${view.tavernCount}.`,
+            `Adlige im Schloss: ${view.castleCount}. Karten zum Ziehen: ${view.tavernCount}.`,
+          )}
+          footer={<BackToTable />}
+        >
+          <PileList
+            title={t('Discarded', 'Abgelegt')}
+            empty={t(
+              'Nothing yet. Hearts bring cards back from here.',
+              'Noch nichts. Herz holt Karten von hier zurück.',
+            )}
+            cards={view.discard}
+            top
+          />
+          <PileList
+            title={t('Banished', 'Verbannt')}
+            empty={t(
+              'Nothing yet. Attacks with a mage end here and never come back.',
+              'Noch nichts. Angriffe mit einem Magier landen hier und kommen nie zurück.',
+            )}
+            cards={view.banished}
+          />
+        </DrawerContent>
+      </Drawer>
+    </div>
+  )
+}
+
+function PileList({
+  title,
+  empty,
+  cards,
+  top = false,
+}: {
+  title: string
+  empty: string
+  cards: InfernoCard[]
+  /** Says which card lies on top, because the enemy takes that one. */
+  top?: boolean
+}) {
+  const first = cards.at(-1)
+  return (
+    <>
+      <h3 className="mt-5 text-2xl">{title}</h3>
+      {first ? (
+        <>
+          {top && (
+            <p className="text-lg">
+              {t(`On top: ${nameOfCard(first)}`, `Oben liegt: ${nameOfCard(first)}`)}
+            </p>
+          )}
+          <ul className="mt-2 grid grid-cols-6 gap-2">
+            {sorted(cards).map((card) => (
+              <li key={card.id} aria-label={nameOfCard(card)} className="aspect-[5/7]">
+                <CardFace card={card} game="inferno" />
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="mt-1 text-lg">{empty}</p>
+      )}
+    </>
+  )
+}
+
+/** Alone: five cards beside the table that only join an attack, and two Jesters. */
+function Helpers({
+  view,
+  dealt,
+  choice,
+  disabled,
+  onAction,
+  className,
+}: InfernoProps & {
+  dealt: boolean
+  choice: Choice
+  disabled: boolean
+  className: string | undefined
+}) {
+  const playing = choice.question === 'play'
+  return (
+    <div
+      role="group"
+      aria-label={t('Your helpers', 'Deine Helfer')}
+      className={cn('mt-2 flex h-14 shrink-0 gap-1.5 px-4 short:h-12', className)}
+    >
+      {dealt && (
+        <>
+          <span className="w-13 shrink-0 self-center text-base leading-tight">
+            {t('Your helpers', 'Deine Helfer')}
+          </span>
+          {view.helpers.map((card) => (
+            <CardButton
+              key={card.id}
+              card={card}
+              game="inferno"
+              chosen={choice.chosen.includes(card)}
+              dim={playing && !choice.fits(card)}
+              disabled={disabled || !playing}
+              onClick={() => choice.toggle(card)}
+              className="h-full w-11"
+            />
+          ))}
+          <span className="flex-1" />
+          {Array.from({ length: SOLO_JESTERS - view.jestersUsed }, (_, i) => (
+            <JesterButton
+              // oxlint-disable-next-line react/no-array-index-key
+              key={i}
+              view={view}
+              disabled={disabled || !playing}
+              onPlay={(as) => onAction({ type: 'jester', as })}
+            />
+          ))}
+        </>
+      )}
+    </div>
+  )
+}
+
+const jesterEffect = (suit: Suit, { damage, heal, draw, shield }: AttackPreview) =>
+  ({
+    hearts: t(
+      `${damage} damage, recover up to ${heal}`,
+      `${damage} Schaden, hole bis zu ${heal} zurück`,
+    ),
+    diamonds: t(`${damage} damage, draw up to ${draw}`, `${damage} Schaden, zieh bis zu ${draw}`),
+    clubs: t(`${damage} damage`, `${damage} Schaden`),
+    spades: t(`${damage} damage, block ${shield}`, `${damage} Schaden, wehre ${shield} ab`),
+  })[suit]
+
+function JesterButton({
+  view,
+  disabled,
+  onPlay,
+}: {
+  view: InfernoView
+  disabled: boolean
+  onPlay: (as: (typeof JESTER_SUITS)[number]) => void
+}) {
+  return (
+    <Drawer>
+      <DrawerTrigger
+        disabled={disabled}
+        aria-label={t('Attack with a Jester', 'Mit einem Narren angreifen')}
+        data-jester="any"
+        className="h-full w-11 shrink-0"
+      >
+        <CardFace card={joker()} game="inferno" />
+      </DrawerTrigger>
+      <DrawerContent
+        title={t('Attack with a Jester', 'Mit einem Narren angreifen')}
+        description={t(
+          `The Jester attacks alone with ${JESTER_STRENGTH}, as the suit you choose. No enemy is immune to it. Each one can be used once.`,
+          `Der Narr greift allein mit ${JESTER_STRENGTH} an, als die Farbe, die du wählst. Dagegen ist kein Gegner immun. Jeder geht nur einmal.`,
+        )}
+        footer={
+          <DrawerClose render={<Button variant="quiet">{t('Cancel', 'Abbrechen')}</Button>} />
+        }
+      >
+        <div className="mt-4 grid gap-2">
+          {JESTER_SUITS.map((suit) => (
+            <DrawerClose
+              key={suit}
+              render={
+                <Button variant="quiet" data-jester={suit} onClick={() => onPlay(suit)}>
+                  <span className="flex w-full items-center gap-3 text-left">
+                    <SuitShape suit={suit} className={cn('w-6', SUIT_GLOW[suit])} />
+                    {suitName(suit)}: {jesterEffect(suit, previewAttack(view, [joker()], suit))}
+                  </span>
+                </Button>
+              }
+            />
+          ))}
+        </div>
+      </DrawerContent>
+    </Drawer>
+  )
+}
+
+function Moves({ view, seats, notice, onAction, choice }: InfernoProps & { choice: Choice }) {
+  const { question, chosen, blocked, preview } = choice
+  const solo = seats.length === 0
+  const nameOf = namesOf(seats, view.me)
+  const news = describe(useTurn(view), nameOf)
+  const cardIds = chosen.map(({ id }) => id)
+  const panel = (hint: ReactNode, buttons: ReactNode) => (
+    <ActionPanel hint={notice ?? hint}>{buttons}</ActionPanel>
+  )
+  const attacker = nameOf(view.turn)
+
+  if (view.phase === 'claim') {
+    const who = t(
+      `${attacker} played the Jester. Who takes it and attacks? No enemy is immune to that.`,
+      `${tut(attacker, 'hast', 'hat')} den Narren gespielt. Wer nimmt ihn und greift an? Dagegen ist kein Gegner immun.`,
+    )
+    if (!question)
+      return panel(
+        who,
+        <Button disabled>{t('The others are thinking', 'Die anderen überlegen')}</Button>,
+      )
+    return panel(
+      preview ? effects(preview) : who,
+      <>
+        {/* A Jester that nobody else wants stays with whoever played it. */}
+        {(view.turn !== view.me || view.waiting.length > 1) && (
+          <Button variant="quiet" onClick={() => onAction({ type: 'pass' })}>
+            {t('Rather not me', 'Lieber nicht ich')}
+          </Button>
+        )}
+        <Button onClick={() => onAction({ type: 'claim' })}>
+          {t('I take it', 'Ich nehme ihn')}
+        </Button>
+      </>,
+    )
+  }
+  if (view.phase === 'join') {
+    const formed = (view.forming?.cards ?? []).map(nameOfCard).join(', ')
+    if (!question)
+      return panel(
+        t(
+          `${attacker} attacks with ${formed}. The others may add the same number.`,
+          `${tut(attacker, 'greifst', 'greift')} mit ${formed} an. Die anderen dürfen dieselbe Zahl dazulegen.`,
+        ),
+        <Button disabled>{t('The others are thinking', 'Die anderen überlegen')}</Button>,
+      )
+    const added = chosen.length > 0 && blocked === null
+    return panel(
+      added && preview
+        ? effects(preview)
+        : blocked ||
+            t(
+              `${attacker} attacks with ${formed}. Do you add a card?`,
+              `${attacker} greift mit ${formed} an. Legst du eine Karte dazu?`,
+            ),
+      <>
+        <Button variant="quiet" onClick={() => onAction({ type: 'pass' })}>
+          {t('No card', 'Keine Karte')}
+        </Button>
+        <Button disabled={!added} onClick={() => onAction({ type: 'join', cardIds })}>
+          {added && preview
+            ? t(`Together ${preview.damage}`, `Zusammen ${preview.damage}`)
+            : t('Choose a card', 'Karte wählen')}
+        </Button>
+      </>,
+    )
+  }
+  if (!question)
+    return panel(
+      view.phase === 'choose'
+        ? t(
+            `${attacker} ${view.seenCount === 1 ? 'adds the top card of the tavern' : `looks at the top ${view.seenCount} cards of the tavern and adds one`}.`,
+            `${attacker} ${view.seenCount === 1 ? 'nimmt die oberste Karte der Taverne dazu' : `sieht sich die obersten ${view.seenCount} Karten der Taverne an und nimmt eine dazu`}.`,
+          )
+        : news,
+      <Button disabled>
+        {view.phase === 'suffer'
+          ? t(`${attacker} takes the hit`, `${attacker} steckt den Treffer ein`)
+          : t(`${attacker} is thinking`, `Warten auf ${attacker}`)}
+      </Button>,
+    )
+
+  if (question === 'choose') {
+    const ready = chosen.length > 0 && blocked === null && preview
+    return panel(
+      ready
+        ? preview.look > 0
+          ? t(
+              preview.look === 1
+                ? 'Another mage: you add the next card.'
+                : `Another mage: you look at ${preview.look} more cards.`,
+              preview.look === 1
+                ? 'Noch ein Magier: Du nimmst die nächste Karte dazu.'
+                : `Noch ein Magier: Du siehst dir weitere ${preview.look} Karten an.`,
+            )
+          : effects(preview)
+        : blocked ||
+            t(
+              'Your mage found these. Add one to the attack. The rest is discarded.',
+              'Das hat dein Magier gefunden. Nimm eine Karte dazu. Der Rest wird abgelegt.',
+            ),
+      <Button
+        disabled={!ready}
+        onClick={() => chosen[0] && onAction({ type: 'choose', cardId: chosen[0].id })}
+      >
+        {ready
+          ? preview.look > 0
+            ? t('Add the mage', 'Magier dazunehmen')
+            : t(`Attack for ${preview.damage}`, `Angriff mit ${preview.damage}`)
+          : t('Choose a card', 'Karte wählen')}
+      </Button>,
+    )
+  }
+
+  if (question === 'suffer') {
+    const need = incomingDamage(view)
+    const paid = sumOf(chosen)
+    const enemy = cardName(view.enemy)
+    const last = chosen.at(-1)
+    /** Discards the whole hand. The weakest card does the least harm, unless another one is chosen. */
+    const feign = canFeign(view.hand, view.handCounts.length)
+    const top = last ?? view.hand.toSorted((a, b) => valueOf(a) - valueOf(b))[0]
+    const all = [...view.hand.filter((card) => card !== top), ...(top ? [top] : [])]
+    const mustFeign = sumOf(view.hand) < need
+    const feigns = (
+      <Button
+        variant={mustFeign ? undefined : 'quiet'}
+        onClick={() => onAction({ type: 'suffer', cardIds: all.map(({ id }) => id) })}
+      >
+        {t('Play dead', 'Tot stellen')}
+      </Button>
+    )
+    if (feign && mustFeign)
+      return panel(
+        t(
+          `A hit for ${need} is too much. But your hand is full, so you can play dead and discard it all. The enemy gets: ${top ? nameOfCard(top) : ''}.`,
+          `${need} Schaden sind zu viel. Aber deine Hand ist voll, also stell dich tot und leg alles ab. Der Gegner bekommt: ${top ? nameOfCard(top) : ''}.`,
+        ),
+        feigns,
+      )
+    return panel(
+      last
+        ? t(
+            `${nameOfCard(last)} goes to the enemy, because it is discarded last.`,
+            `${nameOfCard(last)} geht zum Gegner, weil du diese Karte zuletzt ablegst.`,
+          )
+        : feign
+          ? t(
+              `The ${enemy} hits for ${need}. Choose cards, the enemy gets the last one. Or play dead: a full hand is always enough.`,
+              `${enemy} trifft für ${need}. Wähle Karten, die letzte bekommt der Gegner. Oder stell dich tot: Die volle Hand genügt immer.`,
+            )
+          : t(
+              `The ${enemy} hits for ${need}. Choose cards to discard. The enemy gets the last one.`,
+              `${enemy} trifft für ${need}. Wähle Karten zum Ablegen. Die letzte bekommt der Gegner.`,
+            ),
+      <>
+        {feign && feigns}
+        <Button disabled={paid < need} onClick={() => onAction({ type: 'suffer', cardIds })}>
+          {paid < need
+            ? t(`${paid} of ${need}`, `${paid} von ${need}`)
+            : t(`Discard ${paid}`, `${paid} ablegen`)}
+        </Button>
+      </>,
+    )
+  }
+
+  const jesterChosen = chosen[0]?.rank === 0
+  const idle = view.jester
+    ? t(
+        'You attack with the Jester. No enemy is immune to it.',
+        'Du greifst mit dem Narren an. Dagegen ist kein Gegner immun.',
+      )
+    : view.hand.length === 0
+      ? t(
+          `Your hand is empty. ${solo ? 'Only a Jester helps now.' : 'You have to yield.'}`,
+          `Deine Hand ist leer. ${solo ? 'Jetzt hilft nur noch ein Narr.' : 'Du musst passen.'}`,
+        )
+      : news
+  const ready = chosen.length > 0 && blocked === null
+  return panel(
+    jesterChosen && ready
+      ? t(
+          'One of you takes it and attacks at once. No enemy is immune to that.',
+          'Einer von euch nimmt ihn und greift sofort an. Dagegen ist kein Gegner immun.',
+        )
+      : ready && preview
+        ? effects(preview)
+        : blocked || idle,
+    <>
+      {!solo && !view.jester && (
+        <Button
+          variant="quiet"
+          disabled={!canYield(view)}
+          onClick={() => onAction({ type: 'yield' })}
+        >
+          {t('Yield', 'Passen')}
+        </Button>
+      )}
+      <Button disabled={!ready} onClick={() => onAction({ type: 'attack', cardIds })}>
+        {jesterChosen
+          ? t('Play the Jester', 'Narren spielen')
+          : ready && preview
+            ? t(`Attack for ${preview.damage}`, `Angriff mit ${preview.damage}`)
+            : t('Choose cards', 'Karten wählen')}
+      </Button>
+    </>,
+  )
+}
+
+function effects({ damage, look, draw, heal, shield, blocked, value }: AttackPreview): string {
+  const parts = [
+    look > 0 &&
+      t(
+        look === 1 ? 'add the top card of the tavern' : `look at the top ${look} cards and add one`,
+        look === 1
+          ? 'nimm die oberste Karte der Taverne dazu'
+          : `sieh dir die obersten ${look} Karten an und nimm eine dazu`,
+      ),
+    damage > value && t('double damage', 'doppelter Schaden'),
+    heal > 0 &&
+      t(
+        heal === 1 ? 'recover a card' : `recover up to ${heal} cards`,
+        heal === 1 ? 'eine Karte zurückholen' : `bis zu ${heal} Karten zurückholen`,
+      ),
+    draw > 0 && t(`draw up to ${draw}`, `bis zu ${draw} ziehen`),
+    shield > 0 && t(`block ${shield}`, `${shield} abwehren`),
+    blocked.length > 0 &&
+      t(
+        `${suitList(blocked)} have no power here`,
+        `${suitList(blocked)} ${blocked.length > 1 ? 'wirken' : 'wirkt'} hier nicht`,
+      ),
+  ].filter((part) => part !== false)
+  const text = parts.join(', ')
+  return text ? `${capital(text)}.` : t(`Deals ${damage}.`, `Macht ${damage} Schaden.`)
+}
+
+/** What an attack brings besides its damage. */
+const gainsOf = ({ healed, drawn, shield }: InfernoEvent & { type: 'attack' }) =>
+  [
+    healed > 0 && t(`recovered ${healed}`, `${healed} zurückgeholt`),
+    drawn > 0 && t(`drew ${drawn}`, `${drawn} gezogen`),
+    shield > 0 && t(`blocked ${shield}`, `${shield} abgewehrt`),
+  ].filter((part) => part !== false)
+const resultOf = (event: InfernoEvent & { type: 'attack' }) =>
+  [t(`${event.damage} damage`, `${event.damage} Schaden`), ...gainsOf(event)].join(', ')
+
+/** What the cards of somebody else do, while they lie large in the middle. */
+export function captionOf(
+  before: unknown,
+  after: unknown,
+  nameOf: (player: number) => string,
+): [title: string, detail?: string] {
+  const old = infernoViewSchema.safeParse(before).data
+  const view = infernoViewSchema.safeParse(after).data
+  if (!old || !view) return ['']
+  const news = newsOf(old, view)
+  const attack = news.find((event) => event.type === 'attack')
+  const looked = news.find((event) => event.type === 'looked')
+  const result = attack
+    ? resultOf(attack)
+    : looked
+      ? t(
+          looked.count === 1
+            ? 'A mage looks at the top card'
+            : `A mage looks at the top ${looked.count} cards`,
+          looked.count === 1
+            ? 'Ein Magier sieht sich die oberste Karte an'
+            : `Ein Magier sieht sich die obersten ${looked.count} Karten an`,
+        )
+      : t('The others may add the same number', 'Die anderen dürfen dieselbe Zahl dazulegen')
+  for (const event of news) {
+    if (event.player === view.me) continue
+    const who = nameOf(event.player)
+    switch (event.type) {
+      case 'joined':
+        return [t(`${who} adds a card`, `${who} legt etwas dazu`), result]
+      case 'suffered': {
+        const last = event.cards.at(-1)
+        return [
+          event.feigned
+            ? t(`${who} plays dead`, `${who} stellt sich tot`)
+            : t(
+                `${who} takes the hit for ${incomingDamage(old)}`,
+                `${who} steckt ${incomingDamage(old)} Schaden ein`,
+              ),
+          last &&
+            t(`The enemy gets ${nameOfCard(last)}`, `Der Gegner bekommt: ${nameOfCard(last)}`),
+        ]
+      }
+      case 'jester':
+        return [
+          t(`${who} plays the Jester`, `${who} spielt den Narren`),
+          t('Who takes it and attacks?', 'Wer nimmt ihn und greift an?'),
+        ]
+      case 'formed':
+      case 'looked':
+      case 'attack':
+        return [
+          old.phase === 'choose'
+            ? t(`The mage of ${who} found this`, `Das hat der Magier von ${who} gefunden`)
+            : t(`${who} attacks`, `${who} greift an`),
+          result,
+        ]
+      default:
+    }
+  }
+  return ['']
+}
+
+/** Everything that the last player did in a row, so their attack can still be read after they paid. */
+function useTurn({ events, phase, turn }: InfernoView) {
+  const now = JSON.stringify([events, phase, turn])
+  const [seen, setSeen] = useState({ now, events })
+  if (seen.now === now) return seen.events
+  const goesOn =
+    events.length > 0 && events.every(({ type }) => type === 'suffered' || type === 'fed')
+  const next = { now, events: goesOn ? [...seen.events, ...events] : events }
+  setSeen(next)
+  return next.events
+}
+
+function describe(events: InfernoEvent[], nameOf: (player: number) => string): string {
+  if (events.length === 0)
+    return t('The first royal steps out of the fire.', 'Der erste Adlige tritt aus dem Feuer.')
+  return events
+    .map((event) => {
+      const who = nameOf(event.player)
+      switch (event.type) {
+        // What came of it is told by the attack.
+        case 'formed':
+        case 'looked':
+        case 'joined':
+          return ''
+        case 'attack': {
+          const extra = gainsOf(event)
+          return t(
+            `${who} dealt ${[event.damage, ...extra].join(', ')}.`,
+            `${who}: ${event.damage} Schaden${extra.map((part) => `, ${part}`).join('')}.`,
+          )
+        }
+        case 'defeated':
+          return event.exact
+            ? t(
+                `The ${cardName(event.enemy)} joins you!`,
+                `${cardName(event.enemy)} wechselt die Seite!`,
+              )
+            : t(`The ${cardName(event.enemy)} falls.`, `${cardName(event.enemy)} fällt.`)
+        case 'yield':
+          return t(`${who} yielded.`, `${tut(who, 'hast', 'hat')} gepasst.`)
+        case 'jester':
+          return t(`${who} played the Jester.`, `${tut(who, 'hast', 'hat')} den Narren gespielt.`)
+        case 'claimed':
+          return t(`${who} took the Jester.`, `${tut(who, 'hast', 'hat')} den Narren genommen.`)
+        case 'suffered':
+          return event.feigned
+            ? t(`${who} played dead.`, `${tut(who, 'hast dich', 'hat sich')} tot gestellt.`)
+            : t(
+                `${who} took the hit with ${cardsText(event.cards.length)}.`,
+                `${tut(who, 'hast', 'hat')} den Treffer mit ${cardsText(event.cards.length)} eingesteckt.`,
+              )
+        case 'blocked':
+          return t('The hit is fully blocked.', 'Der Treffer ist ganz abgewehrt.')
+        case 'fed':
+          return t(
+            `The enemy gains ${valueOf(event.card)}.`,
+            `Der Gegner wird um ${valueOf(event.card)} stärker.`,
+          )
+      }
+    })
+    .filter(Boolean)
+    .join(' ')
+}

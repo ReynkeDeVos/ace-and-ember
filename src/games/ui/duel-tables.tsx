@@ -107,7 +107,7 @@ const winnerText = (nameOf: (seat: number) => string, winner: number | null) =>
       )
 
 export const DUEL_TABLES: Record<
-  Exclude<TableGame, 'regicide'>,
+  Exclude<TableGame, 'regicide' | 'inferno'>,
   (props: DuelTableProps) => ReactNode
 > = {
   collapsi: duelTable({

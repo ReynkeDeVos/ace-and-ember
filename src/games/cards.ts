@@ -13,6 +13,13 @@ export const cardSchema = z.object({
 })
 export type Card = z.infer<typeof cardSchema>
 
+/** Regicide: Inferno has a fifth suit, the stars. Everything that only shows a card knows it too. */
+export const FIVE_SUITS = ['stars', 'hearts', 'diamonds', 'clubs', 'spades'] as const
+export type AnySuit = (typeof FIVE_SUITS)[number]
+export interface AnyCard extends Omit<Card, 'suit'> {
+  suit: AnySuit | null
+}
+
 const RANK_LABELS: Record<number, [en: string, de: string]> = {
   1: ['A', 'A'],
   11: ['J', 'B'],
@@ -26,19 +33,20 @@ const RANK_NAMES: Record<number, [en: string, de: string]> = {
   12: ['Queen', 'Dame'],
   13: ['King', 'König'],
 }
-const SUIT_NAMES: Record<Suit, [en: string, de: string]> = {
+const SUIT_NAMES: Record<AnySuit, [en: string, de: string]> = {
   clubs: ['Clubs', 'Kreuz'],
   diamonds: ['Diamonds', 'Karo'],
   hearts: ['Hearts', 'Herz'],
   spades: ['Spades', 'Pik'],
+  stars: ['Stars', 'Stern'],
 }
 
-export const rankLabel = ({ rank }: Card) =>
+export const rankLabel = ({ rank }: AnyCard) =>
   rank === 0 ? '' : t(...(RANK_LABELS[rank] ?? [String(rank), String(rank)]))
-export const suitName = (suit: Suit) => t(...SUIT_NAMES[suit])
+export const suitName = (suit: AnySuit) => t(...SUIT_NAMES[suit])
 export const rankName = (rank: number) => t(...(RANK_NAMES[rank] ?? [String(rank), String(rank)]))
 /** "Queen of Hearts" and "Herz-Dame", "7 of Spades" and "Pik 7". */
-export const cardName = ({ rank, suit }: Card) =>
+export const cardName = ({ rank, suit }: AnyCard) =>
   suit
     ? t(
         `${rankName(rank)} of ${suitName(suit)}`,

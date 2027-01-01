@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { SuitShape, SUIT_GLOW } from '#/components/suit-shape'
-import { suitName, type Suit } from '#/games/cards'
+import { suitName, type AnySuit } from '#/games/cards'
 
 export function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -11,7 +11,7 @@ export function Part({ title, children }: { title: string; children: ReactNode }
     </section>
   )
 }
-export function SuitRule({ suit, children }: { suit: Suit; children: ReactNode }) {
+export function SuitRule({ suit, children }: { suit: AnySuit; children: ReactNode }) {
   return (
     <p className="flex gap-3">
       <SuitShape suit={suit} className={`mt-0.5 size-6 ${SUIT_GLOW[suit]}`} />

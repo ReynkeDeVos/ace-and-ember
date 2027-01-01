@@ -1,4 +1,5 @@
 import type { TableGame } from '#/games/catalog'
+import { infernoSchema } from '#/games/inferno'
 import {
   healthOf,
   previewAttack,
@@ -7,6 +8,7 @@ import {
   type Signal,
 } from '#/games/regicide'
 
+import { withPasses } from './inferno'
 import { attacksOf, survives } from './minds'
 
 /**
@@ -31,12 +33,13 @@ export function choosingNext(game: TableGame, state: object): RegicideState | nu
   return table?.phase === 'chooseNext' ? table : null
 }
 
-/** Lets the computers answer when somebody else at the table chooses who goes next. */
+/** Lets the computers answer at once when everybody at the table is asked something. */
 export function withSignals(
   game: TableGame,
   state: object,
   isComputer: (seat: number) => boolean,
 ): object {
+  if (game === 'inferno') return withPasses(infernoSchema.parse(state), isComputer)
   const table = choosingNext(game, state)
   if (!table) return state
   return {

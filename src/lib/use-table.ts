@@ -103,7 +103,7 @@ export function useTable(code: string, name: string): TableConnection {
         // Only a move has cards to show. A friend's signal must not cut off a running animation.
         if (moved)
           withCardMotion(change, {
-            beat: isExactKill(message.gameId, message.game) ? 'exact' : undefined,
+            beat: isExactKill(message.gameId, old, message.game) ? 'exact' : undefined,
             cues:
               old && message.game && !begins ? TABLES[message.gameId].cues(old, message.game) : [],
             deals: begins,

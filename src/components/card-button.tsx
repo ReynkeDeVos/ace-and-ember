@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
 
-import { cardName, type Card } from '#/games/cards'
+import { cardName, type AnyCard } from '#/games/cards'
 import type { GameId } from '#/games/catalog'
 import { travels } from '#/lib/motion'
 
@@ -22,7 +22,7 @@ export function CardButton({
   children,
   onClick,
 }: {
-  card: Card
+  card: AnyCard
   game: GameId
   foe?: boolean
   chosen: boolean
