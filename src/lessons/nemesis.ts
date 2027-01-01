@@ -156,8 +156,8 @@ export const lesson = (): Lesson => ({
       steps: [
         {
           say: t(
-            'Now it is its turn. First it lays down its whole hand. Every number card goes to the ability of its suit, every court card to its level.',
-            'Jetzt ist sie dran. Zuerst legt sie ihre ganze Hand aus: jede Zahlenkarte an die Fähigkeit ihrer Farbe, jede Bildkarte zu ihrer Stufe.',
+            'It was its turn. First it laid down its whole hand. Every number card went to the ability of its suit, every court card to its level.',
+            'Sie war dran. Zuerst hat sie ihre ganze Hand ausgelegt: jede Zahlenkarte an die Fähigkeit ihrer Farbe, jede Bildkarte zu ihrer Stufe.',
           ),
           auto: [ONWARD],
           look: [HER()],
@@ -171,8 +171,8 @@ export const lesson = (): Lesson => ({
         },
         {
           say: t(
-            'Then it goes through its abilities once, from left to right. Each one works if the right number of cards lies there. For Needles, one is enough.',
-            'Dann geht sie ihre Fähigkeiten einmal von links nach rechts durch. Jede wirkt, wenn dort die passende Zahl Karten liegt. Für Nadeln reicht eine.',
+            'Now it goes through its abilities once, from left to right. Each one works if enough cards lie there. Needles struck first, because one is enough.',
+            'Jetzt geht sie ihre Fähigkeiten einmal von links nach rechts durch. Jede wirkt, wenn dort genug Karten liegen. Nadeln hat getroffen, denn dort reicht eine.',
           ),
           auto: [ONWARD],
           look: [NEEDLES()],
@@ -219,16 +219,16 @@ export const lesson = (): Lesson => ({
         },
         {
           say: t(
-            'Work it out: the King is its second court card, so it reaches level 1. Clubs and two hearts set off Needles and Feint. Watch it lay them down.',
-            'Rechne mit: Der König ist ihre zweite Bildkarte, also erreicht sie Stufe 1. Kreuz und zwei Herzen lösen Nadeln und Finte aus. Sieh zu, wie sie anlegt.',
+            'It laid down its hand. The King is its second court card, so it reached level 1. A club sets off Needles, and two hearts set off Feint.',
+            'Sie hat ihre Hand ausgelegt. Der König ist ihre zweite Bildkarte, also hat sie Stufe 1 erreicht. Kreuz löst Nadeln aus und zwei Herzen lösen Finte aus.',
           ),
           auto: [ONWARD],
           look: [HER()],
         },
         {
           say: t(
-            'Without your bomb, two spades would lie at Dusk now. From left to right, Needles comes first.',
-            'Ohne deine Bombe lägen jetzt zwei Pik an Nacht. Von links nach rechts kommt zuerst Nadeln dran.',
+            'Without your bomb, two spades would lie at Dusk now. From left to right, Needles struck first.',
+            'Ohne deine Bombe lägen jetzt zwei Pik an Nacht. Von links nach rechts hat zuerst Nadeln getroffen.',
           ),
           auto: [ONWARD],
           look: [NEEDLES(), DUSK()],
@@ -242,8 +242,8 @@ export const lesson = (): Lesson => ({
         },
         {
           say: t(
-            'Next is Feint. It knocks a random card out of your hand and then hits for 3.',
-            'Als Nächstes kommt Finte. Sie schlägt dir eine zufällige Karte aus der Hand und trifft dann für 3.',
+            'Then came Feint. It knocked a random card out of your hand and now hits for 3.',
+            'Danach kam Finte. Sie hat dir eine zufällige Karte aus der Hand geschlagen und trifft jetzt für 3.',
           ),
           auto: [ONWARD],
           look: [FEINT()],

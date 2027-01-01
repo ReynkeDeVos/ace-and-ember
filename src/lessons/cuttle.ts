@@ -67,22 +67,22 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia play a 9 for points. Only cards played for points count towards the goal, so look for the score to change from 0 to 9.',
-            'Mia spielt gleich eine 9 für Punkte. Nur Karten, die ihr für Punkte auslegt, zählen zum Ziel. Achte darauf, wie Mias Punktestand von 0 auf 9 steigt.',
+            'Mia played a 9 for points, so the score is now 9 to 0. Only cards played for points count towards the goal.',
+            'Mia hat eine 9 für Punkte gespielt und steht jetzt bei 9. Nur Karten, die ihr für Punkte auslegt, zählen zum Ziel.',
           ),
           auto: [{ type: 'points', cardId: 'clubs-9' }],
         },
         {
           say: t(
-            'Mia has 9. Play your 10 of Spades for 10 points to take the lead.',
-            'Mia hat 9 Punkte. Spiel die Pik-10 für 10 Punkte, damit du in Führung gehst.',
+            'Now it’s your turn. Play your 10 of Spades for 10 points to take the lead.',
+            'Jetzt bist du dran. Spiel die Pik-10 für 10 Punkte, damit du in Führung gehst.',
           ),
           do: { type: 'points', cardId: 'spades-10' },
         },
         {
           say: t(
-            'Watch Mia draw one card instead of playing. Drawing uses the whole turn, so both scores stay the same.',
-            'Mia zieht gleich eine Karte. Das ist ein ganzer Zug. Achte auf die Zahl der Handkarten. Die Punkte bleiben gleich.',
+            'You lead 10 to 9. Mia drew a card instead of playing one. That uses the whole turn too, so the scores stay the same.',
+            'Du führst mit 10 zu 9. Mia hat eine Karte gezogen, statt eine zu spielen. Auch das ist ein ganzer Zug. Die Punkte bleiben gleich.',
           ),
           auto: [{ type: 'draw' }],
         },
@@ -102,8 +102,14 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia lost all 9 points. Your 10 stayed put. Watch Mia play a 10 to tie the scores.',
-            'Mias 9 Punkte sind weg. Deine 10 liegt noch da. Achte darauf, wie Mia mit einer 10 ausgleicht.',
+            'Both Nines are in the scrap pile. Mia’s 9 points are gone, and your 10 still counts.',
+            'Beide Neunen liegen jetzt auf der Ablage. Mias 9 Punkte sind weg, deine 10 zählen weiter.',
+          ),
+        },
+        {
+          say: t(
+            'Mia played the 10 of Hearts for points and caught up. It’s 10 to 10.',
+            'Mia hat die Herz-10 für Punkte gespielt und damit ausgeglichen. Es steht 10 zu 10.',
           ),
           auto: [{ type: 'points', cardId: 'hearts-10' }],
         },
@@ -116,15 +122,15 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You drew a 5. Watch what happens to Mia’s 10 points when Mia plays an 8 for points too.',
-            'Du hast eine 5 gezogen. Achte auf Mias 10 Punkte, wenn Mia gleich noch eine 8 für Punkte spielt.',
+            'You drew a 5. Mia added an 8 for points and now has 10 + 8 = 18.',
+            'Du hast eine 5 gezogen. Mia hat noch eine 8 für Punkte gespielt und steht jetzt bei 10 + 8 = 18.',
           ),
           auto: [{ type: 'points', cardId: 'spades-8' }],
         },
         {
           say: t(
-            'Mia has 10 + 8 = 18, only 3 short of 21. Your 10 is worth giving up to stop Mia winning next turn.',
-            'Mia hat 10 + 8 = 18 Punkte. Bis 21 fehlen nur 3. Es lohnt sich, deine 10 aufzugeben, damit Mia nicht im nächsten Zug gewinnt.',
+            'Mia is only 3 points short of 21. Your 10 is worth giving up to stop Mia winning next turn.',
+            'Bis 21 fehlen Mia nur noch 3 Punkte. Es lohnt sich, deine 10 aufzugeben, damit Mia nicht im nächsten Zug gewinnt.',
           ),
         },
       ],
@@ -141,22 +147,29 @@ export const lesson = () =>
         },
         {
           say: t(
-            'The other player can stop a spell with a Two. Watch Mia let the ace through. Both scores will drop to zero, then Mia will draw for the next turn.',
-            'Mit einer Zwei kann die andere Seite einen Zauber stoppen. Mia lässt das Ass gleich durch. Achte auf beide Punktestände. Danach zieht Mia im eigenen Zug.',
+            'Mia didn’t stop your ace. Only a Two can do that. All point cards are gone, and you both have 0 points.',
+            'Mia hat dein Ass nicht gestoppt. Das geht nur mit einer Zwei. Alle Punktekarten sind weg und ihr steht beide bei 0.',
           ),
-          auto: [lets, { type: 'draw' }],
+          auto: [lets],
         },
         {
           say: t(
-            'Both scores are zero, but your 10 is in the scrap pile. Cast the 3 of Clubs to recover any card there except a Three.',
-            'Beide stehen bei null, aber deine 10 liegt auf der Ablage. Spiel die Kreuz-3 als Zauber. Sie holt eine beliebige Karte von dort zurück, außer einer Drei.',
+            'Mia drew a card. That was Mia’s whole turn, so you’re up again.',
+            'Mia hat eine Karte gezogen. Das war schon der ganze Zug, also bist du wieder dran.',
+          ),
+          auto: [{ type: 'draw' }],
+        },
+        {
+          say: t(
+            'Your 10 is still in the scrap pile. Cast the 3 of Clubs to recover any card there except a Three.',
+            'Deine 10 liegt noch auf der Ablage. Spiel die Kreuz-3 als Zauber. Sie holt eine beliebige Karte von dort zurück, außer einer Drei.',
           ),
           do: { type: 'oneOff', cardId: 'clubs-3' },
         },
         {
           say: t(
-            'Watch the scrap pile when Mia lets the spell through. The cards you can take will appear.',
-            'Mia lässt den Zauber gleich durch. Achte auf die Ablage. Du siehst dann die Karten, die du zurückholen kannst.',
+            'Mia let this spell through too. Now you see the cards in the scrap pile that you can take back.',
+            'Mia hat auch diesen Zauber durchgelassen. Jetzt siehst du die Karten auf der Ablage, die du zurückholen kannst.',
           ),
           auto: [lets],
         },
@@ -169,8 +182,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia cast a Four. It would make you show three cards so Mia could scrap two of them.',
-            'Mia wirkt gleich eine Vier. Dann müsstest du drei Karten zeigen und Mia dürfte zwei davon vernichten.',
+            'Mia cast a Four. If it gets through, you must show three cards and Mia may scrap two of them.',
+            'Mia hat eine Vier als Zauber gespielt. Kommt sie durch, musst du drei Karten zeigen und Mia darf zwei davon vernichten.',
           ),
           auto: [{ type: 'oneOff', cardId: 'clubs-4', seat: 0 }],
         },
@@ -185,8 +198,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Another Two could stop yours. Watch Mia pass instead. Both the Four and your Two will go to the scrap pile without costing you any more cards.',
-            'Eine weitere Zwei könnte deine stoppen. Mia lässt sie gleich durch. Dann wandern die Vier und deine Zwei auf die Ablage und du behältst den Rest deiner Hand.',
+            'Only another Two could have stopped yours, and Mia passed. The Four and your Two are in the scrap pile, and you keep the rest of your hand.',
+            'Nur eine weitere Zwei hätte deine gestoppt, aber Mia hat gepasst. Die Vier und deine Zwei liegen auf der Ablage und du behältst den Rest deiner Hand.',
           ),
           auto: [lets],
         },
@@ -204,8 +217,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia let the Five through. Then you get to choose which card to give up.',
-            'Mia lässt die Fünf gleich durch. Danach darfst du aussuchen, welche Karte du abgibst.',
+            'Mia let the Five through. Now you choose which card to give up.',
+            'Mia hat die Fünf durchgelassen. Jetzt suchst du aus, welche Karte du abgibst.',
           ),
           auto: [lets],
         },
@@ -218,8 +231,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You drew a 7, a 4 and an 8. Watch Mia play a King. He stays on the table and lowers Mia’s goal from 21 to 14 without adding any points.',
-            'Du hast eine 7, eine 4 und eine 8 gezogen. Achte auf Mias Ziel, wenn Mia gleich einen König spielt. Er bleibt liegen und senkt das Ziel von 21 auf 14, ohne Punkte zu bringen.',
+            'You drew a 7, a 4 and an 8. Mia played a King. He stays on the table, adds no points and lowers Mia’s goal from 21 to 14.',
+            'Du hast eine 7, eine 4 und eine 8 gezogen. Mia hat einen König gespielt. Er bleibt liegen, bringt keine Punkte und senkt Mias Ziel von 21 auf 14.',
           ),
           auto: [{ type: 'royal', cardId: 'spades-13' }],
         },
@@ -238,8 +251,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia will let the Seven through. Watch for the two cards you can choose from.',
-            'Mia lässt die Sieben gleich durch. Achte auf die beiden Karten, zwischen denen du wählen kannst.',
+            'Mia let the Seven through. These are the two cards you can choose from.',
+            'Mia hat die Sieben durchgelassen. Das sind die beiden Karten, zwischen denen du wählen kannst.',
           ),
           auto: [lets],
         },
@@ -252,8 +265,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia draw. You know which card it is because you just put the Queen back on top.',
-            'Mia zieht gleich eine Karte. Du weißt, welche es ist, weil du gerade die Dame oben auf den Stapel gelegt hast.',
+            'Mia drew a card. You know which one, because you just put the Queen of Hearts on top of the deck.',
+            'Mia hat eine Karte gezogen. Du weißt, welche es ist, weil du gerade die Herz-Dame oben auf den Stapel gelegt hast.',
           ),
           auto: [{ type: 'draw' }],
         },
@@ -267,8 +280,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia let the Four through and show three cards. Mia holds exactly three, so you get to see all of them. With more, Mia could choose which to show.',
-            'Mia lässt die Vier gleich durch und muss drei Karten zeigen. Mia hat genau drei, also siehst du alle. Bei mehr Karten dürfte Mia aussuchen, welche du siehst.',
+            'Mia let the Four through and had to show three cards. Mia holds exactly three, so you see them all. With more, Mia could choose which to show.',
+            'Mia hat die Vier durchgelassen und musste drei Karten zeigen. Mia hat genau drei, also siehst du alle. Bei mehr dürfte Mia aussuchen, welche.',
           ),
           auto: [lets],
         },
@@ -281,8 +294,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia has just one card left. Watch the hand count go back up to two when Mia draws.',
-            'Mia hat nur noch eine Karte. Achte darauf, wie die Zahl der Handkarten beim Ziehen auf zwei steigt.',
+            'Both Queens are gone. Mia had just one card left and drew another, so now Mia holds two.',
+            'Beide Damen sind weg. Mia hatte nur noch eine Karte und hat eine neue gezogen. Jetzt sind es wieder zwei.',
           ),
           auto: [{ type: 'draw' }],
         },
@@ -307,8 +320,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia play the Queen. She protects Mia’s other cards from single-target spells and Jacks, so you can’t aim at the King.',
-            'Mia spielt gleich die Dame. Sie schützt Mias andere Karten vor gezielten Zaubern und Buben. Darum kannst du den König dann nicht als Ziel wählen.',
+            'Mia played the Queen. She protects Mia’s other cards from single-target spells and Jacks, so you can’t aim at the King now.',
+            'Mia hat die Dame gespielt. Sie schützt Mias andere Karten vor gezielten Zaubern und Buben. Darum kannst du den König jetzt nicht als Ziel wählen.',
           ),
           auto: [{ type: 'royal', cardId: 'diamonds-12' }],
         },
@@ -326,8 +339,11 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch both hands. You’ll each spend one turn drawing, you first. Your glasses let you see what Mia draws too.',
-            'Achte auf beide Hände. Ihr zieht gleich je eine Karte, du zuerst. Dank der Brille siehst du auch, was Mia zieht.',
+            ['You drew a Two.', 'Then Mia drew an 8. Your glasses let you see that too.'],
+            [
+              'Du hast eine Zwei gezogen.',
+              'Danach hat Mia eine 8 gezogen. Auch das siehst du dank deiner Brille.',
+            ],
           ),
           auto: [{ type: 'draw' }, { type: 'draw' }],
         },
@@ -338,23 +354,33 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'You drew a Two. As a spell it scraps a card that stays in play, like a royal or glasses. Aim at the Queen herself.',
-            'Du hast eine Zwei gezogen. Als Zauber vernichtet sie eine bleibende Karte, etwa eine Brille oder eine Dame. Ziel direkt auf die Dame.',
+            'As a spell, your Two scraps a card that stays in play, like a royal or glasses. Aim at the Queen herself.',
+            'Als Zauber vernichtet deine Zwei eine bleibende Karte, etwa eine Brille oder eine Dame. Ziel direkt auf die Dame.',
           ),
           do: { type: 'oneOff', cardId: 'hearts-2', targetId: 'diamonds-12' },
           look: [on('diamonds-12')],
         },
         {
           say: t(
-            'Watch the Queen go to the scrap pile when Mia lets the Two through. Then Mia will play the 8 as glasses to see your hand too.',
-            'Mia lässt die Zwei gleich durch. Achte darauf, wie die Dame verschwindet. Danach spielt Mia die 8 als Brille und sieht auch deine Hand.',
+            'Mia let the Two through. The Queen is in the scrap pile and no longer protects the King.',
+            'Mia hat die Zwei durchgelassen. Die Dame liegt auf der Ablage und schützt den König nicht mehr.',
           ),
-          auto: [lets, { type: 'royal', cardId: 'hearts-8' }],
+          auto: [lets],
         },
         {
           say: t(
-            'Your glasses are both in play now. Watch the two draws, yours first. Look for a way to raise Mia’s goal again.',
-            'Jetzt habt ihr beide eine Brille. Achte auf die beiden neuen Karten, wenn erst du und dann Mia zieht. Wie könntest du Mias Ziel wieder erhöhen?',
+            'Mia played the 8 as glasses and can now see your hand too.',
+            'Mia hat die 8 als Brille gespielt und sieht jetzt auch deine Hand.',
+          ),
+          auto: [{ type: 'royal', cardId: 'hearts-8' }],
+        },
+        {
+          say: t(
+            ['You drew a 9.', 'Then Mia drew a 10. How could you raise Mia’s goal again now?'],
+            [
+              'Du hast eine 9 gezogen.',
+              'Danach hat Mia eine 10 gezogen. Wie könntest du Mias Ziel jetzt wieder erhöhen?',
+            ],
           ),
           auto: [{ type: 'draw' }, { type: 'draw' }],
         },
@@ -368,31 +394,48 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia let the Nine through and then draw the King again. A King in hand doesn’t lower the goal. Playing it will take another turn.',
-            'Mia lässt die Neun gleich durch und zieht den König wieder. Achte auf Mias Ziel. Auf der Hand wirkt der König nicht und das Ausspielen kostet noch einen Zug.',
+            'Mia let the Nine through. The King is back on top of the deck, and Mia needs 21 points again.',
+            'Mia hat die Neun durchgelassen. Der König liegt oben auf dem Stapel und Mia braucht wieder 21 Punkte.',
           ),
-          auto: [lets, { type: 'draw' }],
+          auto: [lets],
         },
         {
           say: t(
-            'You’ll draw first. Then watch Mia play the King again to bring the goal back down to 14.',
-            'Du ziehst gleich eine Karte. Achte dann darauf, wie Mia den König wieder ausspielt und das Ziel auf 14 senkt.',
+            'Mia drew the King again. In hand he doesn’t lower the goal, and playing him will take another turn.',
+            'Mia hat den König wieder gezogen. Auf der Hand wirkt er nicht und das Ausspielen kostet noch einen Zug.',
+          ),
+          auto: [{ type: 'draw' }],
+        },
+        {
+          say: t(
+            ['You drew a 6.', 'Then Mia played the King again. The goal is back down to 14.'],
+            [
+              'Du hast eine 6 gezogen.',
+              'Danach hat Mia den König wieder ausgespielt. Das Ziel liegt erneut bei 14.',
+            ],
           ),
           auto: [{ type: 'draw' }, { type: 'royal', cardId: 'spades-13' }],
         },
         {
           say: t(
-            'Cast the 6 you drew. It scraps all royals and glasses on both sides. A Queen can’t stop it because the spell has no single target.',
-            'Wirke die gezogene 6 als Zauber. Sie vernichtet alle Adligen und Brillen auf beiden Seiten. Eine Dame kann das nicht verhindern, weil es kein einzelnes Ziel gibt.',
+            'Cast the 6. It scraps all royals and glasses on both sides. A Queen can’t stop it because the spell has no single target.',
+            'Wirke die 6 als Zauber. Sie vernichtet alle Adligen und Brillen auf beiden Seiten. Eine Dame kann das nicht verhindern, weil es kein einzelnes Ziel gibt.',
           ),
           do: { type: 'oneOff', cardId: 'diamonds-6' },
         },
         {
           say: t(
-            'Watch both glasses and the King disappear. Your 4 points stay. Mia’s hand will be hidden again, then Mia will play a 10 for points.',
-            'Achte darauf, wie beide Brillen und der König verschwinden. Deine 4 Punkte bleiben. Mias Hand ist dann wieder verdeckt und Mia spielt eine 10 für Punkte.',
+            'Mia let the Six through. Both glasses and the King are gone. Your 4 points stay, and Mia’s hand is hidden again.',
+            'Mia hat die Sechs durchgelassen. Beide Brillen und der König sind weg. Deine 4 Punkte bleiben und Mias Hand ist wieder verdeckt.',
           ),
-          auto: [lets, { type: 'points', cardId: 'diamonds-10' }],
+          auto: [lets],
+        },
+        {
+          say: t(
+            'Mia played a 10 for points and leads 10 to 4. Without a King, Mia needs 21 again.',
+            'Mia hat eine 10 für Punkte gespielt und führt mit 10 zu 4. Ohne König braucht Mia wieder 21.',
+          ),
+          auto: [{ type: 'points', cardId: 'diamonds-10' }],
         },
       ],
     },
@@ -401,8 +444,14 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Mia needs 21 again. Watch the hand counts as you each draw one card, you first. Neither score changes.',
-            'Mia braucht wieder 21. Ihr zieht gleich je eine Karte, du zuerst. Achte auf die Handkarten. Die Punkte bleiben gleich.',
+            [
+              'You drew a Jack.',
+              'Then Mia drew a card too. Without your glasses you can’t see which one.',
+            ],
+            [
+              'Du hast einen Buben gezogen.',
+              'Danach hat auch Mia eine Karte gezogen. Ohne Brille siehst du nicht, welche.',
+            ],
           ),
           auto: [{ type: 'draw' }, { type: 'draw' }],
         },
@@ -416,8 +465,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You have 4 + 10 = 14, but your goal is still 21. Watch Mia target your Jack with a Two.',
-            'Du hast 4 + 10 = 14 Punkte, brauchst aber noch 21 zum Sieg. Achte darauf, wie Mia eine Zwei gegen deinen Buben spielt.',
+            'You have 4 + 10 = 14, but you need 21. Mia answered with a Two against your Jack. If it gets through, Mia gets the 10 back.',
+            'Du hast 4 + 10 = 14 Punkte, brauchst aber 21. Mia hat eine Zwei gegen deinen Buben gespielt. Kommt sie durch, bekommt Mia die 10 zurück.',
           ),
           auto: [{ type: 'oneOff', cardId: 'clubs-2', targetId: 'diamonds-11' }],
         },
@@ -430,8 +479,14 @@ export const lesson = () =>
         },
         {
           say: t(
-            'The Jack is gone, so Mia got the 10 back and you’re down to 4. Watch what you draw as you both take a card, you first.',
-            'Der Bube ist weg, also hat Mia die 10 zurück und dir bleiben 4. Ihr zieht gleich beide, du zuerst. Achte auf deine neue Karte.',
+            'The Jack is gone, so Mia got the 10 back. That leaves you with 4 points.',
+            'Der Bube ist weg, also hat Mia die 10 zurück. Dir bleiben 4 Punkte.',
+          ),
+        },
+        {
+          say: t(
+            ['You drew a King.', 'Then Mia drew a card too.'],
+            ['Du hast einen König gezogen.', 'Danach hat auch Mia eine Karte gezogen.'],
           ),
           auto: [{ type: 'draw' }, { type: 'draw' }],
         },
@@ -444,8 +499,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia add a 7 to the 10. That makes 17, but without a King Mia needs 21.',
-            'Mia legt gleich eine 7 zur 10. Das ergibt 17, aber ohne König braucht Mia 21.',
+            'Mia added a 7 to the 10. That makes 17, but without a King Mia needs 21.',
+            'Mia hat eine 7 zur 10 gelegt. Das ergibt 17, aber ohne König braucht Mia 21.',
           ),
           auto: [{ type: 'points', cardId: 'clubs-7' }],
         },

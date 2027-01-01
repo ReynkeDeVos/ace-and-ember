@@ -7,8 +7,11 @@ import type { GameId } from '#/games/catalog'
  * follows, and each move leads to the next rule by itself.
  */
 export interface Step<Action = object, State = object> {
-  /** At most three short sentences. */
-  say: string
+  /**
+   * At most three short sentences. Where others play too, the words for a move of `auto` come with
+   * that move and tell what was played. Several such moves need one text each, which add up.
+   */
+  say: string | string[]
   /** The move the player has to find. Without one the coach only talks. */
   do?: Action
   /** The order of its cards matters too. */
@@ -24,6 +27,10 @@ export interface Step<Action = object, State = object> {
   /** Puts hidden cards in order after the move, such as those of a new hand. */
   stack?: (state: State) => State
 }
+
+/** What a step has said after so many of its moves. Without a number, everything. */
+export const wordsOf = ({ say }: Pick<Step, 'say'>, moves?: number) =>
+  [say].flat().slice(0, moves).join(' ')
 
 /** The cards a game is played with, and what each of its piles is for. */
 export interface Kit {

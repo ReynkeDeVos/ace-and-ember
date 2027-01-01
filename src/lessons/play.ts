@@ -8,7 +8,7 @@ import { playScoundrel } from '#/games/scoundrel'
 import { TABLES } from '#/games/tables'
 import { playTreasure } from '#/games/treasure'
 
-import type { Chapter, Lesson } from './lesson'
+import { wordsOf, type Chapter, type Lesson } from './lesson'
 
 type Play = (state: never, action: never) => MoveResult<object>
 /** Games whose lesson runs on the board for one player. */
@@ -46,7 +46,7 @@ export function tableAt({ game, chapters }: Lesson, part: number): object {
     for (const step of steps) {
       for (const move of step.do ? [step.do] : (step.auto ?? [])) {
         const result = playMove(game, state, move)
-        if (!result.ok) throw new Error(`${step.say} ${result.reason}`)
+        if (!result.ok) throw new Error(`${wordsOf(step)} ${result.reason}`)
         ;({ state } = result)
       }
       state = step.stack?.(state) ?? state
