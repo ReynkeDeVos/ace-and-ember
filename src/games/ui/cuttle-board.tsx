@@ -667,15 +667,27 @@ function Place({
         'min-h-[44px] min-w-[44px] animate-beckon text-danger outline-3 outline-danger',
       aim === id && 'outline-4 outline-light',
     )
+  const count = place.thieves.length
   const thiefCard = thief && (
-    <span
-      data-card={thief.card.id}
-      data-from={from}
-      data-to=""
-      style={travels(thief.card.id, 'monster')}
-      className="block size-full"
-    >
-      <CardFace card={thief.card} game="cuttle" className="shadow-lift" />
+    <span className="relative block size-full">
+      <span
+        data-card={thief.card.id}
+        data-from={from}
+        data-to=""
+        style={travels(thief.card.id, 'monster')}
+        className="block size-full"
+      >
+        <CardFace card={thief.card} game="cuttle" className="shadow-lift" />
+      </span>
+      {count > 1 && (
+        // Only the top one is seen, but each of them has to go before the card is free.
+        <span
+          aria-hidden="true"
+          className="absolute bottom-0.5 left-0.5 after-deal rounded-full bg-light px-1 text-xs leading-4 font-extrabold text-ink lining-nums"
+        >
+          {count}×
+        </span>
+      )}
     </span>
   )
   const corner = 'absolute top-1/2 left-1/3 aspect-[5/7] h-3/5 rounded-card'
@@ -694,8 +706,8 @@ function Place({
         aria-label={`${nameOfCard(place.card)}${
           thief
             ? t(
-                `, stolen by a ${rankName(thief.card.rank)}`,
-                `, gestohlen von: ${rankName(thief.card.rank)}`,
+                `, stolen by a ${rankName(thief.card.rank)}${count > 1 ? `, ${count} thieves on it` : ''}`,
+                `, gestohlen von: ${rankName(thief.card.rank)}${count > 1 ? `, ${count} Diebe darauf` : ''}`,
               )
             : ''
         }${guarded ? t(', protected', ', geschützt') : ''}`}

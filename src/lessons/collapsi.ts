@@ -28,8 +28,8 @@ export const lesson = () =>
           },
           {
             say: t(
-              'The 16 cards are shuffled and laid face up in four rows of four. Each card is a stone. Trap the other player so they have no legal move.',
-              'Die 16 Karten werden gemischt und offen in vier Reihen zu je vier ausgelegt. Jede Karte ist ein Stein. Versperre deinem Gegenüber alle Wege, um zu gewinnen.',
+              'The 16 cards are shuffled and laid face up in four rows of four. Each card is a stone. Trap your opponent Mia so that she has no legal move.',
+              'Die 16 Karten werden gemischt und offen in vier Reihen zu je vier ausgelegt. Jede Karte ist ein Stein. Versperre deiner Gegnerin Mia alle Wege, um zu gewinnen.',
             ),
           },
         ],

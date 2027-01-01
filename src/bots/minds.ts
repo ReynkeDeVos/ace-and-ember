@@ -97,6 +97,14 @@ const powerOf = (player: CrownPlayer) =>
   0.06 * healthLeft(player) +
   0.012 * (stackValue(player.weapons) + stackValue(player.armor)) +
   0.01 * player.hand.length
+/**
+ * Whether a royal stands aside. In a few hundred games of computers against each other, doing so
+ * with little equipment won more often than always, never, or by the health that is left.
+ */
+export const crownAside = (state: CrownState): CrownAction => {
+  const { weapons, armor } = state.players[state.turn]
+  return { type: 'aside', go: stackValue(weapons) + stackValue(armor) < 10 }
+}
 export const crownMind: Mind<CrownState, CrownAction> = {
   ...crown,
   depth: 6,
@@ -110,6 +118,8 @@ export const crownMind: Mind<CrownState, CrownAction> = {
     )
     return table
   },
+  guess: (state, moves, random) =>
+    state.phase === 'aside' ? crownAside(state) : pick(moves, random),
   rate(state, seat) {
     const end = crown.outcomeFor(state, seat)
     if (end) return RATING[end]

@@ -937,6 +937,11 @@
     animation-delay: 0s !important;
     /* A glow without end would flicker. */
     animation-iteration-count: 1 !important;
+  }
+  /* Not for travelling cards: each would start in the corner of the screen for one frame. */
+  *,
+  ::before,
+  ::after {
     transition-duration: 1ms !important;
   }
 }

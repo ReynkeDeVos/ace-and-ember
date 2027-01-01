@@ -64,8 +64,8 @@ export const lesson = () =>
         steps: [
           {
             say: t(
-              'You each have your own 52-card deck without Jokers. When you take damage, cards move from your deck to your wounds.',
-              'Ihr habt je ein eigenes Deck aus 52 Karten ohne Joker. Wenn du Schaden nimmst, wandern Karten aus deinem Deck zu deinen Wunden.',
+              'You and your opponent Mia each have a 52-card deck without Jokers. When you take damage, cards move from your deck to your wounds.',
+              'Du und deine Gegnerin Mia habt je ein eigenes Deck aus 52 Karten ohne Joker. Wenn du Schaden nimmst, wandern Karten aus deinem Deck zu deinen Wunden.',
             ),
             lit: [0],
           },

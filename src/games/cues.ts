@@ -1,6 +1,6 @@
 import { royalsWon, type CaptureAction, type CaptureState } from './capture'
 import { hasWalked, type CollapsiView } from './collapsi'
-import type { CrownView } from './crown'
+import { stepsSince, type CrownView } from './crown'
 import { isCupView, type CupView } from './cup'
 import type { CuttleView } from './cuttle'
 import type { DeadAction, DeadState } from './dead'
@@ -305,7 +305,13 @@ export function ginCues(before: GinView | GinTeamsView, after: GinView | GinTeam
 }
 
 export function crownCues(before: CrownView, after: CrownView): Cue[] {
-  if (after.round === before.round && after.phase === before.phase) return [['slide', 0]]
+  // A royal stands aside: first its cards, then the next one.
+  if (stepsSince(before, after).length > 0)
+    return [
+      ['slide', 0],
+      ['turn', 1],
+    ]
+  if (after.round === before.round && after.phase !== 'over') return [['slide', 0]]
   const lost = after.report?.some((side) => side.lost > 0)
   return [
     ['turn', 0],

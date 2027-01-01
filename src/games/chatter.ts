@@ -280,9 +280,13 @@ export function cuttleTalk(before: CuttleView, after: CuttleView): Remark[] {
 const ROYALS = spoken(() => [t('Jack', 'Bube'), t('Queen', 'Dame'), t('King', 'König')])
 export function crownTalk(before: CrownView, after: CrownView): Remark[] {
   const { me, report } = after
-  if (after.round === before.round || !report) return []
+  if (!report) return []
   const foe = me === 0 ? 1 : 0
   const [mine, theirs] = [report[me], report[foe]]
+  const darkness = () => say(foe, 3, t('Do you feel the darkness?', 'Spürst du die Dunkelheit?'))
+  // Corruption waits until a royal has stood aside or stayed.
+  if (after.round === before.round)
+    return theirs.turnedCorrupt && !before.report?.[foe].turnedCorrupt ? darkness() : []
   if (theirs.fallen !== null)
     return say(
       foe,
@@ -293,8 +297,7 @@ export function crownTalk(before: CrownView, after: CrownView): Remark[] {
       ),
     )
   if (mine.fallen !== null) return say(foe, 3, t('Who is next?', 'Wer ist der Nächste?'))
-  if (theirs.turnedCorrupt)
-    return say(foe, 3, t('Do you feel the darkness?', 'Spürst du die Dunkelheit?'))
+  if (theirs.turnedCorrupt) return darkness()
   if (theirs.lost > 1) return say(foe, 3, t('That one hurt.', 'Das tat weh.'))
   if (theirs.shattered.length > 1)
     return say(foe, 2, t('My good equipment!', 'Meine gute Ausrüstung!'))

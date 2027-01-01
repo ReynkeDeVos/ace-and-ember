@@ -595,6 +595,20 @@ export function CrownRules() {
           )}
         </p>
       </Part>
+      <Part title={t('Stand aside', 'Zur Seite treten')}>
+        <p>
+          {t(
+            'A rule for experts that you switch on before the duel. After a round, while the other side has the higher royal, yours may stand aside. You draw 2 cards for each health it still has. Then it falls with its weapons and armour, and the next one steps in.',
+            'Eine Regel für Geübte, die du vor dem Duell einschaltest. Hat die andere Seite nach einer Runde die höhere Figur, darf deine zur Seite treten. Du ziehst 2 Karten für jedes Leben, das sie noch hat. Dann fällt sie samt Waffen und Rüstung, und die nächste kommt.',
+          )}
+        </p>
+        <p>
+          {t(
+            'The usual cards of the round come on top. A Jack against a King may do this twice: first the Jack, then the Queen.',
+            'Die üblichen Karten der Runde kommen noch dazu. Steht dein Bube einem König gegenüber, geht das zweimal: erst der Bube, dann die Dame.',
+          )}
+        </p>
+      </Part>
       <Part title={t('Origin', 'Herkunft')}>
         <p>
           {t(

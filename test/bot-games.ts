@@ -29,6 +29,7 @@ export const GAMES: [game: TableGame, players: number, options: object][] = [
   ['cuttle', 2, { cup: 'none', match: true }],
   ['cuttle', 4, { cup: 'double', match: false }],
   ['crown', 2, {}],
+  ['crown', 2, { standAside: true }],
   ['duel52', 2, { ...PLAIN, length: 'quick' }],
   ['duel52', 2, ALL],
   ['duel52', 3, {}],

@@ -25,8 +25,8 @@ export const lesson = () =>
         steps: [
           {
             say: t(
-              'You play with 52 cards and no Jokers. Be the first to put 21 points on the table to win.',
-              'Ihr spielt mit 52 Karten ohne Joker. Wer zuerst 21 Punkte vor sich liegen hat, gewinnt.',
+              'You play against your opponent Mia with 52 cards and no Jokers. Be the first to put 21 points on the table to win.',
+              'Du und deine Gegnerin Mia spielt mit 52 Karten ohne Joker. Wer zuerst 21 Punkte vor sich liegen hat, gewinnt.',
             ),
           },
           {
