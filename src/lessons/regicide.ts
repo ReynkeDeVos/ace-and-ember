@@ -1,47 +1,10 @@
 import { cardsOf, joker, range } from '#/games/cards'
-import type { RegicideAction, RegicideState } from '#/games/regicide'
+import { createRegicide, type RegicideAction, type RegicideState } from '#/games/regicide'
 import { spoken, t } from '#/lib/language'
 
 import { deal, ids, one, without } from './cards'
 import { teach } from './lesson'
 
-interface Table extends Partial<
-  Omit<RegicideState, 'hands' | 'enemy' | 'castle' | 'tavern' | 'discard'>
-> {
-  enemy: string
-  castle: string
-  hands: string[]
-  /** The next cards of the tavern. */
-  next: string
-}
-function table({ enemy, castle, hands, next, ...more }: Table) {
-  return (): RegicideState => {
-    const [own, first] = [hands.map(deal), deal(next)]
-    const jesters = hands.length > 2 ? [joker(1)] : []
-    const played = (more.played ?? []).flatMap(({ cards }) => cards)
-    const all = [...cardsOf(range(1, 10)), ...jesters]
-    const nobody = own.map(() => null)
-    return {
-      v: 1,
-      rng: 3,
-      hands: own,
-      tavern: [...first, ...without(all, ...own, first, played)],
-      castle: deal(castle),
-      discard: [],
-      enemy: one(enemy),
-      damage: 0,
-      played: [],
-      immunityCancelled: false,
-      turn: 0,
-      phase: 'play',
-      yielded: own.map(() => false),
-      jestersUsed: 0,
-      signals: nobody,
-      events: [],
-      ...more,
-    }
-  }
-}
 const attack = (cards: string): RegicideAction => ({ type: 'attack', cardIds: ids(cards) })
 const suffer = (cards: string): RegicideAction => ({ type: 'suffer', cardIds: ids(cards) })
 const ENEMY = spoken(() => t('[aria-label="Enemy"]', '[aria-label="Gegner"]'))
@@ -59,8 +22,8 @@ export const lesson = () =>
         steps: [
           {
             say: t(
-              'We play with one ordinary deck of 52 cards and two Jokers.',
-              'Wir spielen mit einem normalen Deck aus 52 Karten und zwei Jokern.',
+              'You play alone with 52 cards and two Jokers. Defeat every royal in the castle to win.',
+              'Du spielst allein mit 52 Karten und zwei Jokern. Besiege alle Adligen im Schloss, um zu gewinnen.',
             ),
           },
           {
@@ -93,51 +56,68 @@ export const lesson = () =>
           },
         ],
       },
-      start: table({
-        enemy: 'D11',
-        castle: 'C11 D12 S13',
-        hands: ['S6 C7 H4 D3 C2 H9 S2 D8'],
-        next: 'S10 C8 C3 H3 S3 C1 S5 D6 H1 S1 D10 H10 C10 C9 H8 D7 H5 D4',
-      }),
+      start: () => {
+        const hand = deal('S6 C7 H4 D3 C2 H9 S2 D8')
+        const next = deal('S10 C8 C3 H3 S3 C1 S5 D6 H1 S1 D10 H10 C10 C9 H8 D7 H5 D4')
+        return {
+          ...createRegicide(3),
+          enemy: one('D11'),
+          castle: deal('C11 D12 S13'),
+          hands: [hand],
+          tavern: [...next, ...without(cardsOf(range(1, 10)), hand, next)],
+        }
+      },
       steps: [
         {
           say: t(
-            'Your first enemy steps out of the castle. A whole game has twelve of them, this lesson only four: two Jacks, a Queen and a King.',
-            'Dein erster Gegner tritt aus dem Schloss. Im ganzen Spiel sind es zwölf, in dieser Lektion nur vier: zwei Buben, eine Dame und ein König.',
+            'We’ll face four of the usual twelve enemies. You attack first. A Jack has 20 health and only hits back if still standing.',
+            'Zum Üben kämpfen wir gegen vier der zwölf Gegner. Du greifst zuerst an. Ein Bube hat 20 Leben und schlägt nur zurück, wenn er noch steht.',
           ),
           look: [ENEMY()],
         },
         {
           say: t(
-            'Each turn you play a card. Its number is your attack, and its suit has a power. Spades weaken the enemy’s hits. Play the 6.',
-            'In jedem Zug spielst du eine Karte. Ihre Zahl ist dein Angriff, und ihre Farbe hat eine Kraft. Pik schwächt die Schläge des Gegners. Spiel die 6.',
+            'A card’s number deals damage. Its suit adds a power. The Jack of Diamonds blocks the power of diamonds, but you can still hurt him with them.',
+            'Die Zahl deiner Karte gibt den Schaden an, die Farbe eine Zusatzkraft. Der Karo-Bube blockiert die Kraft von Karo. Der Schaden zählt trotzdem.',
+          ),
+        },
+        {
+          say: t(
+            'Play the 6 of Spades. It deals 6 damage and gives you a shield that blocks 6 from every hit by this Jack.',
+            'Spiel die Pik-6. Sie macht 6 Schaden und gibt dir einen Schild. Er fängt bei jedem Schlag dieses Buben 6 ab.',
           ),
           do: attack('S6'),
         },
         {
           say: t(
-            'The Jack still stands and hits back for 10. Your 6 protects you, so 4 are left. Discard cards worth 4 or more.',
-            'Der Bube steht noch und schlägt mit 10 zurück. Deine 6 schützt dich, also bleiben 4. Wirf Karten ab, die zusammen mindestens 4 zählen.',
+            'The Jack has 20 − 6 = 14 health left, so he hits back. A Jack hits for 10. Your shield blocks 6, leaving 4.',
+            'Der Bube hat noch 20 − 6 = 14 Leben und schlägt zurück. Ein Bube trifft mit 10. Dein Schild fängt 6 ab, also bleiben 4.',
+          ),
+        },
+        {
+          say: t(
+            'Pay for the hit by discarding cards worth at least 4. Discard the 4 of Hearts. Suit powers only work when you attack.',
+            'Wirf Karten im Wert von mindestens 4 ab, um den Treffer zu bezahlen. Nimm die Herz-4. Die Kraft der Farbe wirkt nur beim Angriff.',
           ),
           do: suffer('H4'),
         },
         {
           say: t(
-            'Your shield stays until this Jack falls. Now clubs: they do double damage.',
-            'Dein Schutz bleibt, bis dieser Bube fällt. Jetzt Kreuz: Das macht doppelten Schaden.',
+            'You’ve paid, so it’s your turn to attack again. Clubs double the damage. Play the 7 to deal 7 + 7 = 14.',
+            'Du hast bezahlt und greifst wieder an. Kreuz verdoppelt den Schaden. Spiel die 7 für 7 + 7 = 14 Schaden.',
           ),
           do: attack('C7'),
         },
         {
           say: t(
-            '6 and 14 make 20, exactly his health. An exact hit brings him to your side: he now lies on top of the tavern, your draw pile.',
-            '6 und 14 sind 20, genau so viel, wie er Leben hat. Ein genauer Treffer holt ihn auf deine Seite: Er liegt jetzt oben auf der Taverne, deinem Nachziehstapel.',
+            'The Jack lost exactly 6 + 14 = 20 health. An exact hit puts him on top of the tavern. Your two attack cards join the discarded 4.',
+            'Der Bube hat genau 6 + 14 = 20 Leben verloren. So kommt er oben auf die Taverne. Deine beiden Angriffskarten kommen zur 4 auf die Ablage.',
           ),
         },
         {
           say: t(
-            'Whoever defeats a royal takes no hit and plays again. If you hit harder than needed, the royal goes to the discard pile instead.',
-            'Wer einen Adligen besiegt, wird nicht getroffen und ist gleich noch einmal dran. War der Treffer höher als nötig, kommt der Adlige auf den Ablagestapel.',
+            'A defeated enemy can’t hit back. The next one steps out and you attack again. Your shield was only good against the first Jack.',
+            'Ein besiegter Gegner schlägt nicht zurück. Der nächste kommt aus dem Schloss und du greifst wieder an. Dein Schild galt nur gegen den ersten Buben.',
           ),
         },
       ],
@@ -147,50 +127,50 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'You are running out of cards. A diamond draws as many as its number says, until you hold 8.',
-            'Dir gehen die Karten aus. Mit Karo ziehst du so viele nach, wie die Zahl sagt, bis du 8 auf der Hand hast.',
+            'Play the 8 of Diamonds for 8 damage. Diamonds let you draw up to their value. You’ll have four cards left, so only four more fit in your hand of eight.',
+            'Spiel die Karo-8 für 8 Schaden. Bei Karo darfst du so viele Karten ziehen, wie die Zahl angibt. Dir bleiben vier Karten, also passen nur vier dazu.',
           ),
           do: attack('D8'),
         },
         {
           say: t(
-            'There he is, the Jack you won over. The new one hits for the full 10. Pay with the 10 of Spades.',
-            'Da ist er, der Bube, den du gewonnen hast. Der neue schlägt mit vollen 10 zu. Bezahl mit der Pik 10.',
+            'You drew the Jack you defeated first. The new Jack has 12 health left. Without a shield you take all 10, so discard the 10 of Spades.',
+            'Du hast den ersten Buben gezogen. Der neue hat noch 12 Leben. Ohne Schild musst du die vollen 10 bezahlen. Wirf die Pik-10 ab.',
           ),
           do: suffer('S10'),
         },
         {
           say: t(
-            'Hearts bring discarded cards back: up to nine of them go under the tavern. If it runs dry, you can draw nothing.',
-            'Herz holt abgelegte Karten zurück: Bis zu neun kommen unter die Taverne. Ist sie leer, kannst du nichts mehr ziehen.',
+            'Play the 9 of Hearts. Hearts put discarded cards back under the tavern so you can draw them later. The 9 can return nine, but there are only four.',
+            'Spiel die Herz-9. Herz mischt abgelegte Karten unten in die Taverne, damit du sie später ziehen kannst. Die 9 holt bis zu neun zurück, hier liegen nur vier.',
           ),
           do: attack('H9'),
         },
         {
           say: t(
-            'He hits again. The 8 and the 2 are just enough.',
-            'Er schlägt wieder zu. Die 8 und die 2 reichen gerade so.',
+            'The 9 left the Jack with 12 − 9 = 3 health. His hit still costs 10. Discard the 8 and 2 together.',
+            'Nach der 9 hat der Bube noch 12 − 9 = 3 Leben. Sein Schlag kostet immer noch 10. Wirf die 8 und die 2 zusammen ab.',
           ),
           do: suffer('C8 C2'),
         },
         {
           say: t(
-            'This is the Jack of Clubs, so your clubs do no double damage. An enemy ignores the power of its own suit, but the damage itself still counts.',
-            'Das ist der Kreuz-Bube, also macht dein Kreuz keinen doppelten Schaden. Gegen die Kraft der eigenen Farbe ist jeder Gegner immun, der Schaden zählt aber trotzdem.',
+            'The Jack of Clubs blocks his own suit’s power. Your 3 of Clubs would deal just 3, enough for an exact hit. But you need fresh cards.',
+            'Der Kreuz-Bube blockiert die Kraft seiner eigenen Farbe. Die Kreuz-3 macht also nur 3 Schaden und würde genau treffen. Aber du brauchst neue Karten.',
           ),
           look: [ENEMY()],
         },
         {
           say: t(
-            'In your hand a Jack is worth 10, a Queen 15 and a King 20. Play your Jack.',
-            'Auf deiner Hand zählt ein Bube 10, eine Dame 15 und ein König 20. Spiel deinen Buben.',
+            'On your side a Jack counts as 10, a Queen 15 and a King 20. Play the Jack of Diamonds to hit for 10 and draw cards.',
+            'Auf deiner Seite zählt ein Bube 10, eine Dame 15 und ein König 20. Spiel den Karo-Buben für 10 Schaden und neue Karten.',
           ),
           do: attack('D11'),
         },
         {
           say: t(
-            'He fell, and with his suit your Jack drew new cards on top. On to the next one.',
-            'Er ist gefallen, und die Farbe deines Buben hat dir noch neue Karten gebracht. Auf zum Nächsten.',
+            'You had room for five cards, so you drew five. The hit of 10 was more than the 3 needed, so the enemy went to the discard pile with your attacks.',
+            'Du hattest Platz für fünf Karten und hast fünf gezogen. 10 Schaden waren mehr als die nötigen 3. Darum liegt der Gegner mit deinen Angriffen auf der Ablage.',
           ),
         },
       ],
@@ -200,8 +180,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'A Queen has 30 health and hits for 15. A King has 40 and hits for 20. For that you need more than one card.',
-            'Eine Dame hat 30 Leben und schlägt mit 15 zu. Ein König hat 40 und schlägt mit 20 zu. Dafür brauchst du mehr als eine Karte.',
+            'The Queen of Diamonds has 30 health and hits for 15. Her suit blocks your draws from diamonds.',
+            'Die Karo-Dame hat 30 Leben und schlägt mit 15 zu. Gegen sie kannst du mit Karo keine Karten ziehen.',
           ),
           look: [ENEMY()],
         },
@@ -214,8 +194,14 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Each suit worked with the whole 9: double damage, up to nine cards back, nine less for you to take. Pay the other 6.',
-            'Jede Farbe wirkt mit der ganzen 9: doppelter Schaden, bis zu neun Karten zurück und 9 weniger gegen dich. Bezahl die übrigen 6.',
+            'The three Threes add up to 9. Each suit uses that total. Clubs dealt 18 damage and hearts returned all six discards to the tavern.',
+            'Die drei Dreien ergeben 9. Jede Farbe nutzt die ganze Summe. Kreuz macht 18 Schaden und Herz bringt alle sechs abgelegten Karten zurück in die Taverne.',
+          ),
+        },
+        {
+          say: t(
+            'Spades gave you a shield of 9. The Queen still has 12 health, so she hits back for 15 − 9 = 6. Discard the 6.',
+            'Pik gibt dir einen Schild von 9. Die Dame hat noch 12 Leben und schlägt mit 15 − 9 = 6 zurück. Wirf die 6 ab.',
           ),
           do: suffer('D6'),
         },
@@ -228,8 +214,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'With the ace that is 6, doubled because your companion is a club. That makes exactly 30. The Queen is yours.',
-            'Mit dem Ass sind es 6, verdoppelt, weil dein Gefährte Kreuz ist. Zusammen genau 30. Die Dame gehört dir.',
+            '5 + 1 makes 6. Clubs double it to 12, just what the Queen had left. She goes on top of the tavern.',
+            '5 + 1 ergibt 6. Kreuz verdoppelt auf 12, genau so viel Leben hatte die Dame noch. Sie kommt oben auf die Taverne.',
           ),
         },
       ],
@@ -239,125 +225,87 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'The last one is the King of Spades. Your spades cannot protect you from him, and he hits for 20.',
-            'Der letzte ist der Pik-König. Dein Pik schützt dich nicht vor ihm, und er schlägt mit 20 zu.',
+            'The King of Spades has 40 health and hits for 20. As a spade, he blocks the power that would shield you.',
+            'Der Pik-König hat 40 Leben und schlägt mit 20 zu. Weil er selbst Pik ist, kannst du dich mit Pik nicht schützen.',
           ),
           look: [ENEMY()],
         },
         {
           say: t(
-            'You only have two cards. Draw three with your diamond.',
-            'Du hast nur noch zwei Karten. Zieh mit deinem Karo drei neue.',
+            'Play the 3 of Diamonds. It deals 3 damage and draws three cards, starting with the Queen you just defeated.',
+            'Spiel die Karo-3. Sie macht 3 Schaden und zieht drei Karten. Die erste ist die Dame, die du gerade besiegt hast.',
           ),
           do: attack('D3'),
         },
         {
           say: t(
-            'You need 20, and your whole hand is worth 19! If you cannot pay, you lose. But alone you have two Jesters: tap Jester, then Use it.',
-            'Du brauchst 20, und deine ganze Hand zählt 19! Kannst du nicht zahlen, verlierst du. Aber allein hast du zwei Narren: Tippe auf Narr, dann auf Einsetzen.',
+            'The King has 37 health left and hits for 20. Your Queen, 2 and two aces add up to just 15 + 2 + 1 + 1 = 19. If you can’t pay, you lose.',
+            'Der König hat noch 37 Leben und trifft mit 20. Dame, 2 und zwei Asse ergeben nur 15 + 2 + 1 + 1 = 19. Kannst du nicht zahlen, verlierst du.',
+          ),
+        },
+        {
+          say: t(
+            'A solo Jester lets you discard your whole hand and draw up to eight, before attacking or paying. Tap Jester, then Use it.',
+            'Allein kannst du vor dem Angriff oder vor dem Bezahlen mit einem Narren deine Hand abwerfen und bis zu acht Karten ziehen. Tippe auf „Narr“, dann auf „Einsetzen“.',
           ),
           do: { type: 'refill' },
         },
         {
           say: t(
-            'A Jester throws your hand away and gives you eight new cards. Now you can pay.',
-            'Ein Narr wirft deine Hand ab und gibt dir acht neue Karten. Jetzt kannst du zahlen.',
+            'You have eight fresh cards and one Jester left. You still owe 20. Pay with the 10 of Hearts and the 10 of Diamonds.',
+            'Du hast acht neue Karten und noch einen Narren. Du musst immer noch 20 bezahlen. Nimm die Herz-10 und die Karo-10.',
           ),
           do: suffer('D10 H10'),
         },
         {
           say: t(
-            'Hit him with your strongest club. That makes 20.',
-            'Triff ihn mit deinem stärksten Kreuz. Das sind 20.',
+            'Keep the 10 of Clubs for the attack. Play it now for double damage, 2 × 10 = 20.',
+            'Die Kreuz-10 hast du für den Angriff aufgehoben. Spiel sie jetzt für doppelten Schaden, also 2 × 10 = 20.',
           ),
           do: attack('C10'),
         },
         {
           say: t(
-            'He hits once more. Keep the 9 of Clubs.',
-            'Er schlägt noch einmal zu. Behalte die Kreuz 9.',
+            'The King still has 37 − 20 = 17 health. Pay for his hit with 8 + 7 + 5 = 20 so you can keep the 9 of Clubs.',
+            'Der König hat noch 37 − 20 = 17 Leben. Bezahl seinen Schlag mit 8 + 7 + 5 = 20, damit du die Kreuz-9 behältst.',
           ),
           do: suffer('H8 D7 H5'),
         },
-        { say: t('And now finish him.', 'Und jetzt gib ihm den Rest.'), do: attack('C9') },
         {
           say: t(
-            'The castle is free! Winning without a Jester is gold, with one silver, with two bronze. You can also use one before you attack.',
-            'Das Schloss ist frei! Ohne Narren gewinnst du Gold, mit einem Silber, mit zweien Bronze. Einen Narren darfst du auch vor dem Angriff einsetzen.',
+            'The 9 of Clubs deals 18. That’s more than the 17 you need to defeat the last King. Play it!',
+            'Die Kreuz-9 macht 18 Schaden. Das ist mehr als die 17, die du für den letzten König brauchst. Spiel sie!',
           ),
+          do: attack('C9'),
         },
-      ],
-    },
-    {
-      title: t('Together', 'Zusammen'),
-      scene: t(
-        'With friends some things are different. We clear the table, and two of them sit down.',
-        'Mit Freunden ist manches anders. Wir räumen den Tisch ab, und zwei setzen sich dazu.',
-      ),
-      names: ['You', 'Mia', 'Ben'],
-      start: table({
-        enemy: 'S11',
-        castle: 'H11 D12 C13',
-        hands: ['D5 H10 S8 C2 C4', 'H2 S10 C3 D2', 'J H7 S3 D6 C5'],
-        next: 'C9 D7 S2 H5 D4',
-      }),
-      steps: [
         {
           say: t(
-            'You all fight the same castle, one after the other. Two players hold 7 cards, three 6 and four 5.',
-            'Ihr kämpft alle gegen dasselbe Schloss, reihum. Zu zweit habt ihr 7 Karten auf der Hand, zu dritt 6 und zu viert 5.',
+            'You freed the castle with one Jester, so you earn silver. Using neither earns gold and using both earns bronze.',
+            'Du hast das Schloss mit einem Narren befreit. Dafür gibt es Silber. Ohne Narren gibt es Gold, mit beiden Bronze.',
           ),
         },
         {
           say: t(
-            'Never tell each other which cards you hold. Diamonds now feed everyone: from you on, all draw in turn. Play the 5.',
-            'Verratet euch nie, welche Karten ihr habt. Karo hilft jetzt allen: Ihr zieht reihum, du zuerst. Spiel die 5.',
+            'With friends you take turns against one castle. With two, three or four players the hand limit is 7, 6 or 5 each. Keep your cards secret.',
+            'Mit Freunden greift ihr reihum dasselbe Schloss an. Zu zweit habt ihr je 7 Karten, zu dritt 6 und zu viert 5. Haltet eure Karten geheim.',
           ),
-          do: attack('D5'),
         },
         {
           say: t(
-            'Whoever attacked takes the hit alone. Pay with the 10 of Hearts.',
-            'Wer angreift, wird allein getroffen. Bezahl mit der Herz 10.',
+            'Diamonds let everyone draw in turn, starting with the attacker. Only the attacker pays for the hit. If anyone can’t pay, everyone loses.',
+            'Bei Karo zieht ihr reihum, zuerst die Person, die angreift. Nur sie bezahlt den Treffer. Kann jemand nicht zahlen, verliert ihr alle.',
           ),
-          do: suffer('H10'),
         },
         {
           say: t(
-            'Mia has no good attack and yields: no attack, only the hit. Mia pays it.',
-            'Mia hat keinen guten Angriff und passt: kein Angriff, nur der Schlag. Mia bezahlt ihn.',
+            'In a group you can yield, taking the hit without attacking, unless everyone else yielded on their last turn.',
+            'In der Gruppe kannst du passen. Dann bezahlst du den Treffer, ohne anzugreifen. Haben alle anderen zuletzt gepasst, musst du angreifen.',
           ),
-          auto: [{ type: 'yield' }, suffer('S10')],
         },
         {
           say: t(
-            'You may not yield if everyone else did so on their last turn. Ben plays a Jester. With three or more players they are in the deck.',
-            'Du darfst nicht passen, wenn alle anderen gerade gepasst haben. Ben spielt einen Narren. Zu dritt oder viert stecken sie im Deck.',
-          ),
-          auto: [attack('J')],
-        },
-        {
-          say: t(
-            'A Jester breaks the immunity of the enemy, and there is no hit. Then Ben chooses who goes next. You could now signal: I have a good play.',
-            'Ein Narr bricht die Immunität des Gegners, und sein Schlag fällt aus. Dann bestimmt Ben, wer weitermacht. Du dürftest jetzt andeuten: Ich habe einen guten Zug.',
-          ),
-          auto: [{ type: 'chooseNext', player: 0 }],
-        },
-        {
-          say: t(
-            'Ben picked you. Before, your spades did nothing against the Jack of Spades. Now they work.',
-            'Ben hat dich gewählt. Vorher war dein Pik gegen den Pik-Buben machtlos. Jetzt wirkt es.',
-          ),
-          do: attack('S8'),
-        },
-        {
-          say: t('Only 2 are left of his hit.', 'Von seinem Schlag sind nur 2 übrig.'),
-          do: suffer('C2'),
-        },
-        {
-          say: t(
-            'If one of you cannot pay, all of you lose. So keep an eye on how many cards the others hold.',
-            'Kann einer von euch nicht zahlen, verlieren alle. Behaltet also im Blick, wie viele Karten die anderen haben.',
+            'With three or four players, Jesters are in the deck. Play one to unblock the enemy’s suit, skip the hit and pick who plays next.',
+            'Zu dritt oder viert sind Narren im Deck. Spielst du einen, wirkt auch die Farbe des Gegners wieder. Sein Schlag fällt aus und du bestimmst, wer weiterspielt.',
           ),
         },
       ],
