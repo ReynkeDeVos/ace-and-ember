@@ -382,6 +382,11 @@
 @utility card-rank {
   font-size: clamp(min(1.25rem, 52cqw), 42cqmin, 3.4rem);
 }
+/* What a letter counts, below it and always smaller. */
+@utility card-value {
+  font: 800 clamp(min(0.8rem, 34cqw), 23cqmin, 1.7rem) / 1 var(--font-sans);
+  font-variant-numeric: lining-nums;
+}
 @utility card-suit {
   width: clamp(min(0.9rem, 38cqw), 33cqmin, 2.8rem);
 }
