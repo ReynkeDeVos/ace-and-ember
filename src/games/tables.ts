@@ -59,7 +59,7 @@ export interface TableRules {
   options: (value: unknown) => object
   /** The same for a table of people, where some options for one player make no sense. */
   sharedOptions: (value: unknown) => object
-  create: (seed: number, seats: number, options: unknown) => object
+  create: (seed: number, seats: number, options: unknown, first?: number) => object
   /** A stored game, or null when it is damaged or from an older version. */
   read: (state: unknown) => object | null
   /** The seat that has to decide. Null when the game is over. */
@@ -110,7 +110,7 @@ function table<S extends object, A extends object, V extends object, O extends o
     seats: rules.seats,
     options,
     sharedOptions: (value) => shared(options(value)),
-    create: (seed, seats, value) => rules.create(seed, seats, options(value)),
+    create: (seed, seats, value, first) => rules.create(seed, seats, options(value), first),
     read: (value) => rules.stateSchema.safeParse(value).data ?? null,
     turnOf: (value) => rules.turnOf(state(value)),
     turnsOf: (value) => turnsOf(state(value)),

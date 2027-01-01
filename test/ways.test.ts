@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 
 import { GAMES, GAME_INFO, waysToPlay } from '#/games/catalog'
-import { computerRuns, endComputerRun } from '#/lib/computer-runs'
+import { endRun, hasRun } from '#/lib/phone-runs'
 
 test('every game can be started, whatever number of players is chosen', () => {
   for (const game of GAMES)
@@ -28,7 +28,7 @@ test('only a saved game with a state waits to be continued', () => {
   ]
   for (const [saved, waits] of cases) {
     vi.stubGlobal('localStorage', { getItem: () => saved })
-    expect(computerRuns('gin'), String(saved)).toBe(waits)
+    expect(hasRun('computer', 'gin'), String(saved)).toBe(waits)
   }
   vi.unstubAllGlobals()
 })
@@ -39,8 +39,8 @@ test('a game that is given up no longer waits, but its table stays set up', () =
     getItem: () => saved,
     setItem: (_: string, next: string) => (saved = next),
   })
-  endComputerRun('gin')
-  expect(computerRuns('gin')).toBe(false)
+  endRun('computer', 'gin')
+  expect(hasRun('computer', 'gin')).toBe(false)
   expect(JSON.parse(saved)).toEqual({ level: 'hard', state: null })
   vi.unstubAllGlobals()
 })

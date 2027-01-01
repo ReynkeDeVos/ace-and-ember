@@ -12,7 +12,7 @@ TanStack Start, React with React Compiler, TypeScript, Tailwind, shadcn/ui, Zod,
 
 ## Users
 
-Primarily the owner, playing on a smartphone, one-handed, often in the evening. Occasionally friends who join a table, each on their own phone. No account is ever needed to play.
+Primarily the owner, playing on a smartphone, one-handed, often in the evening. Occasionally friends who join a table, each on their own phone. Games without hidden cards can also be played by everybody on one device. No account is ever needed to play.
 
 ## Product Purpose
 

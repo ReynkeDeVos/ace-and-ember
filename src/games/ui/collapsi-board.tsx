@@ -21,6 +21,7 @@ import { useCoach } from '#/lib/coach'
 import { spoken, t } from '#/lib/language'
 
 import { does, tut, you, namesOf, Players, Waiting, type BoardProps } from './table-parts'
+import { TurnSheet } from './turn-sheet'
 
 const ARROW = { up: ArrowUp, down: ArrowDown, left: ArrowLeft, right: ArrowRight }
 const DIRECTIONS_DE = {
@@ -29,29 +30,41 @@ const DIRECTIONS_DE = {
   left: 'nach links',
   right: 'nach rechts',
 }
-const PAWNS = spoken(() => [
+/** Seen from the other side of the device. */
+const FLIPPED = { up: 'down', down: 'up', left: 'right', right: 'left' } as const
+export const PAWNS = spoken(() => [
   t('Fox', 'Fuchs'),
   t('Owl', 'Eule'),
   t('Frog', 'Frosch'),
   t('Hedgehog', 'Igel'),
 ])
-const pawnArt = (seat: number) => `/art/collapsi/pawn-${seat + 1}.webp`
+export const pawnArt = (seat: number) => `/art/collapsi/pawn-${seat + 1}.webp`
 
 export function CollapsiBoard({
   view: now,
+  winner: champion,
   moves,
   seats,
   notice,
   onAction,
+  seating,
   result,
 }: BoardProps<CollapsiView, CollapsiAction>) {
   const [picked, setPicked] = useState<{ round: number; from: number | null; tile: number } | null>(
     null,
   )
   const [view, walking] = useWalkFirst(now)
-  const nameOf = namesOf(seats, view.me)
+  /** Around one device nobody is "you". */
+  const me = seating ? -1 : view.me
+  const nameOf = namesOf(seats, me)
   const coach = useCoach()
-  const mine = moves.length > 0 && !result
+  const across = seating === 'across'
+  /** The round is over, so the table belongs to everybody again. */
+  const rests = !!result || view.step === 'scored'
+  const facing = useFacing(now, rests || !seating ? 0 : view.turn)
+  const turned = across && facing === 1
+  // Nobody moves for the next one with a second tap, before the table has turned to them.
+  const mine = moves.length > 0 && !result && (!seating || facing === view.turn)
   const at = view.pawns[view.me] ?? null
   const steps = at === null ? 0 : stepsOf(view.tiles[at]!)
   const ways = mine && view.step === 'move' ? reach(view, view.me) : new Map<number, number[]>()
@@ -90,11 +103,101 @@ export function CollapsiBoard({
   /** Four seats leave little room for each on a phone. */
   const crowded = seats.length > 3
 
+  /** Of the round, or of the whole game once that is over, also while somebody looks back. */
+  const winner = champion ?? view.scores.findIndex((_, seat) => !view.out.includes(seat))
+  const pointsOf = (seat: number) =>
+    t(`${view.scores[seat]} of ${TARGET} points`, `${view.scores[seat]} von ${TARGET} Punkten`)
+
+  /** What the one on turn has to do. */
+  const task =
+    view.step === 'start'
+      ? t('Where should your pawn start?', 'Wo soll deine Figur starten?')
+      : tile === null
+        ? t(
+            `Walk exactly ${steps} ${steps === 1 ? 'step' : 'steps'}. The stone you leave falls.`,
+            `Geh genau ${steps} ${steps === 1 ? 'Schritt' : 'Schritte'}. Dein Ausgangsstein fällt weg.`,
+          )
+        : seating
+          ? // One line, or the sheet would push the board away.
+            t('Which way to slide?', 'Wohin schieben?')
+          : t(
+              'Which way should the row or column slide after your move?',
+              'Wohin schiebst du nach dem Zug die Reihe oder Spalte?',
+            )
+  const slides =
+    mine && view.options.shift && tile !== null
+      ? DIRECTIONS.map((direction) => {
+          const Arrow = ARROW[direction]
+          return (
+            <Button
+              key={direction}
+              // A cream button would be lost on a light sheet.
+              variant={seating ? 'quiet' : 'primary'}
+              // Beside the pawn there is little room for four of them.
+              size={seating ? 'icon' : 'default'}
+              className={cn(seating && 'w-full')}
+              aria-label={t(
+                `Walk, then slide ${direction}`,
+                `Gehen, dann ${DIRECTIONS_DE[direction]} schieben`,
+              )}
+              onClick={() =>
+                onAction({ type: 'move', tile, shift: turned ? FLIPPED[direction] : direction })
+              }
+            >
+              <Arrow />
+            </Button>
+          )
+        })
+      : null
+
+  /** The front paper of somebody at this device. */
+  function sheet(seat: number) {
+    const won = seat === winner
+    const lit = rests ? won : seat === facing
+    return (
+      <TurnSheet
+        // Side by side there is only one sheet. Each turn lays a new one on top.
+        key={seat}
+        lit={lit}
+        across={across ? (seat === 1 ? 'far' : 'near') : null}
+        picture={pawnArt(seat)}
+        name={nameOf(seat)}
+        title={
+          result
+            ? won
+              ? t('You have won', 'Du hast gewonnen')
+              : t('You have lost', 'Du hast verloren')
+            : rests
+              ? won
+                ? t('Round won', 'Runde gewonnen')
+                : t('Round lost', 'Runde verloren')
+              : lit && across
+                ? t('Your turn', 'Du bist dran')
+                : t(`${nameOf(facing)}’s turn`, `${nameOf(facing)} ist dran`)
+        }
+        hint={
+          lit && !rests
+            ? (notice ?? (mine ? task : null))
+            : view.options.match && view.seats === 2
+              ? pointsOf(seat)
+              : null
+        }
+      >
+        {lit && slides}
+      </TurnSheet>
+    )
+  }
+
   function score(seat: number) {
     const points = view.scores[seat]
     if (view.out.includes(seat) && !(view.options.match && view.step === 'scored'))
       return t('Out', 'Raus')
-    if (!view.options.match) return PAWNS()[seat]
+    if (!view.options.match) {
+      if (!seating) return PAWNS()[seat]
+      // The pawn is the name here already.
+      if (rests) return seat === winner ? t('Winner', 'Gewonnen') : t('Lost', 'Verloren')
+      return seat === facing ? t('Is up', 'Ist dran') : t('Waits', 'Wartet')
+    }
     const gain = view.step === 'scored' ? ` (+${view.gained[seat]})` : ''
     // Three or four play a fixed number of rounds and have no goal.
     if (view.seats === 2)
@@ -106,27 +209,32 @@ export function CollapsiBoard({
 
   return (
     <>
-      <Players
-        seats={seats}
-        me={view.me}
-        turn={result || view.step === 'scored' ? null : view.turn}
-        className={cn(crowded && 'gap-1 px-1 *:px-1')}
-      >
-        {(seat) => (
-          <span className={cn('flex items-center', crowded ? 'gap-0.5 text-sm' : 'gap-1.5')}>
-            <img
-              src={pawnArt(seat)}
-              alt=""
-              className={cn('h-5 shrink-0 object-contain', crowded ? 'w-3' : 'w-5')}
-            />
-            {score(seat)}
-          </span>
-        )}
-      </Players>
+      {across ? (
+        sheet(1)
+      ) : (
+        <Players
+          seats={seats}
+          me={me}
+          turn={rests ? null : seating ? facing : view.turn}
+          className={cn(crowded && 'gap-1 px-1 *:px-1')}
+        >
+          {(seat) => (
+            <span className={cn('flex items-center', crowded ? 'gap-0.5 text-sm' : 'gap-1.5')}>
+              <img
+                src={pawnArt(seat)}
+                alt=""
+                className={cn('h-5 shrink-0 object-contain', crowded ? 'w-3' : 'w-5')}
+              />
+              {score(seat)}
+            </span>
+          )}
+        </Players>
+      )}
       <div
         className={cn(
           '@container-size grid min-h-0 flex-1 place-items-center px-3 pb-2',
           size >= 8 && 'px-0.5',
+          across && 'py-2',
         )}
       >
         <div
@@ -159,48 +267,63 @@ export function CollapsiBoard({
                   <span className="absolute top-1/2 left-1/2 -z-10 size-[44px] -translate-1/2" />
                 )}
                 <span
-                  className={cn(
-                    'relative @container-size flex size-full items-center justify-center rounded-card bg-paper text-ink shadow-lift transition-[scale,opacity,translate] duration-500',
-                    stone.down && 'translate-y-4 scale-50 opacity-0 delay-200',
-                    free.has(i) && mine && 'outline-4 outline-light',
-                    mine && !free.has(i) && step < 0 && at !== i && 'brightness-70',
-                    step > 0 && 'bg-light',
-                    tile === i && 'outline-6',
-                  )}
+                  // Like a wave that runs to the other side of the device.
+                  style={{
+                    transitionDelay: across
+                      ? `${(turned ? edges.bottom - stone.row : stone.row - edges.top) * 35}ms`
+                      : undefined,
+                  }}
+                  className={cn('block size-full turns-about', turned && '[--about:1]')}
                 >
-                  {/* Only the number and the pawns count here, so picture and suit stay in the background.
+                  <span
+                    className={cn(
+                      'relative @container-size flex size-full items-center justify-center rounded-card bg-paper text-ink shadow-lift transition-[scale,opacity,translate] duration-500',
+                      stone.down && 'translate-y-4 scale-50 opacity-0 delay-200',
+                      free.has(i) && mine && 'outline-4 outline-light',
+                      mine &&
+                        free.size > 0 &&
+                        !free.has(i) &&
+                        step < 0 &&
+                        at !== i &&
+                        'brightness-70',
+                      step > 0 && 'bg-light',
+                      tile === i && 'outline-6',
+                    )}
+                  >
+                    {/* Only the number and the pawns count here, so picture and suit stay in the background.
                       The pawn takes the place of the picture. */}
-                  {!view.pawns.includes(i) && (
-                    <img
-                      src={`/art/collapsi/stone-${stone.card.rank}.webp`}
-                      alt=""
-                      draggable={false}
-                      className="absolute bottom-[4%] left-[17%] w-[66%] opacity-60 saturate-75"
-                    />
-                  )}
-                  <span className="absolute top-[4%] left-[9%] font-display text-[clamp(1.25rem,60cqmin,2.6rem)] leading-none">
-                    {stone.card.rank === 11 ? rankLabel(stone.card) : stone.card.rank}
-                    {/* The start stone counts one step. */}
-                    {stone.card.rank === 11 && (
-                      <span className="absolute top-full left-[0.1em] font-sans text-[0.55em] leading-none font-extrabold lining-nums">
-                        1
+                    {!view.pawns.includes(i) && (
+                      <img
+                        src={`/art/collapsi/stone-${stone.card.rank}.webp`}
+                        alt=""
+                        draggable={false}
+                        className="absolute bottom-[4%] left-[17%] w-[66%] opacity-60 saturate-75"
+                      />
+                    )}
+                    <span className="absolute top-[4%] left-[9%] font-display text-[clamp(1.25rem,60cqmin,2.6rem)] leading-none">
+                      {stone.card.rank === 11 ? rankLabel(stone.card) : stone.card.rank}
+                      {/* The start stone counts one step. */}
+                      {stone.card.rank === 11 && (
+                        <span className="absolute top-full left-[0.1em] font-sans text-[0.55em] leading-none font-extrabold lining-nums">
+                          1
+                        </span>
+                      )}
+                    </span>
+                    {stone.card.suit && (
+                      <SuitShape
+                        suit={stone.card.suit}
+                        className={cn(
+                          'absolute top-[9%] right-[9%] w-[20%] opacity-60',
+                          SUIT_INK[stone.card.suit],
+                        )}
+                      />
+                    )}
+                    {step > 0 && (
+                      <span className="absolute right-[4%] bottom-[4%] flex size-[30%] items-center justify-center rounded-full bg-ink text-base leading-none font-extrabold text-light">
+                        {step}
                       </span>
                     )}
                   </span>
-                  {stone.card.suit && (
-                    <SuitShape
-                      suit={stone.card.suit}
-                      className={cn(
-                        'absolute top-[9%] right-[9%] w-[20%] opacity-60',
-                        SUIT_INK[stone.card.suit],
-                      )}
-                    />
-                  )}
-                  {step > 0 && (
-                    <span className="absolute right-[4%] bottom-[4%] flex size-[30%] items-center justify-center rounded-full bg-ink text-base leading-none font-extrabold text-light">
-                      {step}
-                    </span>
-                  )}
                 </span>
               </button>
             )
@@ -225,6 +348,7 @@ export function CollapsiBoard({
                   key={seat}
                   view={view}
                   seat={seat}
+                  turned={turned}
                   style={place(under)}
                 />
               )
@@ -234,50 +358,24 @@ export function CollapsiBoard({
       </div>
       {result ??
         (view.step === 'scored' ? (
-          <RoundOver view={view} nameOf={nameOf} notice={notice} onAction={onAction} />
+          <RoundOver
+            view={view}
+            nameOf={nameOf}
+            notice={notice}
+            onAction={onAction}
+            // The sheet of the near end, which shows it otherwise, makes room for this.
+            own={across ? `${nameOf(0)}: ${pointsOf(0)}.` : undefined}
+          />
+        ) : seating ? (
+          sheet(across ? 0 : facing)
         ) : !mine ? (
           <Waiting
             hint={notice ?? newsOf(view, nameOf)}
             who={view.turn === view.me ? t('Everyone', 'alle') : nameOf(view.turn)}
           />
-        ) : view.step === 'start' ? (
-          <ActionPanel
-            hint={notice ?? t('Where should your pawn start?', 'Wo soll deine Figur starten?')}
-          >
-            <Button disabled>{t('Tap a lit stone', 'Tippe auf einen hellen Stein')}</Button>
-          </ActionPanel>
         ) : (
-          <ActionPanel
-            hint={
-              notice ??
-              (tile === null
-                ? t(
-                    `Walk exactly ${steps} ${steps === 1 ? 'step' : 'steps'}. The stone you leave falls.`,
-                    `Geh genau ${steps} ${steps === 1 ? 'Schritt' : 'Schritte'}. Dein Ausgangsstein fällt weg.`,
-                  )
-                : t(
-                    'Which way should the row or column slide after your move?',
-                    'Wohin schiebst du nach dem Zug die Reihe oder Spalte?',
-                  ))
-            }
-          >
-            {view.options.shift && tile !== null ? (
-              DIRECTIONS.map((direction) => {
-                const Arrow = ARROW[direction]
-                return (
-                  <Button
-                    key={direction}
-                    aria-label={t(
-                      `Walk, then slide ${direction}`,
-                      `Gehen, dann ${DIRECTIONS_DE[direction]} schieben`,
-                    )}
-                    onClick={() => onAction({ type: 'move', tile, shift: direction })}
-                  >
-                    <Arrow />
-                  </Button>
-                )
-              })
-            ) : (
+          <ActionPanel hint={notice ?? task}>
+            {slides ?? (
               <Button disabled>{t('Tap a lit stone', 'Tippe auf einen hellen Stein')}</Button>
             )}
           </ActionPanel>
@@ -369,6 +467,28 @@ function useWalkFirst(view: CollapsiView): [shown: CollapsiView, walking: boolea
   return [table, waiting]
 }
 
+/**
+ * Whom a table on one device is turned to. It turns only when the pawn has arrived and its line has
+ * slid, so everybody sees the move from the side of whoever made it.
+ */
+function useFacing(view: CollapsiView, target: number): number {
+  const [facing, setFacing] = useState({ seat: target, round: view.round })
+  // A new round is laid for whoever begins it.
+  if (facing.round !== view.round) setFacing({ seat: target, round: view.round })
+  const { path, options } = view
+  useEffect(() => {
+    const walk = path ? walkTime(path) + (options.shift ? 250 + SLIDE_TIME : 0) : 0
+    const timer = setTimeout(
+      () => setFacing((old) => (old.seat === target ? old : { ...old, seat: target })),
+      isCalm() ? 0 : walk + 150,
+    )
+    return () => clearTimeout(timer)
+    // The way belongs to the move that has changed the target.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
+  }, [target])
+  return facing.seat
+}
+
 /** A line from the stone where a pawn set out to the one where it stands now. */
 function Trail({ stones, size, wait }: { stones: Tile[]; size: number; wait: number }) {
   /** One arrow for each step, because the pawn stands on the end of the line. */
@@ -421,10 +541,13 @@ function Trail({ stones, size, wait }: { stones: Tile[]; size: number; wait: num
 function Pawn({
   view,
   seat,
+  turned,
   style,
 }: {
   view: CollapsiView
   seat: number
+  /** The table faces the other side of the device. */
+  turned: boolean
   style: Record<'left' | 'top' | 'width' | 'height', string>
 }) {
   const pawn = useRef<HTMLSpanElement>(null)
@@ -476,16 +599,23 @@ function Pawn({
       data-stands=""
       style={style}
       // It stands to the right, so the number of its stone stays readable, and above the glow of a hint.
-      className="pointer-events-none absolute z-30 flex items-end justify-end pr-[3%] transition-[left,top,width,height] duration-500 ease-paper"
+      className="pointer-events-none absolute z-30 transition-[left,top,width,height] duration-500 ease-paper"
     >
-      <img
-        src={pawnArt(seat)}
-        alt={PAWNS()[seat]}
+      <span
         className={cn(
-          'h-[72%] object-contain drop-shadow-lg',
-          view.turn === seat && view.step === 'move' && 'animate-bob',
+          'flex size-full items-end justify-end pr-[3%] turns-about',
+          turned && '[--about:1]',
         )}
-      />
+      >
+        <img
+          src={pawnArt(seat)}
+          alt={PAWNS()[seat]}
+          className={cn(
+            'h-[72%] object-contain drop-shadow-lg',
+            view.turn === seat && view.step === 'move' && 'animate-bob',
+          )}
+        />
+      </span>
     </span>
   )
 }
@@ -528,8 +658,11 @@ function RoundOver({
   nameOf,
   notice,
   onAction,
+  own,
 }: Pick<BoardProps<CollapsiView, CollapsiAction>, 'view' | 'notice' | 'onAction'> & {
   nameOf: (seat: number) => string
+  /** The points so far of whoever sits in front of it. */
+  own: string | undefined
 }) {
   const winner = view.scores.findIndex((_, seat) => !view.out.includes(seat))
   const points = view.gained[winner] ?? 0
@@ -550,14 +683,15 @@ function RoundOver({
                 `${points} ${points === 1 ? 'point' : 'points'}.`,
                 `${points} ${points === 1 ? 'Punkt' : 'Punkte'}.`,
               )}{' '}
-              {view.seats === 2
-                ? t(`First to ${TARGET} wins.`, `Wer zuerst ${TARGET} hat, gewinnt.`)
-                : view.round < view.seats
-                  ? t(
-                      `Round ${view.round} of ${view.seats}.`,
-                      `Runde ${view.round} von ${view.seats}.`,
-                    )
-                  : t('A tie, so one more round.', 'Gleichstand, also noch eine Runde.')}
+              {own ??
+                (view.seats === 2
+                  ? t(`First to ${TARGET} wins.`, `Wer zuerst ${TARGET} hat, gewinnt.`)
+                  : view.round < view.seats
+                    ? t(
+                        `Round ${view.round} of ${view.seats}.`,
+                        `Runde ${view.round} von ${view.seats}.`,
+                      )
+                    : t('A tie, so one more round.', 'Gleichstand, also noch eine Runde.'))}
             </span>
           </span>
         )

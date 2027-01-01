@@ -180,7 +180,7 @@ function deal(state: CollapsiState) {
   settle(state)
 }
 
-function create(seed: number, seats: number, options: CollapsiOptions): CollapsiState {
+function create(seed: number, seats: number, options: CollapsiOptions, first = 0): CollapsiState {
   const nobody = range(1, seats).map(() => 0)
   const state: CollapsiState = {
     v: 1,
@@ -189,8 +189,8 @@ function create(seed: number, seats: number, options: CollapsiOptions): Collapsi
     tiles: [],
     pawns: [],
     out: [],
-    first: 0,
-    turn: 0,
+    first,
+    turn: first,
     step: 'move',
     round: 1,
     scores: nobody,
@@ -240,6 +240,13 @@ function finish(state: CollapsiState, winner: number) {
 function pass(state: CollapsiState) {
   do state.turn = (state.turn + 1) % state.seats
   while (state.out.includes(state.turn))
+}
+
+/** Around one device a single tap is enough: what one has seen, all have seen. */
+export function readyForAll(state: CollapsiState): CollapsiState {
+  if (state.step !== 'scored' || !state.ready.some(Boolean)) return state
+  const result = play(state, state.ready.indexOf(false), { type: 'next' })
+  return result.ok ? readyForAll(result.state) : state
 }
 
 /** Has a pawn walked between these two views? They are read anew each time, so no part is the same object. */

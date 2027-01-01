@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   RotateCcw,
+  Smartphone,
   User,
   Users,
   type LucideIcon,
@@ -15,6 +16,7 @@ import { Button, buttonVariants } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import {
   GAME_INFO,
+  isOpenGame,
   isSolo,
   isTableGame,
   sideOf,
@@ -22,11 +24,16 @@ import {
   type GameId,
   type Way,
 } from '#/games/catalog'
-import { endComputerRun } from '#/lib/computer-runs'
 import { t } from '#/lib/language'
+import { endRun } from '#/lib/phone-runs'
 import { saveGame } from '#/lib/profile'
 
-const ICONS: Record<Way, LucideIcon> = { solo: User, computer: Bot, friends: Users }
+const ICONS: Record<Way, LucideIcon> = {
+  solo: User,
+  computer: Bot,
+  device: Smartphone,
+  friends: Users,
+}
 
 /** What a way is called, and what it means. */
 function wayText(way: Way, game: GameId): [name: string, line: string] {
@@ -41,7 +48,12 @@ function wayText(way: Way, game: GameId): [name: string, line: string] {
   if (way === 'friends')
     return [
       t('Play together', 'Zusammen spielen'),
-      t('Open or join a table.', 'Tisch öffnen oder beitreten.'),
+      t('Each on their own phone, by code.', 'Alle am eigenen Handy, per Code.'),
+    ]
+  if (way === 'device')
+    return [
+      t('On one device', 'An einem Gerät'),
+      t('You take turns right here.', 'Ihr spielt hier abwechselnd.'),
     ]
   return [
     sideOf(game) === 'team'
@@ -170,7 +182,7 @@ export function PlayButton({
 const inside = (title: string) => `${title[0]!.toLowerCase()}${title.slice(1)}`
 
 /**
- * Starts over: a solo game at once, one with the computer at the choice of its table. The line below
+ * Starts over: a solo game at once, any other at the choice of its table. The line below
  * its name says that the running one is lost.
  */
 function NewGame({ way, game }: { way: Way; game: GameId }) {
@@ -188,8 +200,11 @@ function NewGame({ way, game }: { way: Way; game: GameId }) {
           if (way === 'solo' && isSolo(game)) {
             saveGame(game, null)
             void navigate({ to: `/${game}` })
+          } else if (way === 'device' && isOpenGame(game)) {
+            endRun(way, game)
+            void navigate({ to: '/one-device/$game', params: { game } })
           } else if (isTableGame(game)) {
-            endComputerRun(game)
+            endRun('computer', game)
             void navigate({ to: '/computer/$game', params: { game } })
           }
         }}
@@ -200,10 +215,12 @@ function NewGame({ way, game }: { way: Way; game: GameId }) {
             ? t('New solo game', 'Neues Solospiel')
             : t(`New game ${inside(title)}`, `Neues Spiel ${inside(title)}`)}
           <span className="block text-base leading-snug font-medium">
-            {t(
-              'This erases your current game. It won’t count toward your record.',
-              'Dein aktuelles Spiel wird gelöscht und zählt nicht für deine Rekorde.',
-            )}
+            {way === 'device'
+              ? t('This erases your current game.', 'Euer aktuelles Spiel wird gelöscht.')
+              : t(
+                  'This erases your current game. It won’t count toward your record.',
+                  'Dein aktuelles Spiel wird gelöscht und zählt nicht für deine Rekorde.',
+                )}
           </span>
         </span>
         <ChevronRight aria-hidden="true" />
@@ -229,6 +246,12 @@ function WayLink({
   if (way === 'solo' && isSolo(game))
     return (
       <Link to={`/${game}`} className={className} aria-label={label}>
+        {children}
+      </Link>
+    )
+  if (way === 'device' && isOpenGame(game))
+    return (
+      <Link to="/one-device/$game" params={{ game }} className={className} aria-label={label}>
         {children}
       </Link>
     )

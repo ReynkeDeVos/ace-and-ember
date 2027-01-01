@@ -342,6 +342,7 @@ export function Choice<Value extends string | number>({
   standard,
   when,
   allows,
+  picture,
   onChoose,
 }: {
   label: string
@@ -353,6 +354,8 @@ export function Choice<Value extends string | number>({
   when?: string | undefined
   /** Values that cannot be chosen now stay in sight, so nothing moves. */
   allows?: (value: Value) => boolean
+  /** Shows what a value means, above its name. */
+  picture?: (value: Value) => ReactNode
   onChoose: (value: Value) => void
 }) {
   return (
@@ -379,6 +382,7 @@ export function Choice<Value extends string | number>({
             onClick={() => onChoose(value)}
           >
             <span>
+              {picture?.(value)}
               {name}
               {value === standard && (
                 <span className="mx-auto my-1 block w-fit rounded-sm px-1.5 text-sm leading-snug font-bold outline-1 outline-current">
@@ -427,6 +431,7 @@ export function ComputerLevel({
 /** Which game the table plays, and how. Anyone at the table may change it. */
 export function TableSetup({
   game,
+  games = TABLE_GAMES,
   options,
   players,
   alone = false,
@@ -434,6 +439,8 @@ export function TableSetup({
   onChange,
 }: {
   game: TableGame
+  /** What this kind of table can play. A single game leaves nothing to choose. */
+  games?: readonly TableGame[]
   options: Options
   players: number
   /** Only the computer sits at the other seats. */
@@ -479,38 +486,40 @@ export function TableSetup({
   const variants = choices.filter(({ main }) => !main)
   return (
     <div className="grid gap-3 short:gap-2">
-      <Drawer>
-        <DrawerTrigger
-          render={
-            <Button variant="quiet">
-              {GAME_INFO[game].name} <ChevronDown />
-            </Button>
-          }
-        />
-        <DrawerContent title={t('Choose a game', 'Spiel wählen')}>
-          <ul className="mt-4 grid gap-2">
-            {TABLE_GAMES.map((id) => (
-              <li key={id} className="grid">
-                <DrawerClose
-                  render={
-                    <Button
-                      variant={id === game ? 'glow' : 'quiet'}
-                      aria-pressed={id === game}
-                      disabled={disabled}
-                      onClick={() => id !== game && onChange(id, PLAINS[id] ?? {})}
-                    >
-                      <span>
-                        {GAME_INFO[id].name}
-                        <span className="block text-base font-medium">{friendsFor(id)}</span>
-                      </span>
-                    </Button>
-                  }
-                />
-              </li>
-            ))}
-          </ul>
-        </DrawerContent>
-      </Drawer>
+      {games.length > 1 && (
+        <Drawer>
+          <DrawerTrigger
+            render={
+              <Button variant="quiet">
+                {GAME_INFO[game].name} <ChevronDown />
+              </Button>
+            }
+          />
+          <DrawerContent title={t('Choose a game', 'Spiel wählen')}>
+            <ul className="mt-4 grid gap-2">
+              {games.map((id) => (
+                <li key={id} className="grid">
+                  <DrawerClose
+                    render={
+                      <Button
+                        variant={id === game ? 'glow' : 'quiet'}
+                        aria-pressed={id === game}
+                        disabled={disabled}
+                        onClick={() => id !== game && onChange(id, PLAINS[id] ?? {})}
+                      >
+                        <span>
+                          {GAME_INFO[id].name}
+                          <span className="block text-base font-medium">{friendsFor(id)}</span>
+                        </span>
+                      </Button>
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          </DrawerContent>
+        </Drawer>
+      )}
       {choices.filter(({ main }) => main).map(field)}
       {variants.length > 0 && (
         <Rules

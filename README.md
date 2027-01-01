@@ -26,7 +26,7 @@ Fourteen card games for your phone. Almost all they need is an ordinary deck of 
 - **52 Duels**: six heroes, and your deck is your life.
 - **Regicide: Inferno**: Regicide with a fifth suit, fifteen royals and a fire that grows every turn. Alone or together, and harder still.
 - **Regicide: Crown Duels**: two royal houses and a lot of bluffing.
-- **Collapsi**: the tile you leave falls. Over in five minutes.
+- **Collapsi**: the tile you leave falls. Over in five minutes. Also on one phone that lies between you.
 
 ## Good to know
 

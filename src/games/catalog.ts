@@ -50,18 +50,27 @@ export type TableGame = (typeof TABLE_GAMES)[number]
 export const isTableGame = (game: unknown): game is TableGame =>
   TABLE_GAMES.some((table) => table === game)
 
+/**
+ * Games in which everybody may see everything. Only those can be played by turns on one device,
+ * because nobody has to hide a hand from the others.
+ */
+export const OPEN_GAMES = ['collapsi'] as const satisfies TableGame[]
+export type OpenGame = (typeof OPEN_GAMES)[number]
+export const isOpenGame = (game: unknown): game is OpenGame =>
+  OPEN_GAMES.some((open) => open === game)
+
 /** Everybody at the table wins or loses together. */
 export const isTeam = (game: GameId) => game === 'regicide' || game === 'inferno'
 
 /** How a game can be started, the quickest way first. */
-export type Way = 'solo' | 'computer' | 'friends'
+export type Way = 'solo' | 'computer' | 'device' | 'friends'
 /** The ways that fit so many players. Null is any number. */
 export function waysToPlay(game: GameId, count: number | null): Way[] {
   const solo: Way[] = isSolo(game) && (count === null || count === 1) ? ['solo'] : []
   if (!isTableGame(game)) return solo
   // One player alone still has the computer to play against.
   if (count === 1) return solo.length > 0 ? solo : ['computer']
-  return [...solo, 'computer', 'friends']
+  return [...solo, 'computer', ...(isOpenGame(game) ? (['device'] as const) : []), 'friends']
 }
 
 /** How hard a game is to learn and to win, from 1 to 3. */

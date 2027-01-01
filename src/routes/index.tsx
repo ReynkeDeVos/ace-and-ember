@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { cn } from 'cn'
-import { Clock, Flame, Handshake, Swords, User, Users } from 'lucide-react'
+import { Clock, Flame, Handshake, Smartphone, Swords, User, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { AboutGame } from '#/components/about-game'
@@ -21,6 +21,7 @@ import {
   sideName,
   sideOf,
   type GameId,
+  isOpenGame,
   isTeam,
 } from '#/games/catalog'
 import { killed, ZOMBIES } from '#/games/dead'
@@ -31,10 +32,10 @@ import { healthOf } from '#/games/regicide'
 import { DIAMONDS, found } from '#/games/treasure'
 import { describeScore as infernoScore } from '#/games/ui/inferno-game'
 import { describeScore } from '#/games/ui/regicide-game'
-import { useComputerRuns } from '#/lib/computer-runs'
 import { t } from '#/lib/language'
 import { lastGame } from '#/lib/last-game'
 import { setScene } from '#/lib/music'
+import { useRun } from '#/lib/phone-runs'
 import { useProfile, type Profile } from '#/lib/profile'
 
 export const Route = createFileRoute('/')({
@@ -247,14 +248,21 @@ function Stage({
 }) {
   const info = GAME_INFO[game]
   const Side = SIDES[sideOf(game) ?? 'alone']
-  const waiting = useComputerRuns(game)
+  const waiting = useRun('computer', game)
     ? isTeam(game)
       ? t('Game with the computer in progress', 'Laufendes Spiel mit dem Computer')
       : t('Game against the computer in progress', 'Laufendes Spiel gegen den Computer')
     : null
+  const shared = useRun('device', game)
+    ? t('Game on this device in progress', 'Laufendes Spiel an diesem Gerät')
+    : null
   const solo = profile?.saves[game] ? statusOf(game, profile) : null
-  const running = { ...(solo && { solo }), ...(waiting && { computer: waiting }) }
-  const status = solo ?? waiting ?? (profile && statusOf(game, profile))
+  const running = {
+    ...(solo && { solo }),
+    ...(waiting && { computer: waiting }),
+    ...(shared && { device: shared }),
+  }
+  const status = solo ?? waiting ?? shared ?? (profile && statusOf(game, profile))
   const size = front ? 'stage' : 'default'
   return (
     <section
@@ -348,6 +356,12 @@ function Stage({
               </>
             )}
           </p>
+          {isOpenGame(game) && (
+            <p className="mt-1 flex w-fit items-center gap-1.5 rounded-sm bg-ground/80 pr-2 text-base font-bold">
+              <Smartphone className="size-4.5" aria-hidden="true" />
+              {t('Also on one device', 'Auch an einem Gerät')}
+            </p>
+          )}
           <div className={cn('mt-3 flex flex-wrap gap-2', front && '*:grow')}>
             <PlayButton game={game} count={count} running={running} size={size} />
             <Link

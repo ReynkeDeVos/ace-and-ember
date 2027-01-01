@@ -7,6 +7,7 @@ import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import type { Outcome } from '#/games/duel'
 import { t } from '#/lib/language'
+import type { Seating } from '#/lib/phone-save'
 
 export interface SeatInfo {
   name: string
@@ -22,6 +23,10 @@ export interface BoardProps<View, Action> {
   /** A message that matters more than the usual hint, such as a lost connection. */
   notice?: string | null
   onAction: (action: Action) => void
+  /** Everybody plays on this device and sits like this. Then nobody is "you". */
+  seating?: Seating | undefined
+  /** Who has won on this device, also while `view` shows an earlier move. */
+  winner?: number | undefined
   /** Replaces the moves once the game is over. */
   result?: ReactNode
 }
@@ -102,6 +107,7 @@ export function Waiting({ hint, who }: { hint: ReactNode; who: string }) {
 export function DuelEnding({
   outcome,
   team,
+  button,
   title,
   last,
   scores,
@@ -111,8 +117,10 @@ export function DuelEnding({
 }: {
   outcome: Outcome
   team?: boolean
+  /** Who has won, on the button below the finished table. */
+  button?: string | undefined
   /** Said instead of the plain "You win". */
-  title?: string
+  title?: string | undefined
   last?: ReactNode
   scores?: Score[]
   hero: ReactNode
@@ -125,6 +133,7 @@ export function DuelEnding({
       won={won}
       draw={outcome === 'draw'}
       team={team ?? false}
+      button={button}
       title={
         title ??
         {

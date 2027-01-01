@@ -54,6 +54,7 @@ export function Ending({
   draw = false,
   team = false,
   game: named,
+  button,
   title,
   last: words,
   scores,
@@ -68,6 +69,8 @@ export function Ending({
   team?: boolean
   /** The game of the picture, where the table does not say it. */
   game?: GameId
+  /** What the button below the finished table says, when nobody in particular holds the phone. */
+  button?: string | undefined
   title: string
   /** Explains the last move while it still plays out. What the table tells, if this says nothing. */
   last?: ReactNode
@@ -131,15 +134,16 @@ export function Ending({
         replay && (
           <ActionPanel hint={last}>
             <Button disabled={!ready} onClick={() => setShows('open')}>
-              {draw
-                ? t('It’s a draw', 'Unentschieden')
-                : won
-                  ? team
-                    ? t('You have won', 'Ihr habt gewonnen')
-                    : t('You have won', 'Du hast gewonnen')
-                  : team
-                    ? t('You have lost', 'Ihr habt verloren')
-                    : t('You have lost', 'Du hast verloren')}
+              {button ??
+                (draw
+                  ? t('It’s a draw', 'Unentschieden')
+                  : won
+                    ? team
+                      ? t('You have won', 'Ihr habt gewonnen')
+                      : t('You have won', 'Du hast gewonnen')
+                    : team
+                      ? t('You have lost', 'Ihr habt verloren')
+                      : t('You have lost', 'Du hast verloren'))}
             </Button>
           </ActionPanel>
         )
