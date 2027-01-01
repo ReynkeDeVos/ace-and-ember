@@ -472,7 +472,7 @@ function Arena({
         hint={
           notice ??
           (placings.length > 0
-            ? t('Tap a lit ability.', 'Tippe eine leuchtende Fähigkeit an.')
+            ? t('Tap a lit ability.', 'Tippe auf eine helle Fähigkeit.')
             : t('No ability takes these cards.', 'Diese Karten passen zu keiner Fähigkeit.'))
         }
       >
@@ -528,7 +528,7 @@ function Arena({
                 : !blind
                   ? t(
                       'Tap a lit ability on the other side.',
-                      'Tippe drüben eine leuchtende Fähigkeit an.',
+                      'Tippe drüben auf eine helle Fähigkeit.',
                     )
                   : bombs.length > 1
                     ? t(
@@ -557,7 +557,7 @@ function Arena({
                     'Choose a card to hide. It becomes a wild card.',
                     'Wähle eine Karte zum Verbergen. Sie zählt als Joker.',
                   )
-                : t('Tap a lit ability.', 'Tippe eine leuchtende Fähigkeit an.'))
+                : t('Tap a lit ability.', 'Tippe auf eine helle Fähigkeit.'))
             }
           >
             {back}

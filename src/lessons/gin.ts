@@ -126,8 +126,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Scroll down if Mia’s hand is out of sight. After a knock the game adds Mia’s spare cards to your melds if they fit. The 8 of Hearts fits after your 7 and stops counting.',
-            'Scrolle bei Bedarf zu Mias Karten. Nach dem Klopfen legt das Spiel passende Karten an deine Kombinationen an. Mias Herz-8 passt hinter deine 7 und zählt nicht mehr.',
+            'After a knock the game adds Mia’s spare cards to your melds if they fit. The 8 of Hearts fits after your 7 and stops counting.',
+            'Nach dem Klopfen legt das Spiel passende Karten an deine Kombinationen an. Mias Herz-8 passt hinter deine 7 und zählt nicht mehr.',
           ),
         },
         {
