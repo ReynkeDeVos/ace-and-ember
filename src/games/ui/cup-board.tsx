@@ -23,7 +23,7 @@ import type { Outcome } from '#/games/duel'
 import { spoken, t } from '#/lib/language'
 import { useReplayed } from '#/lib/replay'
 
-import { does, DuelEnding, tut, namesOf, type BoardProps } from './table-parts'
+import { cardsText, does, DuelEnding, tut, namesOf, type BoardProps } from './table-parts'
 
 type NameOf = (seat: number) => string
 
@@ -38,7 +38,7 @@ const SHEET = spoken(() => ({
       {
         n: 3,
         name: t('Final', 'Finale'),
-        from: [t('Winner of 1', 'Sieger aus 1'), t('Winner of 2', 'Sieger aus 2')],
+        from: [t('Winner of 1', 'Wer 1 gewinnt'), t('Winner of 2', 'Wer 2 gewinnt')],
       },
     ],
   ],
@@ -50,35 +50,35 @@ const SHEET = spoken(() => ({
     [
       {
         n: 3,
-        name: t('Duel 3, winners', 'Duell 3, Sieger'),
-        from: [t('Winner of 1', 'Sieger aus 1'), t('Winner of 2', 'Sieger aus 2')],
+        name: t('Duel 3, unbeaten', 'Duell 3, unbesiegt'),
+        from: [t('Winner of 1', 'Wer 1 gewinnt'), t('Winner of 2', 'Wer 2 gewinnt')],
       },
       {
         n: 4,
-        name: t('Duel 4, losers', 'Duell 4, Verlierer'),
-        from: [t('Loser of 1', 'Verlierer aus 1'), t('Loser of 2', 'Verlierer aus 2')],
+        name: t('Duel 4, last chance', 'Duell 4, letzte Chance'),
+        from: [t('Loser of 1', 'Wer 1 verliert'), t('Loser of 2', 'Wer 2 verliert')],
       },
     ],
     [
       {
         n: 5,
-        name: t('Duel 5, losers', 'Duell 5, Verlierer'),
-        from: [t('Loser of 3', 'Verlierer aus 3'), t('Winner of 4', 'Sieger aus 4')],
+        name: t('Duel 5, last chance', 'Duell 5, letzte Chance'),
+        from: [t('Loser of 3', 'Wer 3 verliert'), t('Winner of 4', 'Wer 4 gewinnt')],
       },
     ],
     [
       {
         n: 6,
         name: t('Final', 'Finale'),
-        from: [t('Winner of 3', 'Sieger aus 3'), t('Winner of 5', 'Sieger aus 5')],
+        from: [t('Winner of 3', 'Wer 3 gewinnt'), t('Winner of 5', 'Wer 5 gewinnt')],
       },
     ],
     [
       {
         n: 7,
         name: t(
-          'Last duel, if the loser of 6 had never lost before',
-          'Letztes Duell, falls in 6 jemand zum ersten Mal verliert',
+          'Duel 7, both sides now have one loss',
+          'Duell 7, beide Seiten haben jetzt einmal verloren',
         ),
         from: ['', ''],
       },
@@ -158,6 +158,7 @@ function CupBoard<View extends { phase: string; winner: number | null }, Action>
     const names = mine.at.map((seat) => seats[seat]!)
     const rival = mine.at.find((seat) => seat !== me) ?? me
     const onGo = isMatch ? onOnward : () => setLeft(true)
+    const next = isMatch ? t('Next game', 'Nächstes Spiel') : t('Show bracket', 'Zum Turnierplan')
     const { winner } = mine.view
     return (
       <>
@@ -171,10 +172,10 @@ function CupBoard<View extends { phase: string; winner: number | null }, Action>
           </p>
         ) : (
           <Drawer>
-            <DrawerTrigger className="relative mb-1.5 h-7 shrink-0 text-left text-base after:absolute after:inset-x-0 after:top-0 after:-bottom-4">
-              <span className="flex h-full items-center gap-2 px-3">
+            <DrawerTrigger className="min-h-[44px] shrink-0 text-left text-base leading-tight">
+              <span className="flex items-center gap-2 px-3">
                 <Trophy className="size-4.5 shrink-0 text-light" aria-hidden="true" />
-                <span className="min-w-0 truncate">
+                <span className="min-w-0 wrap-anywhere">
                   {nameOfDuel(view, mine.n)}
                   {view.across.map((duel) => `. ${newsOfDuel(duel, nameOf)}`)}
                 </span>
@@ -209,11 +210,12 @@ function CupBoard<View extends { phase: string; winner: number | null }, Action>
                 {onGo ? (
                   <Button onClick={onGo}>
                     {winner === null
-                      ? t('A draw. Go on', 'Unentschieden. Weiter')
+                      ? t('A draw.', 'Unentschieden.')
                       : t(
-                          `${does(nameOf(mine.at[winner]!), 'win')}. Go on`,
-                          `${tut(nameOf(mine.at[winner]!), 'gewinnst', 'gewinnt')}. Weiter`,
-                        )}
+                          `${does(nameOf(mine.at[winner]!), 'win')}.`,
+                          `${tut(nameOf(mine.at[winner]!), 'gewinnst', 'gewinnt')}.`,
+                        )}{' '}
+                    {next}
                   </Button>
                 ) : (
                   <Button disabled>
@@ -252,8 +254,8 @@ function CupBoard<View extends { phase: string; winner: number | null }, Action>
                     'Du bist ausgeschieden. Sieh zu, wer den Pokal gewinnt.',
                   )
                 : t(
-                    'The others decide who you play next.',
-                    'Die anderen entscheiden, gegen wen du als Nächstes spielst.',
+                    'It’s still open who you face next.',
+                    'Noch ist offen, gegen wen du als Nächstes spielst.',
                   ))
           }
         >
@@ -284,8 +286,8 @@ const newsOfDuel = ({ at, turn, score, left }: CupView['across'][number], nameOf
         `${nameOf(at[0])} und ${nameOf(at[1])} sind fertig`,
       )
     : t(
-        `${nameOf(at[0])} ${score[0]}:${score[1]} ${nameOf(at[1])}, ${left} cards left`,
-        `${nameOf(at[0])} ${score[0]}:${score[1]} ${nameOf(at[1])}, noch ${left} Karten`,
+        `${nameOf(at[0])} ${score[0]}:${score[1]} ${nameOf(at[1])}, ${cardsText(left)} left`,
+        `${nameOf(at[0])} ${score[0]}:${score[1]} ${nameOf(at[1])}, noch ${cardsText(left)}`,
       )
 
 /** All duels of the tournament from the first round to the final. */
@@ -336,11 +338,11 @@ function Duel({
     <section
       aria-label={name}
       className={cn(
-        'rounded-md px-3 py-1.5 text-base leading-tight',
+        'min-w-0 rounded-md px-2 py-1.5 text-base leading-tight sm:px-3',
         live || (at && !done) ? 'bg-panel outline-2 outline-light' : 'bg-panel/70',
       )}
     >
-      <h3 className="flex justify-between font-sans text-sm font-medium text-paper-dim">
+      <h3 className="mb-1 flex flex-wrap justify-between gap-x-1 font-sans text-sm leading-tight font-bold text-paper-dim">
         {name}
         {live && (
           <span className="lining-nums">{t(<>{live.left} left</>, <>noch {live.left}</>)}</span>
@@ -357,14 +359,16 @@ function Duel({
               'flex items-center gap-1.5',
               seat === undefined && 'text-paper-dim',
               won && 'font-extrabold text-light',
-              done && !won && 'opacity-60',
+              done && !won && 'text-paper-dim',
             )}
           >
-            <span className="min-w-0 truncate">
+            <span className="min-w-0 wrap-anywhere">
               {seat === undefined ? from[place] : nameOf(seat)}
             </span>
             {won && <Trophy className="size-4 shrink-0" aria-label={t('won', 'gewonnen')} />}
-            {reached !== undefined && <span className="ml-auto lining-nums">{score(reached)}</span>}
+            {reached !== undefined && (
+              <span className="ml-auto shrink-0 lining-nums tabular-nums">{score(reached)}</span>
+            )}
           </p>
         )
       })}

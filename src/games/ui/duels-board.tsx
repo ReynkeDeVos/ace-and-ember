@@ -130,7 +130,7 @@ function HeroChoice({
         result
       ) : moves.length === 0 ? (
         <Waiting
-          hint={notice ?? t('Both of you choose a hero.', 'Ihr wählt beide einen Helden.')}
+          hint={notice ?? t('Both of you choose a hero.', 'Ihr wählt beide eine Figur.')}
           who={nameOf(view.turn)}
         />
       ) : (
@@ -142,26 +142,31 @@ function HeroChoice({
                 ? wardText(HEROES()[hero].nemesis.ward)
                 : HEROES()[hero].line
               : nemesis
-                ? t(
-                    'And who do you fight? Choose your Nemesis.',
-                    'Und gegen wen kämpfst du? Wähle deine Nemesis.',
-                  )
-                : t('Who do you play? Choose a hero.', 'Wen spielst du? Wähle einen Helden.'))
+                ? t('Choose your Nemesis.', 'Wähle deine Nemesis.')
+                : t('Choose your hero.', 'Wähle deine Figur.'))
           }
         >
           {hero && (
             <SheetDrawer
               fighter={newcomer(hero, nemesis)}
-              trigger={<Button variant="quiet">{t('Abilities', 'Fähigkeiten')}</Button>}
+              trigger={
+                <Button size="small" variant="quiet">
+                  {t('Abilities', 'Fähigkeiten')}
+                </Button>
+              }
             />
           )}
-          <Button disabled={!hero} onClick={() => hero && onAction({ type: 'pick', hero })}>
+          <Button
+            size="small"
+            disabled={!hero}
+            onClick={() => hero && onAction({ type: 'pick', hero })}
+          >
             {hero
               ? t(
                   `${nemesis ? 'Fight' : 'Play'} the ${HEROES()[hero].name}`,
-                  `${HEROES()[hero].name}: ${nemesis ? 'bekämpfen' : 'spielen'}`,
+                  `${HEROES()[hero].name} ${nemesis ? 'bekämpfen' : 'spielen'}`,
                 )
-              : t('Choose one', 'Triff eine Wahl')}
+              : t('Tap a portrait', 'Tippe auf ein Bild')}
           </Button>
         </ActionPanel>
       )}
@@ -434,22 +439,16 @@ function Arena({
       const later = waiting.find((move) => !move.fire)
       const effect = effectAt(mine, spot, mine.slots[spot]!.length + added)
       return (
-        <ActionPanel
-          hint={
-            notice ??
-            t(
-              `${abilityOf(mine, spot).name}: ${effectText(effect ?? {})}. Now, or do you wait for more?`,
-              `${abilityOf(mine, spot).name}: ${effectText(effect ?? {})}. Jetzt, oder wartest du auf mehr?`,
-            )
-          }
-        >
+        <ActionPanel hint={notice ?? `${abilityOf(mine, spot).name}: ${effectText(effect ?? {})}.`}>
           {later && (
-            <Button variant="quiet" onClick={() => onAction(later)}>
+            <Button size="small" variant="quiet" onClick={() => onAction(later)}>
               {t('Wait for more', 'Auf mehr warten')}
             </Button>
           )}
           {now && (
-            <Button onClick={() => onAction(now)}>{t('Use it now', 'Jetzt einsetzen')}</Button>
+            <Button size="small" onClick={() => onAction(now)}>
+              {t('Use it now', 'Jetzt einsetzen')}
+            </Button>
           )}
         </ActionPanel>
       )
@@ -473,23 +472,27 @@ function Arena({
         hint={
           notice ??
           (placings.length > 0
-            ? t('Tap a lit ability.', 'Tippe eine leuchtende Fähigkeit an.')
-            : t('These cards fit nowhere together.', 'Diese Karten passen nirgends zusammen hin.'))
+            ? t('Tap a lit ability.', 'Tippe auf eine helle Fähigkeit.')
+            : t('No ability takes these cards.', 'Diese Karten passen zu keiner Fähigkeit.'))
         }
       >
         {kind && (
           <Button
             variant="quiet"
+            size="small"
             disabled={!moves.some((move) => move.type === kind && move.cardId === single.id)}
             onClick={() => {
               setPicked([])
               setMode({ type: kind, cardId: single.id })
             }}
           >
-            {ITEM()[kind]}
+            {kind === 'potion' && !mine.wound
+              ? t('Potion: no wounds', 'Trank: keine Wunden')
+              : ITEM()[kind]}
           </Button>
         )}
         <Button
+          size="small"
           disabled={!next}
           variant={next && total < next.sum ? 'quiet' : undefined}
           onClick={() => onAction({ type: 'level', cardIds: ids })}
@@ -525,22 +528,22 @@ function Arena({
                 : !blind
                   ? t(
                       'Tap a lit ability on the other side.',
-                      'Tippe drüben eine leuchtende Fähigkeit an.',
+                      'Tippe drüben auf eine helle Fähigkeit.',
                     )
                   : bombs.length > 1
                     ? t(
-                        'Tap a lit ability on the other side, or hit the hand.',
-                        'Tippe drüben eine leuchtende Fähigkeit an, oder triff die Hand.',
+                        'Hit a lit ability or a random card in their hand.',
+                        'Triff eine helle Fähigkeit oder eine zufällige Handkarte der Gegenseite.',
                       )
                     : t(
-                        'Nothing lies there to hit. A random card in the hand is left.',
-                        'Drüben liegt nichts. Es bleibt eine zufällige Karte auf der Hand.',
+                        'The bomb can only hit a random card in their hand.',
+                        'Die Bombe kann nur eine zufällige Handkarte der Gegenseite treffen.',
                       ))
             }
           >
             {back}
             <Button disabled={!blind} onClick={() => blind && onAction(blind)}>
-              {t('Hit the hand', 'Die Hand treffen')}
+              {t('Hit hand', 'Hand treffen')}
             </Button>
           </ActionPanel>
         )
@@ -551,10 +554,10 @@ function Arena({
               notice ??
               (ids.length === 0
                 ? t(
-                    'Choose the card to hide. It counts as whatever you need.',
-                    'Wähle die Karte zum Verbergen. Sie zählt als das, was du brauchst.',
+                    'Choose a card to hide. It becomes a wild card.',
+                    'Wähle eine Karte zum Verbergen. Sie zählt als Joker.',
                   )
-                : t('Tap a lit ability.', 'Tippe eine leuchtende Fähigkeit an.'))
+                : t('Tap a lit ability.', 'Tippe auf eine helle Fähigkeit.'))
             }
           >
             {back}
@@ -565,15 +568,22 @@ function Arena({
           <ActionPanel
             hint={
               notice ??
-              t(
-                `${mine.wound ? cardName(mine.wound) : 'A wound'} comes back. ${placings.length > 0 ? 'Tap a lit ability, or take it.' : ''}`,
-                `${mine.wound ? cardName(mine.wound) : 'Eine Wunde'} kommt zurück. ${placings.length > 0 ? 'Tippe eine leuchtende Fähigkeit an, oder nimm sie.' : ''}`,
-              )
+              (placings.length > 0
+                ? t(
+                    'Tap a lit ability or take the healed card into your hand.',
+                    'Tippe auf eine helle Fähigkeit oder nimm die geheilte Karte auf die Hand.',
+                  )
+                : t(
+                    'The healed card goes into your hand.',
+                    'Die geheilte Karte kommt auf deine Hand.',
+                  ))
             }
           >
             {back}
-            <Button onClick={() => toHand && onAction(toHand)}>
-              {t('Into my hand', 'Auf meine Hand')}
+            <Button size="small" disabled={!toHand} onClick={() => toHand && onAction(toHand)}>
+              {mine.wound
+                ? t(`Take the ${cardName(mine.wound)}`, `${cardName(mine.wound)} nehmen`)
+                : t('Into my hand', 'Auf die Hand')}
             </Button>
           </ActionPanel>
         )
@@ -634,10 +644,11 @@ function Defence({
         `${abilityOf(theirs, slot).name} ${t('hits for', 'trifft für')} ${damage}. ${ward ? wardText(ward) : ''}`
       }
     >
-      <Button variant="danger" onClick={() => act({ type: 'defend', cardIds: [] })}>
+      <Button size="small" variant="danger" onClick={() => act({ type: 'defend', cardIds: [] })}>
         {t(<>Take {damage}</>, <>{damage} einstecken</>)}
       </Button>
       <Button
+        size="small"
         disabled={!stopped}
         onClick={() => act({ type: 'defend', cardIds: chosen.map(({ id }) => id) })}
       >
@@ -645,8 +656,8 @@ function Defence({
           ? t('You cannot defend', 'Keine Abwehr möglich')
           : !stopped
             ? chosen.length === 0
-              ? t('Or defend', 'Oder wehr dich')
-              : t('Does not work', 'Hilft nicht')
+              ? t('Defend', 'Abwehren')
+              : t('Can’t block', 'Keine Abwehr')
             : stopped >= damage
               ? t('Stop it all', 'Alles abwehren')
               : t(
@@ -677,8 +688,8 @@ function Lying({ cards, owner, seat }: { cards: Lain; owner: string; seat: numbe
           data-closed={card ? undefined : ''}
           style={travels(card?.id ?? `${owner}-${i}`)}
           className={cn(
-            'relative h-12 min-h-5 w-full shrink short:h-8',
-            i > 0 && '-mt-5 short:-mt-2',
+            'relative h-12 min-h-5 w-full shrink short:h-10',
+            i > 0 && '-mt-5 short:-mt-3',
           )}
         >
           {card ? <CardFace card={card} game="duels" /> : <CardBack game="duels" />}
@@ -776,7 +787,7 @@ function FighterBar({
             `${name}: ${heroName(fighter)}, ${life} Leben. Fähigkeiten zeigen`,
           )}
           className={cn(
-            'relative mx-3 mb-2 flex h-17 shrink-0 items-stretch gap-2.5 rounded-card pr-2 text-left short:h-11',
+            'relative mx-3 mb-2 flex h-17 shrink-0 items-stretch gap-2.5 rounded-card pr-2 text-left short:h-11 short:gap-1.5',
             active ? 'bg-paper text-ink' : 'bg-panel',
           )}
         >
@@ -801,7 +812,7 @@ function FighterBar({
             />
           </span>
           <span className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-base leading-tight short:grid short:grid-cols-[minmax(0,1fr)_auto] short:content-center short:items-center">
-            <span className="flex items-baseline gap-2">
+            <span className="flex items-baseline gap-2 short:gap-1">
               <strong className="truncate">{online ? name : `${name}, offline`}</strong>
               <span className="truncate text-sm">
                 <span className="short:hidden">
@@ -842,7 +853,7 @@ function FighterBar({
                 <Meter value={life} max={DECK} label={t(`${name}: life`, `${name}: Leben`)} />
               )}
             </span>
-            <span className="flex gap-3 text-sm leading-none font-bold lining-nums short:gap-2">
+            <span className="flex gap-3 text-sm leading-none font-bold lining-nums short:gap-1.5">
               <Count Icon={Heart} n={life} label={t('life', 'Leben')} />
               <Count Icon={Droplet} n={woundCount} label={t('wounds', 'Wunden')} />
               {!shown?.length && (
@@ -874,7 +885,7 @@ function FighterBar({
 }
 function Count({ Icon, n, label }: { Icon: typeof Heart; n: number | string; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex items-center gap-1 short:gap-0.5">
       <Icon className="size-4" aria-label={label} /> {n}
     </span>
   )
@@ -929,7 +940,7 @@ export function newsOf(view: DuelsView, nameOf: (seat: number) => string): strin
           ? [
               t(
                 `${does(name, 'use')} a ${ITEM()[ITEM_OF[suit]].toLowerCase()}.`,
-                `${tut(name, 'nutzt', 'nutzt')} einen Gegenstand: ${ITEM()[ITEM_OF[suit]]}.`,
+                `${tut(name, 'nutzt', 'nutzt')} ${suit === 'clubs' ? 'eine' : 'einen'} ${ITEM()[ITEM_OF[suit]]}.`,
               ),
             ]
           : []

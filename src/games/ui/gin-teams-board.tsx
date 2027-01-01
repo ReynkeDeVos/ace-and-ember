@@ -21,7 +21,7 @@ const handText = (
   nameOf: (seat: number) => string,
 ) =>
   winner === null
-    ? t('nobody won', 'niemand gewinnt')
+    ? t('this hand doesn’t count', 'diese Runde zählt nicht')
     : t(
         `${does(nameOf(at[winner]!), 'get')} ${points}`,
         `${tut(nameOf(at[winner]!), 'bekommst', 'bekommt')} ${points}`,
@@ -89,14 +89,14 @@ export function GinTeamsBoard({
           </ul>
           <p
             data-across=""
-            className="flex h-9 shrink-0 items-center gap-2 px-3 pb-1.5 text-base leading-tight"
+            className="flex min-h-9 shrink-0 items-center gap-2 px-3 pb-1.5 text-base leading-tight"
           >
             {across.top && !across.result && (
-              <span className="h-full w-5.5 shrink-0" aria-hidden="true">
+              <span className="h-7.5 w-5.5 shrink-0" aria-hidden="true">
                 <CardFace card={across.top} game="gin" />
               </span>
             )}
-            <span className="min-w-0 truncate">
+            <span className="min-w-0 wrap-anywhere">
               {t(
                 <>
                   {nameOf(partner)} against {nameOf(across.at.find((seat) => seat !== partner)!)}:{' '}
@@ -123,17 +123,17 @@ export function GinTeamsBoard({
               notice ??
               (!gain
                 ? t(
-                    `${capital(handText(done, at, nameOf))}. ${nameOf(partner)} still plays.`,
+                    `${capital(handText(done, at, nameOf))}. ${nameOf(partner)} is still playing.`,
                     `${capital(handText(done, at, nameOf))}. ${nameOf(partner)} spielt noch.`,
                   )
                 : gain.team === null
                   ? t(
-                      'Both teams have won the same, so nobody gets points.',
-                      'Beide Teams haben gleich viel gewonnen, also bekommt niemand Punkte.',
+                      'Both teams are tied. No points this round.',
+                      'Gleichstand. Kein Team bekommt Punkte.',
                     )
                   : t(
-                      `${capital(handText(done, at, nameOf))}, ${handText(across.result!, across.at, nameOf)}. That makes ${gain.points} for ${teamName(gain.team, me, nameOf)}.`,
-                      `${capital(handText(done, at, nameOf))}, ${handText(across.result!, across.at, nameOf)}. Das macht ${gain.points} für ${gain.team === teamOf(me) ? `dich und ${nameOf(partner)}` : teamName(gain.team, me, nameOf)}.`,
+                      `${done.winner === null ? 'Your hand doesn’t count. ' : ''}${gain.points} ${gain.points === 1 ? 'point' : 'points'} for ${gain.team === teamOf(me) ? `you and ${nameOf(partner)}` : teamName(gain.team, me, nameOf)}.`,
+                      `${done.winner === null ? 'Deine Runde zählt nicht. ' : ''}${gain.points} ${gain.points === 1 ? 'Punkt' : 'Punkte'} für ${gain.team === teamOf(me) ? `dich und ${nameOf(partner)}` : teamName(gain.team, me, nameOf)}.`,
                     ))
             }
           >

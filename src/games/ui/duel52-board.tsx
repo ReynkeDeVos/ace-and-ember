@@ -31,6 +31,7 @@ import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { cardName, type Card } from '#/games/cards'
 import {
   BANNER_POWERS,
+  banneredBy,
   healthOf,
   HERO_POWERS,
   isWarrior,
@@ -123,6 +124,8 @@ export function Duel52Board({
   const unit = pick?.kind === 'unit' ? units.find(({ uid }) => uid === pick.uid) : undefined
   const card = pick?.kind === 'card' ? hand.find(({ id }) => id === pick.id) : undefined
   const hero = view.heroes[side]
+  const hasHero = hero && hero.state !== 'gone'
+  const fullHand = hand.length > (hasHero ? 4 : 6)
 
   const own = moves.filter((move) =>
     asking
@@ -252,9 +255,10 @@ export function Duel52Board({
         me={solo ? -1 : view.me}
         turn={result ? null : view.turn}
         holds={solo ? undefined : view.handCounts}
+        className={cn('short:pb-1', seats.length === 4 && 'gap-1 px-2 *:px-1.5')}
       >
         {(seat) => (
-          <span className="flex items-center gap-1.5">
+          <span className={cn('flex items-center gap-1.5', seats.length === 4 && 'gap-1 text-sm')}>
             <span className={cn('size-3 shrink-0 rounded-full', SIDE_INK[sideOf(view, seat)])} />
             {cardsText(view.handCounts[seat])}
           </span>
@@ -277,7 +281,7 @@ export function Duel52Board({
 
       <div
         style={{ gridTemplateColumns: `repeat(${view.lanes.length}, minmax(0, 1fr))` }}
-        className="grid min-h-0 flex-1 gap-1.5 px-2"
+        className="grid min-h-0 flex-1 gap-0.5 px-1 sm:gap-1.5 sm:px-2"
       >
         {view.lanes.map((sides, lane) => {
           const open = lanes.has(lane)
@@ -287,7 +291,7 @@ export function Duel52Board({
               // oxlint-disable-next-line react/no-array-index-key
               key={lane}
               aria-label={t(`Lane ${lane + 1}`, `Bahn ${lane + 1}`)}
-              className="relative flex min-h-0 min-w-0 flex-col gap-1 rounded-card bg-black/30 p-1"
+              className="relative flex min-h-0 min-w-0 flex-col gap-1 rounded-card bg-black/30 p-0.5 sm:p-1 short:gap-0.5"
             >
               {order.map((s) => (
                 <Troop
@@ -303,7 +307,7 @@ export function Duel52Board({
               ))}
               <p
                 className={cn(
-                  'flex h-6 shrink-0 items-center justify-center gap-1 truncate rounded-xs text-sm font-bold',
+                  'flex h-6 shrink-0 items-center justify-center gap-1 truncate rounded-xs text-sm font-bold short:h-5',
                   view.won[lane] === null || view.won[lane] === undefined
                     ? 'bg-paper/10 text-paper-dim'
                     : 'bg-light text-ink',
@@ -347,22 +351,27 @@ export function Duel52Board({
         })}
       </div>
 
-      <div className="flex h-29 shrink-0 gap-2 px-2 pt-3 pb-2 short:h-22 wide:h-38">
-        {hero && hero.state !== 'gone' && (
+      <div
+        className={cn(
+          'flex h-29 shrink-0 gap-1 px-2 pt-3 pb-2 short:h-20 sm:gap-2 wide:h-36',
+          fullHand && 'max-[420px]:h-34 max-[420px]:short:h-30',
+        )}
+      >
+        {hasHero && (
           <button
             type="button"
             disabled={!active || asking}
             aria-pressed={pick?.kind === 'hero'}
             aria-label={t(
               `Your hero, ${ROLES()[hero.card.rank]?.name}`,
-              `Dein Held, ${ROLES()[hero.card.rank]?.name}`,
+              `Deine Heldenkarte, ${ROLES()[hero.card.rank]?.name}`,
             )}
             onClick={() => {
               reset()
               setPick(pick?.kind === 'hero' ? null : { kind: 'hero' })
             }}
             className={cn(
-              'relative aspect-[5/7] h-full shrink-0 rounded-card outline-2 outline-accent',
+              'relative aspect-[5/7] h-full max-h-21 shrink-0 self-center rounded-card outline-2 outline-accent sm:max-h-none',
               hero.state === 'used' && 'brightness-60',
               pick?.kind === 'hero' && '-translate-y-1.5 outline-4 outline-light',
             )}
@@ -384,8 +393,14 @@ export function Duel52Board({
               ? (actor === view.me ? (view.glimpse ?? []) : view.hand).map(({ id }) => id).join(' ')
               : undefined
           }
-          style={{ gridTemplateColumns: `repeat(${Math.max(5, hand.length)}, minmax(0, 1fr))` }}
-          className="grid min-w-0 flex-1 card-row gap-1 [--fit:5.5rem] wide:gap-2"
+          style={{
+            gridTemplateColumns: `repeat(${Math.max(hasHero ? 4 : 5, hand.length)}, minmax(0, 1fr))`,
+          }}
+          className={cn(
+            'grid min-w-0 flex-1 card-row auto-rows-fr gap-1 [--fit:5.5rem] wide:gap-2',
+            fullHand && 'max-[420px]:gap-y-2',
+            fullHand && (hand.length > 6 ? 'max-[420px]:grid-cols-4!' : 'max-[420px]:grid-cols-3!'),
+          )}
         >
           {hand.map((c) => (
             <CardButton
@@ -403,7 +418,11 @@ export function Duel52Board({
           ))}
         </div>
         <span className="flex shrink-0 flex-col items-center justify-center text-sm leading-tight">
-          <Pile game="duel52" empty={view.deckCount === 0} className="mb-1 h-12 w-8.5" />
+          <Pile
+            game="duel52"
+            empty={view.deckCount === 0}
+            className="mb-1 h-12 w-8.5 short:h-9 short:w-6.5"
+          />
           {t(`${view.deckCount} left`, `noch ${view.deckCount}`)}
         </span>
       </div>
@@ -425,19 +444,23 @@ export function Duel52Board({
           <ActionPanel
             hint={
               notice ??
-              (pick?.kind === 'hero' && hero
-                ? `${ROLES()[hero.card.rank]?.name}: ${HERO_POWERS()[hero.card.rank]}`
-                : card
-                  ? `${roleOf(view, card.rank).name}: ${roleOf(view, card.rank).power}`
-                  : unit
-                    ? aboutUnit(view, unit)
-                    : ((view.actions === 3 || hasLooked(view)) &&
-                        view.events.length > 0 &&
-                        newsOf(view, nameOf)) ||
-                      t(
-                        `${view.actions} ${view.actions === 1 ? 'action' : 'actions'} left.`,
-                        `Noch ${view.actions} ${view.actions === 1 ? 'Aktion' : 'Aktionen'}.`,
-                      ))
+              (pick?.kind === 'hero' && hero ? (
+                `${ROLES()[hero.card.rank]?.name}: ${HERO_POWERS()[hero.card.rank]}`
+              ) : card ? (
+                `${roleOf(view, card.rank).name}: ${roleOf(view, card.rank).power}`
+              ) : unit ? (
+                aboutUnit(view, unit)
+              ) : (
+                <>
+                  {(view.actions === 3 || hasLooked(view)) &&
+                    view.events.length > 0 &&
+                    `${newsOf(view, nameOf)} `}
+                  {t(
+                    `${view.actions} ${view.actions === 1 ? 'action' : 'actions'} left.`,
+                    `Noch ${view.actions} ${view.actions === 1 ? 'Aktion' : 'Aktionen'}.`,
+                  )}
+                </>
+              ))
             }
           >
             {attack ? (
@@ -465,14 +488,16 @@ export function Duel52Board({
               <Button disabled>
                 {own.length > 0
                   ? t('Choose a lane', 'Wähle eine Bahn')
-                  : t('No action left', 'Keine Aktion übrig')}
+                  : view.actions === 0
+                    ? t('No action left', 'Keine Aktion übrig')
+                    : t('No open lane', 'Keine Bahn frei')}
               </Button>
             ) : flip ? (
               <Button onClick={() => play(flip)}>{t('Turn it over', 'Aufdecken')}</Button>
             ) : unit ? (
               <Button disabled>
                 {attacks.length > 0 || pairs.length > 0
-                  ? t('Tap a lit card', 'Tippe eine leuchtende Karte an')
+                  ? t('Tap a lit card', 'Helle Karte wählen')
                   : t('Nothing to do with it', 'Damit geht gerade nichts')}
               </Button>
             ) : (
@@ -495,18 +520,20 @@ function Idle({
 }) {
   const wait = moves.find((move) => move.type === 'wait')
   const end = moves.find((move) => move.type === 'end')
+  if (end && moves.length === 1)
+    return <Button onClick={() => play(end)}>{t('End my turn', 'Zug beenden')}</Button>
   if (wait)
     return (
       <Button onClick={() => play(wait)}>
-        {t('Nothing is possible, go on', 'Nichts ist möglich, weiter')}
+        {t('No moves left. Pass', 'Kein Zug möglich. Passen')}
       </Button>
     )
   return (
     <>
-      <Button disabled>
+      <Button size="small" disabled>
         {actions === 0
-          ? t('Your hero can still act', 'Dein Held kann noch handeln')
-          : t(`${actions} to go, choose a card`, `Noch ${actions}, wähle eine Karte`)}
+          ? t('Select your hero', 'Heldenkarte wählen')
+          : t('Choose a card', 'Karte wählen')}
       </Button>
       {end && (
         <Button variant="quiet" onClick={() => play(end)}>
@@ -548,14 +575,14 @@ function HeroButton({
       )}
       <Button disabled>
         {state === 'used'
-          ? t('Has cast in this turn', 'Hat in diesem Zug schon gewirkt')
+          ? t('Already cast this turn', 'Schon gewirkt')
           : moves.length === 0
             ? t('Not possible now', 'Geht gerade nicht')
             : ready
               ? t('Choose a lane', 'Wähle eine Bahn')
               : moves.some((move) => move.type === 'cast' && move.cardId)
                 ? t('Tap a card in your hand', 'Tippe eine Handkarte an')
-                : t('Tap a lit card', 'Tippe eine leuchtende Karte an')}
+                : t('Tap a lit card', 'Helle Karte wählen')}
       </Button>
     </>
   )
@@ -620,13 +647,15 @@ function Question({
               ? card
                 ? move
                   ? BANNER_POWERS()[card.rank]
-                  : t(
-                      'No card of this number is left in the deck.',
-                      'Von dieser Zahl ist keine Karte mehr im Deck.',
-                    )
+                  : banneredBy(view, view.turn, card.rank)
+                    ? t('This rank already has a banner.', 'Dieser Wert hat schon ein Banner.')
+                    : t(
+                        'No card of this rank is left in the deck.',
+                        'Von diesem Wert ist keine Karte mehr im Deck.',
+                      )
                 : t(
-                    'Choose a hand card. Its number gets a banner and becomes stronger.',
-                    'Wähle eine Handkarte. Ihre Zahl bekommt ein Banner und wird stärker.',
+                    'Choose a card. Its rank gets a banner with a power of its own.',
+                    'Wähle eine Karte. Ihr Wert bekommt ein Banner mit eigener Kraft.',
                   )
               : t('Throw one card away.', 'Wirf eine Karte ab.'))
           }
@@ -678,10 +707,10 @@ function Question({
           <Button variant="quiet" onClick={() => play({ type: 'move', unit: null })}>
             {t('Nobody', 'Niemand')}
           </Button>
-          <Button disabled={!chosen} onClick={() => chosen && play(chosen)}>
+          <Button size="small" disabled={!chosen} onClick={() => chosen && play(chosen)}>
             {chosen
               ? t('Bring this one', 'Diese holen')
-              : t('Tap a lit card', 'Tippe eine leuchtende Karte an')}
+              : t('Tap a lit card', 'Helle Karte wählen')}
           </Button>
         </ActionPanel>
       )
@@ -704,10 +733,8 @@ function Question({
               {t('Look at a fort', 'Festung ansehen')}
             </Button>
           )}
-          <Button disabled={!chosen} onClick={() => chosen && play(chosen)}>
-            {chosen
-              ? t('Look at it', 'Ansehen')
-              : t('Tap a lit card', 'Tippe eine leuchtende Karte an')}
+          <Button size="small" disabled={!chosen} onClick={() => chosen && play(chosen)}>
+            {chosen ? t('Look at it', 'Ansehen') : t('Tap a lit card', 'Helle Karte wählen')}
           </Button>
         </ActionPanel>
       )
@@ -715,18 +742,12 @@ function Question({
     default:
       return (
         <ActionPanel
-          hint={
-            notice ??
-            t(
-              'Several powers at once. Which one comes next?',
-              'Mehrere Kräfte auf einmal. Welche kommt als Nächste?',
-            )
-          }
+          hint={notice ?? t('Which power goes next?', 'Welche Kraft kommt als Nächstes?')}
         >
-          <Button disabled={!chosen} onClick={() => chosen && play(chosen)}>
+          <Button size="small" disabled={!chosen} onClick={() => chosen && play(chosen)}>
             {chosen
               ? t('This one next', 'Diese als Nächste')
-              : t('Tap a lit card', 'Tippe eine leuchtende Karte an')}
+              : t('Tap a lit card', 'Helle Karte wählen')}
           </Button>
         </ActionPanel>
       )
@@ -753,7 +774,9 @@ function Troop({
   disabled: boolean
   onTouch: (uid: number) => void
 }) {
-  const columns = units.length > 6 ? 3 : units.length > 1 ? 2 : 1
+  // Three players share four narrower lanes, each with three rows of troops.
+  const narrow = view.seats === 3
+  const columns = units.length > (narrow ? 6 : 8) ? 3 : units.length > (narrow ? 2 : 1) ? 2 : 1
   const rows = Math.ceil(units.length / columns)
   return (
     <div
@@ -762,7 +785,8 @@ function Troop({
         gridTemplateRows: `repeat(${Math.max(1, rows)}, minmax(0, auto))`,
       }}
       className={cn(
-        'grid min-h-0 flex-1 justify-center gap-1 p-0.5',
+        'grid min-h-0 flex-1 justify-center gap-0.5',
+        rows < 3 && 'sm:gap-1 sm:p-0.5',
         mine ? 'content-end' : 'content-start',
       )}
     >
@@ -827,7 +851,7 @@ function UnitCard({
       )}
       onClick={onTouch}
       className={cn(
-        'relative card-place min-h-0 min-w-0 rounded-card transition-[translate] duration-200',
+        'relative @container-size card-place min-h-0 min-w-0 rounded-card transition-[translate] duration-200',
         lit && 'z-10 outline-3 outline-danger',
         pressed && 'z-10 outline-4 outline-light',
       )}
@@ -863,21 +887,21 @@ function UnitCard({
       </span>
       {card && open && <PowerSign rank={card.rank} vampire={view.options.solo} />}
       {(damage > 0 || open) && (
-        <span className="absolute inset-x-0 -bottom-0.5 flex justify-center gap-0.5">
+        <span className="absolute inset-x-0 bottom-0 flex justify-center gap-px @max-[4rem]:justify-end">
           {Array.from({ length: health }, (_, i) => (
             <Droplet
               // oxlint-disable-next-line react/no-array-index-key
               key={i}
               aria-hidden="true"
               className={cn(
-                'size-4 stroke-ink stroke-2',
+                'size-[min(1rem,28cqmin)] stroke-ink stroke-2',
                 i < health - damage ? 'fill-glow-hearts' : 'fill-ink/80',
               )}
             />
           ))}
         </span>
       )}
-      <span className="absolute right-0.5 bottom-4 flex after-deal flex-col gap-0.5">
+      <span className="absolute right-0.5 bottom-[min(1rem,28cqmin)] flex after-deal flex-col gap-0.5">
         {asleep && <State Icon={Moon} label={t('asleep', 'schläft')} />}
         {unit.frozen && <State Icon={Snowflake} label={t('frozen', 'eingefroren')} cold />}
         {unit.rushed && (
@@ -896,11 +920,11 @@ function State({ Icon, label, cold = false }: { Icon: LucideIcon; label: string;
   return (
     <span
       className={cn(
-        'flex size-5 items-center justify-center rounded-full',
+        'flex size-[min(1.25rem,44cqmin)] items-center justify-center rounded-full',
         cold ? 'bg-glow-spades text-ink' : 'bg-ground text-light',
       )}
     >
-      <Icon className="size-3.5" aria-label={label} />
+      <Icon className="size-3/4" aria-label={label} />
     </span>
   )
 }
@@ -909,8 +933,11 @@ function PowerSign({ rank, vampire = false }: { rank: number; vampire?: boolean 
   const Icon = vampire && (rank === 3 || rank === 4) ? Droplet : POWER_ICON[rank]
   return (
     Icon && (
-      <span className="absolute bottom-1 left-1 flex size-5.5 after-deal items-center justify-center rounded-full bg-ink text-light">
-        <Icon className="size-4" aria-hidden="true" />
+      // Measured by the card, wherever it lies.
+      <span className="@container-size pointer-events-none absolute inset-0">
+        <span className="absolute bottom-[min(0.25rem,5cqmin)] left-[min(0.25rem,5cqmin)] flex size-[clamp(0.75rem,40cqmin,1.375rem)] after-deal items-center justify-center rounded-full bg-ink text-light">
+          <Icon className="size-3/4" aria-hidden="true" />
+        </span>
       </span>
     )
   )
@@ -955,7 +982,11 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
           ))}
           {forts.length > 0 && (
             <span
-              aria-label={t(`${forts.length} forts`, `${forts.length} Festungen`)}
+              aria-label={
+                forts.length === 1
+                  ? t('1 fort', '1 Festung')
+                  : t(`${forts.length} forts`, `${forts.length} Festungen`)
+              }
               className="flex items-center gap-0.5"
             >
               {forts.map(({ uid, card }) => {
@@ -989,16 +1020,10 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
               {hero && (
                 <p className="mt-1">
                   <strong>
-                    {t(
-                      <>
-                        Hero, {ROLES()[hero.card.rank]?.name} (
-                        {isWarrior(hero.card.rank) ? 'warrior' : 'mage'}):
-                      </>,
-                      <>
-                        {ROLES()[hero.card.rank]?.name} als Held (
-                        {isWarrior(hero.card.rank) ? 'Krieger' : 'Magier'}):
-                      </>,
-                    )}
+                    {ROLES()[hero.card.rank]?.name}{' '}
+                    {isWarrior(hero.card.rank)
+                      ? t('(warrior hero):', '(Heldenkarte, Kampf):')
+                      : t('(mage hero):', '(Heldenkarte, Magie):')}
                   </strong>{' '}
                   {HERO_POWERS()[hero.card.rank]}
                 </p>
@@ -1153,7 +1178,7 @@ function sentence(view: Duel52View, event: Duel52Event, nameOf: (seat: number) =
       )
     }
     case 'hero':
-      return t(`The hero enters${lane}.`, `Der Held kommt ins Spiel${lane}.`)
+      return t(`The hero enters${lane}.`, `Die Heldenkarte kommt ins Spiel${lane}.`)
     case 'fort':
       return t(`A fort rises${lane}.`, `Eine Festung entsteht${lane}.`)
     case 'lane':

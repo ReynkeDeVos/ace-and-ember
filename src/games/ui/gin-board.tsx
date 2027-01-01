@@ -52,11 +52,11 @@ export function GinBoard({
           holds={view.handCounts}
         >
           {(seat) => (
-            <>
-              <strong className="lining-nums">{view.scores[seat]}</strong> {t('of', 'von')}{' '}
+            <span className={cn(!view.pair.includes(seat) && 'text-sm')}>
+              <strong className="lining-nums tabular-nums">{view.scores[seat]}</strong>/
               {targetOf(view.options)}
-              {!view.pair.includes(seat) && t(', waits', ', wartet')}
-            </>
+              {!view.pair.includes(seat) && t(' · waits', ' · Pause')}
+            </span>
           )}
         </Players>
       )}
@@ -125,8 +125,8 @@ export function GinBoard({
           {waits ? (
             <p className="flex flex-5 items-center justify-center px-8 text-center text-xl text-balance">
               {t(
-                'You sit this hand out and play against the winner next.',
-                'Du setzt diese Runde aus und spielst als Nächstes gegen den Sieger.',
+                'You sit out this hand. When someone wins, you play them next.',
+                'Du setzt diese Runde aus. Wer gewinnt, spielt danach gegen dich.',
               )}
             </p>
           ) : (
@@ -181,20 +181,13 @@ function Hand({
       aria-label={t('Your hand', 'Deine Hand')}
       className="flex min-h-0 flex-5 flex-col px-3"
     >
-      <p className="flex shrink-0 justify-between pb-1.5 text-base">
+      <p className="flex shrink-0 justify-between gap-2 pb-2.5 text-base leading-tight">
         <span>
           {t('Deadwood', 'Restpunkte')} <strong className="lining-nums">{totalOf(deadwood)}</strong>
         </span>
-        <span>
-          {t(
-            <>
-              Knock with {view.limit} or less{view.double && ', counts double'}
-            </>,
-            <>
-              Klopfen mit höchstens {view.limit}
-              {view.double && ', zählt doppelt'}
-            </>,
-          )}
+        <span className="text-right">
+          {t(`Knock at ${view.limit} or less`, `Klopfen bis ${view.limit}`)}
+          {view.double && t(' · 2× points', ' · doppelte Punkte')}
         </span>
       </p>
       <ul className="grid min-h-0 flex-1 card-row grid-cols-6 grid-rows-[repeat(2,minmax(0,auto))] content-center gap-x-1.5 gap-y-3 pb-3 [--fit:7.5rem]">
@@ -266,10 +259,10 @@ function Moves({
           hint={
             notice ??
             (view.refused === 2
-              ? t('Nobody wanted that card. Draw one.', 'Niemand wollte diese Karte. Zieh eine.')
+              ? t('Both passed. Draw from the deck.', 'Beide passen. Zieh vom Stapel.')
               : t(
-                  `${does(rival, 'throw')} away the ${top}. Draw, or take it.`,
-                  `${tut(rival, 'wirfst', 'wirft')} ${top} ab. Zieh, oder nimm diese Karte.`,
+                  `${does(rival, 'discard')} the ${top}.`,
+                  `${tut(rival, 'wirfst', 'wirft')} ${top} ab.`,
                 ))
           }
         >
@@ -279,7 +272,7 @@ function Moves({
             disabled={!moves.some((move) => move.type === 'take')}
             onClick={() => onAction({ type: 'take' })}
           >
-            {t(<>Take the {top}</>, <>{top} nehmen</>)}
+            {t('Take it', 'Nehmen')}
           </Button>
         </ActionPanel>
       )
@@ -295,10 +288,10 @@ function Moves({
             (!chosen
               ? any
                 ? t(
-                    'You could knock. Choose the card you throw away.',
-                    'Du könntest klopfen. Wähle die Karte, die du abwirfst.',
+                    'You can knock. Choose a discard.',
+                    'Du kannst klopfen. Wähle eine Karte zum Abwerfen.',
                   )
-                : t('Choose a card to throw away.', 'Wähle eine Karte zum Abwerfen.')
+                : t('Choose a card to discard.', 'Wähle eine Karte zum Abwerfen.')
               : left === 0
                 ? t(
                     'Every card is in a meld. That is gin.',
@@ -320,7 +313,7 @@ function Moves({
             disabled={!chosen}
             onClick={() => onAction({ type: 'discard', cardId })}
           >
-            {t('Throw it away', 'Abwerfen')}
+            {t('Discard', 'Abwerfen')}
           </Button>
         </ActionPanel>
       )
@@ -366,8 +359,8 @@ export function newsOf(
 export function resultText({ result }: GinView, nameOf: (seat: number) => string) {
   if (!result?.knocker || result.winner === null)
     return t(
-      'Only two cards are left. This hand does not count.',
-      'Nur noch zwei Karten übrig. Diese Runde zählt nicht.',
+      'Only two cards remain in the deck. This hand doesn’t count.',
+      'Nur noch zwei Karten im Stapel. Diese Runde zählt nicht.',
     )
   const winner = t(
     does(nameOf(result.winner), 'get'),
@@ -405,7 +398,7 @@ function Showdown({ view, nameOf }: { view: GinView; nameOf: (seat: number) => s
       </div>
     )
   return (
-    <div className="flex min-h-0 flex-1 flex-col justify-evenly gap-3 overflow-y-auto px-3 pb-2">
+    <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col justify-evenly gap-2 overflow-y-auto px-3 pb-2">
       {[result.knocker, result.rival].map((spread) => (
         <Spread
           key={spread.seat}
@@ -429,16 +422,16 @@ function Spread({ spread, title, won }: { spread: GinSpread; title: string; won:
     {
       cards: spread.deadwood,
       ink: 'bg-danger',
-      what: t(`Deadwood ${totalOf(spread.deadwood)}`, `Restpunkte ${totalOf(spread.deadwood)}`),
+      what: t('Deadwood', 'Restpunkte'),
     },
   ].filter(({ cards }) => cards.length > 0)
   return (
     <section>
-      <h2 className={cn('text-3xl', won && 'text-light')}>{title}</h2>
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-2">
+      <h2 className={cn('text-2xl leading-tight', won && 'text-light')}>{title}</h2>
+      <div className="mt-1 flex gap-1.5">
         {groups.map(({ cards, ink, what }) => (
-          <div key={cards[0]!.id}>
-            <ul className="flex gap-0.5">
+          <div key={cards[0]!.id} style={{ flex: cards.length }}>
+            <ul aria-label={what} className="flex gap-0.5">
               {cards.map((card) => (
                 <li
                   key={card.id}
@@ -446,17 +439,32 @@ function Spread({ spread, title, won }: { spread: GinSpread; title: string; won:
                   data-card={card.id}
                   data-from={`seat-${spread.seat}`}
                   style={travels(card.id)}
-                  className="h-20 w-10 short:h-16 short:w-9"
+                  className="aspect-[5/8] min-w-0 flex-1"
                 >
                   <CardFace card={card} game="gin" />
                 </li>
               ))}
             </ul>
             <span aria-hidden="true" className={cn('mt-1 block h-1.5 rounded-xs', ink)} />
-            <span className="text-sm">{what}</span>
           </div>
         ))}
       </div>
+      <p className="mt-1 flex justify-between gap-2 text-base leading-tight">
+        {spread.melds.length > 0 && (
+          <span>
+            {t(
+              `${spread.melds.length} ${spread.melds.length === 1 ? 'meld' : 'melds'}`,
+              `${spread.melds.length} ${spread.melds.length === 1 ? 'Kombination' : 'Kombinationen'}`,
+            )}
+          </span>
+        )}
+        {spread.laidOff.length > 0 && (
+          <span>{t(`${spread.laidOff.length} added`, `${spread.laidOff.length} angelegt`)}</span>
+        )}
+        <span className="only:ml-auto">
+          {t('Deadwood', 'Restpunkte')} <strong>{totalOf(spread.deadwood)}</strong>
+        </span>
+      </p>
     </section>
   )
 }
