@@ -42,7 +42,6 @@
   --animate-beckon: beckon 1.1s ease-in-out infinite alternate;
   /* As long as the recording, see playShuffle. The halves run together when it rustles. */
   --animate-riffle: riffle 650ms ease-in-out 150ms 2;
-  --animate-put-away: fade 260ms linear var(--dealing) reverse both;
   --animate-speak: speak 260ms var(--ease-paper) both;
   --animate-bob: bob 900ms ease-in-out infinite alternate;
   --animate-turn: turn max(var(--beat) * 1.4, 420ms) ease-in-out backwards;
@@ -517,39 +516,32 @@
 ::view-transition-old(.turned):only-child {
   opacity: 1;
 }
-/* The deck waits until the last card is dealt, then it moves to its place beside the number. */
+/* The pile beside its number. */
 ::view-transition-group(.deck) {
   animation-duration: var(--beat);
-  animation-delay: var(--dealing, 0s);
   animation-timing-function: var(--ease-paper);
 }
 ::view-transition-old(.deck) {
   animation: none;
+  opacity: 0;
 }
 ::view-transition-new(.deck) {
   animation: none;
-  opacity: 0;
+  opacity: 1;
 }
 ::view-transition-old(.deck):only-child {
-  animation: fade var(--beat) linear var(--dealing, 0s) reverse both;
+  animation: fade var(--beat) linear reverse both;
   opacity: 1;
 }
-::view-transition-new(.deck):only-child {
-  opacity: 1;
-}
-/* A new game brings the whole deck back at once, so the shuffle can be seen. */
-::view-transition-old(.whole) {
+/* While cards are dealt from the middle, the pile is not there before the rest of the deck is. */
+[data-dealing]::view-transition-old(.deck),
+[data-dealing]::view-transition-old(.deck):only-child {
+  animation: none;
   opacity: 0;
 }
-::view-transition-new(.whole) {
-  opacity: 1;
-}
-/* While a whole deck is dealt from the middle, the board has no pile yet. */
-[data-beat='shuffle']::view-transition-new(.deck) {
-  animation: fade 260ms linear var(--dealing) both;
-}
-[data-beat='shuffle']::view-transition-old(.deck) {
-  opacity: 0;
+[data-dealing]::view-transition-new(.deck),
+[data-dealing]::view-transition-new(.deck):only-child {
+  animation: fade 1ms linear calc(var(--dealing) + var(--beat)) both;
 }
 /* Signs that lie on cards are not there before the cards are. */
 @utility after-deal {

@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom'
 import type { Cue } from '#/games/cues'
 
 import { beatLength, isCalm } from './beat'
+import { dealOrder, dealStep } from './deal-order'
 import { hushAll, playCues } from './sound'
 
 /**
@@ -20,6 +21,8 @@ export function playShuffle() {
 const DEAL_STEP = 155
 const DEAL_FLIGHT = 480
 const LAY_FLIGHT = 380
+/** An open stone or room is turned over where it lands. */
+const TURN = 200
 /** From one pawn that is put on its stone to the next. */
 const PAWN_STEP = 350
 
@@ -37,7 +40,7 @@ export type Beat = 'avoid' | 'exact'
 
 let waiting = 0
 /** The deck in the middle of the table, before it is dealt. */
-const theDeck = () => document.querySelector('[data-whole]')
+const theDeck = () => document.querySelector<HTMLElement>('[data-whole]')
 /** A new hand is on its way. Nobody else moves until everybody has it. */
 let dealt: Promise<void> | null = null
 export const isDealing = () => dealt !== null || theDeck() !== null
@@ -222,7 +225,18 @@ export function withCardMotion(
   const pace = beatLength()
   let drawn: { card: HTMLElement; kinds: string }[] = []
   let twins: { card: HTMLElement; name: string }[] = []
-  let step = 0
+  /** When each of them leaves the pile. */
+  let leaves: number[] = []
+  /** The same for the cards of the others, which only their number tells. */
+  let unseen: { place: HTMLElement; at: number }[] = []
+  /** Those cards on their way. */
+  const backs: HTMLElement[] = []
+  /** When all of them are gone. */
+  let dealtAt = 0
+  /** The deck on the table while its cards leave it one by one. */
+  let deck: HTMLElement | null = null
+  /** The same deck, when the board under it is gone. */
+  let lifted: HTMLElement | null = null
   /** When the last thing lies that is no card. */
   let laid = 0
   let lead = 0
@@ -235,27 +249,39 @@ export function withCardMotion(
   }
   /** The next movement has begun, or the table is gone. */
   let stopped = false
+  const putAway = () => {
+    lifted?.remove()
+    if (dealer === transition) endDeal()
+  }
   const settle = () => {
     nameOld()
     for (const { card, kinds } of drawn) card.style.setProperty('view-transition-class', kinds)
     for (const { card, name } of twins) card.style.setProperty('view-transition-name', name)
     drawn = []
     twins = []
-    if (dealer === transition) endDeal()
+    // A move in the middle of a deal: the stones or rooms still come from the deck, so it stays.
+    const rest = laid - performance.now()
+    if (rest > 0) setTimeout(putAway, rest)
+    else putAway()
   }
   tidy = () => {
     stopped = true
     letTap()
     settle()
+    // Your own cards are in their places at once, and so are those of the others.
+    for (const back of backs) land(back)
   }
   const stop = () => {
     cut = null
+    laid = 0
     tidy?.()
     release()
     transition.skipTransition()
   }
   const transition = document.startViewTransition(() => {
     nameOld()
+    // The new board has no place for the whole deck, but its cards still come from it.
+    lifted = deals && shuffled && !isCalm() ? liftDeck() : null
     // A board that goes away with this change must not stop the movement that comes with it.
     cut = deals ? null : release
     replaces = deals
@@ -268,6 +294,10 @@ export function withCardMotion(
       replaces = false
     }
     if (stopped) return
+    if (lifted) {
+      deck = lifted.querySelector<HTMLElement>(':scope > *')
+      gameLayer().insertAdjacentElement('beforeend', lifted)
+    }
     // The change itself may have put something else in its place.
     cut = stop
     // A board with a place for the deck shuffles it there, see useDeal.
@@ -277,8 +307,8 @@ export function withCardMotion(
         lead = SHUFFLE_TIME
         dataset['beat'] = 'shuffle'
         flushSync(() => setShuffling(transition))
-        const deck = theDeck()?.getBoundingClientRect()
-        if (deck) piles.set('', deck)
+        deck = theDeck()
+        if (deck) piles.set('', deck.getBoundingClientRect())
       }
     }
     // Nothing can be played before the cards are there.
@@ -301,9 +331,26 @@ export function withCardMotion(
       .filter((card) => !twins.some((twin) => twin.card === card))
       .map((card) => ({ card, kinds: kindsOf(card) }))
     for (const { card } of drawn) card.style.setProperty('view-transition-class', 'card drawn')
+    // At a new table everybody gets their cards in turn.
+    const others = deck
+      ? [...document.querySelectorAll<HTMLElement>('[data-holds]')].filter(
+          (place) => Number(place.dataset['holds']) > 0 && place.getBoundingClientRect().width > 0,
+        )
+      : []
+    const order = dealOrder(
+      drawn.length,
+      others.map((place) => Number(place.dataset['holds'])),
+    )
     // A large hand is dealt faster, so nobody waits for it.
-    step = Math.min(Math.max(pace * 0.4, DEAL_STEP), 2100 / Math.max(1, drawn.length))
-    dealing = lead + step * drawn.length + (deals ? layTime(lyingThings()) : 0)
+    const step = dealStep(order.length, others.length + 1, Math.max(pace * 0.4, DEAL_STEP))
+    const turns = order.map((to, i) => ({
+      place: to === null ? null : (others[to] ?? null),
+      at: lead + i * step,
+    }))
+    leaves = turns.flatMap(({ place, at }) => (place ? [] : [at]))
+    unseen = turns.flatMap(({ place, at }) => (place ? [{ place, at }] : []))
+    dealtAt = lead + step * order.length
+    dealing = dealtAt + (deals ? layTime(lyingThings()) : 0)
     style.setProperty('--dealing', `${Math.round(dealing)}ms`)
     if (deals && !isCalm()) {
       dealer = transition
@@ -314,19 +361,36 @@ export function withCardMotion(
   transition.ready
     .then(() => {
       const cards = drawn.map(({ card }) => card)
-      if (deals) laid = layTable(lead + step * cards.length, piles.get(''))
-      if (lead > 0) putAway(dealing, pace)
+      const things = deals ? lyingThings() : []
+      if (deals) laid = layTable(dealtAt, deck)
+      if (deck)
+        handOut(
+          deck,
+          [
+            ...[...leaves, ...unseen.map(({ at }) => at)].toSorted((a, b) => a - b),
+            ...things.map((_, i) => dealtAt + (i * layTime(things)) / things.length),
+          ],
+          dealing,
+          pace,
+        )
       if (isCalm()) return playCues(cards.slice(0, 1).map(() => ['slide', 0]))
       const flight = deals ? Math.max(pace * 1.5, DEAL_FLIGHT) : pace * 1.5
-      deal(cards, piles, { flight, step, lead, deals })
-      if (deals) return playCues(cards.map((_, i) => ['slide', (lead + i * step) / pace]))
+      deal(cards, piles, { flight, leaves, deals })
+      for (const { place, at } of unseen) {
+        const back = flyingBack(deck?.lastElementChild)
+        if (!deck || !back) break
+        backs.push(back)
+        takeUp(back, deck.getBoundingClientRect(), place, { delay: at, duration: flight })
+      }
+      const heard = leaves.map((at): Cue => ['slide', at / pace])
+      if (deals) return playCues(heard)
       // So many cards more than before are in the hands that nobody sees.
       const gains = new Map(
         [...heldCards()].map(([name, count]) => [name, count - (held.get(name) ?? count)]),
       )
       clear(lain, { beat, piles: new Map([...piles, ...pilePlaces()]), gains, pace })
       drawUnseen(gains, pace, cards.length + lain.size > 0 ? pace * 0.8 : 0)
-      return playCues(cards.map((_, i) => ['slide', (lead + i * step) / pace]))
+      return playCues(heard)
     })
     // A newer move skips this transition. The cards are in their places then.
     .catch(() => undefined)
@@ -394,18 +458,63 @@ export async function sweepTable(to: 'side' | 'middle' = 'side') {
   waiting -= 1
 }
 
-/** What is left of the deck moves from the middle to its place on the table. */
-function putAway(delay: number, duration: number) {
-  const deck = theDeck()
-  const place = document.querySelector('[data-pile=""]:not([data-whole])')?.getBoundingClientRect()
-  if (!deck || !place) return
+/** Above everything on the table, and gone with it. */
+const gameLayer = () => document.querySelector('body [data-game]') ?? document.body
+
+/** Takes the whole deck off a board that is about to change, so it can stay where it lies. */
+function liftDeck(): HTMLElement | null {
+  const place = theDeck()?.parentElement
+  const lifted = place?.cloneNode(true)
+  const deck = lifted?.firstChild
+  if (!place || !(lifted instanceof HTMLElement) || !(deck instanceof HTMLElement)) return null
+  const { x, y, width, height } = place.getBoundingClientRect()
+  delete deck.dataset['pile']
+  delete deck.dataset['whole']
+  for (const back of deck.querySelectorAll<HTMLElement>('[data-back]')) {
+    delete back.dataset['back']
+    // It is shuffled already.
+    back.style.animation = 'none'
+  }
+  Object.assign(lifted.style, {
+    position: 'fixed',
+    inset: `${y}px auto auto ${x}px`,
+    width: `${width}px`,
+    height: `${height}px`,
+  })
+  return lifted
+}
+
+/**
+ * The deck gets lower as its cards leave it: each of the last ones is a back of its own, and it is
+ * gone when that card goes. If some cards stay, they move to their place on the table.
+ */
+function handOut(deck: HTMLElement, leaves: readonly number[], end: number, pace: number) {
+  const pile = document.querySelector<HTMLElement>('[data-pile=""]:not([data-whole])')
+  const place = pile?.getBoundingClientRect()
+  const backs = pile?.querySelectorAll('[data-back]') ?? []
+  // What is hidden on a small screen has no size.
+  const stays = place?.width && pile?.dataset['empty'] === undefined ? backs.length : 0
+  ;[...deck.children].forEach((back, i) => {
+    const at = leaves[Math.max(0, leaves.length + stays - i - 1)]
+    if (at !== undefined)
+      back.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1, delay: at, fill: 'forwards' })
+  })
+  if (!place || stays === 0) return
   const { x, y, width, height } = deck.getBoundingClientRect()
   const translate = `${place.x + (place.width - width) / 2 - x}px ${place.y + (place.height - height) / 2 - y}px`
-  deck.animate([{ opacity: 1 }, { opacity: 1, translate, scale: `${place.width / width}` }], {
-    duration,
-    delay,
-    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-    fill: 'both',
+  const move = { duration: pace, delay: end, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+  // Its size changes, not its scale, so the edge of a card stays as wide as on the pile.
+  deck.animate([{}, { translate, width: `${place.width}px`, height: `${place.height}px` }], {
+    ...move,
+    fill: 'forwards',
+  })
+  ;[...deck.children].slice(0, stays).forEach((back, i) => {
+    const lies = backs[i]?.getBoundingClientRect()
+    if (!(back instanceof HTMLElement) || !lies) return
+    back.animate([{}, { top: `${lies.y - place.y}px`, left: `${lies.x - place.x}px` }], {
+      ...move,
+      fill: 'forwards',
+    })
   })
 }
 
@@ -413,16 +522,17 @@ function putAway(delay: number, duration: number) {
 const lyingThings = () =>
   [...document.querySelectorAll<HTMLElement>('[data-lies]')].filter((thing) => {
     const { left, right } = thing.getBoundingClientRect()
-    return right > 0 && left < window.innerWidth
+    const row = thing.closest('[data-row]')?.getBoundingClientRect()
+    return right > 0 && (left + right) / 2 < Math.min(row?.right ?? Infinity, window.innerWidth)
   })
 const layTime = (things: readonly HTMLElement[]) => Math.min(110 * things.length, 2400)
 
 /**
  * Things that are no cards of a hand, such as stones and rooms, take their places one after the
- * other. They come from the deck, or from above when none is there. Then the pawns in
+ * other. They come from the deck, see flyFrom, or from above when none is there. Then the pawns in
  * `data-stands` are put on them. Returns when everything is in its place.
  */
-export function layTable(lead = 0, deck?: DOMRect) {
+export function layTable(lead = 0, deck: HTMLElement | null = null) {
   if (isCalm()) return 0
   const things = lyingThings()
   if (things.length === 0) return 0
@@ -434,21 +544,19 @@ export function layTable(lead = 0, deck?: DOMRect) {
     things.flatMap((_, i): Cue[] => (i % heard === 0 ? [['slide', (lead + i * step) / pace]] : [])),
   )
   things.forEach((thing, i) => {
-    const { x, y, width, height } = thing.getBoundingClientRect()
-    const from = deck
-      ? `${deck.x + (deck.width - width) / 2 - x}px ${deck.y + (deck.height - height) / 2 - y}px`
-      : '0 -3rem'
+    const delay = lead + i * step
+    if (deck) return flyFrom(deck, thing, delay)
     thing.animate(
-      [{ opacity: 0, translate: from, scale: '1.25' }, { opacity: 1, offset: 0.1 }, {}],
+      [{ opacity: 0, translate: '0 -3rem', scale: '1.25' }, { opacity: 1, offset: 0.1 }, {}],
       {
         duration: LAY_FLIGHT,
-        delay: lead + i * step,
+        delay,
         easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
         fill: 'backwards',
       },
     )
   })
-  const lain = lead + things.length * step + LAY_FLIGHT
+  const lain = lead + things.length * step + LAY_FLIGHT + (deck ? TURN : 0)
   const pawns = document.querySelectorAll<HTMLElement>('[data-stands]')
   playCues(Array.from(pawns, (_, i): Cue => ['step', (lain + i * PAWN_STEP + 180) / pace]))
   pawns.forEach((pawn, i) => {
@@ -460,6 +568,80 @@ export function layTable(lead = 0, deck?: DOMRect) {
     })
   })
   return performance.now() + lain + pawns.length * PAWN_STEP
+}
+
+const boxOf = ({ x, y, width, height }: DOMRect) => ({
+  translate: `${x}px ${y}px`,
+  width: `${width}px`,
+  height: `${height}px`,
+})
+/** A back that flies above the table. */
+function flyingBack(back: Element | null | undefined): HTMLElement | null {
+  const card = back?.cloneNode(true)
+  if (!(card instanceof HTMLElement)) return null
+  // Nobody draws from a card that flies.
+  delete card.dataset['back']
+  Object.assign(card.style, {
+    position: 'fixed',
+    inset: '0 auto auto 0',
+    animation: 'none',
+    zIndex: '30',
+    pointerEvents: 'none',
+  })
+  gameLayer().insertAdjacentElement('beforeend', card)
+  flying.add(card)
+  return card
+}
+function land(card: HTMLElement) {
+  card.remove()
+  flying.delete(card)
+}
+/**
+ * The top card of the deck flies to the place of a thing and is that thing when it lands. It flies
+ * above the table, because a row that scrolls would cut it off. An open one is turned over there.
+ */
+function flyFrom(deck: HTMLElement, thing: HTMLElement, delay: number) {
+  const card = flyingBack(deck.lastElementChild)
+  if (!card) return
+  const from = deck.getBoundingClientRect()
+  const to = thing.getBoundingClientRect()
+  const closed = thing.querySelector('[data-back]') !== null
+  const flight = card.animate(
+    [
+      { opacity: 0, ...boxOf(from) },
+      {
+        offset: 0.001,
+        opacity: 1,
+        ...boxOf(from),
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+      // Some things lie in the shade.
+      {
+        opacity: 1,
+        ...boxOf(to),
+        filter: getComputedStyle(thing).filter,
+      },
+    ],
+    { duration: LAY_FLIGHT, delay, fill: 'both' },
+  )
+  const remove = () => land(card)
+  const hidden = delay + LAY_FLIGHT + (closed ? 0 : TURN / 2)
+  thing.animate([{ opacity: 0 }, { opacity: 0 }], { duration: hidden })
+  if (closed) {
+    flight.finished.then(remove, remove)
+    return
+  }
+  thing.animate([{ scale: '0 1' }, {}], {
+    duration: TURN / 2,
+    delay: hidden,
+    fill: 'backwards',
+  })
+  const turned = card.animate([{ scale: '1 1' }, { scale: '0 1' }], {
+    duration: TURN / 2,
+    delay: delay + LAY_FLIGHT,
+    fill: 'forwards',
+  })
+  turned.finished.then(remove, remove)
 }
 
 /** How much smaller a card is on its pile. The name of a player is wide but low. */
@@ -539,42 +721,52 @@ function drawUnseen(gains: Map<string, number>, pace: number, delay: number) {
       ),
     ].at(-1)
     if (!back || count <= 0) continue
-    const from = back.getBoundingClientRect()
-    const to = place.getBoundingClientRect()
     for (let i = 0; i < count; i++) {
-      const card = back.cloneNode(true)
-      if (!(card instanceof HTMLElement)) break
-      // Nobody draws from a card that flies.
-      delete card.dataset['back']
-      Object.assign(card.style, {
-        position: 'fixed',
-        inset: `${from.y}px auto auto ${from.x}px`,
-        width: `${from.width}px`,
-        height: `${from.height}px`,
-        zIndex: '30',
-        pointerEvents: 'none',
-      })
-      ;(back.closest<HTMLElement>('[data-game]') ?? document.body).insertAdjacentElement(
-        'beforeend',
-        card,
-      )
-      const translate = `${to.x + to.width / 2 - from.x - from.width / 2}px ${to.y + to.height / 2 - from.y - from.height / 2}px`
-      const flight = card.animate(
-        [
-          { opacity: 1, translate: '0 0', rotate: '0deg' },
-          { offset: 0.8, opacity: 1 },
-          { opacity: 0, translate, rotate: '-10deg' },
-        ],
-        { duration: pace * 1.5, delay: delay + i * pace * 0.4, easing: SLIDE, fill: 'backwards' },
-      )
-      flying.add(card)
-      const remove = () => {
-        card.remove()
-        flying.delete(card)
-      }
-      flight.finished.then(remove, remove)
+      const card = flyingBack(back)
+      if (card)
+        takeUp(card, back.getBoundingClientRect(), place, {
+          delay: delay + i * pace * 0.4,
+          duration: pace * 1.5,
+        })
     }
   }
+}
+
+/**
+ * A card flies to the name of a player and slides under it, as into a hand. It gets as low as the
+ * name, and what is under it already is cut off.
+ */
+function takeUp(
+  card: HTMLElement,
+  from: DOMRect,
+  place: HTMLElement,
+  timing: { delay: number; duration: number },
+) {
+  const to = place.getBoundingClientRect()
+  const height = Math.min(from.height, to.height)
+  const width = (from.width * height) / from.height
+  const x = to.x + (to.width - width) / 2
+  // Who has a pile of their own beside their name takes the card up from below as well.
+  const isAbove = to.y < from.y + from.height / 2
+  const edge = new DOMRect(x, isAbove ? to.bottom : to.y - height, width, height)
+  const under = new DOMRect(x, isAbove ? to.bottom - height : to.y, width, height)
+  const flight = card.animate(
+    [
+      { opacity: 0, ...boxOf(from) },
+      { offset: 0.001, opacity: 1, ...boxOf(from), easing: 'cubic-bezier(0.3, 0.6, 0.6, 0.9)' },
+      { offset: 0.75, opacity: 1, ...boxOf(edge), clipPath: 'inset(0 0 0 0)' },
+      {
+        opacity: 1,
+        ...boxOf(under),
+        clipPath: isAbove ? 'inset(100% 0 0 0)' : 'inset(0 0 100% 0)',
+      },
+    ],
+    { ...timing, fill: 'both' },
+  )
+  flight.finished.then(
+    () => land(card),
+    () => land(card),
+  )
 }
 
 /**
@@ -584,7 +776,7 @@ function drawUnseen(gains: Map<string, number>, pace: number, delay: number) {
 function deal(
   cards: HTMLElement[],
   piles: Map<string, DOMRect>,
-  { flight, step, lead, deals }: { flight: number; step: number; lead: number; deals: boolean },
+  { flight, leaves, deals }: { flight: number; leaves: readonly number[]; deals: boolean },
 ) {
   cards.forEach((card, i) => {
     // A new table is dealt from the deck alone. Without any pile the cards come from above.
@@ -599,23 +791,32 @@ function deal(
     const animate = (part: string, frames: Keyframe[]) =>
       document.documentElement.animate(frames, {
         duration: flight,
-        delay: lead + i * step,
+        delay: leaves[i] ?? 0,
         fill: 'both',
         pseudoElement: `::view-transition-${part}(${name})`,
       })
     const easing = SLIDE
-    const start = { translate: `${x}px ${y}px`, rotate: '-10deg', scale: small, easing }
+    // From the deck it takes the place of the back that lay on top, as large as that and at once.
+    const start = deals
+      ? {
+          translate: `${x}px ${y}px`,
+          rotate: '0deg',
+          scale: `${pile.width / place.width} ${pile.height / place.height}`,
+          easing,
+        }
+      : { translate: `${x}px ${y}px`, rotate: '-10deg', scale: small, easing }
+    const seen = { offset: deals ? 0.001 : 0.08, opacity: 1 }
     if (card.dataset['closed'] !== undefined) {
       animate('image-pair', [
         { opacity: 0, ...start },
-        { offset: 0.08, opacity: 1 },
+        seen,
         { opacity: 1, translate: '0 0', rotate: '0deg', scale: '1' },
       ])
       return
     }
     animate('image-pair', [
       { opacity: 0, ...start },
-      { offset: 0.08, opacity: 1 },
+      seen,
       { offset: 0.62, opacity: 1, translate: '0 -6px', rotate: '0deg', scale: '1.05 1.05' },
       { offset: 0.78, translate: '0 -6px', scale: '0 1.05', backgroundSize: '100% 100%' },
       { offset: 0.78, translate: '0 -6px', scale: '0 1.05', backgroundSize: '0 0' },

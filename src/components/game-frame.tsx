@@ -56,7 +56,7 @@ export function GameFrame({
           scrolls ? 'min-h-dvh max-w-lg' : 'h-dvh max-w-(--stage) touch-pinch-zoom',
         )}
       >
-        {shuffles && <Deck game={game} leaves />}
+        {shuffles && <Deck game={game} />}
         <header className="flex shrink-0 items-center gap-1 px-1">
           <Link
             to="/"

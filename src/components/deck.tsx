@@ -5,37 +5,30 @@ import { listOf } from '#/lib/motion'
 
 import { CardBack } from './card-face'
 
-const place = (kinds: string) => ({ viewTransitionName: 'deck', viewTransitionClass: kinds })
+/** So many backs show how thick the deck is. Each of its last cards is one of them, see motion.ts. */
+const BACKS = 6
 
-/** The whole deck in the middle of the table while it is shuffled. */
+/** The whole deck in the middle of the table while it is shuffled and dealt. */
 export function Deck({
   game,
-  leaves = false,
   rests = false,
 }: {
   game: GameId
-  /** It lies on a table that has its own pile, and is gone when all cards are dealt. */
-  leaves?: boolean
   /** It is not shuffled yet. */
   rests?: boolean
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center">
-      <div
-        data-pile=""
-        data-whole=""
-        style={leaves ? undefined : place('deck whole')}
-        className={cn('relative h-40 w-28 short:h-32 short:w-22', leaves && 'animate-put-away')}
-      >
-        <CardBack game={game} className="absolute inset-0 translate-x-1 translate-y-1" />
-        <CardBack
-          game={game}
-          className={cn('absolute inset-0 [--side:-1]', !rests && 'animate-riffle')}
-        />
-        <CardBack
-          game={game}
-          className={cn('absolute inset-0 [--side:1]', !rests && 'animate-riffle')}
-        />
+      <div data-pile="" data-whole="" className="relative h-40 w-28 short:h-32 short:w-22">
+        {Array.from({ length: BACKS }, (_, i) => (
+          <CardBack
+            key={i}
+            game={game}
+            // The lowest card lies where the last one leaves from.
+            style={{ '--side': i % 2 ? 1 : -1, top: `${-i * 0.8}px`, left: `${-i * 0.8}px` }}
+            className={cn('absolute', !rests && 'animate-riffle')}
+          />
+        ))}
       </div>
     </div>
   )
@@ -61,8 +54,9 @@ export function Pile({
     <span
       data-pile={name}
       data-cards={cards && listOf(cards)}
+      data-empty={empty ? '' : undefined}
       aria-hidden="true"
-      style={name ? undefined : place('deck')}
+      style={name ? undefined : { viewTransitionName: 'deck', viewTransitionClass: 'deck' }}
       className={cn('relative block shrink-0', empty && 'opacity-30', className)}
     >
       <CardBack game={game} className="absolute inset-0 translate-x-0.5 translate-y-0.5" />
