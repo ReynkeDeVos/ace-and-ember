@@ -802,6 +802,8 @@ function UnitCard({
       )}
     >
       <span
+        // Each attack leans again, also when the same card strikes twice in a row.
+        key={attacks ? `${view.turns} ${view.actions}` : 'rests'}
         data-card={`u${unit.uid}`}
         data-from={`seat-${unit.owner}`}
         data-closed={open ? undefined : ''}

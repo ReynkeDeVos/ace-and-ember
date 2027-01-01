@@ -175,12 +175,14 @@ export const TABLES: Record<TableGame, TableRules> = {
 }
 
 /**
- * Has only a game beside your own moved on? Views keep all they show of others under `across`. Your
- * cards lie still then, and nothing has to be animated.
+ * Has only a game beside your own moved on? Views keep all they show of others under `across`, and a
+ * tournament lists under `done` who has won. Your cards lie still then, and nothing has to be animated.
  */
 export const isAcross = (before: unknown, after: unknown) => ownPart(before) === ownPart(after)
 const ownPart = (view: unknown) =>
-  JSON.stringify(view, (key, value: unknown) => (key === 'across' ? undefined : value))
+  JSON.stringify(view, (key, value: unknown) =>
+    key === 'across' || key === 'done' ? undefined : value,
+  )
 
 const stageSchema = z.object({ phase: z.string() })
 /** Whether the game that a player sees has ended. */

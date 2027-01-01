@@ -10,6 +10,7 @@ import {
   playersOf,
   type CupState,
 } from '#/games/duel52-cup'
+import { isAcross } from '#/games/tables'
 
 import { expectSecret, playOut } from './playout'
 
@@ -115,4 +116,20 @@ test('whoever is out only watches', () => {
   expect(duel52ForAll.movesOf(state, out)).toEqual([])
   expect(duel52ForAll.play(state, out, { type: 'onward' }).ok).toBe(false)
   expect(duel52ForAll.outcomeFor(state, out)).toBeNull()
+})
+
+test('the end of the other duel moves nothing on your own table', () => {
+  const state = start('single')
+  const [own, other] = state.duels
+  const before = duel52ForAll.viewFor(state, own!.at[0])
+  const after = duel52ForAll.viewFor(
+    {
+      ...state,
+      done: [{ n: other!.n, winner: other!.at[0], loser: other!.at[1] }],
+      duels: [own!, { ...other!, duel: { ...other!.duel, phase: 'over', winner: 0 } }],
+    },
+    own!.at[0],
+  )
+  expect(after).not.toEqual(before)
+  expect(isAcross(before, after)).toBe(true)
 })
