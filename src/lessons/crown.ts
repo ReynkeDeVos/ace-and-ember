@@ -430,8 +430,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia saved a fourth card, but the fight came first. If the Queen falls, the King will need five saved cards.',
-            'Mia hat die vierte Karte beiseitegelegt, aber zuerst wurde gekämpft. Fällt die Dame, braucht der König fünf gesparte Karten.',
+            'Mia saved a fourth card, but the fight came first. The Queen fell, and the King needs five saved cards.',
+            'Mia hat die vierte Karte beiseitegelegt, aber zuerst wurde gekämpft. Die Dame ist gefallen, und der König braucht fünf gesparte Karten.',
           ),
           auto: [place('diamonds-5', 'corruption')],
         },
@@ -455,12 +455,12 @@ export const lesson = () =>
         {
           say: t(
             [
-              'With the King Mia has five cards to your three, so Mia placed one in attack.',
+              'With the King Mia had five cards to your three, so Mia placed one in attack.',
               'Mia still had more, so a second one went into defence.',
             ],
             [
-              'Mit dem König hat Mia fünf Karten, du hast drei. Darum hat Mia zuerst eine in den Angriff gelegt.',
-              'Mia hatte immer noch mehr, also kam eine in die Abwehr dazu.',
+              'Mit dem König hatte Mia fünf Karten, du drei. Darum hat Mia zuerst eine in den Angriff gelegt.',
+              'Mia hatte immer noch mehr, also kam noch eine in die Abwehr.',
             ],
           ),
           auto: [place('clubs-5', 'attack'), place('spades-1', 'defense')],

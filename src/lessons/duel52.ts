@@ -134,8 +134,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Mia turned over the card you hit. It’s a 6. Many powers work as soon as a card turns face up, and this one hits two of your cards in the same lane.',
-            'Mia hat die getroffene Karte aufgedeckt, eine 6. Viele Kräfte wirken sofort beim Aufdecken. Diese trifft zwei deiner Karten in derselben Bahn.',
+            'Mia turned over the card you hit. It’s a 6. Many powers work as soon as a card turns face up, and this one freezes two of your cards in the same lane.',
+            'Mia hat die getroffene Karte aufgedeckt, eine 6. Viele Kräfte wirken sofort beim Aufdecken. Diese friert zwei deiner Karten in derselben Bahn ein.',
           ),
           auto: [{ type: 'flip', unit: 62 }],
         },

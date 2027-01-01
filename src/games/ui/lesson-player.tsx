@@ -6,9 +6,9 @@ import { Ending } from '#/components/ending'
 import { ActionPanel, GameFrame } from '#/components/game-frame'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { DrawerClose } from '#/components/ui/drawer'
-import { GAME_INFO, isSolo, isTableGame, isTeam, type GameId } from '#/games/catalog'
+import { GAME_INFO, isSolo, isTableGame, isTeam, sideOf, type GameId } from '#/games/catalog'
 import { cardsIn, sameMove, wordsOf, type Lesson } from '#/lessons/lesson'
-import { ALONE, tableAt } from '#/lessons/play'
+import { tableAt } from '#/lessons/play'
 import { isCalm } from '#/lib/beat'
 import { CoachContext, useCoach, useCoachMoves } from '#/lib/coach'
 import { t } from '#/lib/language'
@@ -141,16 +141,17 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   }
 
   if (!chapter || !step) return <Graduation lesson={lesson} onRepeat={repeat} />
+  /** Somebody else plays, and the words tell what they did. Alone, the coach first says what to watch. */
+  const reports = !!step.auto && sideOf(game) === 'rivals'
   const glowing = told
     ? (told.lit ?? []).map((group) => `[data-kit="${group}"]`)
     : [
-        ...(step.look ?? []),
+        // What others aim at is not given away before they play.
+        ...(reports && moved === 0 ? [] : (step.look ?? [])),
         // The place in the ground where the coach digs next.
         ...(auto && 'cell' in auto ? [`[data-cell="${String(auto.cell)}"]`] : []),
         ...(step.do && !step.onlyLook ? cardsIn(step.do).map((id) => `[data-card="${id}"]`) : []),
       ]
-  /** Somebody else plays, and the words tell what they did. Alone, the coach first says what to watch. */
-  const reports = !!step.auto && !ALONE[game]
   /** The step before, unless this table was only just laid. */
   const earlier =
     at > 0

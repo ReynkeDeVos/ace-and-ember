@@ -156,8 +156,8 @@ export const lesson = (): Lesson => ({
       steps: [
         {
           say: t(
-            'It was its turn. First it laid down its whole hand. Every number card went to the ability of its suit, every court card to its level.',
-            'Sie war dran. Zuerst hat sie ihre ganze Hand ausgelegt: jede Zahlenkarte an die Fähigkeit ihrer Farbe, jede Bildkarte zu ihrer Stufe.',
+            'Now it is its turn. First it laid down its whole hand. Every number card went to the ability of its suit, every court card to its level.',
+            'Jetzt ist sie dran. Zuerst hat sie ihre ganze Hand ausgelegt: jede Zahlenkarte an die Fähigkeit ihrer Farbe, jede Bildkarte zu ihrer Stufe.',
           ),
           auto: [ONWARD],
           look: [HER()],
@@ -171,8 +171,8 @@ export const lesson = (): Lesson => ({
         },
         {
           say: t(
-            'Now it goes through its abilities once, from left to right. Each one works if enough cards lie there. Needles struck first, because one is enough.',
-            'Jetzt geht sie ihre Fähigkeiten einmal von links nach rechts durch. Jede wirkt, wenn dort genug Karten liegen. Nadeln hat getroffen, denn dort reicht eine.',
+            'Now it goes through its abilities once, from left to right. Each one works if enough cards lie there. Needles attacks you now, because one is enough.',
+            'Jetzt geht sie ihre Fähigkeiten einmal von links nach rechts durch. Jede wirkt, wenn dort genug Karten liegen. Nadeln greift dich jetzt an, denn dort reicht eine.',
           ),
           auto: [ONWARD],
           look: [NEEDLES()],
@@ -227,8 +227,8 @@ export const lesson = (): Lesson => ({
         },
         {
           say: t(
-            'Without your bomb, two spades would lie at Dusk now. From left to right, Needles struck first.',
-            'Ohne deine Bombe lägen jetzt zwei Pik an Nacht. Von links nach rechts hat zuerst Nadeln getroffen.',
+            'Without your bomb, two spades would lie at Dusk now. From left to right, Needles comes first and attacks you now.',
+            'Ohne deine Bombe lägen jetzt zwei Pik an Nacht. Von links nach rechts ist zuerst Nadeln dran und greift dich jetzt an.',
           ),
           auto: [ONWARD],
           look: [NEEDLES(), DUSK()],
