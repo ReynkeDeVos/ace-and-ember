@@ -45,7 +45,7 @@
   --animate-put-away: fade 260ms linear var(--dealing) reverse both;
   --animate-speak: speak 260ms var(--ease-paper) both;
   --animate-bob: bob 900ms ease-in-out infinite alternate;
-  --animate-turn: turn calc(var(--beat) * 0.9) var(--ease-paper) both;
+  --animate-turn: turn max(var(--beat) * 1.4, 420ms) ease-in-out backwards;
   --animate-kindle: fade 160ms linear calc(var(--place) * 8ms) both;
 
   /* The last scene. */
@@ -468,6 +468,16 @@
 ::view-transition-new(.drawn):only-child {
   animation: none;
 }
+/* A card that is turned over at its place shows its back by itself, see TurnedCard. */
+::view-transition-new(.turned),
+::view-transition-new(.turned):only-child {
+  animation: none;
+  opacity: 1;
+}
+::view-transition-old(.turned):not(:only-child) {
+  animation: none;
+  opacity: 0;
+}
 /* The deck waits until the last card is dealt, then it moves to its place beside the number. */
 ::view-transition-group(.deck) {
   animation-duration: var(--beat);
@@ -689,7 +699,13 @@
 }
 @keyframes turn {
   from {
-    scale: 0 1;
+    transform: perspective(40rem) rotateY(-180deg);
+  }
+  50% {
+    transform: perspective(40rem) translateY(-5%) scale(1.1) rotateY(-90deg);
+  }
+  to {
+    transform: perspective(40rem) rotateY(0deg);
   }
 }
 @keyframes float {

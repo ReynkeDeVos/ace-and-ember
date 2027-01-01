@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Skull } from 'lucide-react'
 import { useState } from 'react'
 
-import { CardBack, CardFace } from '#/components/card-face'
+import { CardBack, CardFace, TurnedCard } from '#/components/card-face'
 import { Change } from '#/components/change'
 import { Deck } from '#/components/deck'
 import { Hero } from '#/components/ending'
@@ -170,8 +170,8 @@ function Dig({ onRestart }: { onRestart: () => void }) {
             >
               {card &&
                 (place.open ? (
-                  <span style={travels(card.id)} className="block size-full">
-                    <span className="block size-full animate-turn">
+                  <span style={travels(card.id, 'turned')} className="block size-full">
+                    <TurnedCard game="treasure" back="brightness-190">
                       {isSkull(state, card) ? (
                         <img
                           src="/art/treasure/skull.webp"
@@ -181,7 +181,7 @@ function Dig({ onRestart }: { onRestart: () => void }) {
                       ) : (
                         <CardFace card={card} game="treasure" />
                       )}
-                    </span>
+                    </TurnedCard>
                   </span>
                 ) : (
                   <CardBack game="treasure" />

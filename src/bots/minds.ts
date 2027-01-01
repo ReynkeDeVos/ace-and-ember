@@ -253,18 +253,20 @@ export const regicideMind: Mind<RegicideState, RegicideAction> = {
     const hand = state.hands[state.turn]!
     switch (state.phase) {
       case 'play': {
+        const cardsOfMove = ({ cardIds }: { cardIds: string[] }) =>
+          hand.filter(({ id }) => cardIds.includes(id))
         const attacks = attacksOf(hand)
         // A companion who only waits helps nobody, so it passes when every attack would be its last.
-        const waits =
-          canYield(state) &&
-          !attacks.some(({ cardIds }) =>
-            survives(
-              state,
-              hand,
-              hand.filter(({ id }) => cardIds.includes(id)),
-            ),
-          )
-        return waits ? [...attacks, { type: 'yield' }] : attacks
+        if (canYield(state) && !attacks.some((move) => survives(state, hand, cardsOfMove(move))))
+          return [...attacks, { type: 'yield' }]
+        // An exact kill brings the royal to your side. Only an attack with fewer cards is worth a thought then.
+        const left = enemyHealth(state.enemy) - state.damage
+        const exact = attacks.filter((move) => {
+          const cards = cardsOfMove(move)
+          return cards[0]?.rank !== 0 && previewAttack(state, cards).damage === left
+        })
+        const fewest = Math.min(...exact.map(({ cardIds }) => cardIds.length))
+        return attacks.filter((move) => move.cardIds.length < fewest || exact.includes(move))
       }
       case 'suffer':
         return paymentsOf(hand, incomingDamage(state))

@@ -3,7 +3,7 @@ import { Heart, Shield, Skull, Sparkles, Sword } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { CardButton } from '#/components/card-button'
-import { CardBack, CardFace } from '#/components/card-face'
+import { CardBack, CardFace, TurnedCard } from '#/components/card-face'
 import { HitFlash } from '#/components/change'
 import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
@@ -515,9 +515,9 @@ function Force({ Icon, value, cards }: { Icon: typeof Sword; value: number; card
             aria-label={cardName(card)}
             className="h-12 w-8 min-w-0 short:h-9 short:w-6"
           >
-            <span className="block size-full animate-turn">
+            <TurnedCard game="crown">
               <CardFace card={card} game="crown" />
-            </span>
+            </TurnedCard>
           </span>
         ))}
       </span>

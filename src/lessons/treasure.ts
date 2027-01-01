@@ -71,6 +71,27 @@ export const lesson = () =>
             ),
             lit: [4, 5],
           },
+          {
+            say: t(
+              'First we shuffle only clubs and hearts. Ten of them form the two rows at the top, so no treasure and no trap ever lies there.',
+              'Zuerst mischen wir nur Kreuz und Herz. Zehn davon bilden die zwei obersten Reihen. Dort liegt also nie ein Schatz und nie eine Falle.',
+            ),
+            lit: [1, 2],
+          },
+          {
+            say: t(
+              'Then we shuffle the other clubs and hearts with all diamonds. They fill the six rows below.',
+              'Dann mischen wir die übrigen Kreuz und Herz mit allen Karokarten. Sie füllen die sechs Reihen darunter.',
+            ),
+            lit: [1, 2, 3],
+          },
+          {
+            say: t(
+              'The two traps hide somewhere among them, from the third row down. Only the two lowest corners are always safe.',
+              'Die zwei Fallen stecken irgendwo dazwischen, ab der dritten Reihe. Nur die beiden untersten Ecken sind immer sicher.',
+            ),
+            lit: [4],
+          },
         ],
       },
       start: () => ({
@@ -127,14 +148,22 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Hearts are rock. Turning one over cost you a spade, and clearing it would cost another. A rock that is already open only costs one.',
-            'Herz ist Fels. Das Aufdecken hat dich einen Spaten gekostet, das Wegräumen kostet noch einen. Fels, der schon offen liegt, kostet nur einen.',
+            'Hearts are rock. It lay face down, so turning it over has already cost you a spade. Clearing it costs another one, two in all.',
+            'Herz ist Fels. Er lag verdeckt, darum hat schon das Aufdecken einen Spaten gekostet. Das Wegräumen kostet noch einen, zusammen also zwei.',
           ),
+          look: [place(2, 2)],
         },
         {
           say: t(
-            'Leave it, and dig down instead.',
-            'Lass ihn liegen und grab stattdessen nach unten.',
+            'The 6 above lay open from the start. There you only pay for clearing it, so one spade.',
+            'Die 6 darüber lag von Anfang an offen. Bei ihr zahlst du nur das Wegräumen, also einen Spaten.',
+          ),
+          look: [place(1, 2)],
+        },
+        {
+          say: t(
+            'Leave both, and dig down instead.',
+            'Lass beide liegen und grab stattdessen nach unten.',
           ),
           do: dig(3, 1),
           look: [place(3, 1)],

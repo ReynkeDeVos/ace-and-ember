@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import type { ReactNode } from 'react'
 
 import { rankLabel, type Card } from '#/games/cards'
 import { artFor, figureFor, type GameId } from '#/games/catalog'
@@ -98,5 +99,29 @@ export function CardBack({ game, className }: { game: GameId; className?: string
         className,
       )}
     />
+  )
+}
+
+/**
+ * A card that lay face down and now lies open. It is lifted a little and turned over, back first, like
+ * a card of paper. What is around it has the kind `turned`, so the back does not fade away as well.
+ */
+export function TurnedCard({
+  game,
+  back,
+  children,
+}: {
+  game: GameId
+  /** How its back looked before. */
+  back?: string
+  children: ReactNode
+}) {
+  return (
+    <span className="relative block size-full animate-turn transform-3d">
+      <span className="block size-full backface-hidden">{children}</span>
+      <span aria-hidden="true" className="absolute inset-0 rotate-y-180 backface-hidden">
+        <CardBack game={game} className={back} />
+      </span>
+    </span>
   )
 }

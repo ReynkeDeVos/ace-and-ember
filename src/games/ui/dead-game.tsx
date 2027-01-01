@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import { useState } from 'react'
 
-import { CardBack, CardFace } from '#/components/card-face'
+import { CardBack, CardFace, TurnedCard } from '#/components/card-face'
 import { Deck, Pile } from '#/components/deck'
 import { Hero } from '#/components/ending'
 import { ActionPanel } from '#/components/game-frame'
@@ -125,11 +125,14 @@ function Night({ onRestart }: { onRestart: () => void }) {
             )}
           >
             {!dead && (
-              <span style={travels(card.id, 'monster')} className="block size-full">
+              <span
+                style={travels(card.id, 'monster', ...(open ? ['turned'] : []))}
+                className="block size-full"
+              >
                 {open ? (
-                  <span className="block size-full animate-turn">
+                  <TurnedCard game="dead">
                     <CardFace card={card} game="dead" />
-                  </span>
+                  </TurnedCard>
                 ) : (
                   <CardBack game="dead" />
                 )}

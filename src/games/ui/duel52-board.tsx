@@ -23,7 +23,7 @@ import {
 import { useState } from 'react'
 
 import { CardButton } from '#/components/card-button'
-import { CardBack, CardFace } from '#/components/card-face'
+import { CardBack, CardFace, TurnedCard } from '#/components/card-face'
 import { Pile } from '#/components/deck'
 import { ActionPanel, BackToTable } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
@@ -808,15 +808,15 @@ function UnitCard({
         data-from={`seat-${unit.owner}`}
         data-closed={open ? undefined : ''}
         style={{
-          ...travels(`u${unit.uid}`, 'monster'),
+          ...travels(`u${unit.uid}`, 'monster', ...(open ? ['turned'] : [])),
           animationDelay: attacks && !hurt ? '0s' : undefined,
         }}
         className={cn('block size-full', hurt ? 'animate-shake' : attacks && 'animate-lunge')}
       >
         {card && open ? (
-          <span key="open" className="block size-full animate-turn">
+          <TurnedCard key="open" game="duel52">
             <CardFace card={card} game="duel52" />
-          </span>
+          </TurnedCard>
         ) : card ? (
           // You know this card, the others see only its back.
           <span className="relative block size-full">

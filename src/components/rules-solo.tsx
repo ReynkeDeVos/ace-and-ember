@@ -216,7 +216,10 @@ export function TreasureRules() {
           {t('soil. Clearing it is free.', 'Erde. Wegräumen kostet nichts.')}
         </SuitRule>
         <SuitRule suit="hearts">
-          {t('rock. Clearing it costs a spade.', 'Fels. Wegräumen kostet einen Spaten.')}
+          {t(
+            'rock. Clearing it costs a spade, and so does turning it over.',
+            'Fels. Wegräumen kostet einen Spaten, und ihn aufzudecken auch.',
+          )}
         </SuitRule>
         <SuitRule suit="diamonds">
           {t(
