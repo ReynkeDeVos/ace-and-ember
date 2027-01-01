@@ -264,7 +264,9 @@ function Moves({
             : state.hand.length === 0
               ? t(`Draw ${missing}`, `${missing} ziehen`)
               : missing > 0
-                ? t(`Keep all, draw ${missing}`, `Alle behalten, ${missing} ziehen`)
+                ? state.hand.length === 1
+                  ? t(`Keep it, draw ${missing}`, `Behalten, ${missing} ziehen`)
+                  : t(`Keep all, draw ${missing}`, `Alle behalten, ${missing} ziehen`)
                 : state.hand.length === 1
                   ? t('Keep it', 'Behalten')
                   : t('Keep them all', 'Alle behalten')}

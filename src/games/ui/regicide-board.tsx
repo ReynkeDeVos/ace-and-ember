@@ -252,7 +252,7 @@ function Enemy({
               {t('health', 'Leben')}
             </span>
             {preview && (
-              <span className="text-base font-extrabold whitespace-nowrap text-light">
+              <span className="text-base font-extrabold whitespace-nowrap text-light max-[380px]:text-sm">
                 {left > 0
                   ? t(`${left} after this`, `danach ${left}`)
                   : left === 0
