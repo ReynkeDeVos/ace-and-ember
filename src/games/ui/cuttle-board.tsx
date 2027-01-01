@@ -464,7 +464,7 @@ function Answer({
             <Button
               key={cardId}
               size="small"
-              className="flex-1 flex-wrap gap-1 px-1 py-1 leading-none"
+              className="flex-1"
               variant="glow"
               data-spot="counter"
               aria-label={
@@ -474,10 +474,17 @@ function Answer({
               }
               onClick={() => play(move)}
             >
-              {nine ? t('Return', 'Zurück') : t('Stop', 'Stopp')}
-              <span className="inline-flex items-center gap-0.5">
-                {card.rank}
-                {card.suit && <SuitShape suit={card.suit} className="size-4" />}
+              <span
+                className={cn(
+                  'flex flex-wrap items-center justify-center gap-x-1 leading-none',
+                  answers.length === 4 && 'text-sm',
+                )}
+              >
+                {nine ? t('Return', 'Zurück') : t('Stop', 'Stopp')}
+                <span className="inline-flex items-center gap-0.5">
+                  {card.rank}
+                  {card.suit && <SuitShape suit={card.suit} className="size-4" />}
+                </span>
               </span>
             </Button>
           )
@@ -651,7 +658,13 @@ function Place({
   )
   const corner = 'absolute top-1/2 left-1/3 aspect-[5/7] h-3/5 rounded-card'
   return (
-    <span className="relative block aspect-[5/7] h-full max-h-28 min-w-8 shrink">
+    <span
+      className={cn(
+        'relative h-full max-h-28 shrink',
+        both ? 'flex min-w-[92px] items-end gap-1' : 'block aspect-[5/7] min-w-8',
+        !both && aims.has(target) && 'min-w-[44px]',
+      )}
+    >
       <button
         type="button"
         disabled={!aims.has(target)}
@@ -665,7 +678,11 @@ function Place({
             : ''
         }${guarded ? t(', protected', ', geschützt') : ''}`}
         onClick={() => onAim(target)}
-        className={cn('relative block size-full rounded-card', look(target))}
+        className={cn(
+          'relative block h-full rounded-card',
+          both ? 'aspect-[5/7]' : 'w-full',
+          look(target),
+        )}
       >
         <span
           data-card={place.card.id}
@@ -698,7 +715,7 @@ function Place({
             `Nur: ${rankName(thief.card.rank)}, obenauf`,
           )}
           onClick={() => onAim(top)}
-          className={cn(corner, look(top))}
+          className={cn('aspect-[5/7] h-3/5 rounded-card', look(top))}
         >
           {thiefCard}
         </button>
