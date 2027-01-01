@@ -165,6 +165,7 @@ function Playing({
         !over && (
           <ConfirmButton
             label={t('End this game for everyone', 'Spiel für alle beenden')}
+            disabled={!online}
             title={t('End the game for everyone?', 'Spiel für alle beenden?')}
             description={t(
               'Everyone returns to the lobby. You can’t resume this game.',
@@ -209,15 +210,18 @@ function Lobby({
   send,
 }: LobbyProps & { code: string }) {
   const navigate = useNavigate()
-  const [inviteStatus, setInviteStatus] = useState<'copied' | 'failed' | null>(null)
+  const [invited, setInvited] = useState<{ how: 'copied' | 'failed'; table: string } | null>(null)
   const present = seats.filter((seat) => seat.online).length
   const sizes = TABLES[gameId].seats
   const fits = sizes.includes(present)
   const computers = seats.filter((seat) => seat.computer).length
   const room = Math.max(...sizes) - (seats.length - computers)
+  /** Once somebody comes or the game changes, other things matter more than the last invitation. */
+  const table = `${gameId} ${seats.length} ${present}`
+  const inviteStatus = invited?.table === table ? invited.how : null
 
   async function invite() {
-    setInviteStatus(null)
+    setInvited(null)
     const url = location.href
     try {
       if (navigator.share)
@@ -230,10 +234,12 @@ function Lobby({
         })
       else {
         await navigator.clipboard.writeText(url)
-        setInviteStatus('copied')
+        setInvited({ how: 'copied', table })
       }
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) setInviteStatus('failed')
+      // Whoever closes the share sheet knows it.
+      if (!(error instanceof Error && error.name === 'AbortError'))
+        setInvited({ how: 'failed', table })
     }
   }
 
@@ -299,6 +305,7 @@ function Lobby({
               game={gameId}
               options={options}
               players={present}
+              disabled={!online}
               onChange={(game, next) => send({ type: 'setup', game, options: next })}
             />
             {room > 0 && (
@@ -326,7 +333,7 @@ function Lobby({
                 (inviteStatus === 'failed'
                   ? t(
                       `Can’t share the link. Pass on code ${code} instead.`,
-                      `Link nicht verfügbar. Gib den Code ${code} weiter.`,
+                      `Link ließ sich nicht teilen. Gib den Code ${code} weiter.`,
                     )
                   : fits
                     ? t('Anyone at the table can start.', 'Alle am Tisch können starten.')

@@ -760,7 +760,7 @@ export function CollapsiRules() {
         <p>
           {t(
             <>
-              <strong>Small:</strong> four by four, for two players.
+              <strong>Small:</strong> 4 × 4, for two players.
             </>,
             <>
               <strong>Klein:</strong> 4 × 4, für zwei Personen.
@@ -770,10 +770,10 @@ export function CollapsiRules() {
         <p>
           {t(
             <>
-              <strong>Big:</strong> six by six, for two to four.
+              <strong>Big:</strong> 6 × 6, for two to four.
             </>,
             <>
-              <strong>Groß:</strong> sechs mal sechs, für zwei bis vier.
+              <strong>Groß:</strong> 6 × 6, für zwei bis vier.
             </>,
           )}
         </p>

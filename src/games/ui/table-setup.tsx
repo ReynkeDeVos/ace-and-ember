@@ -241,6 +241,7 @@ export function TableSetup({
   options,
   players,
   alone = false,
+  disabled = false,
   onChange,
 }: {
   game: TableGame
@@ -248,6 +249,8 @@ export function TableSetup({
   players: number
   /** Only the computer sits at the other seats. */
   alone?: boolean
+  /** Nothing reaches the table now. The list of games may be open already. */
+  disabled?: boolean
   onChange: (game: TableGame, options: Options) => void
 }) {
   const choices = (CHOICES()[game] ?? []).filter(
@@ -273,6 +276,7 @@ export function TableSetup({
                     <Button
                       variant={id === game ? 'glow' : 'quiet'}
                       aria-pressed={id === game}
+                      disabled={disabled}
                       onClick={() => id !== game && onChange(id, PLAINS[id] ?? {})}
                     >
                       <span>
@@ -300,7 +304,7 @@ export function TableSetup({
           <label
             key={key}
             htmlFor={`option-${key}`}
-            className="flex min-h-[44px] cursor-pointer items-center gap-3 text-lg leading-tight hover:text-light"
+            className="flex min-h-[44px] cursor-pointer items-center gap-3 text-lg leading-tight hover:text-light has-disabled:cursor-not-allowed has-disabled:text-paper-dim"
           >
             <input
               id={`option-${key}`}

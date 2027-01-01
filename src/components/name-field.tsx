@@ -16,21 +16,22 @@ export function NameField({
       <label htmlFor="name" className="text-lg font-bold">
         {t('Your name at the table', 'Dein Name am Tisch')}
       </label>
-      <Input
-        id="name"
-        aria-invalid={invalid}
-        aria-describedby={invalid ? 'name-error' : undefined}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        maxLength={NAME_LENGTH}
-        autoComplete="nickname"
-        enterKeyHint="done"
-      />
-      {invalid && (
-        <p id="name-error" role="alert" className="text-lg font-bold text-light">
-          {t('Enter your name to play.', 'Gib deinen Namen ein.')}
+      <div>
+        <Input
+          id="name"
+          aria-invalid={invalid}
+          aria-describedby={invalid ? 'name-error' : undefined}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          maxLength={NAME_LENGTH}
+          autoComplete="nickname"
+          enterKeyHint="done"
+        />
+        {/* It is always there, so a screen reader notices when it gets its text. */}
+        <p id="name-error" role="alert" className="mt-2 text-lg font-bold text-light empty:mt-0">
+          {invalid && t('Enter your name to play.', 'Gib deinen Namen ein.')}
         </p>
-      )}
+      </div>
     </div>
   )
 }

@@ -96,37 +96,43 @@ function Together() {
             <label htmlFor="code" className="text-lg font-bold">
               {t(`Table code (${CODE_LENGTH} letters)`, `Tischcode (${CODE_LENGTH} Buchstaben)`)}
             </label>
-            <div className="flex gap-3">
-              <Input
-                id="code"
-                value={code}
-                aria-invalid={error === 'code'}
-                aria-describedby={error === 'code' ? 'table-error' : undefined}
-                onChange={(event) => {
-                  setCode(event.target.value.toUpperCase())
-                  if (error === 'code') setError(null)
-                }}
-                maxLength={CODE_LENGTH}
-                autoCapitalize="characters"
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                className="flex-1 font-display text-2xl font-normal sm:text-3xl sm:tracking-wide"
-              />
-              <Button type="submit" variant="accent" size="stage" disabled={busy}>
-                {t('Join', 'Beitreten')}
-              </Button>
+            <div>
+              <div className="flex gap-3">
+                <Input
+                  id="code"
+                  value={code}
+                  aria-invalid={error === 'code'}
+                  aria-describedby={error === 'code' ? 'table-error' : undefined}
+                  onChange={(event) => {
+                    setCode(event.target.value.toUpperCase())
+                    if (error === 'code') setError(null)
+                  }}
+                  maxLength={CODE_LENGTH}
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className="flex-1 font-display text-2xl font-normal sm:text-3xl sm:tracking-wide"
+                />
+                <Button type="submit" variant="accent" size="stage" disabled={busy}>
+                  {t('Join', 'Beitreten')}
+                </Button>
+              </div>
+              <p
+                id="table-error"
+                role="alert"
+                className="mt-2 text-lg font-bold text-light empty:mt-0"
+              >
+                {error === 'code' &&
+                  t('Check the code in your invitation.', 'Prüfe den Code in deiner Einladung.')}
+                {error === 'open' &&
+                  t(
+                    'Couldn’t open the table. Check your connection and try again.',
+                    'Der Tisch ließ sich nicht öffnen. Prüfe deine Verbindung und versuch es erneut.',
+                  )}
+              </p>
             </div>
           </form>
-          <p id="table-error" role="alert" className="text-lg font-bold text-light empty:hidden">
-            {error === 'code' &&
-              t('Check the code in your invitation.', 'Prüfe den Code in deiner Einladung.')}
-            {error === 'open' &&
-              t(
-                'Couldn’t open the table. Check your connection and try again.',
-                'Tisch nicht erreichbar. Prüfe deine Verbindung und versuch es erneut.',
-              )}
-          </p>
           <Link
             to="/computer/$game"
             params={{ game }}

@@ -21,6 +21,7 @@ import {
   sideName,
   sideOf,
   type GameId,
+  isTeam,
 } from '#/games/catalog'
 import { killed, ZOMBIES } from '#/games/dead'
 import { KINGDOMS } from '#/games/emissary'
@@ -247,7 +248,9 @@ function Stage({
   const info = GAME_INFO[game]
   const Side = SIDES[sideOf(game) ?? 'alone']
   const waiting = useComputerRuns(game)
-    ? t('Game with the computer in progress', 'Laufendes Spiel mit dem Computer')
+    ? isTeam(game)
+      ? t('Game with the computer in progress', 'Laufendes Spiel mit dem Computer')
+      : t('Game against the computer in progress', 'Laufendes Spiel gegen den Computer')
     : null
   const solo = profile?.saves[game] ? statusOf(game, profile) : null
   const running = { ...(solo && { solo }), ...(waiting && { computer: waiting }) }

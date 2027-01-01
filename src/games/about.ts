@@ -207,7 +207,7 @@ export const ABOUT: Record<GameId, () => About> = {
       ),
       t(
         'You steal, destroy and protect cards. A Two stops the spell of somebody else.',
-        'Du stiehlst, zerstörst und beschützt Karten. Eine Zwei stoppt den Zauber eines anderen.',
+        'Du stiehlst, zerstörst und beschützt Karten. Eine Zwei stoppt fremde Zauber.',
       ),
       t('You do only one thing each turn.', 'Pro Zug machst du nur eine einzige Sache.'),
     ],

@@ -87,7 +87,10 @@ function Links({ bgg, rules, video }: About['links']) {
       {/* Every game has both in German, or neither. */}
       {!rules.de && (
         <p className="text-base text-paper-dim">
-          {t('The lesson is also available in German.', 'Die Lektion gibt es auch auf Deutsch.')}
+          {t(
+            'Rules and video are only in English. “Learn” also speaks German.',
+            'Regeln und Video gibt es nur auf Englisch. „Lernen“ kann auch Deutsch.',
+          )}
         </p>
       )}
     </Part>

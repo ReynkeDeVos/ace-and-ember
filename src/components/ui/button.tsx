@@ -14,7 +14,7 @@ export const buttonVariants = cva(
         quiet:
           'bg-mid text-paper hover:brightness-115 disabled:bg-black/30 disabled:text-paper-dim',
         danger: 'bg-danger text-white shadow-paper hover:brightness-110',
-        glow: 'bg-light text-ink shadow-paper hover:brightness-110',
+        glow: 'bg-light text-ink shadow-paper hover:brightness-110 disabled:bg-black/30 disabled:text-paper disabled:shadow-none disabled:outline-2 disabled:-outline-offset-2 disabled:outline-paper-dim/50',
         cool: 'bg-glow-spades text-ink shadow-paper hover:brightness-110',
         bare: 'text-paper hover:bg-paper/10 disabled:opacity-50',
       },

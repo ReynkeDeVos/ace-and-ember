@@ -124,6 +124,8 @@ export function GameFrame({
           <div
             role="progressbar"
             aria-label={t('Chapter progress', 'Fortschritt im Kapitel')}
+            aria-valuemin={0}
+            aria-valuemax={100}
             aria-valuenow={Math.round(coach.progress * 100)}
             className="mx-4 -mt-1 mb-2 h-1 shrink-0 overflow-hidden rounded-sm bg-black/50"
           >
