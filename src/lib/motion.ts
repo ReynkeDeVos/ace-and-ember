@@ -254,6 +254,8 @@ export function withCardMotion(
   }
   const transition = document.startViewTransition(() => {
     nameOld()
+    // A board that goes away with this change must not stop the movement that comes with it.
+    cut = deals ? null : release
     replaces = deals
     try {
       flushSync(change)

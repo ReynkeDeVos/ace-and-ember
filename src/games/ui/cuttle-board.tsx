@@ -449,7 +449,8 @@ function Realm({
   const goal = goalFor(player, view.seats)
   const points = pointsOf(player)
   const foe = areFoes(view.seats, view.me, seat)
-  const isShown = ({ id }: Card) => view.shown.some((card) => card.id === id)
+  const isShown = ({ id }: Card) =>
+    view.turn === view.me && view.shown.some((card) => card.id === id)
   const open = seat !== view.me && player.hand
   /** Two enemies share the width. */
   const small = foe && view.seats > 2
