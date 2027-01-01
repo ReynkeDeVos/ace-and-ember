@@ -222,10 +222,10 @@ function Raid({ onRestart }: { onRestart: () => void }) {
         !over && (
           <ConfirmButton
             label={t('Start a new raid', 'Neuen Raubzug beginnen')}
-            title={t('Leave this temple?', 'Diesen Tempel verlassen?')}
+            title={t('Start a new raid?', 'Neu beginnen?')}
             description={t(
-              'The current raid is lost and does not count for your record.',
-              'Der laufende Raubzug ist verloren und zählt nicht für deine Rekorde.',
+              'Your current raid will be erased and won’t count toward your record.',
+              'Dein aktueller Raubzug wird gelöscht und zählt nicht für deine Rekorde.',
             )}
             confirm={t('Start over', 'Neu beginnen')}
             onConfirm={onRestart}

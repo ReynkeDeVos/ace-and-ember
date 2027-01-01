@@ -60,7 +60,7 @@ export function CardButton({
         data-from={from}
         data-to={to}
         style={travels(card.id, ...(kinds ?? []))}
-        className={cn('block size-full transition-opacity duration-200', dim && 'opacity-50')}
+        className={cn('block size-full transition-opacity duration-200', dim && 'opacity-55')}
       >
         <CardFace card={card} game={game} foe={foe} />
       </span>

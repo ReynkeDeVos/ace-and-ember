@@ -256,7 +256,7 @@ function Enemy({
                 {left > 0
                   ? t(`${left} after this`, `danach ${left}`)
                   : left === 0
-                    ? t('Joins you', 'Kommt mit')
+                    ? t('Exact kill', 'Genau getroffen')
                     : t('Falls', 'Fällt')}
               </span>
             )}
@@ -532,7 +532,7 @@ function Moves({
               )
             : t(
                 `Discard cards worth at least ${need} to survive the hit.`,
-                `Lege für den Treffer Karten im Wert von mindestens ${need} ab.`,
+                `Leg für den Treffer Karten im Wert von mindestens ${need} ab.`,
               ))
         }
       >
