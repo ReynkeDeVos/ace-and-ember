@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
 
 import { heedSignals, signalFor, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
@@ -106,6 +106,7 @@ test('a computer that may choose never sends itself to its death', () => {
   ).toEqual(me)
 })
 
+afterEach(() => setLanguageSource(() => 'en'))
 test.each([
   [11, 'Der kämpft jetzt für uns.'],
   [12, 'Die kämpft jetzt für uns.'],
@@ -119,5 +120,4 @@ test.each([
   if (!result.ok) throw new Error(result.reason)
   const views = [before, result.state].map((state) => TABLES.regicide.viewFor(state, 1))
   expect(TABLES.regicide.talk(views[0], views[1]).flatMap(({ lines }) => lines)).toContain(line)
-  setLanguageSource(() => 'en')
 })

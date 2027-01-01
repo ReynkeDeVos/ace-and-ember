@@ -132,8 +132,11 @@ const begun = new Map<Sound, number>()
 const planned = new Map<AudioBufferSourceNode, number>()
 /** What sounds already may end by itself. */
 function silence(sources: Iterable<AudioBufferSourceNode>) {
-  for (const source of sources)
-    if ((planned.get(source) ?? 0) > source.context.currentTime) source.stop()
+  for (const source of sources) {
+    if ((planned.get(source) ?? 0) <= source.context.currentTime) continue
+    source.stop()
+    planned.delete(source)
+  }
 }
 /** The table is left, so nothing more is heard of it. */
 export const hushAll = () => silence(planned.keys())

@@ -155,9 +155,10 @@ export function ComputerTable({
     latest.current = { ask, move, hear, neighbourIn, present }
   })
   useEffect(() => {
+    if (mover === undefined) return
     const choice = timeToChoose(game, state, players, (seat) => seat !== me) ?? 0
     // Whoever is asked something after a Jester has all the time they want. The answer changes the table.
-    if (mover === undefined || choice === Infinity) return
+    if (choice === Infinity) return
     const start = performance.now()
     let timer: ReturnType<typeof setTimeout> | undefined
     const cancel = latest.current.ask(

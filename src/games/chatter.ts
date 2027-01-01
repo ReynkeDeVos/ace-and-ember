@@ -60,13 +60,13 @@ const seated = (remarks: readonly Remark[], at: readonly number[]) =>
 export function regicideTalk(before: RegicideView, after: RegicideView): Remark[] {
   const { me } = after
   /** Whoever moved speaks, or the next one in line when it was the person at the phone. */
-  const isQueen = before.enemy.rank === 12
   const mate = (seat: number) => (seat === me ? (me + 1) % after.handCounts.length : seat)
   const remarks = after.events.flatMap((event): Remark[] => {
     const mine = event.player === me
     const who = mate(event.player)
     switch (event.type) {
-      case 'defeated':
+      case 'defeated': {
+        const isQueen = before.enemy.rank === 12
         return event.exact
           ? say(
               who,
@@ -87,6 +87,7 @@ export function regicideTalk(before: RegicideView, after: RegicideView): Remark[
                 after.castleCount === 0 ? 'Nur noch einer!' : `Noch ${after.castleCount + 1}.`,
               ),
             )
+      }
       case 'attack':
         if (event.damage >= 14)
           return say(

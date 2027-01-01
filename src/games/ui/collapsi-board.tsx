@@ -46,12 +46,15 @@ export function CollapsiBoard({
   const [picked, setPicked] = useState<{ round: number; from: number | null; tile: number } | null>(
     null,
   )
-  const view = useWalkFirst(now)
+  const [view, walking] = useWalkFirst(now)
   const nameOf = namesOf(seats, view.me)
   const mine = moves.length > 0 && !result
   const at = view.pawns[view.me] ?? null
   const ways = mine && view.step === 'move' ? reach(view, view.me) : new Map<number, number[]>()
-  const free = new Set(moves.flatMap((move) => (move.type === 'next' ? [] : [move.tile])))
+  // The next ways only fit once the line has slid.
+  const free = new Set(
+    walking ? [] : moves.flatMap((move) => (move.type === 'next' ? [] : [move.tile])),
+  )
   // A choice only counts for the place it was made from.
   const tile =
     picked && picked.round === view.round && picked.from === at && free.has(picked.tile)
@@ -250,7 +253,7 @@ export function CollapsiBoard({
 const walkTime = (path: NonNullable<CollapsiView['path']>) => (path.tiles.length - 1) * beatLength()
 
 /** A line slides only after the pawn has arrived, so the stones stay where they are until then. */
-function useWalkFirst(view: CollapsiView): CollapsiView {
+function useWalkFirst(view: CollapsiView): [shown: CollapsiView, walking: boolean] {
   const [shown, setShown] = useState({ view, tiles: view.tiles })
   const last = shown.view
   if (last !== view) {
@@ -267,16 +270,18 @@ function useWalkFirst(view: CollapsiView): CollapsiView {
   }
   const waiting = shown.tiles !== view.tiles && shown.view === view
   const time = view.path ? walkTime(view.path) : 0
+  // Another pawn may set out before that, for as many steps. Then its stones are others.
+  const held = shown.tiles
   useEffect(() => {
     if (!waiting) return
     const timer = setTimeout(
-      () => setShown((old) => ({ ...old, tiles: old.view.tiles })),
+      () => setShown((old) => (old.tiles === held ? { ...old, tiles: old.view.tiles } : old)),
       // A short rest, so both can be told apart.
       time + 250,
     )
     return () => clearTimeout(timer)
-  }, [waiting, time])
-  return useMemo(
+  }, [waiting, time, held])
+  const table = useMemo(
     () => ({
       ...view,
       tiles: view.tiles.map((tile, i) => {
@@ -286,6 +291,7 @@ function useWalkFirst(view: CollapsiView): CollapsiView {
     }),
     [view, shown.tiles],
   )
+  return [table, waiting]
 }
 
 /** Walks the way of its last move stone by stone. Over the edge it comes back on the other side. */
