@@ -435,7 +435,10 @@ function Moves({
   const news = describe(useTurn(view), nameOf)
   const cardIds = chosen.map((card) => card.id)
 
-  const refill = cardsText(Math.min(maxHand(1), view.tavernCount))
+  const refill =
+    view.tavernCount === 0
+      ? t('no cards', 'keine Karten')
+      : cardsText(Math.min(maxHand(1), view.tavernCount))
   const jester = solo && (
     <ConfirmButton
       label={t(

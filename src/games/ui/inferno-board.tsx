@@ -52,6 +52,9 @@ type InfernoProps = Omit<BoardProps<InfernoView, InfernoAction>, 'moves'>
 const jesterName = () => t('Jester', 'Narr')
 const nameOfCard = (card: InfernoCard) => (card.rank === 0 ? jesterName() : cardName(card))
 
+/** German bends the name of the Jester after “bekommt”. */
+const givenName = (card: InfernoCard) => (card.rank === 0 ? 'den Narren' : cardName(card))
+
 /** What brought the end, while the last blow still lands. */
 export function lastWords(view: InfernoView) {
   const enemy = cardName(view.enemy)
@@ -373,7 +376,7 @@ function Enemy({
                       t(`${left} at most`, `höchstens ${left}`)
                     : t(`${left} after this`, `danach ${left}`)
                   : left === 0 && preview.look === 0
-                    ? t('Joins you', 'Kommt mit')
+                    ? t('Exact kill', 'Genau getroffen')
                     : t('Falls', 'Fällt')}
               </span>
             )}
@@ -904,7 +907,7 @@ function Moves({ view, seats, notice, onAction, choice }: InfernoProps & { choic
       return panel(
         t(
           `Only discarding your full hand stops ${need} damage. The enemy takes the ${top ? nameOfCard(top) : ''}.`,
-          `Lege gegen ${need} Schaden deine ganze Hand ab. Der Gegner bekommt ${top ? nameOfCard(top) : ''}.`,
+          `Leg gegen ${need} Schaden deine ganze Hand ab. Der Gegner bekommt ${top ? givenName(top) : ''}.`,
         ),
         feigns,
       )
@@ -912,16 +915,16 @@ function Moves({ view, seats, notice, onAction, choice }: InfernoProps & { choic
       last
         ? t(
             `The enemy takes your last discard, the ${nameOfCard(last)}.${feign ? ' Playing dead discards your whole hand.' : ''}`,
-            `Der Gegner bekommt die letzte Karte, ${nameOfCard(last)}.${feign ? ' Stellst du dich tot, legst du alles ab.' : ''}`,
+            `Der Gegner bekommt die letzte Karte, ${givenName(last)}.${feign ? ' Stellst du dich tot, legst du alles ab.' : ''}`,
           )
         : feign
           ? t(
               `Discard cards worth at least ${need} or play dead and discard all. The enemy takes the last card.`,
-              `Lege mindestens ${need} Punkte ab oder stell dich tot und lege alles ab. Die letzte Karte geht an den Gegner.`,
+              `Leg Karten im Wert von mindestens ${need} ab, oder stell dich tot und leg alles ab. Die letzte Karte geht an den Gegner.`,
             )
           : t(
               `Discard cards worth at least ${need}. The enemy takes the last card.`,
-              `Lege mindestens ${need} Punkte ab. Die letzte Karte bekommt der Gegner.`,
+              `Leg Karten im Wert von mindestens ${need} ab. Die letzte bekommt der Gegner.`,
             ),
       <>
         {feign && feigns}

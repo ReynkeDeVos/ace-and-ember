@@ -252,7 +252,7 @@ function Purse({
           <strong className="block font-display text-3xl leading-none font-normal lining-nums">
             {state.spades}
           </strong>
-          {t('spades', 'Spaten')}
+          {state.spades === 1 ? t('spade', 'Spaten') : t('spades', 'Spaten')}
         </span>
         <Change value={state.spades} good="up" className="-top-1 left-14" />
       </p>
@@ -460,7 +460,7 @@ function Moves({
               : cut
                 ? t(
                     `The tunnel splits. You stay on the lit side.${more}`,
-                    `Der Gang teilt sich. Du bleibst im Licht.${more}`,
+                    `Der Gang teilt sich. Du bleibst auf der hellen Seite.${more}`,
                   )
                 : t(
                     'Filling a hole keeps a trap quiet.',
@@ -533,6 +533,8 @@ function Moves({
             <Arrow className="size-4" />
             {t(`Probe ${closedOf(way.cells)}`, `${closedOf(way.cells)} sondieren`)}
           </span>
+          <span aria-hidden="true">·</span>
+          <span className="sr-only">, </span>
           {cost}
         </Button>
       )}
@@ -549,7 +551,10 @@ function Moves({
             t('Take the treasure', 'Schatz nehmen')
           ) : costs ? (
             <>
-              {t('Break rock', 'Zerschlagen')} {cost}
+              {isSkull(state, place.card)
+                ? t('Clear it', 'Wegräumen')
+                : t('Break rock', 'Zerschlagen')}{' '}
+              {cost}
             </>
           ) : (
             t('Clear it', 'Wegräumen')

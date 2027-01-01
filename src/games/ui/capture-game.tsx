@@ -265,7 +265,9 @@ function Moves({
               ? t(`Draw ${missing}`, `${missing} ziehen`)
               : missing > 0
                 ? t(`Keep all, draw ${missing}`, `Alle behalten, ${missing} ziehen`)
-                : t('Keep them all', 'Alle behalten')}
+                : state.hand.length === 1
+                  ? t('Keep it', 'Behalten')
+                  : t('Keep them all', 'Alle behalten')}
         </Button>
       </ActionPanel>
     )

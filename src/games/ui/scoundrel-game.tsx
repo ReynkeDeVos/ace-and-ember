@@ -263,10 +263,15 @@ function Moves({
         hint={
           blocked && state.taken === 0
             ? blocked
-            : t(
-                `Face ${left} more ${left === 1 ? 'card' : 'cards'} in this room.`,
-                `Nimm noch ${left} ${left === 1 ? 'Karte' : 'Karten'} in diesem Raum.`,
-              )
+            : state.taken === 0
+              ? t(
+                  `Face ${left} ${left === 1 ? 'card' : 'cards'} in this room or avoid it.`,
+                  `Nimm ${left} ${left === 1 ? 'Karte' : 'Karten'} in diesem Raum, oder lass ihn aus.`,
+                )
+              : t(
+                  `Face ${left} more ${left === 1 ? 'card' : 'cards'} in this room.`,
+                  `Nimm noch ${left} ${left === 1 ? 'Karte' : 'Karten'} in diesem Raum.`,
+                )
         }
       >
         <Button variant="quiet" disabled={!!blocked} onClick={() => play({ type: 'avoid' })}>
