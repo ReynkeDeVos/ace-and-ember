@@ -79,8 +79,6 @@ const profileSchema = z.object({
   skull: z.boolean().catch(false),
   /** Dead Center: fewer Jokers make a harder game. */
   jokers: z.int().min(0).max(2).catch(2),
-  /** How many parts of each lesson are done. */
-  lessons: z.object(forAll(() => z.int().min(0).catch(0))).catch(forAll(() => 0)),
 })
 export type Profile = z.infer<typeof profileSchema>
 export type Saves = Profile['saves']
@@ -121,7 +119,6 @@ export const createProfile = (): Profile => ({
   records: forAll(() => noRecord),
   skull: false,
   jokers: 2,
-  lessons: forAll(() => 0),
 })
 
 export function getProfile(): Profile {
@@ -221,7 +218,6 @@ export function merge(stored: Profile, local: Profile): Profile {
     sounds: local.sounds && stored.sounds,
     skull: local.skull || stored.skull,
     jokers: Math.min(local.jokers, stored.jokers),
-    lessons: forAll((game) => Math.max(local.lessons[game], stored.lessons[game])),
     // A game that was started here is newer than the one in the vault.
     saves: { ...stored.saves, ...started(local.saves) },
     records: forAll((game) => add(stored.records[game], local.records[game])),

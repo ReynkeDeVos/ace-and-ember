@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { Check } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { Deck } from '#/components/deck'
@@ -14,7 +13,7 @@ import { isCalm } from '#/lib/beat'
 import { CoachContext, useCoach, useCoachMoves } from '#/lib/coach'
 import { t } from '#/lib/language'
 import { changeWaits, playShuffle, SHUFFLE_TIME, sweepTable, withCardMotion } from '#/lib/motion'
-import { getProfile, savesOf, updateProfile, useProfile } from '#/lib/profile'
+import { savesOf } from '#/lib/profile'
 
 import { CaptureGame } from './capture-game'
 import { DeadGame } from './dead-game'
@@ -46,19 +45,19 @@ const GLOW =
 const TALK = 2400
 
 /**
- * Runs a lesson from beginning to end. One table stays while its game goes on. Only a part that
+ * Runs a lesson, always from its beginning. One table stays while its game goes on. Only a part that
  * needs another table clears it, in front of the player.
  */
-export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number }) {
+export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const { game, chapters } = lesson
   /** The part and the step in it. */
-  const [[part, at], setPlace] = useState<[part: number, at: number]>([from, 0])
+  const [[part, at], setPlace] = useState<[part: number, at: number]>([0, 0])
   /** Counts the tables, so each one starts clean. */
-  const [table, setTable] = useState(() => ({ number: 0, start: tableAt(lesson, from) }))
+  const [table, setTable] = useState(() => ({ number: 0, start: tableAt(lesson, 0) }))
   /** The table is empty and the cards are shuffled. */
   const [clear, setClear] = useState(true)
   /** What the coach tells about the cards before they are dealt. Null once that is done. */
-  const [about, setAbout] = useState<number | null>(chapters[from]?.kit ? 0 : null)
+  const [about, setAbout] = useState<number | null>(chapters[0]?.kit ? 0 : null)
   const [nudged, setNudged] = useState(0)
   /** How many moves have played by themselves in a step. */
   const [moved, setMoved] = useState(0)
@@ -108,8 +107,6 @@ export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number })
       goTo(part, at + 1)
       return
     }
-    const { lessons } = getProfile()
-    updateProfile({ lessons: { ...lessons, [game]: Math.max(lessons[game], part + 1) } })
     const next = chapters[part + 1]
     // The same game goes on, so nothing on the table changes.
     if (next && !next.start) goTo(part + 1, 0)
@@ -224,7 +221,7 @@ export function LessonPlayer({ lesson, from }: { lesson: Lesson; from: number })
 }
 
 function Parts({
-  lesson: { game, chapters },
+  lesson: { chapters },
   now,
   onOpen,
 }: {
@@ -232,7 +229,6 @@ function Parts({
   now: number
   onOpen: (part: number) => void
 }) {
-  const done = useProfile()?.lessons[game] ?? 0
   return (
     <>
       <h3 className="mt-2 text-2xl">{t('Parts of this lesson', 'Teile dieser Lektion')}</h3>
@@ -249,7 +245,6 @@ function Parts({
                   <span className="flex w-full items-center gap-3 text-left">
                     <span className="w-5 text-center">{i + 1}</span>
                     {title}
-                    {i < done && <Check className="ml-auto" aria-label={t('done', 'geschafft')} />}
                   </span>
                 </Button>
               }

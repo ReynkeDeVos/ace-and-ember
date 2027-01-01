@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import type { ComponentProps } from 'react'
 
 import type { Suit } from '#/games/cards'
 
@@ -25,9 +26,14 @@ export const SUIT_GLOW: Record<Suit, string> = {
   spades: 'text-glow-spades',
 }
 
-export function SuitShape({ suit, className }: { suit: Suit; className?: string }) {
+export function SuitShape({ suit, className, ...rest }: { suit: Suit } & ComponentProps<'svg'>) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={cn('aspect-square shrink-0', className)}>
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={cn('aspect-square shrink-0', className)}
+      {...rest}
+    >
       <path fill="currentColor" d={PATHS[suit]} />
     </svg>
   )

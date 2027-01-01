@@ -271,13 +271,13 @@ function LoopRules() {
         <p>
           {t(
             <>
-              <strong>Put back:</strong> lay a note back on top. The rooms ahead shift by one. A
-              small number on a room shows which note would take you there.
+              <strong>Put back:</strong> lay a note back on top. The rooms ahead shift by one. Each
+              note also lies, very small, on the room where it would take you.
             </>,
             <>
               <strong>Zurücklegen:</strong> Lege eine Notiz wieder nach oben. Die Räume vor dir
-              rücken um einen weiter. Eine kleine Zahl auf einem Raum zeigt, welche Notiz dich
-              dorthin bringen würde.
+              rücken um einen weiter. Jede Notiz liegt auch ganz klein auf dem Raum, zu dem sie dich
+              bringen würde.
             </>,
           )}
         </p>
