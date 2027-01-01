@@ -73,6 +73,8 @@ function Night({ onRestart }: { onRestart: () => void }) {
   const line = zombie === null ? [] : lineOf(zombie)
   const target = zombie !== null && targets.includes(zombie) ? zombie : (targets[0] ?? null)
 
+  const selected = state.step === 'kill' ? target : zombie
+
   function play(action: DeadAction) {
     if (!act(action)) return
     setPile(null)
@@ -107,8 +109,13 @@ function Night({ onRestart }: { onRestart: () => void }) {
             type="button"
             data-spot={`zombie-${i}`}
             style={placeOf(i)}
-            disabled={!!end || dead || (!open && state.step !== 'reveal')}
-            aria-pressed={zombie === i}
+            disabled={
+              !!end ||
+              dead ||
+              (!open && state.step !== 'reveal') ||
+              (state.step === 'kill' && !targets.includes(i))
+            }
+            aria-pressed={selected === i}
             aria-label={
               dead
                 ? t('Beaten zombie', 'Besiegter Zombie')
@@ -122,8 +129,9 @@ function Night({ onRestart }: { onRestart: () => void }) {
             className={cn(
               'relative card-place min-h-0 min-w-0 rounded-card',
               !open && state.step === 'reveal' && !end && 'animate-beckon text-accent',
-              targets.includes(i) && 'z-10 outline-3 outline-danger',
-              zombie === i && 'z-10 outline-4 outline-light',
+              selected === i
+                ? 'z-10 outline-4 outline-light'
+                : targets.includes(i) && 'z-10 outline-3 outline-danger',
             )}
           >
             {!dead && <Zombie card={card} open={open} />}
@@ -190,6 +198,7 @@ function Night({ onRestart }: { onRestart: () => void }) {
             pile={pile}
             zombie={zombie}
             target={target}
+            multiple={targets.length > 1}
             play={play}
             onRestart={onRestart}
           />
@@ -207,12 +216,14 @@ function Moves({
   pile,
   zombie,
   target,
+  multiple,
   play,
   onRestart,
 }: {
   state: DeadState
   pile: number | null
   zombie: number | null
+  multiple: boolean
   target: number | null
   play: (action: DeadAction) => void
   onRestart: () => void
@@ -237,6 +248,7 @@ function Moves({
           [0, 1, 2].map((jokers) => (
             <Button
               key={jokers}
+              className="px-1"
               variant={state.jokers === jokers ? 'glow' : 'quiet'}
               aria-pressed={state.jokers === jokers}
               onClick={() => {
@@ -267,8 +279,8 @@ function Moves({
         hint={
           foe && target !== null
             ? t(
-                `${supportFor(state, target).map(nameOf).join(' and ')} strike the ${nameOf(foe)}.`,
-                `${supportFor(state, target).map(nameOf).join(' und ')} schlagen zu: ${nameOf(foe)}.`,
+                `${supportFor(state, target).map(nameOf).join(' and ')} strike the ${nameOf(foe)}.${multiple ? ' Tap the other target to switch.' : ''}`,
+                `${supportFor(state, target).map(nameOf).join(' und ')} treffen ${nameOf(foe)}.${multiple ? ' Tippe zum Wechseln aufs andere Ziel.' : ''}`,
               )
             : ''
         }
@@ -307,12 +319,17 @@ function Moves({
           : pile === null
             ? drawn.suit
               ? t(
-                  'Lower on the same colour, higher on the other.',
-                  'Rot auf Rot und Schwarz auf Schwarz: kleiner. Sonst: größer.',
+                  'Same colour: equal or lower. Other colour: equal or higher.',
+                  'Rot auf Rot, Schwarz auf Schwarz: kleiner. Sonst größer. Gleich geht immer.',
                 )
               : t('A Joker fits on every pile.', 'Ein Joker passt auf jeden Stapel.')
             : foe
-              ? t(`This strikes the ${nameOf(foe)}.`, `Das trifft ${nameOf(foe)}.`)
+              ? multiple
+                ? t(
+                    'You can strike one of two zombies.',
+                    'Du kannst einen von zwei Zombies treffen.',
+                  )
+                : t(`You can strike the ${nameOf(foe)}.`, `Du kannst ${nameOf(foe)} treffen.`)
               : t('No zombie falls from here.', 'Von hier fällt kein Zombie.')
       }
     >
@@ -367,7 +384,7 @@ function DeadEnding({
         won
           ? t('The last zombie drops.', 'Der letzte Zombie sinkt zu Boden.')
           : state.end === 'empty'
-            ? t('No card is left to fight with.', 'Keine Karte ist mehr übrig zum Kämpfen.')
+            ? t('No cards left to fight with.', 'Du hast keine Karten mehr zum Kämpfen.')
             : t(
                 `No pile takes the ${state.drawn ? nameOf(state.drawn) : 'card'}.`,
                 `${state.drawn ? nameOf(state.drawn) : 'Die Karte'} passt auf keinen Stapel.`,
@@ -382,8 +399,8 @@ function DeadEnding({
       <p>
         {won
           ? t(
-              `${state.deck.length} cards to spare${state.jokers < 2 ? `, with ${state.jokers === 0 ? 'no Joker' : 'one Joker'}` : ''}.`,
-              `${state.deck.length} Karten übrig${state.jokers < 2 ? `, mit ${state.jokers === 0 ? 'keinem Joker' : 'einem Joker'}` : ''}.`,
+              `${state.deck.length} ${state.deck.length === 1 ? 'card' : 'cards'} to spare${state.jokers < 2 ? `, with ${state.jokers === 0 ? 'no Joker' : 'one Joker'}` : ''}.`,
+              `${state.deck.length} ${state.deck.length === 1 ? 'Karte' : 'Karten'} übrig${state.jokers < 2 ? (state.jokers === 0 ? ', ohne Joker' : ', mit einem Joker') : ''}.`,
             )
           : t(
               `${killed(state)} of ${ZOMBIES} zombies fell.`,
