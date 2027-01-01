@@ -122,6 +122,7 @@ export function CrownBoard({
     <>
       <Royal
         side={theirs}
+        lost={view.report?.[foe].lost}
         seat={foe}
         name={nameOf(foe)}
         online={seats[foe]?.online ?? true}
@@ -221,6 +222,7 @@ export function CrownBoard({
       )}
       <Royal
         side={mine}
+        lost={view.report?.[view.me].lost}
         seat={view.me}
         name={you()}
         online
@@ -345,6 +347,7 @@ function growStackSafe(stack: readonly Card[], placed: readonly Card[], suit: Ca
 
 function Royal({
   side,
+  lost = 0,
   seat,
   name,
   online,
@@ -356,6 +359,8 @@ function Royal({
   corruption,
 }: {
   side: Pick<CrownView['theirs'], 'suit' | 'royal' | 'damage' | 'weapons' | 'armor' | 'corrupt'>
+  /** Health lost in the last round. The next royal comes unhurt, so its damage does not tell. */
+  lost?: number
   seat: number
   name: string
   online: boolean
@@ -369,9 +374,10 @@ function Royal({
 }) {
   const card = royalCard(side)
   const health = VITALITY[side.royal] ?? 3
+  const hurt = side.damage > 0 || lost > 0
   return (
     <section aria-label={name} className="flex h-26 shrink-0 gap-3 px-3 short:h-18 tight:wide:h-20">
-      {side.damage > 0 && !foe && <HitFlash key={`${side.royal} ${side.damage}`} />}
+      {hurt && !foe && <HitFlash key={`${side.royal} ${side.damage}`} />}
       <span className="aspect-[5/7] h-full" style={travels(card.id, 'royal')}>
         <span key={side.damage} className={cn('block h-full', side.damage > 0 && 'animate-recoil')}>
           {/* Dark paper means the other side, as in Regicide. */}
@@ -388,7 +394,7 @@ function Royal({
             active ? 'bg-paper text-ink' : 'bg-panel',
           )}
         >
-          {side.damage > 0 && <SeatGlow key={`${side.royal} ${side.damage}`} />}
+          {hurt && <SeatGlow key={`${side.royal} ${side.damage}`} />}
           <strong className="truncate">{name}</strong>
           <span className="shrink-0">
             {online ? `${cardsText(cards)}${jester ? t(', Jester', ', Narr') : ''}` : 'Offline'}

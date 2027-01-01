@@ -68,7 +68,7 @@ export function SeatGlow({
         <span
           className={cn(
             'absolute -top-2.5 right-1 flex h-5 items-center gap-0.5 rounded-sm px-1 text-base leading-none font-extrabold lining-nums',
-            stopped ? 'bg-glow-spades text-ink' : 'bg-danger text-light',
+            stopped ? 'bg-glow-spades text-ink' : 'bg-danger text-white',
           )}
         >
           <Icon className="size-4" />
