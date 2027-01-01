@@ -137,23 +137,23 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Now look at the Owl. It stands on a 4, so it needs a way of exactly four steps.',
-            'Schau jetzt auf die Eule. Sie steht auf einer 4, also braucht sie einen Weg mit genau vier Schritten.',
+            'Mia’s Owl needs exactly four steps from her 4. Once your 3 falls, her only way goes right, up, up and left to the 4 in the top row.',
+            'Mias Eule braucht von ihrer 4 genau vier Schritte. Fällt deine 3 weg, bleibt ihr nur ein Weg. Er führt nach rechts, hoch, hoch und links zur 4 in der ersten Reihe.',
           ),
-          look: [stone(3, 3)],
+          look: [stone(3, 3), stone(1, 3)],
         },
         {
           say: t(
-            'Your 3 will disappear when you leave it. Take the 4 in the top row in three steps, right, up and left. That blocks Mia’s only destination.',
-            'Deine 3 fällt weg, sobald du sie verlässt. Geh nach rechts, oben und links zur 4 in der ersten Reihe. So besetzt du Mias einziges Ziel.',
+            'Get there first! Three steps from your 3, right, up and left, lead to that 4. Tap it to stand in Mia’s only way.',
+            'Sei schneller! Von deiner 3 kommst du mit drei Schritten nach rechts, oben und links auch zu dieser 4. Tippe sie an und besetze Mias einziges Ziel.',
           ),
           do: move(2),
           look: [stone(1, 3)],
         },
         {
           say: t(
-            'Trace Mia’s only route of four steps. Right, up, up and left ends on your Fox. She can’t stop there, so you win!',
-            'Geh Mias einzigen Weg mit vier Schritten durch. Rechts, hoch, hoch und links landet sie auf deinem Fuchs. Dort darf sie nicht stehen bleiben, also gewinnst du!',
+            'Mia’s only way ends on your Fox, and nobody may stop on a taken stone. She can’t move any more, so you win!',
+            'Mias einziger Weg endet auf deinem Fuchs, und auf einem besetzten Stein darf niemand stehen bleiben. Mia kann nicht mehr ziehen, also gewinnst du!',
           ),
         },
         {
@@ -168,16 +168,6 @@ export const lesson = () =>
             'Ihr könnt eine einzelne Runde oder eine Partie bis 16 Punkte spielen. In einer Partie wechselt ihr euch beim Start ab. Nächstes Mal wäre Mia zuerst dran.',
           ),
         },
-      ],
-    },
-    {
-      title: t('Other ways to play', 'Andere Spielarten'),
-      scene: t(
-        'That round is over, so the 16 stones are shuffled and laid out again. Now for the other ways to play.',
-        'Die Runde ist vorbei, also werden die 16 Steine neu gemischt und ausgelegt. Jetzt geht es um die anderen Spielarten.',
-      ),
-      start: () => collapsi.create(3, 2, SIMPLE),
-      steps: [
         {
           say: t(
             'With sliding stones, you also slide the row or column you land in by one space. Anyone standing on it moves too.',
