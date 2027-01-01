@@ -348,7 +348,7 @@ export function withCardMotion(
 }
 
 /** Every card, and other things that lie on a table, such as the stones of Collapsi. */
-const THINGS = '[data-card], [data-lies], .card-face, [data-back]'
+const THINGS = '[data-card], [data-lies], [data-stands], .card-face, [data-back]'
 const thingsOnTable = () =>
   // A card moves with whatever lies on it.
   [...document.querySelectorAll<HTMLElement>(THINGS)].filter(

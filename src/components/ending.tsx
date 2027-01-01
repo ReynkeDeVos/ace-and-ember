@@ -86,22 +86,26 @@ export function Ending({
   // Without a table there is nothing to look at first.
   const own = useState<Scene>('open')
   const [shows, setShows] = replay ? ([replay.scene, replay.setScene] as const) : own
-  /** The last blow has landed. */
-  const [landed, setLanded] = useState(false)
   const open = shows === 'open' || shows === 'again'
+  /** The last blow has landed, or the curtain has fallen. */
+  const [ready, setReady] = useState(false)
   const scene = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
-    // A second tap on the last move must not put the table away.
-    const timer = setTimeout(() => setLanded(true), isCalm() ? 400 : 400 + beatLength() * 2)
-    return () => clearTimeout(timer)
-  }, [])
+    // A second tap on the last move must not put the table away, and one more must not leave the scene.
+    const timer = setTimeout(() => setReady(true), isCalm() ? 400 : 400 + beatLength() * 2)
+    return () => {
+      clearTimeout(timer)
+      setReady(false)
+    }
+    // The wait begins anew when the curtain falls.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
+  }, [open])
   useEffect(() => {
-    if (shows !== 'open') return
-    playCues([[won ? 'win' : 'lose', won ? 0.5 : 1]])
-    if (!won) hushMusic()
-  }, [shows, won])
+    if (shows === 'open') playCues([[won ? 'win' : 'lose', won ? 0.5 : 1]])
+    if (open && !won) hushMusic()
+  }, [shows, open, won])
   useEffect(() => wakeMusic, [])
   useEffect(() => {
     // It loads while the table is still there.
@@ -127,19 +131,21 @@ export function Ending({
           }}
         />
       ) : (
-        <ActionPanel hint={last}>
-          <Button disabled={!landed} onClick={() => setShows('open')}>
-            {draw
-              ? t('It’s a draw', 'Unentschieden')
-              : won
-                ? team
-                  ? t('You have won', 'Ihr habt gewonnen')
-                  : t('You have won', 'Du hast gewonnen')
-                : team
-                  ? t('You have lost', 'Ihr habt verloren')
-                  : t('You have lost', 'Du hast verloren')}
-          </Button>
-        </ActionPanel>
+        replay && (
+          <ActionPanel hint={last}>
+            <Button disabled={!ready} onClick={() => setShows('open')}>
+              {draw
+                ? t('It’s a draw', 'Unentschieden')
+                : won
+                  ? team
+                    ? t('You have won', 'Ihr habt gewonnen')
+                    : t('You have won', 'Du hast gewonnen')
+                  : team
+                    ? t('You have lost', 'Ihr habt verloren')
+                    : t('You have lost', 'Du hast verloren')}
+            </Button>
+          </ActionPanel>
+        )
       )}
       {open && (
         <dialog
@@ -219,7 +225,7 @@ export function Ending({
                 >
                   {title}
                 </h2>
-                <div className="animate-after">
+                <div className="animate-after" inert={!ready}>
                   {scores && <Scores scores={scores} />}
                   <div className="mt-3 text-xl text-pretty short:text-lg">
                     <p className="font-bold">{last}</p>

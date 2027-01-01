@@ -118,8 +118,8 @@ export function DuelEnding({
       title={
         title ??
         {
-          won: t('You win', 'Du gewinnst'),
-          lost: t('You lose', 'Du verlierst'),
+          won: team ? t('You win', 'Ihr gewinnt') : t('You win', 'Du gewinnst'),
+          lost: team ? t('You lose', 'Ihr verliert') : t('You lose', 'Du verlierst'),
           draw: t('A draw', 'Unentschieden'),
         }[outcome]
       }

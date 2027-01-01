@@ -315,11 +315,11 @@ function useLateCamera({ top, left, bottom, right }: Edges, round: number): Edge
   useEffect(() => {
     const timer = setTimeout(
       () => setCamera((old) => (old.edges === now ? old : { ...old, edges: now })),
-      isCalm() ? 0 : SLIDE_TIME + 200,
+      SLIDE_TIME + 200,
     )
     return () => clearTimeout(timer)
   }, [now])
-  return camera.edges
+  return isCalm() ? now : camera.edges
 }
 /** How long stones slide, like the class `duration-500` above. */
 const SLIDE_TIME = 500
@@ -458,6 +458,8 @@ function Pawn({
       }
       frames.push({ offset, translate: `${x}% ${y}%`, opacity: 1 })
     })
+    // A quick first move does not wait until the pawn has been put on its stone.
+    for (const animation of element.getAnimations()) animation.cancel()
     // Its place changes at once. If it glided there too, the pawn would set out from the wrong side.
     element.style.transitionProperty = 'none'
     const walk = element.animate(frames, {
