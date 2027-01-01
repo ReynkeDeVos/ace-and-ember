@@ -13,7 +13,7 @@ export interface Step<Action = object, State = object> {
   do?: Action
   /** Moves that play by themselves when the step begins, one after the other. */
   auto?: Action[]
-  /** Those moves show nothing new and only bring the game on, so they play faster. */
+  /** Those moves show nothing new and only bring the game on, so they play a little faster. */
   fast?: boolean
   /** What glows, as CSS selectors. The cards of `do` glow by themselves. */
   look?: string[]

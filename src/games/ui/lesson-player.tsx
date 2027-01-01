@@ -41,8 +41,9 @@ const SOLO: Partial<Record<GameId, () => ReactNode>> = {
 const GLOW =
   'border-radius: 0.5rem; outline: 5px solid var(--color-pointer); outline-offset: 3px; box-shadow: 0 0 0 3px var(--night), 0 0 1.6rem 0.9rem color-mix(in srgb, var(--color-pointer) 65%, transparent); z-index: 20; animation: hint 650ms ease-in-out infinite alternate'
 
-/** How long the coach talks while the table is cleared. */
-const TALK = 2400
+/** The time to read one letter, in milliseconds, and the most that a text holds up its moves. */
+const READ = 35
+const MOST_READ = 4500
 
 /**
  * Runs a lesson, always from its beginning. One table stays while its game goes on. Only a part that
@@ -58,6 +59,8 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const [clear, setClear] = useState(true)
   /** What the coach tells about the cards before they are dealt. Null once that is done. */
   const [about, setAbout] = useState<number | null>(chapters[0]?.kit ? 0 : null)
+  /** The player has read what the coach says over the empty table. */
+  const [heard, setHeard] = useState(false)
   const [nudged, setNudged] = useState(0)
   /** How many moves have played by themselves in a step. */
   const [moved, setMoved] = useState(0)
@@ -66,20 +69,20 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const auto = step?.auto?.[moved]
   const kit = about === null ? undefined : chapter?.kit
   const told = kit?.steps[about ?? 0]
+  /** Said over the empty table between two games. */
+  const scene = clear && !chapter?.kit && table.number > 0 ? chapter?.scene : undefined
+  const waits = scene !== undefined && !heard
 
   useEffect(() => {
-    if (!clear || !chapter || kit) return
+    // No text goes away before the player has read it.
+    if (!clear || !chapter || kit || waits) return
     playShuffle()
     const timer = setTimeout(
       () => withCardMotion(() => setClear(false), { deals: true }),
-      isCalm() && (chapter.kit || table.number === 0)
-        ? 0
-        : table.number > 0 && !chapter.kit
-          ? TALK
-          : SHUFFLE_TIME,
+      isCalm() ? 0 : SHUFFLE_TIME,
     )
     return () => clearTimeout(timer)
-  }, [clear, chapter, kit, table.number])
+  }, [clear, chapter, kit, waits])
 
   function goTo(next: number, first: number) {
     setPlace([next, first])
@@ -98,6 +101,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     withCardMotion(() => {
       goTo(next, 0)
       setAbout(chapters[next]?.kit ? 0 : null)
+      setHeard(false)
       setTable(({ number }) => ({ number: number + 1, start }))
       setClear(true)
     })
@@ -134,6 +138,8 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     ? (told.lit ?? []).map((group) => `[data-kit="${group}"]`)
     : [
         ...(step.look ?? []),
+        // The place in the ground where the coach digs next.
+        ...(auto && 'cell' in auto ? [`[data-cell="${String(auto.cell)}"]`] : []),
         ...(step.do && !step.onlyLook ? cardsIn(step.do).map((id) => `[data-card="${id}"]`) : []),
       ]
   const lastStep = at === chapter.steps.length - 1
@@ -144,16 +150,15 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       value={{
         saves: savesOf(game, table.start),
         say:
-          told?.say ??
-          (clear && chapter.kit
-            ? t('Now we shuffle and deal.', 'Jetzt wird gemischt und ausgeteilt.')
-            : clear && table.number > 0
-              ? (chapter.start && chapter.scene) ||
-                t(`We go on with “${chapter.title}”.`, `Weiter geht es mit „${chapter.title}“.`)
-              : step.say),
+          // While the cards are shuffled, the last words about them stay.
+          told?.say ?? (clear ? (chapter.kit?.steps.at(-1)?.say ?? scene) : undefined) ?? step.say,
         nudged,
         auto: clear ? undefined : auto,
-        fast: step.fast === true,
+        // The text comes first, then each move can be followed on its own.
+        pause: Math.max(
+          moved === 0 ? Math.min(step.say.length * READ, MOST_READ) : 0,
+          step.fast ? 750 : 1100,
+        ),
         allows(action) {
           if (action === auto || (step.do && sameMove(action, step.do))) return true
           setNudged((times) => times + 1)
@@ -173,14 +178,15 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         next:
           clear || !step.do
             ? {
-                label:
-                  part === chapters.length - 1 && lastStep
+                label: clear
+                  ? t('Go on', 'Weiter')
+                  : part === chapters.length - 1 && lastStep
                     ? t('Finish', 'Fertig')
                     : lastStep && !continues
                       ? t('Next table', 'Nächster Tisch')
                       : t('Go on', 'Weiter'),
-                ready: !!told || (!clear && !auto),
-                go: told ? () => void tellOn() : forward,
+                ready: !!told || waits || (!clear && !auto),
+                go: told ? () => void tellOn() : waits ? () => setHeard(true) : forward,
               }
             : null,
         title: told ? t('The cards', 'Die Karten') : `${part + 1}. ${chapter.title}`,
@@ -201,7 +207,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             <LessonKit key={table.number} kit={kit} lit={told?.lit ?? []} />
           ) : (
             <div className="relative min-h-0 flex-1">
-              <Deck game={game} />
+              <Deck game={game} rests={waits} />
             </div>
           )}
           <ActionPanel hint="">{null}</ActionPanel>

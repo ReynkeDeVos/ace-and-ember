@@ -208,15 +208,18 @@ export function TreasureRules() {
       <Part title={t('The ground', 'Der Boden')}>
         <p>
           {t(
-            'The first row is open. Two traps hide from the third row down, but never in the two lowest corners.',
-            'Die erste Reihe liegt offen. Ab der dritten Reihe sind zwei Fallen versteckt, aber nie in den beiden untersten Ecken.',
+            'The first row is open. The first two rows hold only soil and rock. Diamonds and the two traps hide from the third row down, but never a trap in the two lowest corners.',
+            'Die erste Reihe liegt offen. In den ersten zwei Reihen gibt es nur Erde und Fels. Ab der dritten Reihe liegen die Karokarten und die zwei Fallen, in den beiden untersten Ecken aber nie eine Falle.',
           )}
         </p>
         <SuitRule suit="clubs">
           {t('soil. Clearing it is free.', 'Erde. Wegräumen kostet nichts.')}
         </SuitRule>
         <SuitRule suit="hearts">
-          {t('rock. Clearing it costs a spade.', 'Fels. Wegräumen kostet einen Spaten.')}
+          {t(
+            'rock. Clearing it costs a spade, and so does turning it over.',
+            'Fels. Wegräumen kostet einen Spaten, und ihn aufzudecken auch.',
+          )}
         </SuitRule>
         <SuitRule suit="diamonds">
           {t(
@@ -281,13 +284,14 @@ export function TreasureRules() {
         <p>
           {t(
             <>
-              <strong>Fill</strong> for a spade: put soil, or rock if you have no soil, back into a
-              cleared place. If that cuts your tunnel, you choose the side you stay on.
+              <strong>Fill</strong> for a spade: put the soil you cleared last back into a cleared
+              place, or the last rock if you have no soil. If that cuts your tunnel, you choose the
+              side you stay on.
             </>,
             <>
-              <strong>Zuschütten</strong> für einen Spaten: Lege Erde zurück an eine freie Stelle,
-              oder Fels, wenn du keine Erde hast. Trennt das deinen Gang, wählst du die Seite, auf
-              der du bleibst.
+              <strong>Zuschütten</strong> für einen Spaten: Lege die zuletzt weggeräumte Erde zurück
+              an eine freie Stelle, oder den letzten Fels, wenn du keine Erde hast. Trennt das
+              deinen Gang, wählst du die Seite, auf der du bleibst.
             </>,
           )}
         </p>
@@ -323,8 +327,8 @@ export function TreasureRules() {
       <Part title={t('Score', 'Punkte')}>
         <p>
           {t(
-            '100 for coming home, plus the diamonds you still hold, plus 2 for each spade left, minus 15 for each diamond you did not find.',
-            '100 für die Heimkehr, plus die Karokarten, die du noch hast, plus 2 für jeden übrigen Spaten, minus 15 für jede Karokarte, die du nicht gefunden hast.',
+            '100 for coming home, plus the diamonds you still hold, plus 2 for each spade left, minus 15 for each diamond you did not find. The original only knows winning and losing, the score is our own.',
+            '100 für die Heimkehr, plus die Karokarten, die du noch hast, plus 2 für jeden übrigen Spaten, minus 15 für jede Karokarte, die du nicht gefunden hast. Im Original gibt es nur Sieg oder Niederlage, die Punkte sind von uns.',
           )}
         </p>
       </Part>

@@ -303,9 +303,9 @@ export const ABOUT: Record<GameId, () => About> = {
     ],
     like: t('Minesweeper, with a shovel and a way home.', 'Minesweeper, mit Schaufel und Heimweg.'),
     links: {
-      bgg: bgg('geeksearch.php?action=search&objecttype=boardgame&q=Treasure%2C+in+Spades'),
+      bgg: bgg('boardgame/484436/treasure-in-spades'),
       rules: {},
-      video: {},
+      video: { en: youtube('HX8vRg5mfiA') },
     },
   }),
   capture: () => ({

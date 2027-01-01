@@ -26,6 +26,7 @@ import {
   type Duel52State,
 } from '#/games/duel52'
 import {
+  attackOf,
   canYield,
   defeatedCount,
   ENEMIES,
@@ -35,6 +36,7 @@ import {
   playBlocked,
   playRegicide,
   previewAttack,
+  shieldOf,
   sumOf,
   valueOf,
   type RegicideAction,
@@ -220,6 +222,14 @@ export function attacksOf(hand: readonly Card[]) {
   grow([], 0)
   return groups.map((cards) => ({ type: 'attack' as const, cardIds: cards.map(({ id }) => id) }))
 }
+/** After this attack the royal is beaten, or the rest of the hand can pay for its hit. */
+export function survives(state: RegicideState, hand: readonly Card[], cards: readonly Card[]) {
+  // After a Jester the royal does not hit at all.
+  if (cards[0]?.rank === 0) return true
+  const { damage, shield } = previewAttack(state, cards)
+  const hit = attackOf(state.enemy) - shieldOf(state) - shield
+  return state.damage + damage >= enemyHealth(state.enemy) || sumOf(hand) - sumOf(cards) >= hit
+}
 /** Ways to pay for a hit without a card too many, the cheapest first. */
 function paymentsOf(hand: readonly Card[], damage: number): RegicideAction[] {
   const ways: Card[][] = []
@@ -242,8 +252,22 @@ export const regicideMind: Mind<RegicideState, RegicideAction> = {
   movesOf(state) {
     const hand = state.hands[state.turn]!
     switch (state.phase) {
-      case 'play':
-        return [...attacksOf(hand), ...(canYield(state) ? [{ type: 'yield' } as const] : [])]
+      case 'play': {
+        const cardsOfMove = ({ cardIds }: { cardIds: string[] }) =>
+          hand.filter(({ id }) => cardIds.includes(id))
+        const attacks = attacksOf(hand)
+        // A companion who only waits helps nobody, so it passes when every attack would be its last.
+        if (canYield(state) && !attacks.some((move) => survives(state, hand, cardsOfMove(move))))
+          return [...attacks, { type: 'yield' }]
+        // An exact kill brings the royal to your side. Only an attack with fewer cards is worth a thought then.
+        const left = enemyHealth(state.enemy) - state.damage
+        const exact = attacks.filter((move) => {
+          const cards = cardsOfMove(move)
+          return cards[0]?.rank !== 0 && previewAttack(state, cards).damage === left
+        })
+        const fewest = Math.min(...exact.map(({ cardIds }) => cardIds.length))
+        return attacks.filter((move) => move.cardIds.length < fewest || exact.includes(move))
+      }
       case 'suffer':
         return paymentsOf(hand, incomingDamage(state))
       case 'chooseNext':

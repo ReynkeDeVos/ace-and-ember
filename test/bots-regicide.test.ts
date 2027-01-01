@@ -1,0 +1,39 @@
+import { expect, test } from 'vitest'
+
+import { regicideMind } from '#/bots/minds'
+import { joker, type Card } from '#/games/cards'
+import { createRegicide, type RegicideState } from '#/games/regicide'
+
+const movesWith = (hand: Card[], change: Partial<RegicideState> = {}) => {
+  const state = createRegicide(1, 2)
+  const enemy: Card = { id: 'hearts-11', suit: 'hearts', rank: 11 }
+  return regicideMind.movesOf({ ...state, enemy, hands: [hand, state.hands[1]!], ...change })
+}
+const passes = (...table: Parameters<typeof movesWith>) =>
+  movesWith(...table).some(({ type }) => type === 'yield')
+const clubs = (...ranks: number[]): Card[] =>
+  ranks.map((rank) => ({ id: `clubs-${rank}`, suit: 'clubs', rank }))
+
+test('a companion in Regicide only passes when every attack would be its last', () => {
+  expect(passes(clubs(5, 9, 10)), 'the rest pays for the hit').toBe(false)
+  expect(passes(clubs(4, 5)), 'no card can pay for the hit').toBe(true)
+  expect(passes(clubs(4, 5), { damage: 12 }), 'the royal falls').toBe(false)
+  expect(passes([joker(1), ...clubs(4)]), 'nobody hits after a Jester').toBe(false)
+  expect(passes(clubs(4, 5), { yielded: [false, true] }), 'the rules forbid it').toBe(false)
+})
+
+test('a companion in Regicide takes an exact kill, unless fewer cards do as well', () => {
+  const spades: Card[] = [3, 7, 10].map((rank) => ({ id: `spades-${rank}`, suit: 'spades', rank }))
+  const attacks = (damage: number) =>
+    movesWith(spades, { damage }).flatMap((move) => (move.type === 'attack' ? [move.cardIds] : []))
+  expect(attacks(13), 'one 7 is exact').toEqual([['spades-7']])
+  expect(attacks(14), 'nothing is exact').toHaveLength(3)
+  const pair = [...spades, { id: 'diamonds-3', suit: 'diamonds' as const, rank: 3 }]
+  const two = movesWith(pair, { damage: 14 }).map(
+    (move) => 'cardIds' in move && move.cardIds.length,
+  )
+  expect(
+    two.toSorted((a, b) => Number(a) - Number(b)),
+    'two 3s are exact, and single cards stay possible',
+  ).toEqual([1, 1, 1, 1, 2])
+})

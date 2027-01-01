@@ -97,6 +97,11 @@ export async function whenStill(): Promise<void> {
 
 /** The browser applies a change one frame late. A second tap before that would play on the old table. */
 export const changeWaits = () => waiting > 0
+/** Nothing is played for a moment, so a tap that was meant for something else does no harm. */
+export function ignoreTaps(ms = 350) {
+  waiting += 1
+  setTimeout(() => (waiting -= 1), ms)
+}
 
 /** Cards with `data-card` come from the pile when they are new. */
 const cardsOnTable = () => [...document.querySelectorAll<HTMLElement>('[data-card]')]

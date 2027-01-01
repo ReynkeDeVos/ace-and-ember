@@ -1,16 +1,13 @@
 import type { TableGame } from '#/games/catalog'
 import {
-  attackOf,
   healthOf,
   previewAttack,
   regicideSchema,
-  shieldOf,
-  sumOf,
   type RegicideState,
   type Signal,
 } from '#/games/regicide'
 
-import { attacksOf } from './minds'
+import { attacksOf, survives } from './minds'
 
 /**
  * After a Jester everybody may say whether they would like to go next, but not why. The computer
@@ -22,9 +19,7 @@ export function signalFor(state: RegicideState, seat: number): Signal | null {
   const shares = attacksOf(hand).flatMap(({ cardIds }) => {
     const cards = hand.filter(({ id }) => cardIds.includes(id))
     if (cards[0]?.rank === 0) return []
-    const { damage, shield } = previewAttack(state, cards)
-    const hit = attackOf(state.enemy) - shieldOf(state) - shield
-    return damage >= left || sumOf(hand) - sumOf(cards) >= hit ? [damage / left] : []
+    return survives(state, hand, cards) ? [previewAttack(state, cards).damage / left] : []
   })
   if (shares.length === 0) return 'pass'
   return Math.max(...shares) >= 0.5 ? 'ready' : null

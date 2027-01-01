@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Skull } from 'lucide-react'
 import { useState } from 'react'
 
-import { CardBack, CardFace } from '#/components/card-face'
+import { CardBack, CardFace, TurnedCard, useTurning } from '#/components/card-face'
 import { Change } from '#/components/change'
 import { Deck } from '#/components/deck'
 import { Hero } from '#/components/ending'
@@ -31,6 +31,7 @@ import {
   type Direction,
   type TreasureAction,
   type TreasureState,
+  fillerOf,
 } from '#/games/treasure'
 import { useCoach } from '#/lib/coach'
 import { spoken, t } from '#/lib/language'
@@ -155,6 +156,7 @@ function Dig({ onRestart }: { onRestart: () => void }) {
               type="button"
               disabled={!!end}
               data-lies=""
+              data-cell={cell}
               aria-pressed={cell === chosen}
               aria-label={`${!place ? (tunnel.has(cell) ? t('Tunnel', 'Gang') : t('Cut off tunnel', 'Abgeschnittener Gang')) : place.open ? groundName(state, place.card) : t('Closed', 'Verdeckt')}, ${where}`}
               onClick={() => choose(cell)}
@@ -168,24 +170,14 @@ function Dig({ onRestart }: { onRestart: () => void }) {
                 state.trap === cell && 'z-10 outline-4 outline-danger',
               )}
             >
-              {card &&
-                (place.open ? (
-                  <span style={travels(card.id)} className="block size-full">
-                    <span className="block size-full animate-turn">
-                      {isSkull(state, card) ? (
-                        <img
-                          src="/art/treasure/skull.webp"
-                          alt=""
-                          className="size-full rounded-card object-cover"
-                        />
-                      ) : (
-                        <CardFace card={card} game="treasure" />
-                      )}
-                    </span>
-                  </span>
-                ) : (
-                  <CardBack game="treasure" />
-                ))}
+              {card && (
+                <GroundCard
+                  key={card.id}
+                  card={card}
+                  open={place.open}
+                  skull={isSkull(state, card)}
+                />
+              )}
             </button>
           )
         })}
@@ -210,6 +202,26 @@ function Dig({ onRestart }: { onRestart: () => void }) {
   )
 }
 
+function GroundCard({ card, open, skull }: { card: Card; open: boolean; skull: boolean }) {
+  const [turning, turned] = useTurning(open)
+  if (!open) return <CardBack game="treasure" />
+  return (
+    <span style={travels(card.id, ...(turning ? ['turned'] : []))} className="block size-full">
+      <TurnedCard game="treasure" back="brightness-190" turns={turning} onTurned={turned}>
+        {skull ? (
+          <img
+            src="/art/treasure/skull.webp"
+            alt=""
+            className="size-full rounded-card object-cover"
+          />
+        ) : (
+          <CardFace card={card} game="treasure" />
+        )}
+      </TurnedCard>
+    </span>
+  )
+}
+
 const groundName = (state: TreasureState, card: Card) =>
   isSkull(state, card)
     ? t('The Captain’s Skull', 'Der Schädel des Kapitäns')
@@ -229,7 +241,7 @@ function Purse({
   over: boolean
   play: (action: TreasureAction) => void
 }) {
-  const filling = state.clubs.at(-1) ?? state.hearts.at(-1)
+  const filling = fillerOf(state)
   const jewel = state.diamonds.at(-1)
   return (
     <div className="grid shrink-0 grid-cols-3 items-center gap-2 px-4 pb-2 text-base leading-tight">
@@ -272,7 +284,7 @@ function Purse({
           </strong>
           {t('to fill', 'zum Füllen')}
         </span>
-        <span className="h-9 w-6.5 rounded-sm bg-black/30">
+        <span className="h-9 w-6.5 rounded-sm bg-black/30" data-spot="fill">
           {filling && (
             <span key={filling.id} style={travels(filling.id)} className="block size-full">
               <CardFace card={filling} game="treasure" />
@@ -425,7 +437,7 @@ function Moves({
   const boom = trial?.ok && trial.state.end === 'blast'
 
   if (!place) {
-    const filling = state.clubs.length + state.hearts.length > 0
+    const filling = fillerOf(state)
     const cut = way?.kind === 'fill' && way.cut
     return (
       <ActionPanel
@@ -452,7 +464,12 @@ function Moves({
           disabled={!way || !filling || state.spades === 0}
           onClick={() => way && play(way.action)}
         >
-          {t('Fill it for a spade', 'Für einen Spaten zuschütten')}
+          {filling
+            ? t(
+                `Put back the ${cardName(filling)} for a spade`,
+                `${cardName(filling)} für einen Spaten zurücklegen`,
+              )
+            : t('Fill it for a spade', 'Für einen Spaten zuschütten')}
         </Button>
       </ActionPanel>
     )

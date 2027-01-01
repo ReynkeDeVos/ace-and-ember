@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import { useState } from 'react'
 
-import { CardBack, CardFace } from '#/components/card-face'
+import { CardBack, CardFace, TurnedCard, useTurning } from '#/components/card-face'
 import { Deck, Pile } from '#/components/deck'
 import { Hero } from '#/components/ending'
 import { ActionPanel } from '#/components/game-frame'
@@ -124,17 +124,7 @@ function Night({ onRestart }: { onRestart: () => void }) {
               zombie === i && 'z-10 outline-4 outline-light',
             )}
           >
-            {!dead && (
-              <span style={travels(card.id, 'monster')} className="block size-full">
-                {open ? (
-                  <span className="block size-full animate-turn">
-                    <CardFace card={card} game="dead" />
-                  </span>
-                ) : (
-                  <CardBack game="dead" />
-                )}
-              </span>
-            )}
+            {!dead && <Zombie card={card} open={open} />}
           </button>
         ))}
         <div className="col-[2/5] row-[2/5] -m-0.5 rounded-card bg-mid/45" />
@@ -398,5 +388,23 @@ function DeadEnding({
             )}
       </p>
     </SoloEnding>
+  )
+}
+
+function Zombie({ card, open }: { card: Card; open: boolean }) {
+  const [turning, turned] = useTurning(open)
+  return (
+    <span
+      style={travels(card.id, 'monster', ...(turning ? ['turned'] : []))}
+      className="block size-full"
+    >
+      {open ? (
+        <TurnedCard game="dead" turns={turning} onTurned={turned}>
+          <CardFace card={card} game="dead" />
+        </TurnedCard>
+      ) : (
+        <CardBack game="dead" />
+      )}
+    </span>
   )
 }

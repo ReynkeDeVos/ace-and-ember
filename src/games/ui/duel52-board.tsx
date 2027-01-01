@@ -23,7 +23,7 @@ import {
 import { useState } from 'react'
 
 import { CardButton } from '#/components/card-button'
-import { CardBack, CardFace } from '#/components/card-face'
+import { CardBack, CardFace, TurnedCard, useTurning } from '#/components/card-face'
 import { Pile } from '#/components/deck'
 import { ActionPanel, BackToTable } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
@@ -774,6 +774,7 @@ function UnitCard({
   onTouch: () => void
 }) {
   const { card, open, damage } = unit
+  const [turning, turned] = useTurning(open)
   const health = healthOf(view, side, unit)
   const asleep = unit.base && view.deckCount > 0
   const role = card && roleOf(view, card.rank)
@@ -785,6 +786,8 @@ function UnitCard({
   const attacks =
     side !== sideOf(view, view.me) &&
     happened.some(({ type, uid }) => type === 'attack' && uid === unit.uid)
+  // It strikes before it has turned over completely.
+  if (attacks && turning) turned()
   return (
     <button
       type="button"
@@ -808,15 +811,15 @@ function UnitCard({
         data-from={`seat-${unit.owner}`}
         data-closed={open ? undefined : ''}
         style={{
-          ...travels(`u${unit.uid}`, 'monster'),
+          ...travels(`u${unit.uid}`, 'monster', ...(turning ? ['turned'] : [])),
           animationDelay: attacks && !hurt ? '0s' : undefined,
         }}
         className={cn('block size-full', hurt ? 'animate-shake' : attacks && 'animate-lunge')}
       >
         {card && open ? (
-          <span key="open" className="block size-full animate-turn">
+          <TurnedCard key="open" game="duel52" turns={turning} onTurned={turned}>
             <CardFace card={card} game="duel52" />
-          </span>
+          </TurnedCard>
         ) : card ? (
           // You know this card, the others see only its back.
           <span className="relative block size-full">

@@ -179,6 +179,9 @@ export function probes(state: TreasureState) {
   )
 }
 
+/** The card that fills the next hole: the soil you cleared last, or rock if you have no soil. */
+export const fillerOf = (state: TreasureState) => state.clubs.at(-1) ?? state.hearts.at(-1)
+
 /** The parts of the tunnel that a filled place would leave, each named by one of its cells. */
 export function sidesAfterFill(state: TreasureState, cell: number): number[] {
   const grid = state.grid.with(cell, { card: joker(0), open: true })

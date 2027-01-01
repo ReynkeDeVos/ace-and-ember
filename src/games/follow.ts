@@ -59,8 +59,8 @@ export function shownOf(game: TableGame, before: unknown, after: unknown): Shown
   return null
 }
 
-/** From the first card that leaves the hand until the last one is read. */
-export const timeToShow = ({ cards }: Shown) => 1700 + 300 * Math.min(cards.length - 1, 4)
+/** From the first card that leaves the hand until the last one is read without hurry. A tap is faster. */
+export const timeToShow = ({ cards }: Shown) => 3200 + 500 * Math.min(cards.length - 1, 4)
 
 const happenedSchema = z.object({ events: z.array(z.object({ type: z.string() })) })
 const inCupSchema = z.object({ mine: z.object({ view: happenedSchema }) })

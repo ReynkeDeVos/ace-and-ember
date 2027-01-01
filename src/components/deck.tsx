@@ -10,10 +10,13 @@ const place = (kinds: string) => ({ viewTransitionName: 'deck', viewTransitionCl
 export function Deck({
   game,
   leaves = false,
+  rests = false,
 }: {
   game: GameId
   /** It lies on a table that has its own pile, and is gone when all cards are dealt. */
   leaves?: boolean
+  /** It is not shuffled yet. */
+  rests?: boolean
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center">
@@ -24,8 +27,14 @@ export function Deck({
         className={cn('relative h-40 w-28 short:h-32 short:w-22', leaves && 'animate-put-away')}
       >
         <CardBack game={game} className="absolute inset-0 translate-x-1 translate-y-1" />
-        <CardBack game={game} className="absolute inset-0 animate-riffle [--side:-1]" />
-        <CardBack game={game} className="absolute inset-0 animate-riffle [--side:1]" />
+        <CardBack
+          game={game}
+          className={cn('absolute inset-0 [--side:-1]', !rests && 'animate-riffle')}
+        />
+        <CardBack
+          game={game}
+          className={cn('absolute inset-0 [--side:1]', !rests && 'animate-riffle')}
+        />
       </div>
     </div>
   )

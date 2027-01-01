@@ -1,7 +1,9 @@
 import { cn } from 'cn'
+import { useState, type ReactNode } from 'react'
 
 import { rankLabel, type Card } from '#/games/cards'
 import { artFor, figureFor, type GameId } from '#/games/catalog'
+import { isCalm } from '#/lib/beat'
 
 import { SUIT_GLOW, SUIT_INK, SuitShape } from './suit-shape'
 
@@ -98,5 +100,55 @@ export function CardBack({ game, className }: { game: GameId; className?: string
         className,
       )}
     />
+  )
+}
+
+/**
+ * Whether a card is being turned over: it lay closed at its place and has just been opened there. A
+ * card that arrives open, or is drawn again, only lies there.
+ */
+export function useTurning(open: boolean) {
+  const [was, setWas] = useState(open)
+  const [turning, setTurning] = useState(false)
+  if (open !== was) {
+    setWas(open)
+    // Nobody sees it in a hidden tab, and it must not wait there.
+    setTurning(open && !isCalm() && document.visibilityState === 'visible')
+  }
+  return [turning, () => setTurning(false)] as const
+}
+
+/**
+ * An open card. While it `turns`, it is lifted a little and turned over, back first, like a card of
+ * paper. What is around it has the kind `turned` then, so the back does not fade away as well.
+ */
+export function TurnedCard({
+  game,
+  turns,
+  onTurned,
+  back,
+  children,
+}: {
+  game: GameId
+  turns: boolean
+  onTurned?: () => void
+  /** How its back looked before. */
+  back?: string
+  children: ReactNode
+}) {
+  return (
+    <span
+      className={cn('relative block size-full', turns && 'animate-turn transform-3d')}
+      onAnimationEnd={(event) => event.target === event.currentTarget && onTurned?.()}
+    >
+      <span className={cn('block size-full', turns && 'rotate-y-0 backface-hidden')}>
+        {children}
+      </span>
+      {turns && (
+        <span aria-hidden="true" className="absolute inset-0 rotate-y-180 backface-hidden">
+          <CardBack game={game} className={back} />
+        </span>
+      )}
+    </span>
   )
 }
