@@ -236,8 +236,8 @@ function Moves({
         hint={
           fresh
             ? t(
-                'Turn over any zombie to begin. Jokers make it easier.',
-                'Decke zum Start einen Zombie auf. Mit Jokern ist es leichter.',
+                'Turn over any zombie to begin. Two Jokers are standard, fewer are harder.',
+                'Decke zum Start einen Zombie auf. Standard sind zwei Joker, mit weniger ist es schwerer.',
               )
             : zombie === null
               ? t('Turn over the next zombie.', 'Decke den nächsten Zombie auf.')

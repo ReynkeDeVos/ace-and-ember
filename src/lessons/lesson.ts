@@ -52,6 +52,8 @@ export interface Chapter<State = object, Action = object> {
 
 export interface Lesson {
   game: GameId
+  /** What it teaches besides the game itself. */
+  about?: 'nemesis'
   chapters: Chapter[]
 }
 

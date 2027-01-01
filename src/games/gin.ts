@@ -6,16 +6,35 @@ import { cardSchema, cardsOf, range, refuse, shuffle, type Card, type MoveResult
 import { outcome, type DuelRules } from './duel'
 
 const HAND = 10
-export const GIN_BONUS = 20
-export const UNDERCUT_BONUS = 10
-export const BOX = 20
 const GAME_BONUS = 100
+/** What a gin, an undercut and every hand you have won bring besides the cards. */
+const BONUSES = {
+  classic: { gin: 20, undercut: 10, box: 20 },
+  high: { gin: 25, undercut: 20, box: 20 },
+  equal: { gin: 25, undercut: 25, box: 25 },
+}
 
 export const ginOptionsSchema = z.object({
   /** In Oklahoma the first open card sets the limit for knocking. */
-  mode: z.enum(['classic', 'oklahoma']),
+  mode: z.enum(['classic', 'oklahoma']).default('classic'),
+  bonus: z.enum(['classic', 'high', 'equal']).default('classic'),
+  /** Who deals the next hand. With three players it is always the one who has lost. */
+  dealer: z.enum(['winner', 'loser', 'turns']).default('winner'),
+  /** Nobody turns a card over. Whoever does not deal gets eleven cards and throws one away. */
+  eleven: z.boolean().default(false),
+  /** The open card may be thrown back at once. */
+  putBack: z.boolean().default(false),
+  /** The very last discard may be taken to knock. */
+  lastChance: z.boolean().default(false),
+  /** Against somebody without a point, the whole score of the winner counts double. */
+  shutout: z.boolean().default(false),
+  /** Oklahoma: after an open ace only gin ends a hand. */
+  aceGin: z.boolean().default(false),
+  /** Oklahoma: an undercut and a gin count as more hands won. */
+  moreBoxes: z.boolean().default(false),
 })
 export type GinOptions = z.infer<typeof ginOptionsSchema>
+export const PLAIN_GIN: GinOptions = ginOptionsSchema.parse({})
 export const targetOf = ({ mode }: GinOptions) => (mode === 'oklahoma' ? 150 : 100)
 
 const spreadSchema = z.object({
@@ -50,6 +69,11 @@ const base = {
   refused: z.int(),
   /** The card that was just taken from the pile. It cannot go straight back. */
   taken: z.string().nullable(),
+  /**
+   * The open card may only be taken to knock: the last one of the hand, or your own one that the
+   * other player has thrown back.
+   */
+  onlyKnock: z.enum(['last', 'back']).nullable().default(null),
   /** The most deadwood that may be left when you knock. */
   limit: z.int(),
   /** Oklahoma: a spade on the first open card doubles the hand. */
@@ -195,26 +219,31 @@ function layOff({ melds, deadwood }: Arrangement, onto: readonly Card[][]) {
   }
 }
 
+/** Oklahoma needs the open card. */
+const hasElevenStart = ({ options }: GinState) => options.eleven && options.mode !== 'oklahoma'
+
 function deal(state: GinState) {
   const [deck, rng] = shuffle(cardsOf(range(1, 13)), state.rng)
   const [first, second] = state.pair
   const cards = range(1, state.seats).map((): Card[] => [])
-  cards[first] = deck.splice(0, HAND)
-  cards[second] = deck.splice(0, HAND)
-  const open = deck.shift()!
+  // The dealer decides last.
+  const turn = first === state.dealer ? second : first
   const oklahoma = state.options.mode === 'oklahoma'
+  const open = hasElevenStart(state) ? null : deck.shift()!
+  for (const seat of [first, second])
+    cards[seat] = deck.splice(0, HAND + (!open && seat === turn ? 1 : 0))
   Object.assign(state, {
     rng,
     cards,
-    pile: [open],
+    pile: open ? [open] : [],
     stock: deck,
-    // The dealer decides last.
-    turn: first === state.dealer ? second : first,
-    step: 'offer',
+    turn,
+    step: open ? 'offer' : 'discard',
     refused: 0,
     taken: null,
-    limit: oklahoma ? countOf(open) : 10,
-    double: oklahoma && open.suit === 'spades',
+    onlyKnock: null,
+    limit: !oklahoma || !open ? 10 : state.options.aceGin && open.rank === 1 ? 0 : countOf(open),
+    double: oklahoma && open?.suit === 'spades',
     result: null,
     ready: state.ready.map(() => false),
     hands: state.hands + 1,
@@ -226,8 +255,7 @@ function create(seed: number, seats: number, options: GinOptions): GinState {
   return begin(rng, order, options)
 }
 /** A single hand for two, as part of a larger match. */
-export const dealHand = (rng: number, dealer: number) =>
-  begin(rng, [dealer, 1 - dealer], { mode: 'classic' })
+export const dealHand = (rng: number, dealer: number) => begin(rng, [dealer, 1 - dealer], PLAIN_GIN)
 
 /** The first one in this order deals. */
 function begin(rng: number, order: readonly number[], options: GinOptions): GinState {
@@ -243,6 +271,7 @@ function begin(rng: number, order: readonly number[], options: GinOptions): GinS
     step: 'offer',
     refused: 0,
     taken: null,
+    onlyKnock: null,
     limit: 10,
     double: false,
     scores: nobody,
@@ -268,23 +297,49 @@ const rivalOf = ({ pair }: Pick<GinState, 'pair'>, seat: number) =>
 const turnOf = (state: GinState): number | null =>
   state.phase === 'over' ? null : state.step === 'scored' ? state.ready.indexOf(false) : state.turn
 
+/** With eleven cards dealt, the first turn is only a discard. */
+export const isOpening = (
+  { step, taken }: Pick<GinState, 'step' | 'taken'>,
+  stock: number,
+  hasPile: boolean,
+) => step === 'discard' && taken === null && !hasPile && stock === 52 - 2 * HAND - 1
+
+/** Could this seat knock with the open card? */
+function canKnockWithTop({ cards, pile, limit, options }: GinState, seat: number) {
+  const top = pile.at(-1)
+  if (!top) return false
+  const hand = [...cards[seat]!, top]
+  return hand.some(
+    (card) => (card !== top || options.putBack) && deadwoodWithout(hand, card) <= limit,
+  )
+}
+
 function movesOf(state: GinState): GinAction[] {
   if (state.phase === 'over') return []
   const hand = state.cards[state.turn] ?? []
   switch (state.step) {
     case 'offer':
       return [{ type: 'take' }, { type: 'refuse' }]
-    case 'draw':
-      return state.refused === 2 ? [{ type: 'draw' }] : [{ type: 'draw' }, { type: 'take' }]
-    case 'discard':
-      return hand.flatMap((card): GinAction[] => {
+    case 'draw': {
+      if (state.onlyKnock === 'last') return [{ type: 'refuse' }, { type: 'take' }]
+      const closed =
+        state.refused === 2 ||
+        state.pile.length === 0 ||
+        (state.onlyKnock === 'back' && !canKnockWithTop(state, state.turn))
+      return closed ? [{ type: 'draw' }] : [{ type: 'draw' }, { type: 'take' }]
+    }
+    case 'discard': {
+      const opens = isOpening(state, state.stock.length, state.pile.length > 0)
+      const moves: GinAction[] = []
+      for (const card of hand) {
         const cardId = card.id
-        if (cardId === state.taken) return []
-        const discard: GinAction = { type: 'discard', cardId }
-        return deadwoodWithout(hand, card) <= state.limit
-          ? [discard, { type: 'knock', cardId }]
-          : [discard]
-      })
+        if (cardId === state.taken && !state.options.putBack) continue
+        if (!state.onlyKnock) moves.push({ type: 'discard', cardId })
+        if (!opens && deadwoodWithout(hand, card) <= state.limit)
+          moves.push({ type: 'knock', cardId })
+      }
+      return moves
+    }
     case 'scored':
       return [{ type: 'next' }]
   }
@@ -300,7 +355,12 @@ function score(state: GinState, seat: number) {
   const gap = totalOf(theirs.deadwood) - totalOf(mine.deadwood)
   const kind = gin ? 'gin' : gap > 0 ? 'knock' : 'undercut'
   const winner = kind === 'undercut' ? other : seat
-  const bonus = { gin: GIN_BONUS, knock: 0, undercut: UNDERCUT_BONUS }[kind]
+  const { bonus: bonuses, moreBoxes, mode } = state.options
+  const bonus = { ...BONUSES[bonuses], knock: 0 }[kind]
+  const extra =
+    moreBoxes && mode === 'oklahoma'
+      ? { gin: 2, undercut: 1, knock: 0 }[kind] * (state.double ? 2 : 1)
+      : 0
   const points = (Math.abs(gap) + bonus) * (state.double ? 2 : 1)
   state.result = {
     kind,
@@ -310,7 +370,7 @@ function score(state: GinState, seat: number) {
     rival: { seat: other, ...theirs },
   }
   state.scores = state.scores.map((s, i) => (i === winner ? s + points : s))
-  state.boxes = state.boxes.map((n, i) => (i === winner ? n + 1 : n))
+  state.boxes = state.boxes.map((n, i) => (i === winner ? n + 1 + extra : n))
   if (state.scores[winner]! < targetOf(state.options)) return
   state.phase = 'over'
   state.winner = winner
@@ -318,21 +378,30 @@ function score(state: GinState, seat: number) {
 
 /** Everything the scorepad adds once a player has reached the target. */
 export function finalScore(
-  { scores, boxes, winner }: Pick<GinState, 'scores' | 'boxes' | 'winner'>,
+  { scores, boxes, winner, options }: Pick<GinState, 'scores' | 'boxes' | 'winner' | 'options'>,
   seat: number,
 ) {
-  const shutOut = scores.every((s, i) => i === winner || s === 0)
-  const game = seat === winner ? GAME_BONUS * (shutOut ? 2 : 1) : 0
-  const box = (boxes[seat] ?? 0) * BOX
-  return { hands: scores[seat] ?? 0, game, box, total: (scores[seat] ?? 0) + game + box }
+  const won = seat === winner
+  const shutOut = won && scores.every((s, i) => i === winner || s === 0)
+  // Either the bonus for the game counts double, or everything.
+  const double = shutOut && options.shutout
+  const game = won ? GAME_BONUS * (shutOut && !double ? 2 : 1) : 0
+  const box = (boxes[seat] ?? 0) * BONUSES[options.bonus].box
+  const hands = scores[seat] ?? 0
+  return { hands, game, box, double, total: (hands + game + box) * (double ? 2 : 1) }
 }
 
 /** Who deals and who plays next. */
 function nextHand(state: GinState) {
-  const { result, dealer, seats } = state
+  const { result, dealer, seats, options } = state
   // A void hand is dealt again by the same player.
   if (result && result.winner !== null) {
-    if (seats === 2) state.dealer = result.winner
+    if (seats === 2)
+      state.dealer = {
+        winner: result.winner,
+        loser: 1 - result.winner,
+        turns: 1 - dealer,
+      }[options.dealer]
     else {
       const loser = rivalOf(state, result.winner)
       state.pair = [result.winner, dealer]
@@ -347,6 +416,11 @@ function reasonFor(state: GinState, action: GinAction) {
     return t(
       `You may knock with ${state.limit} deadwood or less.`,
       `Klopfen darfst du mit höchstens ${state.limit} Restpunkten.`,
+    )
+  if (state.onlyKnock && (action.type === 'discard' || action.type === 'take'))
+    return t(
+      'You may only take this card to knock.',
+      'Diese Karte darfst du nur nehmen, um zu klopfen.',
     )
   if (action.type === 'discard')
     return t(
@@ -386,6 +460,13 @@ function play(current: GinState, seat: number, action: GinAction): MoveResult<Gi
   return { ok: true, state }
 }
 
+/** Nobody has knocked and the cards are used up. */
+function cancel(state: GinState) {
+  state.step = 'scored'
+  state.onlyKnock = null
+  state.result = { kind: 'void', winner: null, points: 0, knocker: null, rival: null }
+}
+
 /** Changes the state in place. The move has to be legal. */
 function apply(state: GinState, seat: number, action: GinAction) {
   const hand = state.cards[seat]!
@@ -398,6 +479,7 @@ function apply(state: GinState, seat: number, action: GinAction) {
       return
     }
     case 'refuse':
+      if (state.onlyKnock) return cancel(state)
       state.refused += 1
       state.turn = rivalOf(state, seat)
       if (state.refused === 2) state.step = 'draw'
@@ -405,11 +487,15 @@ function apply(state: GinState, seat: number, action: GinAction) {
     case 'draw':
       hand.push(state.stock.shift()!)
       state.taken = null
+      state.onlyKnock = null
       state.step = 'discard'
       return
     case 'discard':
     case 'knock': {
       const card = hand.find(({ id }) => id === action.cardId)!
+      // The first open card came from nobody, so nobody has to leave it alone.
+      const first = state.pile.length === 0 && !hasElevenStart(state)
+      const back = card.id === state.taken && !first
       state.cards[seat] = hand.filter((c) => c !== card)
       state.taken = null
       state.refused = 0
@@ -421,9 +507,10 @@ function apply(state: GinState, seat: number, action: GinAction) {
       state.pile.push(card)
       state.turn = rivalOf(state, seat)
       state.step = 'draw'
+      state.onlyKnock = back ? 'back' : null
       if (state.stock.length > 2) return
-      state.step = 'scored'
-      state.result = { kind: 'void', winner: null, points: 0, knocker: null, rival: null }
+      state.onlyKnock = 'last'
+      if (!state.options.lastChance || !canKnockWithTop(state, state.turn)) cancel(state)
       return
     }
     case 'next':

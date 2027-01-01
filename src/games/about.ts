@@ -300,8 +300,8 @@ export const ABOUT: Record<GameId, () => About> = {
         'Dieselben Karten wehren auch Treffer ab, dienen als Gegenstände oder machen deinen Helden stärker.',
       ),
       t(
-        'Six heroes who all play differently. Alone you face the Nemesis.',
-        'Sechs Helden, die sich alle anders spielen. Allein trittst du gegen die Nemesis an.',
+        'Six heroes, all different. Alone: against the computer or the Nemesis, an automaton.',
+        'Sechs Helden, alle spielen sich anders. Allein: gegen den Computer oder die Nemesis, einen Automaten.',
       ),
     ],
     like: t(

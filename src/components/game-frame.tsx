@@ -113,6 +113,16 @@ export function GameFrame({
                       <GraduationCap />
                       {t('Learn to play', 'Spielen lernen')}
                     </Link>
+                    {game === 'duels' && (
+                      <Link
+                        to="/learn/$game"
+                        params={{ game: 'nemesis' }}
+                        className={buttonVariants({ variant: 'quiet' })}
+                      >
+                        <GraduationCap />
+                        {t('How the Nemesis works', 'So funktioniert die Nemesis')}
+                      </Link>
+                    )}
                   </>
                 )}
               </div>

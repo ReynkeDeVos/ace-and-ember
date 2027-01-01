@@ -3,6 +3,7 @@ import { expect, test } from 'vitest'
 import { isTeam, TABLE_GAMES } from '#/games/catalog'
 import { PLAIN_TABLE } from '#/games/duel52-cup'
 import { PLAIN_DUEL } from '#/games/duels'
+import { PLAIN_GIN } from '#/games/gin'
 import { tableStateSchema } from '#/games/table-protocol'
 import { TABLES } from '#/games/tables'
 
@@ -50,8 +51,8 @@ test.each(TABLE_GAMES)('a table for %s refuses nonsense and moves of the wrong s
 })
 
 test('unknown options fall back to the plain game', () => {
-  expect(TABLES.gin.options({ mode: 'poker' })).toEqual({ mode: 'classic' })
-  expect(TABLES.gin.options({ mode: 'oklahoma' })).toEqual({ mode: 'oklahoma' })
+  expect(TABLES.gin.options({ mode: 'poker' })).toEqual(PLAIN_GIN)
+  expect(TABLES.gin.options({ mode: 'oklahoma' })).toEqual({ ...PLAIN_GIN, mode: 'oklahoma' })
 })
 
 test('a table with others never plays the open game for one', () => {

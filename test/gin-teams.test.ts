@@ -1,18 +1,17 @@
 import { expect, test } from 'vitest'
 
-import { gin, type GinState } from '#/games/gin'
+import { gin, PLAIN_GIN, type GinState } from '#/games/gin'
 import { ginForAll, handOf, TEAM_TARGET, teamOf, type GinTeamsState } from '#/games/gin-teams'
 
 import { eager, hand } from './gin-hands'
 import { expectComplete, expectSecret, ids, playOut } from './playout'
 
-const PLAIN = { mode: 'classic' } as const
 const must = (state: unknown): GinTeamsState => {
   const now = ginForAll.stateSchema.parse(state)
   if (!('teams' in now)) throw new Error('These four do not play in teams.')
   return now
 }
-const start = (seed = 1) => must(ginForAll.create(seed, 4, PLAIN))
+const start = (seed = 1) => must(ginForAll.create(seed, 4, PLAIN_GIN))
 function play(state: GinTeamsState, seat: number, action: Parameters<typeof gin.play>[2]) {
   const result = ginForAll.play(state, seat, action)
   if (!result.ok) throw new Error(result.reason)
@@ -54,7 +53,7 @@ test('random matches in teams end, keep every card and every secret', { timeout:
   }
   for (const seed of [1, 2, 3]) {
     const end = must(
-      playOut(rules, { seed, seats: 4, options: PLAIN }, (now) => {
+      playOut(rules, { seed, seats: 4, options: PLAIN_GIN }, (now) => {
         const state = must(now)
         for (const { hand: s } of state.tables)
           if (s.step !== 'scored')

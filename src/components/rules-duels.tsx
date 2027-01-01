@@ -721,11 +721,99 @@ export function GinRules() {
           )}
         </p>
       </Part>
-      <Part title={t('Oklahoma', 'Oklahoma')}>
+      <Part title={t('Variants', 'Varianten')}>
         <p>
           {t(
-            'The first open card sets the limit for knocking. If it is a spade, the hand counts double. You play to 150.',
-            'Die erste offene Karte setzt die Grenze zum Klopfen. Ist sie Pik, zählt die Runde doppelt. Gespielt wird bis 150.',
+            'The rules above are the standard game. You can add these variants before you deal, with two or three players.',
+            'Bis hierhin steht das Standardspiel. Diese Varianten kannst du vor dem Austeilen dazunehmen, zu zweit oder zu dritt.',
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Oklahoma:</strong> the first open card sets the limit for knocking. If it is a
+              spade, the hand counts double. You play to 150. If you like, an Ace asks for gin, and
+              an undercut counts as two hands won, a gin as three, for a spade even as three and
+              five.
+            </>,
+            <>
+              <strong>Oklahoma:</strong> Die erste offene Karte setzt die Grenze zum Klopfen. Ist
+              sie Pik, zählt die Runde doppelt. Gespielt wird bis 150. Auf Wunsch verlangt ein Ass
+              einen Gin. Auf Wunsch zählt Unterbieten wie zwei gewonnene Runden und ein Gin wie
+              drei, bei Pik sogar wie drei und fünf.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Bonus points:</strong> 25 for gin and 20 for an undercut, or 25 for gin,
+              undercut and every hand you won.
+            </>,
+            <>
+              <strong>Bonuspunkte:</strong> 25 für Gin und 20 fürs Unterbieten, oder je 25 für Gin,
+              Unterbieten und jede gewonnene Runde.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Who deals:</strong> normally the winner of a hand deals the next. It can also
+              be the loser, or you take turns.
+            </>,
+            <>
+              <strong>Wer gibt:</strong> Normalerweise gibt, wer die Runde gewonnen hat. Es kann
+              auch die andere Seite sein, oder ihr wechselt euch ab.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Begin with eleven:</strong> no card is turned over. Whoever begins gets eleven
+              cards and discards one.
+            </>,
+            <>
+              <strong>Start mit elf Karten:</strong> Es gibt keine offene Karte. Wer beginnt,
+              bekommt elf Karten und wirft eine ab.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Throw it back:</strong> you may discard the open card you just took. The other
+              player may then only take it to knock.
+            </>,
+            <>
+              <strong>Zurückwerfen:</strong> Du darfst die offene Karte, die du gerade genommen
+              hast, wieder abwerfen. Die andere Seite darf sie dann nur nehmen, um zu klopfen.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Last chance:</strong> with two hidden cards left, the last discard may still
+              be taken to knock at once.
+            </>,
+            <>
+              <strong>Letzte Chance:</strong> Sind nur noch zwei verdeckte Karten da, darf die
+              letzte Ablage noch genommen werden, um sofort zu klopfen.
+            </>,
+          )}
+        </p>
+        <p>
+          {t(
+            <>
+              <strong>Shutout:</strong> if the others have no points at all, the whole score of the
+              winner doubles, not only the 100 for the game.
+            </>,
+            <>
+              <strong>Zu null:</strong> Haben die anderen gar keine Punkte, verdoppelt sich die
+              ganze Siegsumme, nicht nur die 100 für das Spiel.
+            </>,
           )}
         </p>
       </Part>
@@ -992,6 +1080,12 @@ export function DuelsRules() {
         </p>
       </Part>
       <Part title={t('Against the Nemesis', 'Gegen die Nemesis')}>
+        <p>
+          {t(
+            'The Nemesis is an automaton for playing alone. It decides nothing and always follows these steps.',
+            'Die Nemesis ist ein Automat für das Spiel allein. Sie entscheidet nichts und folgt immer diesen Schritten.',
+          )}
+        </p>
         <p>
           {t(
             'The Nemesis has an ability for every suit. It shows its hand and lays every card down at once. Then its abilities work from left to right, if the number of cards is right.',

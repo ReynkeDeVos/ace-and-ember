@@ -133,7 +133,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     setClear(true)
   }
 
-  if (!chapter || !step) return <Graduation game={game} onRepeat={repeat} />
+  if (!chapter || !step) return <Graduation lesson={lesson} onRepeat={repeat} />
   const glowing = told
     ? (told.lit ?? []).map((group) => `[data-kit="${group}"]`)
     : [
@@ -189,7 +189,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                 go: told ? () => void tellOn() : waits ? () => setHeard(true) : forward,
               }
             : null,
-        title: told ? GAME_INFO[game].name : `${part + 1}. ${chapter.title}`,
+        title: told ? nameOf(lesson) : `${part + 1}. ${chapter.title}`,
         progress: told
           ? ((about ?? 0) + 1) / kit.steps.length
           : clear && table.number === 0
@@ -284,37 +284,61 @@ function LessonTable({ game, start, names }: { game: GameId; start: object; name
   )
 }
 
-function Graduation({ game, onRepeat }: { game: GameId; onRepeat: () => void }) {
+const nameOf = ({ game, about }: Lesson) =>
+  about === 'nemesis' ? t('The Nemesis', 'Die Nemesis') : GAME_INFO[game].name
+
+function Graduation({ lesson, onRepeat }: { lesson: Lesson; onRepeat: () => void }) {
+  const { game, about } = lesson
   return (
     <GameFrame game={game}>
       <Ending
         won
         title={t('Lesson complete', 'Lektion geschafft')}
-        last={GAME_INFO[game].name}
+        last={nameOf(lesson)}
         hero={<img src="/art/regicide/crew/jester.webp" alt="" className="h-full object-contain" />}
         actions={
-          <>
-            {isSolo(game) && (
-              <Link to={`/${game}`} className={buttonVariants({ size: 'large' })}>
-                {isTableGame(game) ? t('Play solo', 'Allein spielen') : t('Play', 'Spielen')}
-              </Link>
-            )}
-            {isTableGame(game) && (
-              <Link
-                to="/together"
-                search={{ game }}
-                className={buttonVariants({
-                  variant: isSolo(game) ? 'accent' : 'primary',
-                  size: 'large',
-                })}
-              >
-                {t('Play together', 'Zusammen spielen')}
-              </Link>
-            )}
-          </>
+          about === 'nemesis' ? (
+            <Link
+              to="/computer/$game"
+              params={{ game }}
+              search={{ rival: 'nemesis' }}
+              className={buttonVariants({ size: 'large' })}
+            >
+              {t('Fight the Nemesis', 'Gegen die Nemesis')}
+            </Link>
+          ) : (
+            <>
+              {isSolo(game) && (
+                <Link to={`/${game}`} className={buttonVariants({ size: 'large' })}>
+                  {isTableGame(game) ? t('Play solo', 'Allein spielen') : t('Play', 'Spielen')}
+                </Link>
+              )}
+              {isTableGame(game) && (
+                <Link
+                  to="/together"
+                  search={{ game }}
+                  className={buttonVariants({
+                    variant: isSolo(game) ? 'accent' : 'primary',
+                    size: 'large',
+                  })}
+                >
+                  {t('Play together', 'Zusammen spielen')}
+                </Link>
+              )}
+            </>
+          )
         }
       >
-        <p className="mt-3">
+        <p className="mt-3 flex flex-wrap justify-center gap-2">
+          {game === 'duels' && !about && (
+            <Link
+              to="/learn/$game"
+              params={{ game: 'nemesis' }}
+              className={buttonVariants({ variant: 'bare' })}
+            >
+              {t('How the Nemesis works', 'So funktioniert die Nemesis')}
+            </Link>
+          )}
           <Button variant="bare" onClick={onRepeat}>
             {t('Repeat lesson', 'Lektion wiederholen')}
           </Button>

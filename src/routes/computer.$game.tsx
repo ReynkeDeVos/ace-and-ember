@@ -1,9 +1,10 @@
-import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, notFound, useNavigate } from '@tanstack/react-router'
+import { GraduationCap } from 'lucide-react'
 import { useState } from 'react'
 
 import { GameFrame } from '#/components/game-frame'
 import { PaperEdge } from '#/components/paper-edge'
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { newSeed } from '#/games/cards'
 import { GAME_INFO, isTableGame, isTeam, type TableGame } from '#/games/catalog'
 import { TABLES } from '#/games/tables'
@@ -17,6 +18,9 @@ import { profileReady } from '#/lib/profile'
 // The computer thinks on the phone, so only the phone can draw the table.
 export const Route = createFileRoute('/computer/$game')({
   ssr: false,
+  // The lesson about the Nemesis ends at its table.
+  validateSearch: (search): { rival?: 'nemesis' } =>
+    search['rival'] === 'nemesis' ? { rival: 'nemesis' } : {},
   loader: async ({ params: { game } }) => {
     if (!isTableGame(game)) throw notFound()
     await profileReady()
@@ -41,16 +45,20 @@ function Computer() {
 }
 
 function ComputerGame({ game }: { game: TableGame }) {
-  const [save, setSave] = useState<ComputerSave>(
-    () =>
-      loadComputer(game) ?? {
-        level: 'easy',
-        players: 2,
-        options: { ...TABLES[game].options(null) },
-        me: 0,
-        state: null,
-      },
-  )
+  const { rival } = Route.useSearch()
+  const [save, setSave] = useState<ComputerSave>(() => {
+    const last = loadComputer(game) ?? {
+      level: 'easy',
+      players: 2,
+      options: { ...TABLES[game].options(null) },
+      me: 0,
+      state: null,
+    }
+    // A running game goes on, whoever it is against.
+    return game === 'duels' && rival && !last.state
+      ? { ...last, options: { ...last.options, rival } }
+      : last
+  })
   /** Another number for every game, so each one starts clean. */
   const [round, setRound] = useState(0)
 
@@ -103,6 +111,7 @@ function Setup({
   const navigate = useNavigate()
   const { seats } = TABLES[game]
   const together = isTeam(game)
+  const automaton = save.options['rival'] === 'nemesis'
   return (
     <GameFrame game={game} scrolls>
       <main className="mt-auto">
@@ -110,8 +119,21 @@ function Setup({
           <h2 className="text-5xl short:text-4xl">
             {together
               ? t('With the computer', 'Mit dem Computer')
-              : t('Against the computer', 'Gegen den Computer')}
+              : automaton
+                ? t('Against the Nemesis', 'Gegen die Nemesis')
+                : t('Against the computer', 'Gegen den Computer')}
           </h2>
+          <p className="mt-2 text-lg leading-tight text-pretty short:mt-1 short:text-base">
+            {automaton
+              ? t(
+                  'An automaton from the rulebook. It doesn’t think, it always follows the same fixed steps.',
+                  'Ein Automat aus der Spielregel. Er überlegt nicht, sondern folgt immer denselben festen Schritten.',
+                )
+              : t(
+                  'The computer thinks about every move itself. It only sees what a person in its seat would see.',
+                  'Der Computer überlegt jeden Zug selbst. Er sieht nur, was auch ein Mensch an seinem Platz sähe.',
+                )}
+          </p>
         </div>
         <PaperEdge className="text-panel" />
         <div className="grid gap-4 bg-panel px-5 pt-3 pb-safe short:gap-3">
@@ -133,8 +155,18 @@ function Setup({
               onChoose={(players) => onChange({ ...save, players })}
             />
           )}
-          {!together && save.options['rival'] !== 'nemesis' && (
+          {!together && !automaton && (
             <ComputerLevel level={save.level} onChoose={(level) => onChange({ ...save, level })} />
+          )}
+          {automaton && (
+            <Link
+              to="/learn/$game"
+              params={{ game: 'nemesis' }}
+              className={buttonVariants({ variant: 'quiet' })}
+            >
+              <GraduationCap />
+              {t('How the Nemesis works', 'So funktioniert die Nemesis')}
+            </Link>
           )}
           <Button size="large" onClick={onStart}>
             {t('Deal the cards', 'Karten austeilen')}

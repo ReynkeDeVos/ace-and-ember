@@ -422,9 +422,8 @@ export const cupTalk =
 
 const lifeLeft = ({ theirs }: DuelsView) => theirs.deckCount + theirs.discardCount
 export function duelsTalk(before: DuelsView, after: DuelsView): Remark[] {
-  const { me, theirs } = after
+  const { me } = after
   const foe = me === 0 ? 1 : 0
-  const dark = theirs.nemesis
   const remarks = after.events.flatMap(({ type, seat, n }): Remark[] => {
     const mine = seat === me
     switch (type) {
@@ -434,7 +433,7 @@ export function duelsTalk(before: DuelsView, after: DuelsView): Remark[] {
           ? say(
               foe,
               2,
-              dark ? t('Fall.', 'Fall.') : t('Right on target.', 'Volltreffer.'),
+              t('Right on target.', 'Volltreffer.'),
               t('Did you feel that?', 'Hast du das gespürt?'),
             )
           : say(foe, 2, t('That one hurt.', 'Das tat weh.'), t('Not bad.', 'Nicht schlecht.'))

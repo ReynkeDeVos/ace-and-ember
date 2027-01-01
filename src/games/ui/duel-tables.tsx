@@ -205,6 +205,11 @@ export const DUEL_TABLES: Record<
               })}
             </tbody>
           </table>
+          {view.scores.some((_, seat) => finalScore(view, seat).double) && (
+            <p>
+              {t('Shutout: everything counts double.', 'Zu null gewonnen: Alles zählt doppelt.')}
+            </p>
+          )}
         </DuelEnding>
       ),
   }),

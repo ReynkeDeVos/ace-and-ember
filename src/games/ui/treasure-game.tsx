@@ -424,8 +424,8 @@ function Moves({
           >
             <Skull />{' '}
             {skull
-              ? t('With the Captain’s Skull', 'Mit dem Schädel des Kapitäns')
-              : t('Add the Captain’s Skull', 'Schädel des Kapitäns dazu')}
+              ? t('Variant: with the Captain’s Skull', 'Variante: mit Schädel des Kapitäns')
+              : t('Variant: add the Captain’s Skull', 'Variante: Schädel des Kapitäns dazu')}
           </Button>
         ) : (
           <Button disabled>{t('Choose a spot', 'Stelle wählen')}</Button>

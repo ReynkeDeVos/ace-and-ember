@@ -91,9 +91,11 @@ export function ComputerTable({
 }) {
   const { me, players, level } = save
   const isComputer = (seat: number) => seat !== me
+  /** The Nemesis follows fixed rules. It is nobody, so it has no name of a person and does not talk. */
+  const automaton = save.options['rival'] === 'nemesis'
   const others = NAMES.values()
   const names = Array.from({ length: players }, (_, seat) =>
-    seat === me ? you() : (others.next().value ?? t('Someone', 'Jemand')),
+    seat === me ? you() : automaton ? 'Nemesis' : (others.next().value ?? t('Someone', 'Jemand')),
   )
   const { state, play, set, board } = useLocalTable(game, save.state, me, names, (next) =>
     withSignals(game, next, isComputer),
@@ -101,7 +103,7 @@ export function ComputerTable({
   // With two games at once, only those at your own table can be seen talking.
   const neighbourIn = (now: object) =>
     names.findIndex((_, seat) => seat !== me && TABLES[game].sharesTable(now, me, seat))
-  const [hello] = useState(() => greeting(game, neighbourIn(save.state)))
+  const [hello] = useState(() => (automaton ? [] : greeting(game, neighbourIn(save.state))))
   const { said, speak, hear, hush } = useSpeech(hello)
   const ask = useComputer()
   /** The cards of a computer before its move takes effect. They belong to one state of the table. */
@@ -130,7 +132,7 @@ export function ComputerTable({
           signal ? [{ seat: from, text: pick(SIGNALS()[signal], Math.random) }] : [],
         )
         if (answers.length > 0) void speak(answers)
-        else
+        else if (!automaton)
           hear(TABLES[game].talk(TABLES[game].viewFor(state, me), TABLES[game].viewFor(next, me)))
       },
       seat,
@@ -205,7 +207,7 @@ export function ComputerTable({
     }
   }, [beside, game, level, me, mover, players, state])
   useEffect(() => {
-    if (over || mover !== undefined || !state) return
+    if (over || automaton || mover !== undefined || !state) return
     const timer = setTimeout(
       () =>
         latest.current.hear([
@@ -214,7 +216,7 @@ export function ComputerTable({
       LONG_THOUGHT,
     )
     return () => clearTimeout(timer)
-  }, [mover, over, state])
+  }, [automaton, mover, over, state])
 
   return (
     <GameFrame
