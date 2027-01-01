@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import type { AnyCard } from './cards'
 import type { TableGame } from './catalog'
-import { crownViewSchema } from './crown'
+import { crownViewSchema, stepsSince } from './crown'
 import { cuttleViewSchema } from './cuttle'
 import { infernoViewSchema, newsOf } from './inferno'
 import { regicideViewSchema } from './regicide'
@@ -118,7 +118,7 @@ function newsIn(game: TableGame, before: unknown, after: unknown): number {
   // Both place their cards in secret. Only a royal that stands aside is news for everybody.
   if (game === 'crown') {
     const [old, view] = [before, after].map((seen) => crownViewSchema.safeParse(seen).data)
-    return old?.phase === 'aside' && view?.stepped ? 4 : 0
+    return old && view && stepsSince(old, view).length > 0 ? 4 : 0
   }
   if (game === 'regicide')
     return (regicideViewSchema.safeParse(after).data?.events ?? []).reduce((sum, event) => {

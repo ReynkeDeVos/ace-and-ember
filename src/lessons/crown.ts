@@ -36,7 +36,7 @@ export const lesson = () =>
         steps: [
           {
             say: t(
-              'You need 52 cards and one Joker, called the Jester. Defeat the King of your opponent Mia before you lose yours.',
+              'You need 52 cards and one Joker, called the Jester. Defeat your opponent Mia’s King before you lose yours.',
               'Du brauchst 52 Karten und einen Joker, den Narren. Besiege den König deiner Gegnerin Mia, bevor du deinen eigenen verlierst.',
             ),
           },
@@ -495,7 +495,7 @@ export const lesson = () =>
         },
         {
           say: t(
-            'For later there is the rule Stand aside. While your royal is lower than Mia’s, it may step down between rounds. You draw 2 cards for each health it still has.',
+            'For later there is the rule “Stand aside”. While your royal is lower than Mia’s, it may step down between rounds. You draw 2 cards for each health it still has.',
             'Für später gibt es die Regel „Zur Seite treten“. Ist deine Figur niedriger als Mias, darf sie nach einer Runde abtreten. Du ziehst 2 Karten für jedes Leben, das sie noch hat.',
           ),
         },

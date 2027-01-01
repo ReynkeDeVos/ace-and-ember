@@ -78,8 +78,8 @@ export const PLAIN_CROWN: CrownOptions = { standAside: false }
 const base = {
   v: z.literal(1),
   ...crownOptionsSchema.shape,
-  /** The last royal that stood aside, until the other side places a card. */
-  stepped: z.object({ side: sideSchema, royal: z.int(), drew: z.int() }).nullable().default(null),
+  /** Royals that stood aside after the last round, until the other side places a card. */
+  stepped: z.array(z.object({ side: sideSchema, royal: z.int(), drew: z.int() })).default([]),
   round: z.int(),
   /** Holds the Jester: begins a round when both hands are equal. */
   jester: sideSchema,
@@ -177,7 +177,7 @@ function create(seed: number, _seats: number, { standAside }: CrownOptions): Cro
   return {
     v: 1,
     standAside,
-    stepped: null,
+    stepped: [],
     rng,
     round: 1,
     jester: first[0]!,
@@ -250,6 +250,8 @@ function endRound(state: CrownState) {
   const [a, b] = state.players
   if (state.standAside && a.royal !== b.royal) {
     state.phase = 'aside'
+    // That was for the last round. The new one is not decided yet.
+    a.corrupt = b.corrupt = false
     state.turn = a.royal < b.royal ? 0 : 1
   } else drawCards(state)
 }
@@ -278,7 +280,7 @@ const uselessOf = ({ attack, defense, spell }: CrownPlayer['placed']) => [
 
 /** Reveal, fight, spells and cleanup. */
 function resolveRound(state: CrownState) {
-  state.stepped = null
+  state.stepped = []
   // Whoever holds the Jester comes first wherever the order matters, such as for the last cards.
   const sides = [state.jester, other(state.jester)] as const
   for (const player of state.players) {
@@ -408,7 +410,7 @@ function play(current: CrownState, side: number, action: CrownAction): MoveResul
     }
     const [royal, before] = [player.royal, player.hand.length]
     drawTo(state, player, asideCards(player))
-    state.stepped = { side: state.turn, royal, drew: player.hand.length - before }
+    state.stepped.push({ side: state.turn, royal, drew: player.hand.length - before })
     nextRoyal(state, player)
     // A Jack against a King may do so twice.
     endRound(state)
@@ -427,13 +429,17 @@ function play(current: CrownState, side: number, action: CrownAction): MoveResul
   player.hand = player.hand.filter((c) => c !== chosen)
   if (action.zone === 'corruption') player.corruption.push({ card: chosen, secret: false })
   else player.placed[action.zone].push(chosen)
-  if (state.stepped?.side === other(state.turn)) state.stepped = null
+  if (state.stepped[0]?.side === other(state.turn)) state.stepped = []
 
   const next = nextToPlace(state, state.turn)
   if (next === null) resolveRound(state)
   else state.turn = next
   return { ok: true, state }
 }
+
+/** What the side that was asked did. Empty if its royal stays. */
+export const stepsSince = (before: CrownView, after: CrownView) =>
+  before.phase === 'aside' ? after.stepped.slice(before.stepped.length) : []
 
 function viewFor(state: CrownState, seat: number): CrownView {
   const me: Side = seat === 1 ? 1 : 0

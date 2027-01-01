@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 
 import { card } from '#/games/cards'
+import { crownTalk } from '#/games/chatter'
 import {
   crown,
   growStack,
@@ -9,7 +10,10 @@ import {
   type CrownAction,
   type CrownState,
   type Zone,
+  stepsSince,
 } from '#/games/crown'
+import { crownCues } from '#/games/cues'
+import { newsOf } from '#/games/ui/crown-board'
 
 import { expectComplete, expectSecret, ids, mustPlay, playOut } from './playout'
 
@@ -197,13 +201,13 @@ test('a lower royal may stand aside for two cards per health, and then the round
     phase: 'playing',
     turn: 0,
     round: 2,
-    stepped: { side: 0, royal: 0, drew: 4 },
+    stepped: [{ side: 0, royal: 0, drew: 4 }],
   })
 
   const stayed = mustPlay(crown, asked, { type: 'aside', go: false })
   expect(stayed.players[0]).toMatchObject({ royal: 0, damage: 1 })
   expect(stayed.players[0].hand).toHaveLength(3)
-  expect(stayed).toMatchObject({ phase: 'playing', stepped: null })
+  expect(stayed).toMatchObject({ phase: 'playing', stepped: [] })
 })
 
 test('a Jack may stand aside twice against a King, and equal royals never', () => {
@@ -221,5 +225,33 @@ test('a Jack may stand aside twice against a King, and equal royals never', () =
 
 test('a duel from before the rule goes on without it', () => {
   const { standAside: _rule, stepped: _stepped, ...old } = crown.create(1, 2, PLAIN_CROWN)
-  expect(crown.stateSchema.parse(old)).toMatchObject({ standAside: false, stepped: null })
+  expect(crown.stateSchema.parse(old)).toMatchObject({ standAside: false, stepped: [] })
+})
+
+const view = (state: CrownState) => crown.viewFor(state, 1)
+test('a Queen that stays after her Jack left is not told as another step', () => {
+  const asked = askAside({}, { royal: 2 })
+  const queen = mustPlay(crown, asked, { type: 'aside', go: true })
+  const stayed = mustPlay(crown, queen, { type: 'aside', go: false })
+  expect(stepsSince(view(asked), view(queen))).toMatchObject([{ royal: 0, drew: 6 }])
+  expect(stepsSince(view(queen), view(stayed))).toEqual([])
+  // No fight is heard again, only the cards that are drawn.
+  expect(crownCues(view(queen), view(stayed))).toEqual([['slide', 0]])
+  // The other side can still read about the Jack.
+  expect(view(stayed).stepped).toHaveLength(1)
+})
+
+test('corruption that waited for the answer is told after it', () => {
+  const corruption = [2, 3, 4, 5, 6].map((rank) => ({ card: card(rank, 'hearts'), secret: false }))
+  const asked = askAside(
+    { corrupt: true, hand: [1, 2, 3].map((rank) => card(rank, rank > 1 ? 'diamonds' : 'spades')) },
+    { royal: 2, corruption },
+  )
+  expect(asked.players[0].corrupt).toBe(false)
+  const stayed = mustPlay(crown, asked, { type: 'aside', go: false })
+  const [before, after] = [crown.viewFor(asked, 0), crown.viewFor(stayed, 0)]
+  expect(newsOf(before, after, (seat) => `Player ${seat}`)).toMatch(
+    /stays\. Corruption breaks out for Player 1\.$/,
+  )
+  expect(crownTalk(before, after)).toHaveLength(1)
 })

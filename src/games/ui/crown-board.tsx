@@ -24,6 +24,7 @@ import {
   type CrownReport,
   type CrownView,
   type Zone,
+  stepsSince,
 } from '#/games/crown'
 import { isCalm } from '#/lib/beat'
 import { useCoach } from '#/lib/coach'
@@ -104,7 +105,8 @@ export function CrownBoard({
   const chosen = mine.hand.find((card) => card.id === chosenId) ?? null
   const asked = view.phase === 'aside' && moves.length > 0 && !result
   const active = moves.length > 0 && !asked && !result
-  const aside = asideNews(view, nameOf)
+  const breaking = outbreaks(view, nameOf)
+  const aside = [...view.stepped.map((step) => asideNews(step, nameOf)), ...breaking].join(' ')
   /** A royal that stands aside can bring so many cards that one row is not enough. */
   const rows = Math.min(3, Math.max(1, Math.ceil(mine.hand.length / 7)))
   // The report of a round stays in the table until the next one. Looking back, it belongs to the
@@ -231,7 +233,7 @@ export function CrownBoard({
       {!showsReport && (
         <div
           style={{ flexGrow: [3, 3, 5, 7][rows] }}
-          className="flex min-h-0 shrink basis-0 items-stretch gap-2 px-2 py-3 sm:px-3 short:pb-1.5"
+          className="flex min-h-0 shrink basis-0 items-stretch gap-2 px-2 py-3 sm:px-3 short:pb-1.5 wide:grow-3!"
         >
           <div
             style={{
@@ -295,17 +297,20 @@ export function CrownBoard({
               notice ??
               (chosen
                 ? t(`Where does the ${cardName(chosen)} go?`, `Wohin mit ${cardName(chosen)}?`)
-                : aside && view.stepped?.side === foe
+                : view.stepped[0]?.side === foe
                   ? aside
-                  : keepOf(mine) === 1
-                    ? t(
-                        'Place a card. The last is discarded.',
-                        'Leg eine Karte. Die letzte wird abgeworfen.',
-                      )
-                    : t(
-                        'Place a card. The last two are discarded.',
-                        'Leg eine Karte. Die letzten zwei werden abgeworfen.',
-                      ))
+                  : [
+                      ...breaking,
+                      keepOf(mine) === 1
+                        ? t(
+                            'Place a card. The last is discarded.',
+                            'Leg eine Karte. Die letzte wird abgeworfen.',
+                          )
+                        : t(
+                            'Place a card. The last two are discarded.',
+                            'Leg eine Karte. Die letzten zwei werden abgeworfen.',
+                          ),
+                    ].join(' '))
             }
           >
             <Button disabled>
@@ -323,7 +328,7 @@ export function CrownBoard({
                     `${royalOf(nameOf(foe), theirs.royal)} may stand aside for ${asideCards(theirs)} cards.`,
                     `${royalOf(nameOf(foe), theirs.royal)} darf für ${asideCards(theirs)} Karten zur Seite treten.`,
                   )
-                : (aside ?? t('Both of you place in secret.', 'Ihr legt beide verdeckt.')))
+                : aside || t('Both of you place in secret.', 'Ihr legt beide verdeckt.'))
             }
             who={nameOf(view.turn)}
           />
@@ -504,13 +509,12 @@ export function newsOf(
   if (!before) return t('The cards are on the table.', 'Die Karten liegen bereit.')
   if (before.phase === 'aside') {
     const { royal } = before.turn === view.me ? before.mine : before.theirs
-    return (
-      asideNews(view, nameOf) ??
-      t(
-        `${royalOf(nameOf(before.turn), royal)} stays.`,
-        `${royalOf(nameOf(before.turn), royal)} bleibt.`,
-      )
+    const steps = stepsSince(before, view).map((step) => asideNews(step, nameOf))
+    const stays = t(
+      `${royalOf(nameOf(before.turn), royal)} stays.`,
+      `${royalOf(nameOf(before.turn), royal)} bleibt.`,
     )
+    return [...(steps.length > 0 ? steps : [stays]), ...outbreaks(view, nameOf)].join(' ')
   }
   const own = before.turn === view.me
   const zone = ZONES.find((each) =>
@@ -544,13 +548,31 @@ function royalOf(name: string, royal: number) {
 }
 
 /** Which royal has just stood aside, and what it brought. */
-function asideNews({ stepped }: CrownView, nameOf: (seat: number) => string) {
-  if (!stepped) return null
-  const who = royalOf(nameOf(stepped.side), stepped.royal)
+function asideNews(step: CrownView['stepped'][number], nameOf: (seat: number) => string) {
+  const who = royalOf(nameOf(step.side), step.royal)
   return t(
-    `${who} stands aside and brings ${cardsText(stepped.drew)}.`,
-    `${who} tritt zur Seite und bringt ${cardsText(stepped.drew)}.`,
+    `${who} stands aside and brings ${cardsText(step.drew)}.`,
+    `${who} tritt zur Seite und bringt ${cardsText(step.drew)}.`,
   )
+}
+
+/** Corruption that breaks out after somebody was asked comes too late for the report of the round. */
+function outbreaks(view: CrownView, nameOf: (seat: number) => string) {
+  const { mine, theirs, me } = view
+  const wasAsked = view.standAside && (view.stepped.length > 0 || mine.royal !== theirs.royal)
+  if (!wasAsked || view.phase !== 'playing') return []
+  return [mine, theirs].flatMap((side) => {
+    const begun = ZONES.some((zone) => zone !== 'corruption' && placedIn(side, zone) > 0)
+    if (!side.corrupt || begun) return []
+    return side === mine
+      ? [t('Your corruption breaks out.', 'Deine Verderbnis bricht aus.')]
+      : [
+          t(
+            `Corruption breaks out for ${nameOf(1 - me)}.`,
+            `Bei ${nameOf(1 - me)} bricht die Verderbnis aus.`,
+          ),
+        ]
+  })
 }
 
 /** Who lost what in the round that has just been fought. */

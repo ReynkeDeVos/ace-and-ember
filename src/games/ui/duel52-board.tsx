@@ -343,7 +343,9 @@ export function Duel52Board({
                     side === sideOf(view, view.me) ? 'bottom-0' : 'top-0',
                   )}
                 >
-                  <span className="rounded-sm bg-light px-2 text-ink">{t('Here', 'Hierher')}</span>
+                  <span className="rounded-sm bg-light px-1 text-base text-ink">
+                    {t('Here', 'Hierher')}
+                  </span>
                 </button>
               )}
             </section>
