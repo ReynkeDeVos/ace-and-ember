@@ -22,8 +22,8 @@ export function InfernoRules() {
         </p>
         <SuitRule suit="stars">
           {t(
-            'look at that many cards from the top of the tavern, add one of them to the attack and discard the rest. If you add another star, look again with its number alone.',
-            'Sieh dir so viele Karten oben von der Taverne an, nimm eine davon zum Angriff dazu und lege den Rest ab. Ist es wieder ein Stern, siehst du mit dessen Zahl noch einmal nach.',
+            'look at that many cards from the top of the tavern, add one of them to the attack and discard the rest in any order. If you add another star, look again with its number alone.',
+            'Sieh dir so viele Karten oben von der Taverne an, nimm eine davon zum Angriff dazu und lege den Rest in beliebiger Reihenfolge ab. Ist es wieder ein Stern, siehst du mit dessen Zahl noch einmal nach.',
           )}
         </SuitRule>
         <SuitRule suit="hearts">

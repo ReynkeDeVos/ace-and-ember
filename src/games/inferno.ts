@@ -208,7 +208,7 @@ const suitsOf = ({ cards, as }: Attack) =>
 /** An attack with a Jester ignores what the enemy is immune to, now and later. */
 const isFree = ({ cards }: Attack) => cards.some(({ rank }) => rank === 0)
 /** Attacks with a mage are banished once the enemy has fallen. */
-const hasMage = ({ cards }: Attack) => cards.some(({ suit }) => suit === 'stars')
+export const hasMage = ({ cards }: Attack) => cards.some(({ suit }) => suit === 'stars')
 
 type Board = Pick<InfernoState, 'enemy' | 'zone' | 'played' | 'jester'>
 /** The royals of stars are immune to the suits in their zone as well. */

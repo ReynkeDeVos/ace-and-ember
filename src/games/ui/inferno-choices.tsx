@@ -92,27 +92,45 @@ export function HelperChoice({
   )
 }
 
-/** A hit that is fully blocked costs no card, so the enemy takes one of those a mage has left. */
+/** The order of the cards that a mage leaves is free. Only the top one can matter. */
 export function TopChoice({
   cards,
   top,
+  fed,
   onChoose,
 }: {
   cards: readonly InfernoCard[]
   top: InfernoCard
+  /** Whether the enemy takes it at once. */
+  fed: boolean
   onChoose: (card: InfernoCard) => void
 }) {
   return (
     <Drawer>
       <DrawerTrigger
-        render={<Button variant="quiet">{t('Give another', 'Andere geben')}</Button>}
+        render={
+          <Button variant="quiet">
+            {fed ? t('Give another', 'Andere geben') : t('Order the rest', 'Rest ordnen')}
+          </Button>
+        }
       />
       <DrawerContent
-        title={t('Which card does the enemy take?', 'Welche Karte bekommt der Gegner?')}
-        description={t(
-          'You block the whole hit, so it takes the top one of the cards you leave.',
-          'Du wehrst den ganzen Treffer ab. Darum nimmt er die oberste der übrigen Karten.',
-        )}
+        title={
+          fed
+            ? t('Which card does the enemy take?', 'Welche Karte bekommt der Gegner?')
+            : t('Which card goes on top?', 'Welche Karte kommt nach oben?')
+        }
+        description={
+          fed
+            ? t(
+                'You block the whole hit, so it takes the top one of the cards you leave.',
+                'Du wehrst den ganzen Treffer ab. Darum nimmt er die oberste der übrigen Karten.',
+              )
+            : t(
+                'The rest goes on the discard pile. Later an enemy may take its top card.',
+                'Der Rest kommt auf die Ablage. Deren oberste Karte kann später ein Gegner bekommen.',
+              )
+        }
       >
         <div className="mx-auto mt-4 grid max-w-80 grid-cols-5 gap-2">
           {cards.map((other) => (

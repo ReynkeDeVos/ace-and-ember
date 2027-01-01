@@ -217,8 +217,10 @@ export function Choice<Value extends string | number>({
       <div
         className={cn(
           'grid gap-2',
-          // Four names side by side are too wide for a phone.
-          values.length > 3 ? 'grid-cols-2 wide:grid-cols-4' : 'auto-cols-fr grid-flow-col',
+          // Four names side by side are too wide for a phone, four numbers are not.
+          values.length > 3 && values.some(([, , note]) => note)
+            ? 'grid-cols-2 wide:grid-cols-4'
+            : 'auto-cols-fr grid-flow-col',
         )}
       >
         {values.map(([value, name, note]) => (

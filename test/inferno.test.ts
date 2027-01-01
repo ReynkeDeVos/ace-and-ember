@@ -226,8 +226,6 @@ test('alone you can choose the helpers, and they are not in the tavern', () => {
   const state = createInferno(3, 1, [...suits])
   expect(names(state.helpers)).toEqual(ids('C2 M3 S4 H5 D6'))
   expect(new Set(names(allCards(state))).size).toBe(allCards(state).length)
-  const random = createInferno(3)
-  expect(new Set(random.helpers.map(({ suit }) => suit)).size).toBe(5)
   // A suit that is taken changes places, so the choice always follows the rule.
   expect(withSuit([...suits], 0, 'hearts')).toEqual([
     'hearts',

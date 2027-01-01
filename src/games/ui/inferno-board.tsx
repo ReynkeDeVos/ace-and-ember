@@ -16,6 +16,7 @@ import {
   canJoin,
   canYield,
   fullStrength,
+  hasMage,
   healthOf,
   immunitiesOf,
   incomingDamage,
@@ -157,7 +158,7 @@ function useChoice(view: InfernoView) {
   // The mages that lie there already have looked.
   if (preview && question === 'choose') {
     const mage = chosen[0]?.suit === 'stars' ? valueOf(chosen[0]) : 0
-    preview.look = mage
+    preview.look = Math.min(mage, view.tavernCount)
   }
   return { question, chosen, blocked, preview, fits, toggle, helps }
 }
@@ -785,8 +786,11 @@ function Moves({
   setup,
   choice,
 }: InfernoProps & { choice: Choice }) {
-  const [topId, setTopId] = useState<string | null>(null)
   const { question, chosen, blocked, preview } = choice
+  // The wish counts for these cards alone. The next mage starts with the weakest card again.
+  const looked = [...chosen, ...view.seen].map(({ id }) => id).join()
+  const [wish, setWish] = useState({ looked, id: '' })
+  const topId = wish.looked === looked ? wish.id : null
   const solo = seats.length === 0
   const nameOf = namesOf(seats, view.me)
   const news = describe(useTurn(view), nameOf)
@@ -869,8 +873,8 @@ function Moves({
 
   if (question === 'choose') {
     const ready = chosen.length > 0 && blocked === null && preview
-    const others =
-      ready && feedsFromMage(view, chosen, preview) ? othersOf(view.seen, chosen[0]!) : []
+    const fate = ready ? fateOfRest(view, chosen, preview) : null
+    const others = fate ? othersOf(view.seen, chosen[0]!) : []
     const top = others.find(({ id }) => id === topId) ?? others.at(-1)
     return panel(
       ready
@@ -883,7 +887,7 @@ function Moves({
                 ? 'Noch ein Magier: Du nimmst die nächste Karte dazu.'
                 : `Noch ein Magier: Du siehst dir weitere ${preview.look} Karten an.`,
             )
-          : `${effects(preview)}${top ? t(` The enemy takes the ${nameOfCard(top)}.`, ` Der Gegner bekommt ${givenName(top)}.`) : ''}`
+          : `${effects(preview)}${top && fate === 'fed' ? t(` The enemy takes the ${nameOfCard(top)}.`, ` Der Gegner bekommt ${givenName(top)}.`) : ''}`
         : blocked ||
             t(
               'Add one card to the attack. Discard the rest.',
@@ -891,7 +895,12 @@ function Moves({
             ),
       <>
         {top && others.length > 1 && (
-          <TopChoice cards={others} top={top} onChoose={({ id }) => setTopId(id)} />
+          <TopChoice
+            cards={others}
+            top={top}
+            fed={fate === 'fed'}
+            onChoose={({ id }) => setWish({ looked, id })}
+          />
         )}
         <Button
           disabled={!ready}
@@ -1011,22 +1020,23 @@ function Moves({
 }
 
 /**
- * Whether the enemy will take one of the cards that a mage leaves: it survives, its whole hit is
- * blocked, and no heart shuffles the discard pile before.
+ * What becomes of the top card that a mage leaves. The enemy is fed with it at once when its whole
+ * hit is blocked. Otherwise it may be fed with it later. Null when other cards cover it or a heart
+ * shuffles it away.
  */
-function feedsFromMage(
+function fateOfRest(
   view: InfernoView,
   chosen: InfernoCard[],
   { damage, heal, look }: AttackPreview,
-) {
+): 'fed' | 'later' | null {
+  // A mage that looks at a single card adds it and leaves nothing.
+  if (heal > 0 || look > 1) return null
   const cards = [...(view.forming?.cards ?? []), ...chosen]
+  const left = healthOf(view.enemy) - view.damage - damage
+  const others = [...view.zone, ...view.played.filter((play) => !hasMage(play))]
+  if (left <= 0) return left === 0 && others.length === 0 ? 'later' : null
   const after = { ...view, played: [...view.played, { player: view.me, cards }] }
-  return (
-    look === 0 &&
-    heal === 0 &&
-    view.damage + damage < healthOf(view.enemy) &&
-    incomingDamage(after) === 0
-  )
+  return look === 0 && incomingDamage(after) === 0 ? 'fed' : 'later'
 }
 
 function effects({ damage, look, draw, heal, shield, blocked, value }: AttackPreview): string {
