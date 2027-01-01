@@ -274,15 +274,21 @@ export function CuttleBoard({
                         `The ${nameOfCard(stolen.card)} goes, with everything that lies on it.`,
                         `${nameOfCard(stolen.card)} kommt weg, mit allem, was darauf liegt.`,
                       )
-                    : stolen.thieves.length > 1
-                      ? t(
-                          'Only the top thief goes. The card moves one step back.',
-                          'Nur der oberste Dieb geht. Die Karte wandert einen Schritt zurück.',
-                        )
-                      : t(
-                          `Only the thief goes. The ${nameOfCard(stolen.card)} is set free.`,
-                          `Nur der Dieb kommt weg. ${nameOfCard(stolen.card)} wird wieder frei.`,
-                        )
+                    : (stolen.thieves.length > 1
+                        ? t(
+                            'Only the top thief goes. The card moves one step back.',
+                            'Nur der oberste Dieb geht. Die Karte wandert einen Schritt zurück.',
+                          )
+                        : t(
+                            `Only the thief goes. The ${nameOfCard(stolen.card)} is set free.`,
+                            `Nur der Dieb kommt weg. ${nameOfCard(stolen.card)} wird wieder frei.`,
+                          )) +
+                      (options.some((move) => move.type === 'scuttle')
+                        ? t(
+                            ' Scuttling scraps everything here.',
+                            ' Versenken vernichtet alles hier.',
+                          )
+                        : '')
                 : aims.size > 0 && !aim && options.length > 0
                   ? t(
                       `${SPELLS()[card.rank]} Or tap a lit target.`,
@@ -585,7 +591,8 @@ function Realm({
         className={cn(
           'flex min-h-0 flex-1 gap-1.5 py-1.5',
           // With many targets the row moves sideways instead of reaching into the next one.
-          cards.length > (small ? 2 : 6) && '-mx-1 overflow-x-auto px-1',
+          cards.length + cards.filter(({ thieves }) => thieves.length > 0).length >
+            (small ? 2 : 6) && '-mx-1 overflow-x-auto px-1',
         )}
       >
         {cards.length === 0 && !open && (
