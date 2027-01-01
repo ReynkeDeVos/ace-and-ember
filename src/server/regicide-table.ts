@@ -2,12 +2,12 @@ import { DurableObject } from 'cloudflare:workers'
 import { z } from 'zod'
 
 import {
-  awaitsSignal,
   levelOf,
   NAMES,
   nextComputer,
-  TIME_TO_SIGNAL,
   tableTalk,
+  TIME_TO_ANSWER,
+  timeToChoose,
 } from '#/bots/company'
 import type { Level } from '#/bots/levels'
 import { choosingNext, heedSignals, withSignals } from '#/bots/signals'
@@ -46,6 +46,8 @@ interface Table {
   /** How well the computer players play. */
   level?: Level
   talked?: Talked
+  /** Since when a computer waits to choose who goes next. Each answer leaves it as it is. */
+  asking?: number
   /** When the table is cleared away, unless something happens at it. */
   until?: number
 }
@@ -89,16 +91,21 @@ export class RegicideTable extends DurableObject<Env> {
 
   /** The alarm wakes the table for the next move of a computer, or else to clear it away. */
   #save(table: Table) {
-    table.until = Date.now() + KEEP_FOR
-    this.ctx.storage.kv.put('table', table)
+    const now = Date.now()
+    table.until = now + KEEP_FOR
     const next = computerTurn(table)
-    if (!table.game || !next) return this.ctx.storage.setAlarm(table.until)
-    const pause = awaitsSignal(gameOf(table), table.game, isComputerAt(table))
-      ? TIME_TO_SIGNAL
-      : next.beside
-        ? PAUSE_BESIDE
-        : Math.max(PAUSE, this.#followed - Date.now())
-    return this.ctx.storage.setAlarm(Date.now() + pause)
+    const seats = table.seats.length
+    const choice =
+      table.game && next
+        ? timeToChoose(gameOf(table), table.game, seats, isComputerAt(table))
+        : null
+    if (choice === TIME_TO_ANSWER) table.asking ??= now
+    else delete table.asking
+    this.ctx.storage.kv.put('table', table)
+    if (!next) return this.ctx.storage.setAlarm(table.until)
+    const pause = next.beside ? PAUSE_BESIDE : Math.max(PAUSE, this.#followed - now)
+    const at = (table.asking ?? now) + (choice ?? pause)
+    return this.ctx.storage.setAlarm(Math.min(table.until, at))
   }
 
   /** Reserves this table. Returns false when the code is already in use. */

@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
 
 import { heedSignals, signalFor, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
@@ -6,6 +6,7 @@ import { card } from '#/games/cards'
 import type { TableGame } from '#/games/catalog'
 import { createRegicide, type RegicideState } from '#/games/regicide'
 import { TABLES } from '#/games/tables'
+import { setLanguageSource } from '#/lib/language'
 
 const TABLE: [TableGame, number, object][] = [
   ['regicide', 2, {}],
@@ -103,4 +104,20 @@ test('a computer that may choose never sends itself to its death', () => {
   expect(
     heedSignals('regicide', asked(strong, 'ready'), { type: 'chooseNext', player: 1 }, isComputer),
   ).toEqual(me)
+})
+
+afterEach(() => setLanguageSource(() => 'en'))
+test.each([
+  [11, 'Der kämpft jetzt für uns.'],
+  [12, 'Die kämpft jetzt für uns.'],
+])('in German a royal of rank %i is spoken of as he or she', (rank, line) => {
+  setLanguageSource(() => 'de')
+  const before = createRegicide(1, 2)
+  before.enemy = card(rank, 'hearts')
+  before.damage = rank === 11 ? 15 : 25
+  before.hands[0] = [card(5, 'spades'), card(9, 'clubs')]
+  const result = TABLES.regicide.play(before, 0, { type: 'attack', cardIds: ['spades-5'] })
+  if (!result.ok) throw new Error(result.reason)
+  const views = [before, result.state].map((state) => TABLES.regicide.viewFor(state, 1))
+  expect(TABLES.regicide.talk(views[0], views[1]).flatMap(({ lines }) => lines)).toContain(line)
 })

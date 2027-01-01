@@ -240,7 +240,13 @@ export const regicideMind: Mind<RegicideState, RegicideAction> = {
       case 'play': {
         const cardsOfMove = ({ cardIds }: { cardIds: string[] }) =>
           hand.filter(({ id }) => cardIds.includes(id))
-        const attacks = attacksOf(hand)
+        const all = attacksOf(hand)
+        const isJester = (move: (typeof all)[number]) => cardsOfMove(move)[0]?.rank === 0
+        // A Jack is no reason for a Jester, as long as somebody can fight it without one.
+        const spares =
+          state.enemy.rank === 11 &&
+          all.some((move) => !isJester(move) && survives(state, hand, cardsOfMove(move)))
+        const attacks = spares ? all.filter((move) => !isJester(move)) : all
         // A companion who only waits helps nobody, so it passes when every attack would be its last.
         if (canYield(state) && !attacks.some((move) => survives(state, hand, cardsOfMove(move))))
           return [...attacks, { type: 'yield' }]

@@ -232,7 +232,7 @@ export function collapsiCues(before: CollapsiView, after: CollapsiView): Cue[] {
   ])
   // The stone that was left sinks when the pawn is gone.
   if (steps > 0) cues.push(['sink', 1.3])
-  if (steps > 0 && after.options.shift) cues.push(['stones', steps + 0.5])
+  if (steps > 0 && after.options.shift) cues.push(['stones', steps + 1])
   // A pawn takes its place at the start.
   if (
     steps === 0 &&

@@ -545,8 +545,8 @@ function Played({
         <DrawerContent
           title={t('The piles', 'Die Stapel')}
           description={t(
-            `${view.castleCount} more royals wait in the castle. ${view.tavernCount} cards are left to draw.`,
-            `Im Schloss warten noch ${view.castleCount} Adlige. ${view.tavernCount} Karten sind noch zu ziehen.`,
+            `More royals in the castle: ${view.castleCount}. Cards left to draw: ${view.tavernCount}.`,
+            `Adlige im Schloss: ${view.castleCount}. Karten zum Ziehen: ${view.tavernCount}.`,
           )}
           footer={<BackToTable />}
         >
@@ -640,8 +640,8 @@ function Moves({
         hint={
           notice ??
           t(
-            `${nameOf(view.turn)} played a Jester and picks who goes next.`,
-            `${nameOf(view.turn)} hat einen Narren gespielt und bestimmt, wer als Nächstes dran ist.`,
+            `${nameOf(view.turn)} played a Jester. Would you like to go next?`,
+            `${nameOf(view.turn)} hat einen Narren gespielt. Möchtest du als Nächstes dran sein?`,
           )
         }
       >
@@ -754,7 +754,11 @@ function Moves({
 function effects({ damage, draw, heal, shield, blocked, value }: AttackPreview): string {
   const parts = [
     damage > value && t('double damage', 'doppelter Schaden'),
-    heal > 0 && t(`recover up to ${heal} cards`, `bis zu ${heal} Karten zurückholen`),
+    heal > 0 &&
+      t(
+        heal === 1 ? 'recover a card' : `recover up to ${heal} cards`,
+        heal === 1 ? 'eine Karte zurückholen' : `bis zu ${heal} Karten zurückholen`,
+      ),
     draw > 0 && t(`draw up to ${draw}`, `bis zu ${draw} ziehen`),
     shield > 0 && t(`block ${shield}`, `${shield} abwehren`),
     ...blocked.map((suit) =>

@@ -65,24 +65,29 @@ export function regicideTalk(before: RegicideView, after: RegicideView): Remark[
     const mine = event.player === me
     const who = mate(event.player)
     switch (event.type) {
-      case 'defeated':
+      case 'defeated': {
+        const isQueen = before.enemy.rank === 12
         return event.exact
           ? say(
               who,
               3,
               t('Exactly to the point!', 'Auf den Punkt genau!'),
-              t('That one fights for us now.', 'Der kämpft jetzt für uns.'),
+              t(
+                'That one fights for us now.',
+                isQueen ? 'Die kämpft jetzt für uns.' : 'Der kämpft jetzt für uns.',
+              ),
             )
           : say(
               who,
               2,
-              t('One less.', 'Einer weniger.'),
+              t('One less.', isQueen ? 'Eine weniger.' : 'Einer weniger.'),
               t('Well done, all of us.', 'Gut gemacht, wir alle.'),
               t(
                 `Only ${after.castleCount + 1} to go.`,
                 after.castleCount === 0 ? 'Nur noch einer!' : `Noch ${after.castleCount + 1}.`,
               ),
             )
+      }
       case 'attack':
         if (event.damage >= 14)
           return say(
@@ -129,8 +134,12 @@ export function regicideTalk(before: RegicideView, after: RegicideView): Remark[
         after.tavernCount === 0
           ? t('The tavern is empty!', 'Die Taverne ist leer!')
           : t(
-              `Only ${after.tavernCount} cards left in the tavern!`,
-              `Nur noch ${after.tavernCount} Karten in der Taverne!`,
+              after.tavernCount === 1
+                ? 'Only one card left in the tavern!'
+                : `Only ${after.tavernCount} cards left in the tavern!`,
+              after.tavernCount === 1
+                ? 'Nur noch eine Karte in der Taverne!'
+                : `Nur noch ${after.tavernCount} Karten in der Taverne!`,
             ),
       ),
     )

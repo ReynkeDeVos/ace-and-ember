@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { awaitsSignal, nextComputer, tableTalk } from '#/bots/company'
+import { awaitsSignal, nextComputer, tableTalk, TIME_TO_ANSWER, timeToChoose } from '#/bots/company'
 import { imagineDuel } from '#/bots/duels'
 import { crownMind, cuttleMind, duel52Mind, regicideMind } from '#/bots/minds'
 import { heedSignals, withSignals } from '#/bots/signals'
@@ -42,6 +42,18 @@ const asked = (signals: RegicideState['signals']): RegicideState => ({
   signals,
 })
 const choose = (player: number) => ({ type: 'chooseNext', player })
+
+const wait = (signals: RegicideState['signals'], people: number) =>
+  timeToChoose('regicide', asked(signals), 4, (seat) => seat >= people)
+
+test('a computer that asks who goes next has patience', () => {
+  expect(wait([null, null, null, null], 1), 'one person has all the time').toBe(Infinity)
+  expect(wait([null, 'pass', null, null], 2), 'several have some time').toBe(TIME_TO_ANSWER)
+  const answered = wait(['ready', 'pass', null, null], 2)
+  expect(answered, 'then it chooses soon').toBeGreaterThan(0)
+  expect(answered).toBeLessThan(5000)
+  expect(timeToChoose('regicide', createRegicide(1, 4), 4, isLate), 'nobody is asked').toBeNull()
+})
 
 test('after a Jester a computer waits for the people and heeds them', () => {
   const heed = (signals: RegicideState['signals'], player: number) =>

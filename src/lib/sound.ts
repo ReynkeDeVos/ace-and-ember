@@ -128,13 +128,23 @@ export function startSound() {
 /** When each sound began last. Two at the same moment would only be one that is too loud. */
 const begun = new Map<Sound, number>()
 
+/** Everything that is planned or sounds right now. */
+const planned = new Map<AudioBufferSourceNode, number>()
+/** What sounds already may end by itself. */
+function silence(sources: Iterable<AudioBufferSourceNode>) {
+  for (const source of sources) {
+    if ((planned.get(source) ?? 0) <= source.context.currentTime) continue
+    source.stop()
+    planned.delete(source)
+  }
+}
+/** The table is left, so nothing more is heard of it. */
+export const hushAll = () => silence(planned.keys())
+
 /** Returns how to silence what has not been heard yet. */
 export function playCues(cues: Cue[]): () => void {
-  const sources: [source: AudioBufferSourceNode, start: number][] = []
-  const hush = () => {
-    // What sounds already may end by itself.
-    for (const [source, start] of sources) if (start > source.context.currentTime) source.stop()
-  }
+  const sources: AudioBufferSourceNode[] = []
+  const hush = () => silence(sources)
   if (context?.state !== 'running' || !getProfile().sounds) return hush
   if (document.visibilityState === 'hidden') return hush
   const beat = beatLength() / 1000
@@ -152,7 +162,9 @@ export function playCues(cues: Cue[]): () => void {
     level.gain.value = LEVELS[sound]
     source.connect(level).connect(context.destination)
     source.start(start)
-    sources.push([source, start])
+    sources.push(source)
+    planned.set(source, start)
+    source.addEventListener('ended', () => planned.delete(source))
   }
   return hush
 }

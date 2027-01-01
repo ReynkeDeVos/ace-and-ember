@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom'
 import type { Cue } from '#/games/cues'
 
 import { beatLength, isCalm } from './beat'
-import { playCues } from './sound'
+import { hushAll, playCues } from './sound'
 
 /**
  * How long a deck is shuffled, in milliseconds. This is one of the few moments that no game hurries:
@@ -45,6 +45,10 @@ export async function whenDealt(): Promise<void> {
   // The shuffle is over, and now the cards may be on their way.
   await whenDealt()
 }
+/** Nobody waits for a deal any more. */
+function release() {
+  dealt = null
+}
 /** Until this ends, or a deal takes its place, nobody else moves. */
 function hold(until: Promise<unknown>) {
   const held = until.then(() => {
@@ -57,6 +61,7 @@ function hold(until: Promise<unknown>) {
 export function holdShuffle() {
   // A little longer than the shuffle, so there is no gap before the deal.
   hold(new Promise((resolve) => setTimeout(resolve, SHUFFLE_TIME + 100)))
+  cut = release
 }
 
 /** The deck that lies in the middle while a table is dealt that has no such place itself. */
@@ -87,6 +92,16 @@ export function watchShuffling(watcher: () => void) {
 
 /** The movement that runs right now. */
 let moving: Promise<unknown> | null = null
+/** Ends that movement, and whatever waits for it, at once. */
+let cut: (() => void) | null = null
+/** A new table is dealt in the place of the old one. What is planned already belongs to the new one. */
+let replaces = false
+/** Somebody goes away from a table. Nothing of it may go on behind the next page. */
+export function leaveTable() {
+  if (replaces) return
+  hushAll()
+  cut?.()
+}
 /** When something with a name of its own goes away in between, the browser drops the whole movement. */
 export async function whenStill(): Promise<void> {
   if (!moving) return
@@ -131,6 +146,7 @@ export function withCardMotion(
     return
   }
   const { dataset, style } = document.documentElement
+  cut = deals ? null : release
   if (beat) dataset['beat'] = beat
   else delete dataset['beat']
 
@@ -152,13 +168,28 @@ export function withCardMotion(
   let lead = 0
   let dealing = 0
   waiting += 1
+  let waits = true
+  const letTap = () => {
+    if (waits) waiting -= 1
+    waits = false
+  }
   const transition = document.startViewTransition(() => {
     for (const [card, name] of old) card.style.setProperty('view-transition-name', name)
+    replaces = deals
     try {
       flushSync(change)
     } catch (error) {
-      waiting -= 1
+      letTap()
       throw error
+    } finally {
+      replaces = false
+    }
+    cut = () => {
+      cut = null
+      letTap()
+      release()
+      if (dealer === transition) endDeal()
+      transition.skipTransition()
     }
     // A board with a place for the deck shuffles it there, see useDeal.
     if (deals && !shuffled && !theDeck() && (newCards().length > 0 || lyingThings().length > 0)) {
@@ -172,7 +203,7 @@ export function withCardMotion(
       }
     }
     // Nothing can be played before the cards are there.
-    setTimeout(() => (waiting -= 1), lead)
+    setTimeout(letTap, lead)
     drawn = newCards().map((card) => ({
       card,
       kinds: card.style.getPropertyValue('view-transition-class'),

@@ -56,9 +56,23 @@ test('a companion in Regicide lets everybody draw when somebody has hardly a car
   expect(suits(6), 'both hold enough').toHaveLength(5)
   expect(suits(2, 11), 'an exact kill still comes first').toContain('hearts-9')
   expect(suits(2, 0, { tavern: [] }), 'nothing is left to draw').toHaveLength(5)
-  expect(suits(2, 0, {}, [joker(1), ...own]), 'a Jester stays possible').toEqual([
+  const queen: Card = { id: 'spades-12', suit: 'spades', rank: 12 }
+  expect(suits(2, 0, { enemy: queen }, [joker(1), ...own]), 'a Jester stays possible').toEqual([
     'joker-1',
     'diamonds-7',
   ])
   expect(suits(2, 14, {}, clubs(2, 4)), 'no diamond, so nothing is ruled out').toContain('clubs-2')
+})
+
+const jester = (hand: Card[], rank = 11) => {
+  const enemy: Card = { id: `hearts-${rank}`, suit: 'hearts', rank }
+  return movesWith([joker(1), ...hand], { enemy }).some(
+    (move) => move.type === 'attack' && move.cardIds.includes('joker-1'),
+  )
+}
+
+test('a companion in Regicide keeps its Jester while it can fight a Jack without one', () => {
+  expect(jester(clubs(5, 9, 10)), 'the rest pays for the hit').toBe(false)
+  expect(jester(clubs(4, 5)), 'nothing else saves it').toBe(true)
+  expect(jester(clubs(5, 9, 10), 12), 'a Queen is worth one').toBe(true)
 })

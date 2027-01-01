@@ -473,7 +473,9 @@ Cards travel as one object between hand, table and piles (`travels` and `withCar
 
 Short recordings follow the motion they belong to (`cues.ts`), and a sound names what happened: cards slide, a blade is drawn, a book closes, rock crumbles, a boarded window creaks. What happens all the time is soft and a hit is loud, by about 8 dB at most (`LEVELS`). A new recording is measured and gets its level before it is used.
 
-Collapsi has its own voice, because its stones are no cards: every step of a pawn is a note on wooden bars, each higher than the one before, and the stone it leaves sinks with a low, soft tone. The four notes of a won round come from the same bars.
+Collapsi has its own voice, because its stones are no cards: every step of a pawn is a note on wooden bars, each higher than the one before, and the stone it leaves sinks with a low, soft tone. With sliding stones the order of the rules is also the order on the screen: the pawn walks, rests for a moment, and only then the line slides and takes it along. The four notes of a won round come from the same bars.
+
+Whoever leaves a table leaves it at once: what was still to be dealt or heard stops, and nothing of it goes on behind the next page.
 
 **The Cause and Effect Rule.** Motion shows what a move caused. Nothing moves to decorate or to idle, except the royal that waits for its payment, and only a finished game is celebrated or mourned.
 

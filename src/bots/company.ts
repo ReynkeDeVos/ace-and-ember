@@ -7,8 +7,10 @@ import { choosingNext } from './signals'
 
 /** What computer players are called. There is always a name that no person at the table has. */
 export const NAMES = ['Mia', 'Ben', 'Kim', 'Leo']
-/** Time to say whether you would like to go next, before a computer chooses. */
-export const TIME_TO_SIGNAL = 6000
+/** With several people at the table, a computer waits this long to hear who would like to go next. */
+export const TIME_TO_ANSWER = 30_000
+/** A moment to read the answers, before it chooses. */
+const TIME_TO_CHOOSE = 2500
 
 type IsComputer = (seat: number) => boolean
 
@@ -42,6 +44,23 @@ export function nextComputer(
 export const awaitsSignal = (game: TableGame, state: object, isComputer: IsComputer) =>
   choosingNext(game, state)?.signals.some((signal, seat) => signal === null && !isComputer(seat)) ??
   false
+
+/**
+ * How long a computer waits before it chooses. A person who plays with computers alone takes all the
+ * time they want. Null when there is nothing to choose.
+ */
+export function timeToChoose(
+  game: TableGame,
+  state: object,
+  seats: number,
+  isComputer: IsComputer,
+): number | null {
+  if (awaitsSignal(game, state, isComputer)) {
+    const people = Array.from({ length: seats }, (_, seat) => seat).filter((i) => !isComputer(i))
+    return people.length > 1 ? TIME_TO_ANSWER : Infinity
+  }
+  return choosingNext(game, state) && TIME_TO_CHOOSE
+}
 
 /**
  * What the computers could say about a move at a table with several people. A remark is always meant
