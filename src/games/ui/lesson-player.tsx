@@ -6,8 +6,8 @@ import { Ending } from '#/components/ending'
 import { ActionPanel, GameFrame } from '#/components/game-frame'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { DrawerClose } from '#/components/ui/drawer'
-import { GAME_INFO, isSolo, isTableGame, isTeam, type GameId } from '#/games/catalog'
-import { cardsIn, sameMove, type Lesson } from '#/lessons/lesson'
+import { GAME_INFO, isSolo, isTableGame, isTeam, sideOf, type GameId } from '#/games/catalog'
+import { cardsIn, sameMove, wordsOf, type Lesson } from '#/lessons/lesson'
 import { tableAt } from '#/lessons/play'
 import { isCalm } from '#/lib/beat'
 import { CoachContext, useCoach, useCoachMoves } from '#/lib/coach'
@@ -45,6 +45,13 @@ const GLOW =
 const READ = 35
 const MOST_READ = 4500
 
+/** Others answer soon after a tap, but the player first sees what an own move has done. */
+const ANSWER = 300
+const ANSWER_MOVE = 1200
+/** Between two moves of others there is time for the words about the first one. */
+const LEAST_BETWEEN = 1100
+const MOST_BETWEEN = 2500
+
 /**
  * Runs a lesson, always from its beginning. One table stays while its game goes on. Only a part that
  * needs another table clears it, in front of the player.
@@ -54,7 +61,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   /** The part and the step in it. */
   const [[part, at], setPlace] = useState<[part: number, at: number]>([0, 0])
   /** Counts the tables, so each one starts clean. */
-  const [table, setTable] = useState(() => ({ number: 0, start: tableAt(lesson, 0) }))
+  const [table, setTable] = useState(() => ({ number: 0, part: 0, start: tableAt(lesson, 0) }))
   /** The table is empty and the cards are shuffled. */
   const [clear, setClear] = useState(true)
   /** What the coach tells about the cards before they are dealt. Null once that is done. */
@@ -102,7 +109,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       goTo(next, 0)
       setAbout(chapters[next]?.kit ? 0 : null)
       setHeard(false)
-      setTable(({ number }) => ({ number: number + 1, start }))
+      setTable(({ number }) => ({ number: number + 1, part: next, start }))
       setClear(true)
     })
   }
@@ -129,19 +136,46 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   function repeat() {
     goTo(0, 0)
     setAbout(chapters[0]?.kit ? 0 : null)
-    setTable(({ number }) => ({ number: number + 1, start: tableAt(lesson, 0) }))
+    setTable(({ number }) => ({ number: number + 1, part: 0, start: tableAt(lesson, 0) }))
     setClear(true)
   }
 
   if (!chapter || !step) return <Graduation lesson={lesson} onRepeat={repeat} />
+  /** Somebody else plays, and the words tell what they did. Alone, the coach first says what to watch. */
+  const reports = !!step.auto && sideOf(game) === 'rivals'
   const glowing = told
     ? (told.lit ?? []).map((group) => `[data-kit="${group}"]`)
     : [
-        ...(step.look ?? []),
+        // What others aim at is not given away before they play.
+        ...(reports && moved === 0 ? [] : (step.look ?? [])),
         // The place in the ground where the coach digs next.
         ...(auto && 'cell' in auto ? [`[data-cell="${String(auto.cell)}"]`] : []),
         ...(step.do && !step.onlyLook ? cardsIn(step.do).map((id) => `[data-card="${id}"]`) : []),
       ]
+  /** The step before, unless this table was only just laid. */
+  const earlier =
+    at > 0
+      ? chapter.steps[at - 1]
+      : table.part === part
+        ? undefined
+        : chapters[part - 1]?.steps.at(-1)
+  const words = !reports
+    ? wordsOf(step)
+    : moved > 0
+      ? wordsOf(step, moved)
+      : // Nothing has happened yet, so the last words stay.
+        earlier
+        ? wordsOf(earlier)
+        : t('We go on from here.', 'Hier geht es weiter.')
+  const read = ([step.say].flat()[reports ? moved - 1 : 0]?.length ?? 0) * READ
+  const pause = reports
+    ? moved > 0
+      ? Math.min(Math.max(read, LEAST_BETWEEN), MOST_BETWEEN)
+      : earlier?.do
+        ? ANSWER_MOVE
+        : ANSWER
+    : // The text comes first, then each move can be followed on its own.
+      Math.max(moved === 0 ? Math.min(read, MOST_READ) : 0, step.fast ? 750 : 1100)
   const lastStep = at === chapter.steps.length - 1
   const continues = chapters[part + 1]?.start === undefined
   const Solo = SOLO[game]
@@ -151,14 +185,10 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         saves: savesOf(game, table.start),
         say:
           // While the cards are shuffled, the last words about them stay.
-          told?.say ?? (clear ? (chapter.kit?.steps.at(-1)?.say ?? scene) : undefined) ?? step.say,
+          told?.say ?? (clear ? (chapter.kit?.steps.at(-1)?.say ?? scene) : undefined) ?? words,
         nudged,
         auto: clear ? undefined : auto,
-        // The text comes first, then each move can be followed on its own.
-        pause: Math.max(
-          moved === 0 ? Math.min(step.say.length * READ, MOST_READ) : 0,
-          step.fast ? 750 : 1100,
-        ),
+        pause,
         allows(action) {
           if (action === auto || (step.do && sameMove(action, step.do, step.ordered))) return true
           setNudged((times) => times + 1)

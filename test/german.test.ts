@@ -3,6 +3,7 @@ import { beforeEach, expect, test } from 'vitest'
 import { cardName, card, rankLabel } from '#/games/cards'
 import { GAMES } from '#/games/catalog'
 import { LESSONS } from '#/lessons'
+import { wordsOf } from '#/lessons/lesson'
 import { languageOf, setLanguageSource, spoken, t } from '#/lib/language'
 
 beforeEach(() => setLanguageSource(() => 'de'))
@@ -19,9 +20,9 @@ test.each([...GAMES, 'nemesis'] as const)(
   async (game) => {
     const { chapters } = await LESSONS[game]()
     for (const { kit, steps } of chapters)
-      for (const { say } of [...(kit?.steps ?? []), ...steps]) {
-        expect(say.length, say).toBeLessThanOrEqual(175)
-        expect(say).not.toMatch(/\b(?:the|you|your|and|card)\b/i)
+      for (const words of [...(kit?.steps ?? []), ...steps].map((step) => wordsOf(step))) {
+        expect(words.length, words).toBeLessThanOrEqual(175)
+        expect(words).not.toMatch(/\b(?:the|you|your|and|card)\b/i)
       }
   },
 )

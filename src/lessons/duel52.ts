@@ -80,8 +80,16 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Your actions are used up, so Mia drew one card and has three actions. Watch her play two cards in lane 1 and one in lane 2, all face down.',
-            'Deine Aktionen sind verbraucht. Mia hat eine Karte gezogen und hat drei Aktionen. Achte auf ihre verdeckten Karten, zwei in Bahn 1 und eine in Bahn 2.',
+            [
+              'Your actions are used up. Mia drew a card and put one face down in lane 1.',
+              'A second one followed in lane 1.',
+              'The third is in lane 2.',
+            ],
+            [
+              'Deine Aktionen sind verbraucht. Mia hat eine Karte gezogen und eine verdeckt in Bahn 1 gelegt.',
+              'Eine zweite kam in Bahn 1 dazu.',
+              'Die dritte liegt in Bahn 2.',
+            ],
           ),
           auto: [
             { type: 'play', cardId: 'clubs-6', lane: 0 },
@@ -126,8 +134,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Many powers work as soon as a card turns face up. Watch Mia turn over the card you hit. Keep an eye on your two face-down cards in that lane.',
-            'Viele Kräfte wirken sofort beim Aufdecken. Mia deckt gleich die getroffene Karte auf. Achte auf deine beiden verdeckten Karten in derselben Bahn.',
+            'Mia turned over the card you hit. It’s a 6. Many powers work as soon as a card turns face up, and this one freezes two of your cards in the same lane.',
+            'Mia hat die getroffene Karte aufgedeckt, eine 6. Viele Kräfte wirken sofort beim Aufdecken. Diese friert zwei deiner Karten in derselben Bahn ein.',
           ),
           auto: [{ type: 'flip', unit: 62 }],
         },
@@ -140,8 +148,14 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia use her other two actions in lane 1. She’ll turn over another card and then play one face down.',
-            'Achte auf Mias zwei übrige Aktionen in Bahn 1. Sie deckt eine weitere Karte auf und legt eine verdeckt dazu.',
+            [
+              'With the second action Mia turned over an 8 in lane 1.',
+              'Then she put another card face down beside it.',
+            ],
+            [
+              'Mit der zweiten Aktion hat Mia in Bahn 1 eine 8 aufgedeckt.',
+              'Danach hat sie eine Karte verdeckt dazugelegt.',
+            ],
           ),
           auto: [
             { type: 'flip', unit: 63 },
@@ -179,8 +193,16 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Watch Mia’s three actions. She’ll turn over the new card in lane 1, attack your 9 with the 8 and play a card in lane 3.',
-            'Achte auf Mias drei Aktionen. Sie deckt die neue Karte in Bahn 1 auf, greift mit der 8 deine 9 an und legt eine Karte in Bahn 3.',
+            [
+              'Mia turned over the new card in lane 1, a Jack.',
+              'Then her 8 attacked your 9.',
+              'Last, she put a card in lane 3.',
+            ],
+            [
+              'Mia hat die neue Karte in Bahn 1 aufgedeckt, einen Buben.',
+              'Dann hat ihre 8 deine 9 angegriffen.',
+              'Zuletzt hat sie eine Karte in Bahn 3 gelegt.',
+            ],
           ),
           auto: [
             { type: 'flip', unit: 66 },
@@ -232,8 +254,16 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Watch Mia’s 8 attack your face-down 10. Mia can attack it without knowing its number. She’ll also play one card each in lanes 1 and 2.',
-            'Achte darauf, wie Mias 8 deine verdeckte 10 trifft. Mia muss die Zahl dafür nicht kennen. Dann legt sie je eine Karte in Bahn 1 und 2.',
+            [
+              'Mia’s 8 hit your face-down 10. Mia didn’t need to know its number.',
+              'Then she put a card in lane 1.',
+              'And one in lane 2.',
+            ],
+            [
+              'Mias 8 hat deine verdeckte 10 getroffen. Mia musste die Zahl dafür nicht kennen.',
+              'Dann hat sie eine Karte in Bahn 1 gelegt.',
+              'Und eine in Bahn 2.',
+            ],
           ),
           auto: [
             { type: 'attack', unit: 63, targets: [61] },
@@ -301,8 +331,16 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Watch the 8 hit your 10 again. The 7 healed the first hit, so the 10 can survive this one. Mia will play two cards in lane 3.',
-            'Achte auf den nächsten Treffer der 8 gegen deine 10. Die 7 hat den ersten geheilt, also übersteht die 10 diesen Treffer. Mia spielt noch zwei Karten in Bahn 3.',
+            [
+              'Mia’s 8 hit your 10 again. It survived, because the 7 had healed the first hit.',
+              'Then Mia put a card in lane 3.',
+              'And another one beside it.',
+            ],
+            [
+              'Mias 8 hat deine 10 wieder getroffen. Sie hat überlebt, weil die 7 den ersten Treffer geheilt hatte.',
+              'Dann hat Mia eine Karte in Bahn 3 gelegt.',
+              'Und noch eine dazu.',
+            ],
           ),
           auto: [
             { type: 'attack', unit: 63, targets: [61] },
@@ -365,8 +403,14 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Watch Mia turn over a 4 in lane 3. Its power lets her peek at a face-down card for free. She’ll look at your 10 in lane 1.',
-            'Achte auf Mias 4 in Bahn 3. Beim Aufdecken darf sie sich ohne weitere Aktion eine verdeckte Karte ansehen. Sie wählt deine 10 in Bahn 1.',
+            [
+              'Mia turned over a 4 in lane 3. Its power lets her peek at a face-down card for free.',
+              'She looked at your 10 in lane 1.',
+            ],
+            [
+              'Mia hat in Bahn 3 eine 4 aufgedeckt. Dabei darf sie sich ohne weitere Aktion eine verdeckte Karte ansehen.',
+              'Sie hat sich deine 10 in Bahn 1 angesehen.',
+            ],
           ),
           auto: [
             { type: 'flip', unit: 69 },
@@ -375,8 +419,14 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia still has two actions. Watch the 8 strike your 9, then look for another face-down card in lane 3.',
-            'Mia hat noch zwei Aktionen. Achte auf den Angriff der 8 gegen deine 9 und danach auf eine weitere verdeckte Karte in Bahn 3.',
+            [
+              'With the second action Mia’s 8 struck your 9.',
+              'Then she put another card face down in lane 3.',
+            ],
+            [
+              'Mit der zweiten Aktion hat Mias 8 deine 9 angegriffen.',
+              'Danach hat sie noch eine Karte verdeckt in Bahn 3 gelegt.',
+            ],
           ),
           auto: [
             { type: 'attack', unit: 63, targets: [60] },
@@ -428,8 +478,16 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Watch Mia empty her hand by playing both cards in lane 3. With her third action she’ll turn over the wounded card in lane 1.',
-            'Achte darauf, wie Mia ihre beiden letzten Handkarten in Bahn 3 legt. Mit der dritten Aktion deckt sie die verletzte Karte in Bahn 1 auf.',
+            [
+              'Mia put a card in lane 3.',
+              'Her last hand card went there too.',
+              'With the third action she turned over the wounded card in lane 1, a 10.',
+            ],
+            [
+              'Mia hat eine Karte in Bahn 3 gelegt.',
+              'Auch ihre letzte Handkarte kam dorthin.',
+              'Mit der dritten Aktion hat sie die verletzte Karte in Bahn 1 aufgedeckt, eine 10.',
+            ],
           ),
           auto: [
             { type: 'play', cardId: 'spades-11', lane: 2 },
@@ -477,8 +535,16 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia turn over a King in lane 2. He has no other open ally there to call. He’ll attack your 5, then Mia will turn over her starting card.',
-            'Achte auf Mias König in Bahn 2. Er findet dort keine andere offene Karte auf seiner Seite. Er greift deine 5 an, dann deckt Mia ihre Startkarte auf.',
+            [
+              'Mia turned over a King in lane 2. No other card of hers is open there.',
+              'Then he attacked your 5.',
+              'Last, Mia turned over her starting card, a 2.',
+            ],
+            [
+              'Mia hat in Bahn 2 einen König aufgedeckt. Dort liegt keine andere offene Karte von ihr.',
+              'Dann hat er deine 5 angegriffen.',
+              'Zuletzt hat Mia ihre Startkarte aufgedeckt, eine 2.',
+            ],
           ),
           auto: [
             { type: 'flip', unit: 71 },

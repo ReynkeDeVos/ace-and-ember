@@ -68,8 +68,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Only the stone you start each move on collapses. Nobody can cross that gap. You take turns, so watch Mia move one step right from her Jack.',
-            'Bei jedem Zug fällt nur der Stein weg, von dem du losgehst. Über die Lücke kommt niemand mehr. Ihr zieht abwechselnd, also geht Mia jetzt vom Buben einen Schritt nach rechts.',
+            'You take turns. Mia moved one step right from her Jack. Only the stone you start each move on collapses, and nobody can cross that gap.',
+            'Ihr zieht abwechselnd. Mia ist vom Buben einen Schritt nach rechts gegangen. Es fällt nur der Stein, von dem ihr losgeht. Über die Lücke kommt niemand mehr.',
           ),
           auto: [move(5)],
         },
@@ -83,8 +83,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia’s 2 gives her two steps. Watch her go up twice, over the top edge to the 1 at the bottom.',
-            'Mia steht auf einer 2. Achte auf ihre zwei Schritte nach oben, über den Rand zur 1 in der untersten Reihe.',
+            'Mia’s 2 gave her two steps. She went up twice, over the top edge to the 1 at the bottom.',
+            'Mia stand auf einer 2. Sie ist zwei Schritte nach oben gegangen, über den Rand zur 1 in der untersten Reihe.',
           ),
           auto: [move(13)],
         },
@@ -104,8 +104,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'An ace is shown as 1. Watch Mia take one step to the right, onto another 1.',
-            'Ein Ass siehst du als 1. Achte darauf, wie Mia einen Schritt nach rechts auf die nächste 1 geht.',
+            'An ace is shown as 1. Mia took one step to the right, onto another 1.',
+            'Ein Ass siehst du als 1. Mia ist einen Schritt nach rechts auf die nächste 1 gegangen.',
           ),
           auto: [move(14)],
         },
@@ -130,8 +130,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia stands on an ace and takes one step up.',
-            'Mia steht auf einem Ass und geht einen Schritt nach oben.',
+            'Mia stood on an ace and took one step up.',
+            'Mia stand auf einem Ass und ist einen Schritt nach oben gegangen.',
           ),
           auto: [move(10)],
         },

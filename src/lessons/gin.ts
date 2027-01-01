@@ -93,8 +93,14 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You’re down to 22 − 10 = 12 deadwood. A discard ends your turn. Watch Mia draw from the hidden pile and put a new card on your Queen.',
-            'Du hast noch 22 − 10 = 12 Restpunkte. Mit dem Abwurf endet dein Zug. Achte darauf, wie Mia verdeckt zieht und eine Karte auf deine Dame legt.',
+            'You’re down to 22 − 10 = 12 deadwood. A discard ends your turn.',
+            'Du hast noch 22 − 10 = 12 Restpunkte. Mit dem Abwurf endet dein Zug.',
+          ),
+        },
+        {
+          say: t(
+            ['Mia drew from the hidden pile.', 'Then Mia put a King on your Queen.'],
+            ['Mia hat verdeckt gezogen.', 'Danach hat Mia einen König auf deine Dame gelegt.'],
           ),
           auto: [{ type: 'draw' }, { type: 'discard', cardId: 'clubs-13' }],
         },
@@ -145,8 +151,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch for the new open card when Mia is ready. The winner deals next. You won, so you deal and Mia gets first choice.',
-            'Achte auf die neue offene Karte, sobald auch Mia bereit ist. Wer gewinnt, gibt als Nächstes. Du hast gewonnen, also gibst du und Mia wählt zuerst.',
+            'Mia was ready too, so you both have new cards. The winner deals next. That’s you, so Mia gets first choice of the open card.',
+            'Auch Mia war bereit, also habt ihr neue Karten. Wer gewinnt, gibt als Nächstes. Das bist du, darum hat Mia die erste Wahl bei der offenen Karte.',
           ),
           auto: [{ type: 'next' }],
           stack: (state) => ({
@@ -166,8 +172,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Watch Mia leave the King. The first open card now passes to you. Your new hand has 1 + 2 + 2 + 9 = 14 deadwood.',
-            'Mia lässt den König gleich liegen. Damit hast du die Wahl. Deine neue Hand hat 1 + 2 + 2 + 9 = 14 Restpunkte.',
+            'Mia left the King, so now you may take it. Your new hand has 1 + 2 + 2 + 9 = 14 deadwood.',
+            'Mia hat den König liegen lassen. Damit hast du die Wahl. Deine neue Hand hat 1 + 2 + 2 + 9 = 14 Restpunkte.',
           ),
           auto: [{ type: 'refuse' }],
         },
@@ -180,8 +186,14 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You both passed, so Mia must draw a hidden card. Watch for a knock right away. Then compare what’s left over.',
-            'Ihr habt beide abgelehnt, also muss Mia verdeckt ziehen. Achte darauf, wie Mia gleich klopft. Vergleiche dann die Restpunkte.',
+            [
+              'You both passed, so Mia had to draw a hidden card.',
+              'Then Mia knocked right away. Compare what you both have left over.',
+            ],
+            [
+              'Ihr habt beide abgelehnt, also musste Mia verdeckt ziehen.',
+              'Danach hat Mia sofort geklopft. Vergleiche jetzt eure Restpunkte.',
+            ],
           ),
           auto: [{ type: 'draw' }, { type: 'knock', cardId: 'diamonds-13' }],
         },
@@ -212,8 +224,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You won again, so you deal once Mia is ready. Watch for the new open card. Mia gets first choice again.',
-            'Du hast wieder gewonnen und gibst, sobald Mia bereit ist. Achte auf die neue offene Karte. Mia hat wieder die erste Wahl.',
+            'Mia was ready too. You won again, so you dealt, and Mia gets first choice of the new open card.',
+            'Auch Mia war bereit. Du hast wieder gewonnen und gegeben, also hat Mia die erste Wahl bei der neuen offenen Karte.',
           ),
           auto: [{ type: 'next' }],
           stack: (state) => ({
@@ -233,8 +245,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Your ace, 2 and Queen are worth 1 + 2 + 10 = 13 deadwood. Watch Mia leave the open 8. You get to decide next.',
-            'Ass, 2 und Dame zählen 1 + 2 + 10 = 13 Restpunkte. Mia lässt die offene 8 gleich liegen. Dann darfst du entscheiden.',
+            'Mia left the open 8, so now you decide. Your ace, 2 and Queen are worth 1 + 2 + 10 = 13 deadwood.',
+            'Mia hat die offene 8 liegen lassen. Jetzt entscheidest du. Dein Ass, deine 2 und deine Dame zählen 1 + 2 + 10 = 13 Restpunkte.',
           ),
           auto: [{ type: 'refuse' }],
         },
@@ -247,15 +259,21 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Both of you passed, so Mia must draw from the hidden pile. Watch which card Mia discards.',
-            'Ihr habt beide abgelehnt, also muss Mia vom verdeckten Stapel ziehen. Achte darauf, welche Karte Mia abwirft.',
+            [
+              'Both of you passed, so Mia had to draw from the hidden pile.',
+              'Then Mia discarded a Queen.',
+            ],
+            [
+              'Ihr habt beide abgelehnt, also musste Mia vom verdeckten Stapel ziehen.',
+              'Danach hat Mia eine Dame abgeworfen.',
+            ],
           ),
           auto: [{ type: 'draw' }, { type: 'discard', cardId: 'clubs-12' }],
         },
         {
           say: t(
-            'Mia discarded a Queen. You already have one, but two don’t make a set. Draw from the hidden pile and hope for the 3 of Clubs to go with your ace and 2.',
-            'Mia hat eine Dame abgeworfen. Du hast schon eine, aber zwei sind noch kein Satz. Zieh verdeckt. Die Kreuz-3 würde zu deinem Ass und deiner 2 passen.',
+            'You already have a Queen, but two don’t make a set. Draw from the hidden pile and hope for the 3 of Clubs to go with your ace and 2.',
+            'Du hast schon eine Dame, aber zwei sind noch kein Satz. Zieh verdeckt. Die Kreuz-3 würde zu deinem Ass und deiner 2 passen.',
           ),
           do: { type: 'draw' },
           look: [HIDDEN()],

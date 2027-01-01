@@ -3,6 +3,7 @@ import { expect, test } from 'vitest'
 import { GAMES, isTableGame } from '#/games/catalog'
 import { TABLES } from '#/games/tables'
 import { LESSONS } from '#/lessons'
+import { wordsOf } from '#/lessons/lesson'
 import { ALONE, playMove, tableAt } from '#/lessons/play'
 import { savesOf } from '#/lib/profile'
 
@@ -59,9 +60,13 @@ test.each([...GAMES, 'nemesis'] as const)(
       if (lesson.chapters[part + 1]?.start || part === lesson.chapters.length - 1)
         expect(steps.at(-1)?.do, `${title} ends with words`).toBeUndefined()
       steps.forEach((step, i) => {
-        const where = `${title}, step ${i + 1}: ${step.say}`
-        expect(step.say.length, where).toBeLessThanOrEqual(175)
+        const words = wordsOf(step)
+        const where = `${title}, step ${i + 1}: ${words}`
+        expect(words.length, where).toBeLessThanOrEqual(175)
         expect(step.do && step.auto, `${where} has one move`).toBeFalsy()
+        // The words for a move of somebody else come with it, so each one needs its own.
+        if (!ALONE[game] && step.auto)
+          expect([step.say].flat(), `${where} tells of each move`).toHaveLength(step.auto.length)
         for (const move of step.do ? [step.do] : (step.auto ?? [])) {
           if (isTableGame(game) && !ALONE[game]) {
             const seat = TABLES[game].turnOf(state)

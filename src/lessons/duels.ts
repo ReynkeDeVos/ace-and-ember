@@ -97,8 +97,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia must pick a different hero. Watch her choose the Blade, who has different attacks and a different way to defend.',
-            'Mia muss einen anderen Helden wählen. Achte auf ihre Wahl. Die Klinge greift anders an und wehrt sich anders als dein Wächter.',
+            'Mia had to pick a different hero and took the Blade. The Blade attacks and defends in other ways than your Warden.',
+            'Mia musste einen anderen Helden wählen und hat die Klinge genommen. Sie greift anders an und wehrt sich anders als dein Wächter.',
           ),
           auto: [{ type: 'pick', hero: 'blade' }],
         },
@@ -139,15 +139,15 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia may block the hit with cards from her hand. The Blade needs consecutive numbers for that. Watch whether she has any.',
-            'Mia darf den Treffer mit Handkarten abwehren. Die Klinge braucht dafür aufeinanderfolgende Zahlen. Achte darauf, ob Mia welche hat.',
+            'Mia could have blocked the hit with cards from her hand, but she didn’t. The Blade needs consecutive numbers for that.',
+            'Mia hätte den Treffer mit Handkarten abwehren dürfen, hat es aber nicht getan. Die Klinge braucht dafür aufeinanderfolgende Zahlen.',
           ),
           auto: [{ type: 'defend', cardIds: [] }],
         },
         {
           say: t(
-            'Mia blocked nothing, so 6 cards became wounds. That leaves her 40 − 6 = 34 life.',
-            'Mia hat nichts abgewehrt, also wurden 6 Karten zu Wunden. Ihr bleiben 40 − 6 = 34 Leben.',
+            'Since nothing was blocked, 6 cards became wounds. That leaves Mia 40 − 6 = 34 life.',
+            'Ohne Abwehr wurden 6 Karten zu Wunden. Mia bleiben 40 − 6 = 34 Leben.',
           ),
           look: [MIA()],
         },
@@ -164,8 +164,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Now it’s Mia’s turn. Watch her first action. Two matching numbers let the Blade use Knives for 5 damage.',
-            'Jetzt ist Mia dran. Achte auf ihre erste Aktion. Mit zwei gleichen Zahlen kann die Klinge ihre Messer für 5 Schaden einsetzen.',
+            'Mia used two 7s at Knives for her first action. Two matching numbers deal 5 damage there, and now they’re coming at you.',
+            'Mia hat mit ihrer ersten Aktion zwei Siebenen an Messer eingesetzt. Zwei gleiche Zahlen machen dort 5 Schaden. Der Treffer kommt jetzt auf dich zu.',
           ),
           auto: [{ type: 'add', slot: 1, cardIds: theirs('S7 D7'), fire: true }],
         },
@@ -185,8 +185,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Defending didn’t cost you an action. Watch Mia put a 2 at Cuts with her second action. One card can’t strike yet, so it stays there.',
-            'Abwehren kostet dich keine Aktion. Achte darauf, wie Mia mit ihrer zweiten Aktion eine 2 an Schnitte legt. Eine Karte allein reicht noch nicht, also bleibt sie liegen.',
+            'Defending didn’t cost you an action. Mia put a 2 at Cuts with her second action. One card can’t strike yet, so it stays there.',
+            'Abwehren kostet dich keine Aktion. Mia hat mit ihrer zweiten Aktion eine 2 an Schnitte gelegt. Eine Karte allein reicht noch nicht, also bleibt sie liegen.',
           ),
           auto: [{ type: 'add', slot: 0, cardIds: theirs('S2'), fire: false }],
           look: [foe(t('Cuts', 'Schnitte'))],
@@ -220,8 +220,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia extend her 2 into a run of 2, 3, 4. With three consecutive cards, Cuts deals 6 damage and lets her draw one extra card.',
-            'Achte darauf, wie Mia die 2 zur Folge 2, 3, 4 ergänzt. Mit drei aufeinanderfolgenden Karten machen Schnitte 6 Schaden und Mia zieht sofort eine Karte.',
+            'Mia extended her 2 into a run of 2, 3, 4. With three consecutive cards, Cuts deals 6 damage, and she drew one extra card.',
+            'Mia hat die 2 zur Folge 2, 3, 4 ergänzt. Mit drei aufeinanderfolgenden Karten machen Schnitte 6 Schaden und Mia hat sofort eine Karte gezogen.',
           ),
           auto: [{ type: 'add', slot: 0, cardIds: theirs('D3 H4'), fire: true }],
         },
@@ -239,8 +239,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'You now have 3 + 5 = 8 wounds. Watch Bash. Mia will use a club as a bomb to knock one of your saved 6s into your discard pile.',
-            'Jetzt hast du 3 + 5 = 8 Wunden. Achte auf Hieb. Mia nutzt eine Kreuzkarte als Bombe und schickt eine deiner beiden Sechsen auf die Ablage.',
+            'You now have 3 + 5 = 8 wounds. Mia used a club as a bomb against Bash. One of your two saved 6s is now in your discard pile.',
+            'Jetzt hast du 3 + 5 = 8 Wunden. Mia hat eine Kreuzkarte als Bombe auf Hieb geworfen. Eine deiner beiden Sechsen liegt nun auf der Ablage.',
           ),
           auto: [{ type: 'bomb', cardId: theirs('C11')[0]!, slot: 1, place: 0 }],
           look: [BASH],
@@ -269,8 +269,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Three equal cards deal 11 damage. Mia decides again whether she blocks some of it.',
-            'Drei gleiche Karten machen 11 Schaden. Mia entscheidet wieder, ob sie etwas davon abwehrt.',
+            'Three equal cards deal 11 damage. Mia blocked nothing again.',
+            'Drei gleiche Karten machen 11 Schaden. Mia hat wieder nichts abgewehrt.',
           ),
           auto: [{ type: 'defend', cardIds: [] }],
         },
@@ -288,8 +288,14 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Watch Mia’s level. The Blade needs 14, so a 9 and a 5 buy level 1. Her second action starts Smoke with a King.',
-            'Achte auf Mias Stufe. Die Klinge braucht 14, also reichen 9 und 5 für Stufe 1. Mit der zweiten Aktion legt Mia einen König an Rauch.',
+            [
+              'Mia paid a 9 and a 5 for level 1. The Blade needs 14.',
+              'With her second action she put a King at Smoke.',
+            ],
+            [
+              'Mia hat mit 9 und 5 Stufe 1 bezahlt. Die Klinge braucht dafür 14.',
+              'Mit der zweiten Aktion hat sie einen König an Rauch gelegt.',
+            ],
           ),
           auto: [
             { type: 'level', cardIds: theirs('C9 D5') },
@@ -319,8 +325,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You kept two cards and drew three. Watch Mia’s Knives. Her level adds 1 to the usual 5, so her next pair will deal 6.',
-            'Du hast zwei Karten behalten und drei gezogen. Achte auf Mias Messer. Ihre Stufe erhöht den Schaden von 5 auf 6, sobald sie wieder zwei gleiche Karten spielt.',
+            'You kept two cards and drew three. Mia used another pair at Knives. Her level adds 1 to the usual 5, so this hit deals 6.',
+            'Du hast zwei Karten behalten und drei gezogen. Mia hat wieder zwei gleiche Karten an Messer eingesetzt. Ihre Stufe erhöht den Schaden von 5 auf 6.',
           ),
           auto: [{ type: 'add', slot: 1, cardIds: theirs('H7 C7'), fire: true }],
         },
@@ -333,8 +339,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'That brings your wounds to 10. Watch Mia use her last action to start another run at Cuts. One 10 alone can’t hurt you.',
-            'Jetzt hast du 10 Wunden. Achte darauf, wie Mia mit ihrer letzten Aktion eine neue Folge an Schnitte beginnt. Eine 10 allein schadet dir noch nicht.',
+            'That brings your wounds to 10. Mia used her last action to start another run at Cuts with a 10. Alone it can’t hurt you.',
+            'Jetzt hast du 10 Wunden. Mia hat mit ihrer letzten Aktion eine 10 an Schnitte gelegt und so eine neue Folge begonnen. Allein schadet sie dir noch nicht.',
           ),
           auto: [{ type: 'add', slot: 0, cardIds: theirs('S10'), fire: false }],
         },
@@ -361,8 +367,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Three cards at March deal 7. Watch Mia defend with a 3 and a 4. Her Blade blocks 2 for each card in the run.',
-            'Drei Karten an Marsch machen 7 Schaden. Achte darauf, wie Mia mit 3 und 4 abwehrt. Ihre Klinge stoppt 2 Schaden pro Karte in der Folge.',
+            'Three cards at March deal 7. Mia defended with a 3 and a 4. Her Blade blocks 2 for each card in the run.',
+            'Drei Karten an Marsch machen 7 Schaden. Mia hat mit 3 und 4 abgewehrt. Ihre Klinge stoppt 2 Schaden pro Karte in der Folge.',
           ),
           auto: [{ type: 'defend', cardIds: theirs('S3 D4') }],
         },
@@ -380,8 +386,14 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Watch Mia set up Knives and Dance. Neither has enough cards to strike yet. She’ll draw four cards to replace the two she used to defend and the two she just played.',
-            'Achte auf Mias Messer und Tanz. Für einen Angriff fehlen noch Karten. Mia zieht vier nach, zwei für die Abwehr und zwei für die gerade angelegten Karten.',
+            [
+              'Mia put a 6 at Knives.',
+              'Then a King went to Dance. Neither can strike yet. She drew four cards, two for her defence and two for these.',
+            ],
+            [
+              'Mia hat eine 6 an Messer gelegt.',
+              'Dann kam ein König an Tanz. Für einen Angriff fehlen noch Karten. Mia hat vier nachgezogen, zwei für die Abwehr und zwei für diese.',
+            ],
           ),
           auto: [
             { type: 'add', slot: 1, cardIds: theirs('D6'), fire: false },
@@ -398,8 +410,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Your wound has healed already. Now watch whether Mia blocks any of the 9 damage.',
-            'Deine Wunde ist schon geheilt. Achte jetzt darauf, ob Mia etwas von den 9 Schaden abwehrt.',
+            'Your wound has healed already. Mia blocked none of the 9 damage.',
+            'Deine Wunde ist schon geheilt. Mia hat von den 9 Schaden nichts abgewehrt.',
           ),
           auto: [{ type: 'defend', cardIds: [] }],
         },
@@ -426,8 +438,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia has 5 life against 6 damage. Only a block can save her now.',
-            'Mia hat 5 Leben gegen 6 Schaden. Jetzt rettet sie nur noch eine Abwehr.',
+            'Mia had 5 life against 6 damage. Only a block could have saved her, and she had none.',
+            'Mia hatte 5 Leben gegen 6 Schaden. Nur eine Abwehr hätte sie noch gerettet, und die hatte sie nicht.',
           ),
           auto: [{ type: 'defend', cardIds: [] }],
         },

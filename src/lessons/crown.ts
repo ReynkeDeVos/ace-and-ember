@@ -94,8 +94,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch where Mia’s card goes. You can see the chosen spot, but the card stays secret until the fight.',
-            'Achte darauf, wohin Mia die Karte legt. Du siehst den Platz, die Karte bleibt aber bis zum Kampf geheim.',
+            'Mia put a card in attack. You can see the spot, but the card stays secret until the fight.',
+            'Mia hat eine Karte in den Angriff gelegt. Du siehst den Platz, die Karte bleibt aber bis zum Kampf geheim.',
           ),
           auto: [place('clubs-4', 'attack')],
         },
@@ -108,8 +108,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You each have two cards, and you just played. So it’s Mia’s turn again. Watch this one go into defence.',
-            'Ihr habt je zwei Karten, und du hast gerade gelegt. Also ist wieder Mia dran. Diese Karte geht in die Abwehr.',
+            'With two cards each, it was Mia’s turn again after you. This card went into defence.',
+            'Ihr hattet je zwei Karten, also war nach dir wieder Mia dran. Diese Karte liegt in der Abwehr.',
           ),
           auto: [place('spades-6', 'defense')],
         },
@@ -158,8 +158,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Your attack is now 7 + 14 = 21. Watch Mia add a card to attack.',
-            'Dein Angriff zählt jetzt 7 + 14 = 21. Mia legt gleich auch eine Karte in den Angriff.',
+            'Your attack is now 7 + 14 = 21. Mia put a card in attack too.',
+            'Dein Angriff zählt jetzt 7 + 14 = 21. Mia hat auch eine Karte in den Angriff gelegt.',
           ),
           auto: [place('clubs-8', 'attack')],
         },
@@ -172,8 +172,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia place a card in defence. You won’t know how much it blocks until the reveal.',
-            'Mia legt gleich eine Karte in die Abwehr. Wie viel sie abfängt, erfährst du beim Aufdecken.',
+            'Mia put the last card in defence. Then all cards were turned over, and this is how the fight ended.',
+            'Mia hat die letzte Karte in die Abwehr gelegt. Dann wurde alles aufgedeckt, und so ging der Kampf aus.',
           ),
           auto: [place('diamonds-10', 'defense')],
         },
@@ -208,8 +208,14 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'The bigger hand plays first. Watch Mia go from five to three, placing one card in attack and setting one aside for later.',
-            'Wer mehr Karten hat, legt zuerst. Achte darauf, wie Mia von fünf auf drei kommt. Eine Karte geht in den Angriff, eine legt Mia für später beiseite.',
+            [
+              'The bigger hand plays first. Mia had five cards and put one in attack.',
+              'Mia set another one aside for later.',
+            ],
+            [
+              'Wer mehr Karten hat, legt zuerst. Mia hatte fünf und hat eine in den Angriff gelegt.',
+              'Eine weitere hat Mia für später beiseitegelegt.',
+            ],
           ),
           auto: [place('clubs-5', 'attack'), place('hearts-1', 'corruption')],
         },
@@ -222,8 +228,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia has three cards to your two. Watch Mia start building armour for the new Queen.',
-            'Mia hat drei Karten, du zwei. Achte darauf, wie Mia die erste Karte in die Abwehr der neuen Dame legt.',
+            'Mia had three cards to your two and put one in defence, the first armour for the new Queen.',
+            'Mia hatte drei Karten, du zwei. Mia hat eine davon in die Abwehr gelegt, die erste für die neue Dame.',
           ),
           auto: [place('spades-8', 'defense')],
         },
@@ -236,8 +242,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia has one more play. Watch the cards turn over and compare your weapons with Mia’s new armour.',
-            'Mia legt noch eine Karte. Vergleiche beim Aufdecken deine Waffen mit Mias neuer Rüstung.',
+            'Mia added another card to defence, and everything was turned over. Compare your weapons with Mia’s new armour.',
+            'Mia hat noch eine Karte in die Abwehr gelegt, dann wurde alles aufgedeckt. Vergleiche deine Waffen mit Mias neuer Rüstung.',
           ),
           auto: [place('spades-9', 'defense')],
         },
@@ -260,8 +266,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'The Queen draws four to your Jack’s three. Watch Mia use that extra turn for an attack.',
-            'Die Dame zieht vier Karten, dein Bube drei. Achte darauf, wie Mia die zusätzliche Karte für den Angriff nutzt.',
+            'The Queen draws four to your Jack’s three. Mia used that extra turn to put a card in attack.',
+            'Die Dame zieht vier Karten, dein Bube drei. Mia hat die zusätzliche Karte in den Angriff gelegt.',
           ),
           auto: [place('hearts-4', 'attack')],
         },
@@ -274,8 +280,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia has more cards again. Watch the count in Corruption go up as Mia sets a second card aside.',
-            'Mia hat wieder mehr Karten. Achte auf die Zahl bei „Verderbnis“. Mia legt dort eine zweite Karte für später ab.',
+            'Mia had more cards again and set a second one aside for later. The count in Corruption shows it.',
+            'Mia hatte wieder mehr Karten und hat eine zweite für später beiseitegelegt. Das siehst du an der Zahl bei „Verderbnis“.',
           ),
           auto: [place('diamonds-1', 'corruption')],
         },
@@ -288,8 +294,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia will set a third card aside. Watch the fight first, then see which cards your diamond breaks.',
-            'Mia legt gleich eine dritte Karte beiseite. Achte zuerst auf den Kampf und dann darauf, welche Karten dein Karo zerbricht.',
+            'Mia set a third card aside. Here you see how the fight ended and which cards your diamond broke after it.',
+            'Mia hat eine dritte Karte beiseitegelegt. Hier siehst du, wie der Kampf ausging und welche Karten dein Karo danach zerbrochen hat.',
           ),
           auto: [place('diamonds-2', 'corruption')],
         },
@@ -324,8 +330,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Mia again has four cards to your three. Watch Mia put a card in attack to replace the broken weapon.',
-            'Mia hat wieder vier Karten, du drei. Achte darauf, wie Mia nach der zerbrochenen Waffe eine neue Karte in den Angriff legt.',
+            'Mia again had four cards to your three. Mia put one in attack to replace the broken weapon.',
+            'Mia hatte wieder vier Karten, du drei. Als Ersatz für die zerbrochene Waffe liegt jetzt eine neue Karte in Mias Angriff.',
           ),
           auto: [place('clubs-3', 'attack')],
         },
@@ -338,8 +344,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia add to defence. Those three saved cards stay put until the Queen has four, her starting health. Your Jack only needs three.',
-            'Mia verstärkt gleich die Abwehr. Die drei gesparten Karten bleiben liegen, bis die Dame vier hat, so viele wie anfangs Leben. Dein Bube braucht nur drei.',
+            'Mia added a card to defence. The three saved cards stay put until the Queen has four, her starting health. Your Jack only needs three.',
+            'Mia hat die Abwehr verstärkt. Die drei gesparten Karten bleiben liegen, bis die Dame vier hat, so viele wie anfangs Leben. Dein Bube braucht nur drei.',
           ),
           auto: [place('spades-10', 'defense')],
         },
@@ -352,8 +358,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia will add one more attack card. Watch both defences, then count how many cards you get after the spell.',
-            'Mia legt gleich noch eine Karte in den Angriff. Achte auf beide Abwehrwerte und danach auf deine Kartenzahl.',
+            'Mia put one more card in attack, and everything was turned over. Compare both defences, then count your cards after the spell.',
+            'Mia hat noch eine Karte in den Angriff gelegt, dann wurde alles aufgedeckt. Vergleiche beide Abwehrwerte und zähl danach deine Karten.',
           ),
           auto: [place('hearts-2', 'attack')],
         },
@@ -396,8 +402,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Four cards each. You played last, so watch Mia put a card in attack.',
-            'Jetzt habt ihr beide vier Karten. Du hast zuletzt gelegt, also ist Mia dran. Achte auf Mias Angriff.',
+            'With four cards each, it was Mia’s turn after you. Mia put a card in attack.',
+            'Ihr hattet beide vier Karten, also war nach dir Mia dran. Mia hat eine Karte in den Angriff gelegt.',
           ),
           auto: [place('hearts-4', 'attack')],
         },
@@ -410,8 +416,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Three cards each. You played last, so it’s Mia’s turn. Watch for a second card in attack.',
-            'Wieder drei Karten für jede Seite. Du hast zuletzt gelegt, also ist Mia dran. Achte auf die zweite Karte in Mias Angriff.',
+            'Now you had three cards each, so it was Mia’s turn again. There is a second card in Mia’s attack.',
+            'Jetzt hattet ihr je drei Karten, also war wieder Mia dran. In Mias Angriff liegt nun eine zweite Karte.',
           ),
           auto: [place('diamonds-3', 'attack')],
         },
@@ -424,8 +430,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia save a fourth card. The fight comes first. If the Queen falls, the King will need five saved cards.',
-            'Mia legt gleich die vierte Karte beiseite. Zuerst wird gekämpft. Fällt die Dame, braucht der König fünf gesparte Karten.',
+            'Mia saved a fourth card, but the fight came first. The Queen fell, and the King needs five saved cards.',
+            'Mia hat die vierte Karte beiseitegelegt, aber zuerst wurde gekämpft. Die Dame ist gefallen, und der König braucht fünf gesparte Karten.',
           ),
           auto: [place('diamonds-5', 'corruption')],
         },
@@ -448,8 +454,14 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Watch Mia’s hand shrink from five to three. The King has two extra cards, so Mia can place two before you play.',
-            'Achte auf Mias Hand. Mit dem König hat Mia fünf Karten, du hast drei. Deshalb legt Mia zweimal, bis ihr gleich viele habt.',
+            [
+              'With the King Mia had five cards to your three, so Mia placed one in attack.',
+              'Mia still had more, so a second one went into defence.',
+            ],
+            [
+              'Mit dem König hatte Mia fünf Karten, du drei. Darum hat Mia zuerst eine in den Angriff gelegt.',
+              'Mia hatte immer noch mehr, also kam noch eine in die Abwehr.',
+            ],
           ),
           auto: [place('clubs-5', 'attack'), place('spades-1', 'defense')],
         },
@@ -462,8 +474,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Watch Mia add another card to defence. Your weapons alone already give you 10 + 2 = 12 attack.',
-            'Mia legt gleich noch eine Karte in die Abwehr. Du hast allein durch deine Waffen schon 10 + 2 = 12 Angriff.',
+            'Mia added another card to defence. Your weapons alone already give you 10 + 2 = 12 attack.',
+            'Mia hat noch eine Karte in die Abwehr gelegt. Du hast allein durch deine Waffen schon 10 + 2 = 12 Angriff.',
           ),
           auto: [place('spades-2', 'defense')],
         },
@@ -476,8 +488,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia has one play left. Watch both attacks when the cards turn over. Even a single hit could bring down your Jack.',
-            'Mia legt noch eine Karte. Achte beim Aufdecken auf beide Angriffe. Schon ein Treffer könnte deinen Buben zu Fall bringen.',
+            'Mia put the last card in attack, and everything was turned over. A single hit could have brought down your Jack.',
+            'Mia hat die letzte Karte in den Angriff gelegt, dann wurde alles aufgedeckt. Schon ein Treffer hätte deinen Buben zu Fall gebracht.',
           ),
           auto: [place('diamonds-6', 'attack')],
         },
