@@ -35,8 +35,8 @@ export const lesson = () =>
         steps: [
           {
             say: t(
-              'This is all we need: one ordinary deck of 52 cards, without Jokers.',
-              'Mehr brauchen wir nicht: ein normales Deck aus 52 Karten, ohne Joker.',
+              'You play alone with a deck of 52 cards, without Jokers. Get through the dungeon with at least 1 health left.',
+              'Du spielst allein mit 52 Karten ohne Joker. Durchquere den Dungeon und behalte dabei mindestens 1 Leben.',
             ),
           },
           {
@@ -62,8 +62,8 @@ export const lesson = () =>
           },
           {
             say: t(
-              'The 44 cards are shuffled into one closed pile, and four of them are turned open in front of you. What comes next can be anything.',
-              'Die 44 Karten werden zu einem verdeckten Stapel gemischt, und vier davon liegen offen vor dir. Was danach kommt, kann alles sein.',
+              'Normally all 44 cards are shuffled into one pile. We’ll use just 17 for practice. Turn the top four face up to make the first room.',
+              'Normalerweise mischst du alle 44 Karten zu einem Stapel. Zum Üben nehmen wir nur 17. Die obersten vier liegen als erster Raum offen.',
             ),
             lit: [0, 1, 2],
           },
@@ -85,42 +85,42 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Welcome, scoundrel. The dungeon is the pile up here. A real one has 44 cards, this small one only 17. Get out alive!',
-            'Willkommen, Schurke. Der Stapel hier oben ist der Dungeon. Ein echter hat 44 Karten, dieser kleine nur 17. Komm lebend heraus!',
+            'Four cards are out, so 13 are still in the pile. You start with 20 health. At zero you lose.',
+            'Vier Karten liegen offen, also sind noch 13 im Stapel. Du startest mit 20 Leben. Bei null verlierst du.',
           ),
           look: ['[data-pile=""]'],
         },
         {
           say: t(
-            'Four cards make a room. Face three of them, in any order. The fourth one waits for the next room.',
-            'Vier Karten sind ein Raum. Dreien davon musst du dich stellen, in beliebiger Reihenfolge. Die vierte bleibt für den nächsten Raum liegen.',
+            'You choose which three cards to face and in what order. The fourth stays for the next room.',
+            'Such dir drei der vier Karten aus. Die Reihenfolge bestimmst du selbst. Die vierte bleibt für den nächsten Raum liegen.',
           ),
         },
         {
           say: t(
-            'A monster! You have no weapon yet, so beat the 5 with bare hands. It costs you 5 of your 20 health.',
-            'Ein Monster! Du hast noch keine Waffe, also schlag die 5 mit bloßen Händen. Das kostet dich 5 deiner 20 Lebenspunkte.',
+            'Try fighting without a weapon first. Tap the black 5 and choose Bare hands. You’ll lose the monster’s full strength, 5 health.',
+            'Probier zuerst den Kampf ohne Waffe. Tippe auf die schwarze 5 und wähle „Bloße Hände“. Du verlierst die volle Stärke des Monsters, also 5 Leben.',
           ),
           do: fists('S5'),
         },
         {
           say: t(
-            'That hurt. Diamonds are weapons. Pick up the axe.',
-            'Das tat weh. Karokarten sind Waffen. Nimm dir die Axt.',
+            'That leaves 15 health. Tap the 6 of Diamonds to arm yourself with the axe.',
+            'Jetzt hast du noch 15 Leben. Tippe auf die Karo-6, um die Axt zu nehmen.',
           ),
           do: take('D6'),
         },
         {
           say: t(
-            'A weapon takes its number off the hit. The monster has 9 and your axe 6, so you only lose 3.',
-            'Eine Waffe fängt so viel ab, wie ihre Zahl sagt. Das Monster hat 9 und deine Axt 6, also verlierst du nur 3.',
+            'Use the axe on the 9. A weapon blocks damage equal to its number, so you lose just 9 − 6 = 3 health.',
+            'Kämpfe mit der Axt gegen die 9. Eine Waffe fängt so viel Schaden ab, wie ihre Zahl angibt. Du verlierst also nur 9 − 6 = 3 Leben.',
           ),
           do: take('C9'),
         },
         {
           say: t(
-            'Three cards are done, so three new ones came in. The potion you left is still here.',
-            'Drei Karten sind geschafft, also kamen drei neue. Der Trank, den du liegen gelassen hast, ist noch da.',
+            'That was your third card. Three new cards filled the gaps, so the pile is down to 10. The potion stayed put.',
+            'Das war deine dritte Karte. Drei neue Karten füllen die Lücken, also sind noch 10 im Stapel. Der Trank bleibt liegen.',
           ),
           look: ['[data-card="hearts-4"]'],
         },
@@ -131,8 +131,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Look at your axe. It has beaten a 9, so from now on it only hits weaker monsters. Even another 9 is too strong.',
-            'Schau auf deine Axt. Sie hat eine 9 besiegt, also trifft sie ab jetzt nur noch schwächere Monster. Schon eine zweite 9 wäre zu stark.',
+            'The 9 beside your axe marks its last kill. A used weapon can only hit monsters weaker than its last kill. Even another 9 is too strong.',
+            'Die 9 neben der Axt zeigt, welches Monster du zuletzt damit besiegt hast. Die Waffe trifft jetzt nur noch schwächere Monster. Schon eine zweite 9 wäre zu stark.',
           ),
           look: ['[data-card="diamonds-6"]', '[data-card="clubs-9"]'],
         },
@@ -145,22 +145,22 @@ export const lesson = () =>
         },
         {
           say: t(
-            'But now the axe only hits below 4, and a King is waiting. Take the new sword. It replaces the axe.',
-            'Aber jetzt trifft die Axt nur noch Monster unter 4, und ein König wartet. Nimm das neue Schwert. Es ersetzt die Axt.',
+            'The axe can now only hit below 4. Take the 9 of Diamonds instead. The old weapon and its monsters go away together.',
+            'Die Axt trifft jetzt nur noch Monster unter 4. Nimm stattdessen die Karo-9. Die alte Waffe verschwindet mit den besiegten Monstern.',
           ),
           do: take('D9'),
         },
         {
           say: t(
-            'A fresh weapon hits everything. Jack counts 11, Queen 12 and King 13. So the King costs you 4.',
-            'Eine frische Waffe trifft alles. Der Bube zählt 11, die Dame 12 und der König 13. Der König kostet dich also 4.',
+            'A fresh weapon can hit any monster. Use your new sword on the King. You lose 13 − 9 = 4 health.',
+            'Eine frische Waffe trifft jedes Monster. Nimm das neue Schwert gegen den König. Du verlierst 13 − 9 = 4 Leben.',
           ),
           do: take('S13'),
         },
         {
           say: t(
-            'Always fight the strong ones first. This sword can still hit everything up to a Queen.',
-            'Kämpf immer zuerst gegen die Starken. Dieses Schwert trifft jetzt noch alles bis zur Dame.',
+            'You’re down to 8 health. Fighting the King first left the sword ready for anything below 13, even a Queen.',
+            'Dir bleiben 8 Leben. Weil du mit dem König angefangen hast, trifft das Schwert noch alles unter 13, sogar eine Dame.',
           ),
           look: ['[data-card="diamonds-9"]', '[data-card="spades-13"]'],
         },
@@ -171,8 +171,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'You have 8 health left. Hearts are potions: drink the 10.',
-            'Du hast noch 8 Lebenspunkte. Herzkarten sind Tränke: Trink die 10.',
+            'A potion gives you back its number in health. Drink the 10 to go from 8 to 18.',
+            'Ein Trank gibt dir so viele Leben zurück, wie die Zahl angibt. Trink die 10, dann kommst du von 8 auf 18.',
           ),
           do: take('H10'),
         },
@@ -185,15 +185,15 @@ export const lesson = () =>
         },
         {
           say: t(
-            'With the sword, the 3 would cost nothing. But then it would only hit monsters below 3. Bare hands always work, so spare the sword.',
-            'Mit dem Schwert würde dich die 3 nichts kosten. Aber danach träfe es nur noch Monster unter 3. Bloße Hände gehen immer, also schone es.',
+            'The sword would block all 3 damage but then only hit below 3. Use bare hands and spend 3 health to keep the sword sharp.',
+            'Das Schwert würde den ganzen Schaden abfangen, danach aber nur noch Monster unter 3 treffen. Kämpfe mit bloßen Händen. Das kostet 3 Leben, schont aber das Schwert.',
           ),
           do: fists('S3'),
         },
         {
           say: t(
-            'That is the trick: decide what you carry over. The 9 of Hearts comes with you, and in the new room potions work again.',
-            'Das ist der Trick: Du entscheidest, was liegen bleibt. Die Herz 9 kommt in den nächsten Raum mit, und dort wirkt wieder ein Trank.',
+            'You have 15 health. You left the 9 of Hearts for this room, where the first potion heals again.',
+            'Du hast noch 15 Leben. Die Herz-9 hast du für diesen Raum aufgehoben. Hier heilt der erste Trank wieder.',
           ),
           look: ['[data-card="hearts-9"]'],
         },
@@ -204,8 +204,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Two aces and a Queen! The ace is the worst monster of all: it counts 14.',
-            'Zwei Asse und eine Dame! Das Ass ist das schlimmste Monster von allen: Es zählt 14.',
+            'Each ace counts as 14. Your sword only hits below 13, so even one ace would leave you with just 1 health.',
+            'Jedes Ass zählt 14. Dein Schwert trifft nur unter 13. Schon nach einem Ass hättest du nur noch 1 Leben.',
           ),
           look: ['[data-card="spades-1"]', '[data-card="clubs-1"]'],
         },
@@ -218,8 +218,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Those four now lie at the bottom of the dungeon and will come back. You can never avoid two rooms in a row, so here you must fight.',
-            'Diese vier liegen jetzt ganz unten im Dungeon und kommen wieder. Zwei Räume hintereinander darfst du nie auslassen, also musst du hier kämpfen.',
+            'All four cards went under the pile and four new ones came out. You can’t skip two rooms in a row, so you must face this one.',
+            'Alle vier Karten wandern unter den Stapel, vier neue kommen von oben. Du darfst keine zwei Räume in Folge auslassen. Hier musst du also bleiben.',
           ),
         },
         {
@@ -231,22 +231,22 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Now the strong one first. The sword takes 9 off the 10.',
-            'Jetzt zuerst das starke Monster. Von der 10 fängt das Schwert 9 ab.',
+            'Use the sword on the 10 first. It blocks 9, so you lose 1 health and still have 19.',
+            'Nimm das Schwert zuerst gegen die 10. Es fängt 9 ab. Du verlierst 1 Leben und hast noch 19.',
           ),
           do: take('C10'),
         },
         {
           say: t(
-            'And then the weak one, for free.',
-            'Und dann das schwache. Das kostet dich nichts.',
+            'The black 4 is below 10, so the sword still works. It blocks all 4 damage.',
+            'Die schwarze 4 liegt unter 10, also trifft dein Schwert noch. Es fängt den ganzen Schaden ab.',
           ),
           do: take('S4'),
         },
         {
           say: t(
-            'Here they are again. But now you are healthy, and a fresh axe is waiting. That is why it pays to run in time.',
-            'Da sind sie wieder. Aber jetzt bist du gesund, und eine frische Axt wartet. Darum lohnt es sich, rechtzeitig wegzulaufen.',
+            'The two aces and the Queen are back from the room you skipped. The 8 of Diamonds stayed on the table because you left it behind.',
+            'Die beiden Asse und die Dame aus dem ausgelassenen Raum sind zurück. Die Karo-8 liegt noch da, weil du sie übrig gelassen hast.',
           ),
           look: ['[data-card="diamonds-8"]'],
         },
@@ -257,46 +257,49 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Your sword is worn. Swap it for the axe.',
-            'Dein Schwert ist abgenutzt. Tausche es gegen die Axt.',
+            'Your sword only hits below 4. Trade it for the fresh sword worth 8 so you can fight an ace.',
+            'Dein Schwert trifft nur noch unter 4. Tausche es gegen das frische Schwert mit Stärke 8, damit du ein Ass angreifen kannst.',
           ),
           do: take('D8'),
         },
         {
-          say: t('Hit the ace first. It costs you 6.', 'Zuerst das Ass. Es kostet dich 6.'),
+          say: t(
+            'Fight the ace of Spades first. The sword blocks 8 of its 14, so you lose 6 health.',
+            'Kämpfe zuerst mit dem Schwert gegen das Pik-Ass. Von den 14 fängt es 8 ab. Du verlierst 6 Leben.',
+          ),
           do: take('S1'),
         },
         {
           say: t(
-            'Then the Queen. She is below 14, so the axe still works.',
-            'Dann die Dame. Sie liegt unter 14, also trifft die Axt noch.',
+            'The Queen is worth 12, below the ace’s 14. Use the sword again. You lose 12 − 8 = 4 of your 13 health.',
+            'Die Dame zählt 12, weniger als das Ass mit 14. Nimm wieder das Schwert. Von deinen 13 Leben verlierst du 12 − 8 = 4.',
           ),
           do: take('S12'),
         },
         {
           say: t(
-            'The dungeon is empty. In the last room you have to face every card, and you cannot run from it.',
-            'Der Dungeon ist leer. Im letzten Raum musst du dich jeder Karte stellen, und weglaufen geht nicht.',
+            'Only the potion was left in the pile to join the ace. You can’t skip this short room. To get out, you must clear both cards.',
+            'Nur der Trank war noch im Stapel und kommt zum Ass dazu. Diesen kleinen Raum kannst du nicht auslassen. Für den Ausgang brauchst du beide Karten.',
           ),
         },
         {
           say: t(
-            'An ace is not below 12, so the axe is useless, and bare hands cost 14. You only have 9. Drink first!',
-            'Das Ass liegt nicht unter 12, also hilft die Axt nicht, und mit bloßen Händen kostet es 14. Du hast nur 9. Trink zuerst!',
+            'The ace is too strong for a sword that only hits below 12. Bare hands cost 14 and you have just 9 health. Drink the 9 first.',
+            'Das Schwert trifft nur unter 12 und hilft dir gegen das Ass nicht. Mit bloßen Händen kostet es 14 Leben und du hast nur 9. Trink zuerst die 9.',
           ),
           do: take('H9'),
         },
         {
           say: t(
-            'Now you survive it. Finish the last monster with bare hands.',
-            'Jetzt überlebst du es. Erledige das letzte Monster mit bloßen Händen.',
+            'The potion raised your health from 9 to 18. Now you can afford to lose 14. Beat the last ace with bare hands.',
+            'Der Trank hat deine Leben von 9 auf 18 erhöht. Jetzt kannst du 14 verlieren. Besiege das letzte Ass mit bloßen Händen.',
           ),
           do: fists('C1'),
         },
         {
           say: t(
-            'You are out! Your score is the health you have left.',
-            'Du bist draußen! Jeder Lebenspunkt, den du noch hast, zählt als Punkt.',
+            'You made it out with 18 − 14 = 4 health. Each life you kept scores 1 point, so you get 4 points.',
+            'Du bist draußen und hast noch 18 − 14 = 4 Leben. Jedes übrige Leben zählt einen Punkt, also bekommst du 4 Punkte.',
           ),
         },
         {
@@ -307,8 +310,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'If you die, every monster left in the dungeon counts against you. So keep fighting, even when it looks bad.',
-            'Stirbst du, wird jedes Monster abgezogen, das noch im Dungeon ist. Kämpf also weiter, auch wenn es schlecht aussieht.',
+            'If you die, add up the strength of the monsters still in the pile. That’s how many points you lose, starting from zero.',
+            'Wenn du stirbst, zählst du die Stärke der Monster zusammen, die noch im Stapel liegen. So viele Minuspunkte bekommst du.',
           ),
         },
       ],

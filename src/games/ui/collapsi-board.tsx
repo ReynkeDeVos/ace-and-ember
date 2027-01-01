@@ -356,8 +356,8 @@ function Pawn({
     <span
       ref={pawn}
       style={style}
-      // It stands to the right, so the number of its stone stays readable.
-      className="pointer-events-none absolute z-10 flex items-end justify-end pr-[3%] transition-[left,top] duration-500 ease-paper"
+      // It stands to the right, so the number of its stone stays readable, and above the glow of a hint.
+      className="pointer-events-none absolute z-30 flex items-end justify-end pr-[3%] transition-[left,top] duration-500 ease-paper"
     >
       <img
         src={pawnArt(seat)}
