@@ -14,7 +14,7 @@ import { duelsMove } from './duels'
 import { ginMove } from './gin'
 import { answerOf, infernoMind } from './inferno'
 import type { Level } from './levels'
-import { collapsiMind, crownMind, cuttleMind, duel52Mind, regicideMind } from './minds'
+import { collapsiMind, crownAside, crownMind, cuttleMind, duel52Mind, regicideMind } from './minds'
 import { search, type Random } from './search'
 
 /** Tables it plays through in the head for each possible move. The time may be up earlier. */
@@ -72,8 +72,10 @@ export function think(
       const now = duelIn(cuttleForAll, state, seat)
       return now.duel ? search(cuttleMind, now.duel, goOn, random) : now.move
     }
-    case 'crown':
-      return search(crownMind, crownSchema.parse(state), goOn, random)
+    case 'crown': {
+      const duel = crownSchema.parse(state)
+      return duel.phase === 'aside' ? crownAside(duel) : search(crownMind, duel, goOn, random)
+    }
     case 'duels':
       return duelsMove(duelsSchema.parse(state), level === 'strong', random)
     case 'collapsi':

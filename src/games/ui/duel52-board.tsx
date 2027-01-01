@@ -280,7 +280,7 @@ export function Duel52Board({
       )}
 
       <div
-        style={{ gridTemplateColumns: `repeat(${view.lanes.length}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: laneWidths(view) }}
         className="grid min-h-0 flex-1 gap-0.5 px-1 sm:gap-1.5 sm:px-2"
       >
         {view.lanes.map((sides, lane) => {
@@ -754,6 +754,20 @@ function Question({
   }
 }
 
+/** Three players share four narrower lanes, each with three troops, so fewer rows fit there. */
+const rowsIn = ({ seats }: Duel52View) => (seats === 3 ? 2 : 3)
+/** Side by side in a troop. Rows are never so many that a finger could miss a card. */
+const columnsFor = (view: Duel52View, count: number) =>
+  Math.max(count > (view.seats === 3 ? 2 : 1) ? 2 : 1, Math.ceil(count / rowsIn(view)))
+/** All lanes are equally wide, until one is so full that it needs some room of the others. */
+function laneWidths(view: Duel52View) {
+  const columns = view.lanes.map((sides) =>
+    columnsFor(view, Math.max(...sides.map((units) => units.length))),
+  )
+  const crowded = columns.some((count) => count > 2)
+  return columns.map((count) => `minmax(0, ${crowded ? Math.max(1.5, count) : 1}fr)`).join(' ')
+}
+
 /** All cards of one side in a lane. More cards make each of them smaller. */
 function Troop({
   view,
@@ -774,9 +788,7 @@ function Troop({
   disabled: boolean
   onTouch: (uid: number) => void
 }) {
-  // Three players share four narrower lanes, each with three rows of troops.
-  const narrow = view.seats === 3
-  const columns = units.length > (narrow ? 6 : 8) ? 3 : units.length > (narrow ? 2 : 1) ? 2 : 1
+  const columns = columnsFor(view, units.length)
   const rows = Math.ceil(units.length / columns)
   return (
     <div

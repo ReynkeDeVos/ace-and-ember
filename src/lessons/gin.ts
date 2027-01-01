@@ -25,8 +25,8 @@ export const lesson = () =>
         steps: [
           {
             say: t(
-              'Play with 52 cards, without Jokers. Group your cards so your leftover points are lower than Mia’s. Win hands to reach 100 points first.',
-              'Ihr spielt mit 52 Karten ohne Joker. Bilde Gruppen, damit weniger Restpunkte übrig bleiben als bei Mia. Gewinne Runden und erreiche zuerst 100 Punkte.',
+              'Play with 52 cards, without Jokers. Group your cards to have fewer leftover points than your opponent Mia. Win hands to reach 100 points first.',
+              'Ihr spielt mit 52 Karten ohne Joker. Bilde Gruppen, damit dir weniger Restpunkte bleiben als deiner Gegnerin Mia. Erreiche zuerst 100 Punkte.',
             ),
           },
           {

@@ -68,13 +68,24 @@ const reportSchema = z.object({
 })
 export type CrownReport = z.infer<typeof reportSchema>
 
+export const crownOptionsSchema = z.object({
+  /** The advanced rule: a royal may step down for cards while the other side has a higher one. */
+  standAside: z.boolean().default(false),
+})
+export type CrownOptions = z.infer<typeof crownOptionsSchema>
+export const PLAIN_CROWN: CrownOptions = { standAside: false }
+
 const base = {
   v: z.literal(1),
+  ...crownOptionsSchema.shape,
+  /** The last royal that stood aside, until the other side places a card. */
+  stepped: z.object({ side: sideSchema, royal: z.int(), drew: z.int() }).nullable().default(null),
   round: z.int(),
   /** Holds the Jester: begins a round when both hands are equal. */
   jester: sideSchema,
   turn: sideSchema,
-  phase: z.enum(['playing', 'over']),
+  /** Aside: between two rounds, `turn` may let its royal stand aside. */
+  phase: z.enum(['playing', 'aside', 'over']),
   winner: sideSchema.nullable(),
   report: z.tuple([reportSchema, reportSchema]).nullable(),
 }
@@ -103,17 +114,20 @@ export const crownViewSchema = z.object({
 })
 export type CrownView = z.infer<typeof crownViewSchema>
 
-export const crownActionSchema = z.object({
-  type: z.literal('place'),
-  cardId: z.string(),
-  zone: z.enum(ZONES),
-})
+export const crownActionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('place'), cardId: z.string(), zone: z.enum(ZONES) }),
+  /** The answer to whether the royal stands aside. */
+  z.object({ type: z.literal('aside'), go: z.boolean() }),
+])
 export type CrownAction = z.infer<typeof crownActionSchema>
 
 const ranks = [11, 12, 13]
 export const royalCard = (player: Pick<CrownPlayer, 'suit' | 'royal'>) =>
   card(ranks[player.royal] ?? 11, player.suit)
 export const vitalityOf = ({ royal }: Pick<CrownPlayer, 'royal'>) => VITALITY[royal] ?? 3
+/** Cards a royal brings when it stands aside. */
+export const asideCards = (player: Pick<CrownPlayer, 'royal' | 'damage'>) =>
+  2 * (vitalityOf(player) - player.damage)
 /** Cards that are thrown away at the end of placing. */
 export const keepOf = ({ corrupt }: Pick<CrownPlayer, 'corrupt'>) => (corrupt ? 2 : 1)
 
@@ -156,12 +170,14 @@ const newPlayer = (suit: CrownPlayer['suit'], hand: Card[]): CrownPlayer => ({
   corruption: [],
 })
 
-function create(seed: number): CrownState {
+function create(seed: number, _seats: number, { standAside }: CrownOptions): CrownState {
   const [suits, a] = shuffle(SUITS, seed)
   const [deck, b] = shuffle(cardsOf(range(1, 10)), a)
   const [first, rng] = shuffle([0, 1] as const, b)
   return {
     v: 1,
+    standAside,
+    stepped: null,
     rng,
     round: 1,
     jester: first[0]!,
@@ -179,6 +195,7 @@ const turnOf = (state: CrownState): Side | null => (state.phase === 'over' ? nul
 
 function movesOf(state: CrownState): CrownAction[] {
   if (state.phase === 'over') return []
+  if (state.phase === 'aside') return [true, false].map((go) => ({ type: 'aside', go }))
   const { hand, corrupt } = state.players[state.turn]
   return hand.flatMap(({ id }) =>
     ZONES.filter((zone) => zone !== 'corruption' || !corrupt).map((zone) => ({
@@ -211,18 +228,45 @@ function nextToPlace(state: CrownState, last: Side | null): Side | null {
 }
 
 function beginRound(state: CrownState) {
-  for (;;) {
-    const [a, b] = state.players
-    // Equal hands pass the Jester, except in the very first round.
-    if (a.hand.length === b.hand.length) state.jester = other(state.jester)
-    const first = nextToPlace(state, null)
-    if (first !== null) {
-      state.turn = first
-      return
-    }
-    resolveRound(state)
-    if (state.phase === 'over') return
+  const [a, b] = state.players
+  // Equal hands pass the Jester, except in the very first round.
+  if (a.hand.length === b.hand.length) state.jester = other(state.jester)
+  const first = nextToPlace(state, null)
+  if (first === null) resolveRound(state)
+  else state.turn = first
+}
+
+/** The next royal steps in without the equipment of the last one. */
+function nextRoyal(state: CrownState, player: CrownPlayer) {
+  state.discard.push(...player.weapons, ...player.armor)
+  player.weapons = []
+  player.armor = []
+  player.royal += 1
+  player.damage = 0
+}
+
+/** Before new cards are drawn, the side with the lower royal may let it stand aside. */
+function endRound(state: CrownState) {
+  const [a, b] = state.players
+  if (state.standAside && a.royal !== b.royal) {
+    state.phase = 'aside'
+    state.turn = a.royal < b.royal ? 0 : 1
+  } else drawCards(state)
+}
+
+function drawCards(state: CrownState) {
+  state.phase = 'playing'
+  const sides = [state.jester, other(state.jester)] as const
+  for (const side of sides) drawTo(state, state.players[side], vitalityOf(state.players[side]))
+  for (const side of sides) {
+    const player = state.players[side]
+    player.corrupt = player.corruption.length >= vitalityOf(player)
+    if (!player.corrupt) continue
+    player.hand.push(...player.corruption.map((entry) => entry.card))
+    player.corruption = []
+    if (state.report) state.report[side].turnedCorrupt = true
   }
+  beginRound(state)
 }
 
 /** Cards that do nothing where they lie. They are thrown away as soon as they are turned over. */
@@ -234,6 +278,7 @@ const uselessOf = ({ attack, defense, spell }: CrownPlayer['placed']) => [
 
 /** Reveal, fight, spells and cleanup. */
 function resolveRound(state: CrownState) {
+  state.stepped = null
   // Whoever holds the Jester comes first wherever the order matters, such as for the last cards.
   const sides = [state.jester, other(state.jester)] as const
   for (const player of state.players) {
@@ -333,37 +378,42 @@ function resolveRound(state: CrownState) {
     player.placed = emptyPlaced()
     if (player.damage < vitalityOf(player)) continue
     reports[side].fallen = player.royal
-    state.discard.push(...player.weapons, ...player.armor)
-    player.weapons = []
-    player.armor = []
-    if (player.royal === 2) dead.push(side)
-    else {
-      player.royal += 1
-      player.damage = 0
-    }
+    if (player.royal === 2) {
+      dead.push(side)
+      state.discard.push(...player.weapons, ...player.armor)
+      player.weapons = []
+      player.armor = []
+    } else nextRoyal(state, player)
   }
   if (dead.length > 0) {
     state.phase = 'over'
     state.winner = dead.length === 2 ? null : other(dead[0]!)
     return
   }
-  for (const side of sides) drawTo(state, state.players[side], vitalityOf(state.players[side]))
-  for (const side of sides) {
-    const player = state.players[side]
-    player.corrupt = player.corruption.length >= vitalityOf(player)
-    if (!player.corrupt) continue
-    player.hand.push(...player.corruption.map((entry) => entry.card))
-    player.corruption = []
-    reports[side].turnedCorrupt = true
-  }
   state.round += 1
+  endRound(state)
 }
 
 function play(current: CrownState, side: number, action: CrownAction): MoveResult<CrownState> {
   if (current.phase === 'over') return refuse(t('This duel is over.', 'Dieses Duell ist vorbei.'))
   if (current.turn !== side) return refuse(t('It is not your turn.', 'Du bist nicht am Zug.'))
+  if ((current.phase === 'aside') !== (action.type === 'aside'))
+    return refuse(t('That is not possible now.', 'Das geht gerade nicht.'))
   const state = copyOf(current)
   const player = state.players[state.turn]
+  if (action.type === 'aside') {
+    if (!action.go) {
+      drawCards(state)
+      return { ok: true, state }
+    }
+    const [royal, before] = [player.royal, player.hand.length]
+    drawTo(state, player, asideCards(player))
+    state.stepped = { side: state.turn, royal, drew: player.hand.length - before }
+    nextRoyal(state, player)
+    // A Jack against a King may do so twice.
+    endRound(state)
+    return { ok: true, state }
+  }
   const chosen = player.hand.find(({ id }) => id === action.cardId)
   if (!chosen)
     return refuse(t('You do not hold that card.', 'Diese Karte hast du nicht auf der Hand.'))
@@ -377,13 +427,11 @@ function play(current: CrownState, side: number, action: CrownAction): MoveResul
   player.hand = player.hand.filter((c) => c !== chosen)
   if (action.zone === 'corruption') player.corruption.push({ card: chosen, secret: false })
   else player.placed[action.zone].push(chosen)
+  if (state.stepped?.side === other(state.turn)) state.stepped = null
 
   const next = nextToPlace(state, state.turn)
-  if (next !== null) state.turn = next
-  else {
-    resolveRound(state)
-    if (state.phase === 'playing') beginRound(state)
-  }
+  if (next === null) resolveRound(state)
+  else state.turn = next
   return { ok: true, state }
 }
 
@@ -411,11 +459,11 @@ function viewFor(state: CrownState, seat: number): CrownView {
   }
 }
 
-export const crown: DuelRules<CrownState, CrownAction, CrownView> = {
+export const crown: DuelRules<CrownState, CrownAction, CrownView, CrownOptions> = {
   stateSchema: crownSchema,
   actionSchema: crownActionSchema,
   viewSchema: crownViewSchema,
-  optionsSchema: z.object({}),
+  optionsSchema: crownOptionsSchema,
   seats: [2],
   create,
   turnOf,

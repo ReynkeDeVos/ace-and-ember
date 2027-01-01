@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import type { AnyCard } from './cards'
 import type { TableGame } from './catalog'
+import { crownViewSchema } from './crown'
 import { cuttleViewSchema } from './cuttle'
 import { infernoViewSchema, newsOf } from './inferno'
 import { regicideViewSchema } from './regicide'
@@ -114,8 +115,11 @@ const happenedSchema = z.object({ events: z.array(z.object({ type: z.string() })
 
 /** How many things there are to take in after a move. */
 function newsIn(game: TableGame, before: unknown, after: unknown): number {
-  // Both place their cards in secret.
-  if (game === 'crown') return 0
+  // Both place their cards in secret. Only a royal that stands aside is news for everybody.
+  if (game === 'crown') {
+    const [old, view] = [before, after].map((seen) => crownViewSchema.safeParse(seen).data)
+    return old?.phase === 'aside' && view?.stepped ? 4 : 0
+  }
   if (game === 'regicide')
     return (regicideViewSchema.safeParse(after).data?.events ?? []).reduce((sum, event) => {
       // A new royal has a name, a suit and a strength.

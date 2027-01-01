@@ -1,18 +1,18 @@
 import { cardsOf, joker, range } from '#/games/cards'
-import { crown, type CrownAction, type CrownState } from '#/games/crown'
+import { crown, PLAIN_CROWN, type CrownAction, type CrownState, type Zone } from '#/games/crown'
 import { t } from '#/lib/language'
 
 import { deal } from './cards'
 import { teach } from './lesson'
 
-const place = (cardId: string, zone: CrownAction['zone']): CrownAction => ({
+const place = (cardId: string, zone: Zone): CrownAction => ({
   type: 'place',
   cardId,
   zone,
 })
 
 /** A move of the player: the card glows by itself, then its place. */
-const put = (cardId: string, zone: CrownAction['zone']) => ({
+const put = (cardId: string, zone: Zone) => ({
   do: place(cardId, zone),
   look: [`[data-spot="${zone}"]:enabled`],
 })
@@ -36,8 +36,8 @@ export const lesson = () =>
         steps: [
           {
             say: t(
-              'You need 52 cards and one Joker, called the Jester. Defeat Mia’s King before you lose yours.',
-              'Du brauchst 52 Karten und einen Joker, den Narren. Besiege Mias König, bevor du deinen eigenen verlierst.',
+              'You need 52 cards and one Joker, called the Jester. Defeat the King of your opponent Mia before you lose yours.',
+              'Du brauchst 52 Karten und einen Joker, den Narren. Besiege den König deiner Gegnerin Mia, bevor du deinen eigenen verlierst.',
             ),
           },
           {
@@ -64,7 +64,7 @@ export const lesson = () =>
         ],
       },
       start: () => {
-        const state = crown.create(1, 2, {})
+        const state = crown.create(1, 2, PLAIN_CROWN)
         return {
           ...state,
           rng: 207,
@@ -491,6 +491,12 @@ export const lesson = () =>
           say: t(
             'The King lost all 5 health in one hit. You win! If both Kings fall in the same round, the duel ends in a draw.',
             'Der König hat alle 5 Leben auf einmal verloren. Du gewinnst! Fallen beide Könige in derselben Runde, endet das Duell unentschieden.',
+          ),
+        },
+        {
+          say: t(
+            'For later there is the rule Stand aside. While your royal is lower than Mia’s, it may step down between rounds. You draw 2 cards for each health it still has.',
+            'Für später gibt es die Regel „Zur Seite treten“. Ist deine Figur niedriger als Mias, darf sie nach einer Runde abtreten. Du ziehst 2 Karten für jedes Leben, das sie noch hat.',
           ),
         },
       ],

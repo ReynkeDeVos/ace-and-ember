@@ -1,17 +1,25 @@
 import { expect, test } from 'vitest'
 
 import { card } from '#/games/cards'
-import { crown, growStack, zoneValue, type CrownAction, type CrownState } from '#/games/crown'
+import {
+  crown,
+  growStack,
+  PLAIN_CROWN,
+  zoneValue,
+  type CrownAction,
+  type CrownState,
+  type Zone,
+} from '#/games/crown'
 
 import { expectComplete, expectSecret, ids, mustPlay, playOut } from './playout'
 
-function place(start: CrownState, cardId: string, zone: CrownAction['zone']) {
+function place(start: CrownState, cardId: string, zone: Zone) {
   const action: CrownAction = { type: 'place', cardId, zone }
   return mustPlay(crown, start, action)
 }
 test('random duels end, keep every card and every secret', () => {
   for (let seed = 1; seed <= 40; seed++)
-    playOut(crown, { seed, seats: 2, options: {} }, (s) => {
+    playOut(crown, { seed, seats: 2, options: { standAside: seed % 2 === 0 } }, (s) => {
       const [me, foe] = s.players
       const cards = s.players.flatMap((p) => [
         ...p.hand,
@@ -38,7 +46,7 @@ test('random duels end, keep every card and every secret', () => {
 })
 
 const duel = (a: Partial<CrownState['players'][0]>, b: Partial<CrownState['players'][0]>) => {
-  const s = crown.create(1, 2, {})
+  const s = crown.create(1, 2, PLAIN_CROWN)
   Object.assign(s.players[0], { hand: [] }, a)
   Object.assign(s.players[1], { hand: [card(1, 'hearts')] }, b)
   return { ...s, turn: 0 as const, deck: s.deck.filter((c) => c.rank > 1) }
@@ -157,4 +165,61 @@ test('cards that do nothing are thrown away before the fight, so they can be dra
   const state = place({ ...start, deck: [], discard: [] }, 'hearts-4', 'spell')
   // Three are due. One comes from the hand, the others are the wrong club and both equal spells.
   expect(state.report?.[0].drew).toBe(3)
+})
+
+/** Ends the round with a harmless card, so only the question whether to stand aside is left. */
+const askAside = (
+  a: Partial<CrownState['players'][0]>,
+  b: Partial<CrownState['players'][0]>,
+  rest: Partial<CrownState> = {},
+) => {
+  const start = duel({ hand: [card(1, 'spades'), card(1, 'diamonds')], ...a }, b)
+  return place({ ...start, standAside: true, ...rest }, 'spades-1', 'attack')
+}
+
+test('a lower royal may stand aside for two cards per health, and then the round goes on', () => {
+  const asked = askAside(
+    { damage: 1, weapons: [card(9, 'clubs')] },
+    { royal: 1, armor: [card(10, 'spades')] },
+  )
+  expect(asked).toMatchObject({ phase: 'aside', turn: 0, round: 2 })
+  // Nobody draws before the answer.
+  expect(asked.players.map(({ hand }) => hand.length)).toEqual([0, 0])
+  expect(crown.play(asked, 1, { type: 'aside', go: true }).ok).toBe(false)
+  expect(crown.play(asked, 0, { type: 'place', cardId: 'clubs-9', zone: 'attack' }).ok).toBe(false)
+
+  const gone = mustPlay(crown, asked, { type: 'aside', go: true })
+  expect(gone.players[0]).toMatchObject({ royal: 1, damage: 0, weapons: [] })
+  // 2 cards for each of 2 health, and 4 for the Queen.
+  expect(gone.players[0].hand).toHaveLength(8)
+  expect(gone.players[1].hand).toHaveLength(4)
+  expect(gone).toMatchObject({
+    phase: 'playing',
+    turn: 0,
+    round: 2,
+    stepped: { side: 0, royal: 0, drew: 4 },
+  })
+
+  const stayed = mustPlay(crown, asked, { type: 'aside', go: false })
+  expect(stayed.players[0]).toMatchObject({ royal: 0, damage: 1 })
+  expect(stayed.players[0].hand).toHaveLength(3)
+  expect(stayed).toMatchObject({ phase: 'playing', stepped: null })
+})
+
+test('a Jack may stand aside twice against a King, and equal royals never', () => {
+  const first = askAside({}, { royal: 2 })
+  const second = mustPlay(crown, first, { type: 'aside', go: true })
+  expect(second).toMatchObject({ phase: 'aside', turn: 0 })
+  const third = mustPlay(crown, second, { type: 'aside', go: true })
+  expect(third.phase).toBe('playing')
+  expect(third.players[0]).toMatchObject({ royal: 2, damage: 0 })
+  // 6 for the Jack, 8 for the Queen and 5 for the King.
+  expect(third.players[0].hand).toHaveLength(19)
+  expect(askAside({ royal: 1 }, { royal: 1 }).phase).toBe('playing')
+  expect(askAside({}, { royal: 1 }, { standAside: false }).phase).toBe('playing')
+})
+
+test('a duel from before the rule goes on without it', () => {
+  const { standAside: _rule, stepped: _stepped, ...old } = crown.create(1, 2, PLAIN_CROWN)
+  expect(crown.stateSchema.parse(old)).toMatchObject({ standAside: false, stepped: null })
 })

@@ -5,6 +5,7 @@ import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { friendsFor, GAME_INFO, TABLE_GAMES, type TableGame } from '#/games/catalog'
 import { SIMPLE } from '#/games/collapsi'
+import { PLAIN_CROWN } from '#/games/crown'
 import { PLAIN_CUTTLE } from '#/games/cuttle-cup'
 import { PLAIN_TABLE } from '#/games/duel52-cup'
 import { PLAIN_DUEL } from '#/games/duels'
@@ -107,6 +108,16 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
       only: (players) => players <= 2,
     },
   ],
+  crown: [
+    {
+      key: 'standAside',
+      label: t('Stand aside', 'Zur Seite treten'),
+      note: t(
+        'For experts: a weaker royal may step down for extra cards.',
+        'Für Geübte: Eine schwächere Figur darf für Extrakarten abtreten.',
+      ),
+    },
+  ],
   duels: [
     {
       key: 'rival',
@@ -170,6 +181,7 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
 const PLAINS: Partial<Record<TableGame, Options>> = {
   gin: { mode: 'classic' },
   cuttle: { ...PLAIN_CUTTLE },
+  crown: { ...PLAIN_CROWN },
   duel52: { ...PLAIN_TABLE },
   duels: { ...PLAIN_DUEL },
   collapsi: { ...SIMPLE },

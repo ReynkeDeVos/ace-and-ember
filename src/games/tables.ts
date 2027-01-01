@@ -17,7 +17,7 @@ import {
   type Remark,
 } from './chatter'
 import { collapsi, SIMPLE } from './collapsi'
-import { crown } from './crown'
+import { crown, PLAIN_CROWN } from './crown'
 import {
   collapsiCues,
   crownCues,
@@ -170,7 +170,7 @@ export const TABLES: Record<TableGame, TableRules> = {
   gin: table(ginForAll, { mode: 'classic' as const }, ginCues, ginTalk),
   cuttle: table(cuttleForAll, PLAIN_CUTTLE, cupCues<CuttleView>(cuttleCues), cupTalk(cuttleTalk)),
   duel52: table(duel52ForAll, PLAIN_TABLE, cupCues<Duel52View>(duel52Cues), cupTalk(duel52Talk)),
-  crown: table(crown, {}, crownCues, crownTalk),
+  crown: table(crown, PLAIN_CROWN, crownCues, crownTalk),
   duels: table(
     duels,
     PLAIN_DUEL,

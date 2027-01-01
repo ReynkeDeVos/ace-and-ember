@@ -29,8 +29,8 @@ export const lesson = () =>
         steps: [
           {
             say: t(
-              'You and Mia share 52 cards without Jokers. The number or face gives each card its power. Win two of the three lanes to win the duel.',
-              'Du und Mia teilt euch 52 Karten ohne Joker. Die Zahl oder das Bild bestimmt die Kraft der Karte. Gewinne zwei der drei Bahnen, um das Duell zu gewinnen.',
+              'You and your opponent Mia share 52 cards without Jokers. The number or face gives each card its power. Win two of the three lanes to win the duel.',
+              'Du und deine Gegnerin Mia teilt euch 52 Karten ohne Joker. Zahl oder Bild bestimmt die Kraft einer Karte. Wer zwei der drei Bahnen gewinnt, gewinnt das Duell.',
             ),
           },
           {

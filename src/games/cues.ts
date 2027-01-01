@@ -305,6 +305,12 @@ export function ginCues(before: GinView | GinTeamsView, after: GinView | GinTeam
 }
 
 export function crownCues(before: CrownView, after: CrownView): Cue[] {
+  // A royal stands aside: first its cards, then the next one.
+  if (before.phase === 'aside' && after.stepped && after.round === before.round)
+    return [
+      ['slide', 0],
+      ['turn', 1],
+    ]
   if (after.round === before.round && after.phase === before.phase) return [['slide', 0]]
   const lost = after.report?.some((side) => side.lost > 0)
   return [
