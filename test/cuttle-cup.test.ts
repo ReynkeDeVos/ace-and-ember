@@ -113,3 +113,21 @@ test('the cards of the other side are shown from your own duel only', () => {
   expect(shown).toEqual({ seat: 0, cards: [card] })
   expect(play(beside).shown).toBeNull()
 })
+
+test('a card that won is shown once, not again when somebody goes on', () => {
+  for (const [options, seats] of [
+    [{ match: true }, 2],
+    [{ cup: 'double' }, 4],
+  ] as const) {
+    const ended = end(start(options, seats), 0, 1)
+    const { at, duel } = ended.duels[0]!
+    const card = duel.players[0]!.hand[0]!
+    duel.events = [{ type: 'points', seat: 0, card, target: null }]
+    for (const seat of Array.from({ length: seats }, (_, i) => i).filter((i) => i !== at[1])) {
+      const result = cuttleForAll.play(ended, seat, { type: 'onward' })
+      if (!result.ok) throw new Error(result.reason)
+      const views = [ended, result.state].map((state) => cuttleForAll.viewFor(state, at[1]))
+      expect(shownOf('cuttle', views[0], views[1])).toBeNull()
+    }
+  }
+})

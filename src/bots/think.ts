@@ -29,7 +29,7 @@ function duelIn<Duel extends DuelState, Action, View, Options>(
   const all = rules.stateSchema.parse(state)
   if (!isCup(all)) return { duel: all }
   const who = seat ?? rules.turnOf(all)
-  if (who === null) return { move: null }
+  if (who === null || all.phase === 'over') return { move: null }
   const own = duelOf(all, who)
   // Between two duels there is nothing to think about.
   return own && own.duel.phase !== 'over' ? { duel: own.duel } : { move: { type: 'onward' } }

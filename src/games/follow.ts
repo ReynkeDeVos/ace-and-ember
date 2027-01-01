@@ -4,7 +4,7 @@ import type { Card } from './cards'
 import type { TableGame } from './catalog'
 import { cuttleViewSchema } from './cuttle'
 import { regicideViewSchema } from './regicide'
-import { isAcross, TABLES } from './tables'
+import { TABLES } from './tables'
 
 /**
  * How much time people need to follow what somebody else does. The phone and the server both count
@@ -51,7 +51,11 @@ export function shownOf(game: TableGame, before: unknown, after: unknown): Shown
   }
   if (game === 'cuttle') {
     const [old, now] = [duelInCup(before), duelInCup(after)]
-    if (now) return old && !isAcross(before, after) ? shownOf(game, old.view, now.view) : null
+    // Somebody else going on to the next duel leaves the last card of this one on the table.
+    if (now)
+      return old && JSON.stringify(old.view) !== JSON.stringify(now.view)
+        ? shownOf(game, old.view, now.view)
+        : null
     const view = cuttleViewSchema.safeParse(after).data
     const event = view?.events[0]
     if (!event?.card) return null
