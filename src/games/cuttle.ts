@@ -195,6 +195,9 @@ export const lastingPlaces = (player: Field) => [
   ...player.royals,
   ...player.points.filter(({ thieves }) => thieves.length > 0),
 ]
+/** A place is named by the stolen card or by the thief on top of it. */
+const aimedAt = (place: CuttlePlace, targetId: string | null) =>
+  place.card.id === targetId ? place.card : topOf(place)
 const allPlaces = (player: Field) => [...player.royals, ...player.points]
 
 function create(seed: number, seats: number): CuttleState {
@@ -565,7 +568,13 @@ function reasonFor(state: CuttleState, action: CuttleAction): string {
     )
   if ('targetId' in action && action.targetId) {
     const spot = find(state, action.targetId)
-    if (spot && isGuarded(state.players[spot.seat]!, spot.place))
+    const player = spot && state.players[spot.seat]!
+    // A stolen Queen guards the thief on her, but not herself.
+    if (
+      player &&
+      (isGuarded(player, spot.place) ||
+        (spot.place.card.id !== action.targetId && count(player, 12) > 0))
+    )
       return t('A Queen protects that card.', 'Eine Dame schützt diese Karte.')
   }
   return t(
@@ -650,7 +659,7 @@ function apply(state: CuttleState, seat: number, action: CuttleAction) {
       tell('steal', card, spot?.place.card)
       return send('nine', action.seat)
     case 'oneOff':
-      tell('oneOff', card, spot && topOf(spot.place))
+      tell('oneOff', card, spot && aimedAt(spot.place, targetId))
       return send('counter', action.seat ?? seat)
   }
 }

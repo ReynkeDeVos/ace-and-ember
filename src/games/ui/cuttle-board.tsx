@@ -260,15 +260,23 @@ export function CuttleBoard({
                     `${SPELLS()[card.rank]} Geht gerade nicht.`,
                   )
                 : stolen && (card.rank === 2 || card.rank === 9)
-                  ? aim === stolen.card.id
+                  ? !options.some((move) => move.type === 'oneOff')
                     ? t(
-                        `The ${nameOfCard(stolen.card)} goes, with everything that lies on it.`,
-                        `${nameOfCard(stolen.card)} kommt weg, mit allem, was darauf liegt.`,
+                        `Scuttling scraps the ${nameOfCard(stolen.card)} with everything on it.`,
+                        `Versenken vernichtet ${nameOfCard(stolen.card)} mit allem, was darauf liegt.`,
                       )
-                    : t(
-                        `Only the thief goes. The ${nameOfCard(stolen.card)} is set free.`,
-                        `Nur der Dieb kommt weg. ${nameOfCard(stolen.card)} wird wieder frei.`,
-                      )
+                    : aim === stolen.card.id
+                      ? t(
+                          `The ${nameOfCard(stolen.card)} goes, with everything that lies on it.`,
+                          `${nameOfCard(stolen.card)} kommt weg, mit allem, was darauf liegt.`,
+                        )
+                      : t(
+                          `Only the thief goes. The ${nameOfCard(stolen.card)} is set free.`,
+                          `Nur der Dieb kommt weg. ${nameOfCard(stolen.card)} wird wieder frei.`,
+                        ) +
+                        (options.some((move) => move.type === 'scuttle')
+                          ? t(' Scuttling takes both.', ' Versenken nimmt beide mit.')
+                          : '')
                   : aims.size > 0 && !aim
                     ? t(
                         `${SPELLS()[card.rank]} Or tap a lit card.`,
@@ -395,18 +403,38 @@ function Answer({
   const answers = moves.flatMap((move) =>
     move.type === 'counter' && move.cardId !== null ? [{ move, cardId: move.cardId }] : [],
   )
-  const aimed = view.players
+  const place = view.players
     .flatMap(({ points, royals }) => [...points, ...royals])
-    .flatMap((place) => [place.card, topOf(place)])
-    .find((card) => card.id === pending.targetId)
+    .find(({ card, thieves }) =>
+      [card, ...thieves.map((thief) => thief.card)].some(({ id }) => id === pending.targetId),
+    )
   const to = nameOf(pending.seat)
   const effect =
-    view.step === 'nine' && aimed
+    view.step === 'nine' && place
       ? t(
-          `It steals the ${nameOfCard(aimed)} for ${to === you() ? 'you' : to}.`,
-          `Damit geht ${nameOfCard(aimed)} an ${to === you() ? 'dich' : to}.`,
+          `It steals the ${nameOfCard(place.card)} for ${to === you() ? 'you' : to}.`,
+          `Damit geht ${nameOfCard(place.card)} an ${to === you() ? 'dich' : to}.`,
         )
       : SPELLS()[pending.card.rank]
+  /** What the spell is aimed at, because that decides whether it is worth an answer. */
+  const aim =
+    view.step === 'nine'
+      ? ''
+      : place
+        ? place.thieves.length === 0
+          ? t(` at the ${nameOfCard(place.card)}`, ` auf ${nameOfCard(place.card)}`)
+          : place.card.id === pending.targetId
+            ? t(
+                ` at the stolen ${nameOfCard(place.card)} and all that lies on it`,
+                ` auf ${nameOfCard(place.card)} mit allem, was darauf liegt`,
+              )
+            : t(
+                ` at the thief on the ${nameOfCard(place.card)}`,
+                ` auf den Dieb auf ${nameOfCard(place.card)}`,
+              )
+        : pending.card.rank === 4 && view.seats > 2
+          ? t(` at ${to === you() ? 'you' : to}`, ` gegen ${to === you() ? 'dich' : to}`)
+          : ''
   const hint =
     pending.twos.length > 0
       ? t(
@@ -414,8 +442,8 @@ function Answer({
           `${tut(nameOf(pending.by), 'wirfst', 'wirft')} eine Zwei gegen ${nameOfCard(pending.twos.at(-2) ?? pending.card)}.`,
         )
       : t(
-          `${does(nameOf(view.turn), view.step === 'nine' ? 'play' : 'cast')} the ${nameOfCard(pending.card)}. ${effect}`,
-          `${tut(nameOf(view.turn), view.step === 'nine' ? 'spielst' : 'wirkst', view.step === 'nine' ? 'spielt' : 'wirkt')} ${nameOfCard(pending.card)}. ${effect}`,
+          `${does(nameOf(view.turn), view.step === 'nine' ? 'play' : 'cast')} the ${nameOfCard(pending.card)}${aim}. ${effect}`,
+          `${tut(nameOf(view.turn), view.step === 'nine' ? 'spielst' : 'wirkst', view.step === 'nine' ? 'spielt' : 'wirkt')} ${nameOfCard(pending.card)}${aim}. ${effect}`,
         )
   return (
     <ActionPanel hint={notice ?? hint}>
@@ -692,7 +720,11 @@ function Middle({
             data-from={view.step === 'four' ? `seat-${pending?.seat ?? view.turn}` : ''}
             data-to={view.step === 'four' ? `seat-${pending?.seat ?? view.turn}` : ''}
             style={travels(card.id, 'played')}
-            className={cn('aspect-[5/7] h-full rounded-card shadow-lift', i > 0 && 'ml-1')}
+            className={cn(
+              'aspect-[5/7] h-full rounded-card shadow-lift',
+              // Three of them overlap, so they fit beside both piles.
+              i > 0 && (shown.length > 2 ? '-ml-4' : 'ml-1'),
+            )}
           >
             <CardFace card={card} game="cuttle" />
           </span>

@@ -134,7 +134,8 @@ test('the Jester comes first, and every heart is cast before any diamond', () =>
   )
   // One card is left, and both want it. The weapon is not broken yet, so nobody can draw it.
   const last = { ...start, jester: 1 as const, deck: [card(9, 'hearts')], discard: [] }
-  const { report } = place(last, 'hearts-2', 'spell')
+  const { report, players } = place(last, 'hearts-2', 'spell')
+  expect(players[1].corruption[0]?.card.id).toBe('hearts-9')
   expect(report?.[1]).toMatchObject({ siphoned: 1, shattered: [{ id: 'clubs-5' }] })
   // The cards of the hands were thrown away before, so they are shuffled for the second one.
   expect(report?.[0].siphoned).toBe(1)

@@ -611,7 +611,8 @@ function EmissaryEnding({
       last={
         won
           ? t('The last ruler nods.', 'Der letzte Herrscher nickt.')
-          : state.scored.length === goal
+          : // With cards in the hand, the court only ends when no topic is left.
+            state.hand.length > 0
             ? t(
                 'No card is left to talk about.',
                 'Es gibt keine Karte mehr, über die ihr reden könnt.',

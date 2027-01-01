@@ -140,8 +140,8 @@ export function Duel52Rules() {
         </p>
         <p>
           {t(
-            'You use the whole deck and begin with six cards each. The first turn has one action, the second has two. An open Jack protects the cards of its owner from both others, and a Ten may hit one card of each.',
-            'Ihr spielt mit dem ganzen Deck und beginnt mit je sechs Karten. Der erste Zug hat eine Aktion, der zweite zwei. Ein offener Bube schützt die Karten seiner Seite vor beiden anderen, und eine Zehn darf bei jedem von ihnen eine Karte treffen.',
+            'You use the whole deck and begin with six cards each. The first turn has one action, the second has two. An open Jack has to fall before either of the others can attack another card in its lane, and a Ten may hit one card of each.',
+            'Ihr spielt mit dem ganzen Deck und beginnt mit je sechs Karten. Der erste Zug hat eine Aktion, der zweite zwei. Ein offener Bube muss fallen, bevor die beiden anderen in seiner Bahn eine andere Karte angreifen dürfen, und eine Zehn darf auf beiden Seiten je eine Karte treffen.',
           )}
         </p>
       </Part>

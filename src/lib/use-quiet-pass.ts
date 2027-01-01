@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { useCoach } from './coach'
+import { changeWaits } from './motion'
 
 /**
  * Whoever has no answer has nothing to decide. The pass still takes a moment, so the others cannot
@@ -17,11 +18,16 @@ export function useQuietPass(pass: (() => void) | null) {
   })
   useEffect(() => {
     if (!passes) return
-    const timer = setTimeout(
-      () => latest.current?.(),
-      // Long enough to read what happens.
-      2200 + Math.random() * 1200,
-    )
+    let timer: ReturnType<typeof setTimeout>
+    const wait = (ms: number) => {
+      timer = setTimeout(() => {
+        // A move in the middle of another one would be lost.
+        if (changeWaits()) wait(100)
+        else latest.current?.()
+      }, ms)
+    }
+    // Long enough to read what happens.
+    wait(2200 + Math.random() * 1200)
     return () => clearTimeout(timer)
   }, [passes])
 }

@@ -268,6 +268,17 @@ test('a stolen Queen guards the Joker on top of her, but not herself', () => {
   expect(ids(done.scrap)).toEqual(['clubs-2', 'joker-1', 'hearts-12'])
 })
 
+test('the news name the stolen card when it is the target, and the thief when only that one is', () => {
+  const ten = player([], { points: [place(card(10, 'spades'), 0, [card(11, 'clubs'), 1])] })
+  const start = table([player([card(9, 'hearts')]), ten, player([])])
+  const aim = (targetId: string) =>
+    act(start, { type: 'oneOff', cardId: 'hearts-9', targetId }).events.find(
+      ({ type }) => type === 'oneOff',
+    )?.target?.id
+  expect(aim('spades-10')).toBe('spades-10')
+  expect(aim('clubs-11')).toBe('clubs-11')
+})
+
 test('a Three from a Seven cannot count on the Seven, a Four may aim at an empty hand', () => {
   const deck = [card(3, 'spades'), card(4, 'hearts'), card(5, 'hearts')]
   const shown = act(table([player([card(7, 'clubs')]), player([])], { deck }), {

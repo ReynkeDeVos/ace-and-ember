@@ -419,7 +419,16 @@ function Arena({
   )
 
   function panel() {
-    if (defends) return <Defence view={view} chosen={chosen} notice={notice} act={onAction} />
+    if (defends)
+      return (
+        <Defence
+          view={view}
+          chosen={chosen}
+          helpless={moves.length === 1}
+          notice={notice}
+          act={onAction}
+        />
+      )
     if (waiting.length > 0 && spot !== null) {
       const now = waiting.find((move) => move.fire)
       const later = waiting.find((move) => !move.fire)
@@ -604,11 +613,14 @@ const actionsText = (actions: number) =>
 function Defence({
   view: { mine, theirs, threat },
   chosen,
+  helpless,
   notice,
   act,
 }: {
   view: DuelsView
   chosen: Card[]
+  /** No card of this hand can defend. */
+  helpless: boolean
   notice?: string | null
   act: (action: DuelsAction) => void
 }) {
@@ -629,16 +641,18 @@ function Defence({
         disabled={!stopped}
         onClick={() => act({ type: 'defend', cardIds: chosen.map(({ id }) => id) })}
       >
-        {!stopped
-          ? chosen.length === 0
-            ? t('Or defend', 'Oder wehr dich')
-            : t('Does not work', 'Hilft nicht')
-          : stopped >= damage
-            ? t('Stop it all', 'Alles abwehren')
-            : t(
-                `Stop ${stopped}, take ${damage - stopped}`,
-                `${stopped} abwehren, ${damage - stopped} einstecken`,
-              )}
+        {helpless
+          ? t('You cannot defend', 'Keine Abwehr möglich')
+          : !stopped
+            ? chosen.length === 0
+              ? t('Or defend', 'Oder wehr dich')
+              : t('Does not work', 'Hilft nicht')
+            : stopped >= damage
+              ? t('Stop it all', 'Alles abwehren')
+              : t(
+                  `Stop ${stopped}, take ${damage - stopped}`,
+                  `${stopped} abwehren, ${damage - stopped} einstecken`,
+                )}
       </Button>
     </ActionPanel>
   )
