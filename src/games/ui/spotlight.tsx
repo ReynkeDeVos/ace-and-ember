@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { CardFace } from '#/components/card-face'
 import { cardName } from '#/games/cards'
 import type { TableGame } from '#/games/catalog'
-import type { Shown } from '#/games/follow'
+import { duelInCup, type Shown } from '#/games/follow'
 import { t } from '#/lib/language'
 import { changeWaits, ignoreTaps, travels } from '#/lib/motion'
 
@@ -37,8 +37,13 @@ export function Spotlight({
     ignoreTaps()
     return () => ignoreTaps()
   }, [])
+  const cup = duelInCup(after)
   const [title, detail] =
-    game === 'regicide' ? regicideCaption(before, after, nameOf) : cuttleCaption(after, nameOf)
+    game === 'regicide'
+      ? regicideCaption(before, after, nameOf)
+      : cup
+        ? cuttleCaption(cup.view, (place) => nameOf(cup.at[place] ?? place))
+        : cuttleCaption(after, nameOf)
   const told = [title, shown.cards.map(cardName).join(', '), detail].filter(Boolean).join('. ')
   return (
     <button

@@ -3,9 +3,9 @@ import { spoken, t } from '#/lib/language'
 import type { TableGame } from './catalog'
 import { hasWalked, type CollapsiView } from './collapsi'
 import type { CrownView } from './crown'
+import { isCupView, type CupView } from './cup'
 import { areFoes, goalFor, pointsOf, type CuttleView } from './cuttle'
 import { sideOf, type Duel52View } from './duel52'
-import type { CupView } from './duel52-cup'
 import type { DuelsView } from './duels'
 import type { GinView } from './gin'
 import type { GinTeamsView } from './gin-teams'
@@ -197,7 +197,8 @@ export function cuttleTalk(before: CuttleView, after: CuttleView): Remark[] {
     const own = view.players[me]!
     return goalFor(own, seats) - pointsOf(own)
   }
-  if (missing(after) <= 5 && missing(before) > 5)
+  // Whoever has won is no longer close to it. In a cup the talk goes on after that.
+  if (missing(after) > 0 && missing(after) <= 5 && missing(before) > 5)
     remarks.push(
       ...say(foe, 2, t('You are getting dangerously close.', 'Du bist gefährlich nah dran.')),
     )
@@ -292,7 +293,7 @@ export function ginTalk(before: GinView | GinTeamsView, after: GinView | GinTeam
   return seated(gin(before.hand, after.hand), after.at)
 }
 
-function duel52(before: Duel52View, after: Duel52View): Remark[] {
+export function duel52Talk(before: Duel52View, after: Duel52View): Remark[] {
   const { me, seats } = after
   const isFoe = (seat: number) => sideOf(after, seat) !== sideOf(after, me)
   const foe = Array.from({ length: seats }, (_, seat) => seat).find(isFoe)
@@ -331,14 +332,18 @@ function duel52(before: Duel52View, after: Duel52View): Remark[] {
     }
   })
 }
-export function cupTalk(before: CupView | Duel52View, after: CupView | Duel52View): Remark[] {
-  if (!('cup' in after)) return 'cup' in before ? [] : duel52(before, after)
-  const [old, now] = ['cup' in before ? before.mine : null, after.mine]
-  if (!old || !now || old.n !== now.n) return []
-  // A move in another duel leaves the old events on this table.
-  if (JSON.stringify(old.view) === JSON.stringify(now.view)) return []
-  return seated(duel52(old.view, now.view), now.at)
-}
+/** What is said about a game whose duels can belong to a cup. */
+export const cupTalk =
+  <View extends { phase: string }>(talkOf: (before: View, after: View) => Remark[]) =>
+  (before: View | CupView<View>, after: View | CupView<View>): Remark[] => {
+    if (!isCupView(after)) return isCupView(before) ? [] : talkOf(before, after)
+    const [old, now] = [isCupView(before) ? before.mine : null, after.mine]
+    if (!old || !now || old.n !== now.n) return []
+    // A move in another duel leaves the old events on this table, and a draw is played again.
+    if (old.view.phase === 'over' || JSON.stringify(old.view) === JSON.stringify(now.view))
+      return []
+    return seated(talkOf(old.view, now.view), now.at)
+  }
 
 const lifeLeft = ({ theirs }: DuelsView) => theirs.deckCount + theirs.discardCount
 export function duelsTalk(before: DuelsView, after: DuelsView): Remark[] {

@@ -24,9 +24,16 @@ export const BEATS: Record<TableGame, number> = {
 
 /** Cards that somebody plays from a hidden hand. They are shown large before they take effect. */
 export interface Shown {
+  /** In a cup the two players of a duel count as 0 and 1, like on their board. */
   seat: number
   cards: Card[]
 }
+
+const inCupSchema = z.object({
+  mine: z.object({ at: z.tuple([z.int(), z.int()]), view: z.looseObject({}) }),
+})
+/** The duel of a player in a view of a cup, and who sits at it. Null for every other game. */
+export const duelInCup = (view: unknown) => inCupSchema.safeParse(view).data?.mine ?? null
 
 /** What to show of a move, if its cards would otherwise be small, or gone before they are seen. */
 export function shownOf(game: TableGame, before: unknown, after: unknown): Shown | null {
@@ -43,6 +50,12 @@ export function shownOf(game: TableGame, before: unknown, after: unknown): Shown
     return cards ? { seat: event.player, cards } : null
   }
   if (game === 'cuttle') {
+    const [old, now] = [duelInCup(before), duelInCup(after)]
+    // Somebody else going on to the next duel leaves the last card of this one on the table.
+    if (now)
+      return old && JSON.stringify(old.view) !== JSON.stringify(now.view)
+        ? shownOf(game, old.view, now.view)
+        : null
     const view = cuttleViewSchema.safeParse(after).data
     const event = view?.events[0]
     if (!event?.card) return null
@@ -63,7 +76,6 @@ export function shownOf(game: TableGame, before: unknown, after: unknown): Shown
 export const timeToShow = ({ cards }: Shown) => 3200 + 500 * Math.min(cards.length - 1, 4)
 
 const happenedSchema = z.object({ events: z.array(z.object({ type: z.string() })) })
-const inCupSchema = z.object({ mine: z.object({ view: happenedSchema }) })
 
 /** How many things there are to take in after a move. */
 function newsIn(game: TableGame, after: unknown): number {
@@ -76,9 +88,7 @@ function newsIn(game: TableGame, after: unknown): number {
       if (event.type === 'yield') return sum + 1
       return event.type === 'attack' && event.drawn > 0 ? sum + 1 : sum
     }, 0)
-  const events =
-    happenedSchema.safeParse(after).data?.events ??
-    inCupSchema.safeParse(after).data?.mine.view.events
+  const events = happenedSchema.safeParse(duelInCup(after)?.view ?? after).data?.events
   if (!events) return 1
   // What a spell does has to be read.
   return events.length + (events.some(({ type }) => type === 'oneOff') ? 2 : 0)

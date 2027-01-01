@@ -480,6 +480,12 @@ export const lesson = () =>
             'Zu viert kann eine Neun auch auf eine Karte antworten, die liegen bleibt, und sie sofort auf die Hand zurückschicken.',
           ),
         },
+        {
+          say: t(
+            'There are tournaments too. Two can play on until one of them has won twice, and four can play a cup of duels for two.',
+            'Turniere gibt es auch. Zu zweit könnt ihr spielen, bis jemand zweimal gewonnen hat, und zu viert einen Pokal aus Duellen zu zweit.',
+          ),
+        },
       ],
     },
   ])

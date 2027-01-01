@@ -5,6 +5,7 @@ import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { friendsFor, GAME_INFO, TABLE_GAMES, type TableGame } from '#/games/catalog'
 import { SIMPLE } from '#/games/collapsi'
+import { PLAIN_CUTTLE } from '#/games/cuttle-cup'
 import { PLAIN_TABLE } from '#/games/duel52-cup'
 import { PLAIN_DUEL } from '#/games/duels'
 import { spoken, t } from '#/lib/language'
@@ -21,6 +22,26 @@ interface Setting {
   /** Only for a table with nobody else. */
   alone?: boolean
 }
+
+/** Games for two are also played as a tournament of four. */
+const fourPlayers = (): Setting => ({
+  key: 'cup',
+  label: t('Four players', 'Zu viert'),
+  values: [
+    ['none', 'Teams', t('Two against two.', 'Zwei gegen zwei.')],
+    [
+      'single',
+      t('Cup', 'Pokal'),
+      t('One loss and you are out.', 'Eine Niederlage, und du bist raus.'),
+    ],
+    [
+      'double',
+      t('Long cup', 'Langer Pokal'),
+      t('Out after two losses.', 'Raus nach zwei Niederlagen.'),
+    ],
+  ],
+  only: (players) => players === 4,
+})
 
 const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
   gin: [
@@ -49,25 +70,17 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
       only: (players) => players <= 3,
     },
   ],
-  duel52: [
+  cuttle: [
     {
-      key: 'cup',
-      label: t('Four players', 'Zu viert'),
-      values: [
-        ['none', 'Teams', t('Two against two.', 'Zwei gegen zwei.')],
-        [
-          'single',
-          t('Cup', 'Pokal'),
-          t('One loss and you are out.', 'Eine Niederlage, und du bist raus.'),
-        ],
-        [
-          'double',
-          t('Long cup', 'Langer Pokal'),
-          t('Out after two losses.', 'Raus nach zwei Niederlagen.'),
-        ],
-      ],
-      only: (players) => players === 4,
+      key: 'match',
+      label: t('Match', 'Partie'),
+      note: t('Whoever first wins two games.', 'Wer zuerst zwei Spiele gewinnt.'),
+      only: (players) => players <= 2,
     },
+    fourPlayers(),
+  ],
+  duel52: [
+    fourPlayers(),
     {
       key: 'length',
       label: t('Length', 'Länge'),
@@ -164,6 +177,7 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
 }))
 const PLAINS: Partial<Record<TableGame, Options>> = {
   gin: { mode: 'classic' },
+  cuttle: { ...PLAIN_CUTTLE },
   duel52: { ...PLAIN_TABLE },
   duels: { ...PLAIN_DUEL },
   collapsi: { ...SIMPLE },

@@ -9,6 +9,7 @@ import {
   crownTalk,
   cupTalk,
   cuttleTalk,
+  duel52Talk,
   duelsTalk,
   ginTalk,
   regicideTalk,
@@ -21,13 +22,16 @@ import {
   crownCues,
   cupCues,
   cuttleCues,
+  duel52Cues,
   duelsCues,
   ginCues,
   regicideCues,
   type Cue,
 } from './cues'
-import { cuttle } from './cuttle'
+import type { CuttleView } from './cuttle'
+import { cuttleForAll, PLAIN_CUTTLE } from './cuttle-cup'
 import type { DuelRules } from './duel'
+import type { Duel52View } from './duel52'
 import { duel52ForAll, PLAIN_TABLE } from './duel52-cup'
 import { duels, PLAIN_DUEL } from './duels'
 import { ginForAll } from './gin-teams'
@@ -160,8 +164,8 @@ const regicide: DuelRules<
 export const TABLES: Record<TableGame, TableRules> = {
   regicide: table(regicide, {}, (_, after) => regicideCues(after), regicideTalk),
   gin: table(ginForAll, { mode: 'classic' as const }, ginCues, ginTalk),
-  cuttle: table(cuttle, {}, (_, after) => cuttleCues(after), cuttleTalk),
-  duel52: table(duel52ForAll, PLAIN_TABLE, cupCues, cupTalk),
+  cuttle: table(cuttleForAll, PLAIN_CUTTLE, cupCues<CuttleView>(cuttleCues), cupTalk(cuttleTalk)),
+  duel52: table(duel52ForAll, PLAIN_TABLE, cupCues<Duel52View>(duel52Cues), cupTalk(duel52Talk)),
   crown: table(crown, {}, crownCues, crownTalk),
   duels: table(
     duels,

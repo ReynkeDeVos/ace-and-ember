@@ -1,10 +1,10 @@
 import { royalsWon, type CaptureAction, type CaptureState } from './capture'
 import { hasWalked, type CollapsiView } from './collapsi'
 import type { CrownView } from './crown'
+import { isCupView, type CupView } from './cup'
 import type { CuttleView } from './cuttle'
 import type { DeadAction, DeadState } from './dead'
 import type { Duel52View } from './duel52'
-import type { CupView } from './duel52-cup'
 import type { DuelsView } from './duels'
 import type { EmissaryAction, EmissaryState } from './emissary'
 import type { GinView } from './gin'
@@ -348,15 +348,17 @@ const DUEL_SOUNDS: Partial<Record<Duel52View['events'][number]['type'], Sound>> 
   fort: 'block',
   lane: 'coins',
 }
-/** A move in another duel of a tournament makes no sound here. */
-export function cupCues(before: CupView | Duel52View, after: CupView | Duel52View): Cue[] {
-  if (!('cup' in after)) return duel52Cues(after)
-  const old = 'cup' in before ? before.mine : null
-  if (!after.mine || JSON.stringify(old) === JSON.stringify(after.mine)) return []
-  return old?.n === after.mine.n && old.view.phase !== 'over'
-    ? duel52Cues(after.mine.view)
-    : [['shuffle', 0]]
-}
+/** The sounds of a game whose duels can belong to a cup. A move in another duel makes no sound here. */
+export const cupCues =
+  <View extends { phase: string }>(cuesOf: (view: View) => Cue[]) =>
+  (before: View | CupView<View>, after: View | CupView<View>): Cue[] => {
+    if (!isCupView(after)) return cuesOf(after)
+    const old = isCupView(before) ? before.mine : null
+    if (!after.mine || JSON.stringify(old) === JSON.stringify(after.mine)) return []
+    return old?.n === after.mine.n && old.view.phase !== 'over'
+      ? cuesOf(after.mine.view)
+      : [['shuffle', 0]]
+  }
 
 export function duel52Cues({ events }: Pick<Duel52View, 'events'>): Cue[] {
   return events.flatMap(({ type }, i): Cue[] => {
