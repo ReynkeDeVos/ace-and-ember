@@ -112,7 +112,7 @@ function Run({ onRestart }: { onRestart: () => void }) {
             final.phase === 'won'
               ? t('The dungeon is empty.', 'Der Dungeon ist leer.')
               : t(
-                  `The ${foe ? scoundrelWord(foe) : 'dungeon'} strikes you down.`,
+                  `The ${foe ? scoundrelWord(foe) : 'dungeon'} struck you down.`,
                   `Das war zu viel: ${foe ? scoundrelWord(foe) : 'der Dungeon'}.`,
                 )
           }
@@ -204,7 +204,7 @@ function Health({
 function WeaponRack({ state: { weapon } }: { state: ScoundrelState }) {
   const last = weapon?.slain.at(-1)
   return (
-    <div className="flex h-24 shrink-0 items-center gap-4 px-4 py-2">
+    <div className="flex h-24 shrink-0 items-center gap-4 px-4 py-2 max-[380px]:gap-2">
       {weapon ? (
         <>
           <div className="flex h-full gap-1">
@@ -219,7 +219,7 @@ function WeaponRack({ state: { weapon } }: { state: ScoundrelState }) {
               <span
                 key={card.id}
                 data-card={card.id}
-                className="h-full w-10"
+                className="h-full w-10 max-[380px]:w-8"
                 style={travels(card.id)}
               >
                 <CardFace card={card} game="scoundrel" />
@@ -264,8 +264,8 @@ function Moves({
           blocked && state.taken === 0
             ? blocked
             : t(
-                `Choose a card to face. ${left} to go in this room.`,
-                `Wähle eine Karte. Noch ${left} in diesem Raum.`,
+                `Face ${left} more ${left === 1 ? 'card' : 'cards'} in this room.`,
+                `Nimm noch ${left} ${left === 1 ? 'Karte' : 'Karten'} in diesem Raum.`,
               )
         }
       >
@@ -320,13 +320,15 @@ function Moves({
                 )
               : state.potionUsed
                 ? t(
-                    'Only one potion heals per room. This one is wasted.',
-                    'Nur ein Trank pro Raum heilt. Dieser wirkt nicht mehr.',
+                    'You already used a potion in this room. This one won’t heal you.',
+                    'Du hast hier schon einen Trank benutzt. Dieser heilt dich nicht.',
                   )
-                : t(
-                    `Your health stops at ${MAX_HEALTH}.`,
-                    `Mehr als ${MAX_HEALTH} Leben geht nicht.`,
-                  )
+                : gain === 0
+                  ? t('You’re already at full health.', 'Du hast schon volles Leben.')
+                  : t(
+                      `This brings you to ${MAX_HEALTH} health.`,
+                      `Damit hast du wieder ${MAX_HEALTH} Leben.`,
+                    )
           }
         >
           <Button onClick={() => take()}>
@@ -334,7 +336,9 @@ function Moves({
               ? t('Take it', 'Nehmen')
               : state.potionUsed
                 ? t('Throw it away', 'Wegwerfen')
-                : t(`Drink, gain ${gain} health`, `Trinken, ${gain} Leben dazu`)}
+                : gain === 0
+                  ? t('Drink without healing', 'Ohne Heilung trinken')
+                  : t(`Drink, gain ${gain} health`, `Trinken, ${gain} Leben dazu`)}
           </Button>
         </ActionPanel>
       )
