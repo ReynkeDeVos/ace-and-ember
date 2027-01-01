@@ -7,8 +7,10 @@ import { choosingNext } from './signals'
 
 /** What computer players are called. There is always a name that no person at the table has. */
 export const NAMES = ['Mia', 'Ben', 'Kim', 'Leo']
-/** Whoever lost the connection while a computer asks who goes next has this long to come back. */
-export const TIME_TO_RETURN = 30_000
+/** With several people at the table, a computer waits this long to hear who would like to go next. */
+export const TIME_TO_ANSWER = 30_000
+/** A moment to read the answers, before it chooses. */
+const TIME_TO_CHOOSE = 2500
 
 type IsComputer = (seat: number) => boolean
 
@@ -44,19 +46,20 @@ export const awaitsSignal = (game: TableGame, state: object, isComputer: IsCompu
   false
 
 /**
- * How long a computer waits for those answers. People take all the time they want, so it has no end
- * while one of them is there to answer, or while nobody is at the table. Null when nothing is asked.
+ * How long a computer waits before it chooses. A person who plays with computers alone takes all the
+ * time they want. Null when there is nothing to choose.
  */
-export function timeToAnswer(
+export function timeToChoose(
   game: TableGame,
   state: object,
-  seats: readonly { computer: boolean; online: boolean }[],
+  seats: number,
+  isComputer: IsComputer,
 ): number | null {
-  const awaits = (settled: IsComputer) => awaitsSignal(game, state, settled)
-  if (!awaits((seat) => seats[seat]!.computer)) return null
-  const empty = seats.every(({ computer, online }) => computer || !online)
-  const asks = awaits((seat) => seats[seat]!.computer || !seats[seat]!.online)
-  return empty || asks ? Infinity : TIME_TO_RETURN
+  if (awaitsSignal(game, state, isComputer)) {
+    const people = Array.from({ length: seats }, (_, seat) => seat).filter((i) => !isComputer(i))
+    return people.length > 1 ? TIME_TO_ANSWER : Infinity
+  }
+  return choosingNext(game, state) && TIME_TO_CHOOSE
 }
 
 /**

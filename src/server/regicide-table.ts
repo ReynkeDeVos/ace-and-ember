@@ -1,7 +1,14 @@
 import { DurableObject } from 'cloudflare:workers'
 import { z } from 'zod'
 
-import { levelOf, NAMES, nextComputer, tableTalk, timeToAnswer } from '#/bots/company'
+import {
+  levelOf,
+  NAMES,
+  nextComputer,
+  tableTalk,
+  TIME_TO_ANSWER,
+  timeToChoose,
+} from '#/bots/company'
 import type { Level } from '#/bots/levels'
 import { choosingNext, heedSignals, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
@@ -39,6 +46,8 @@ interface Table {
   /** How well the computer players play. */
   level?: Level
   talked?: Talked
+  /** Since when a computer waits to choose who goes next. Each answer leaves it as it is. */
+  asking?: number
   /** When the table is cleared away, unless something happens at it. */
   until?: number
 }
@@ -81,15 +90,22 @@ export class RegicideTable extends DurableObject<Env> {
   #load = () => this.ctx.storage.kv.get<Table>('table')
 
   /** The alarm wakes the table for the next move of a computer, or else to clear it away. */
-  #save(table: Table, left?: WebSocket) {
-    table.until = Date.now() + KEEP_FOR
-    this.ctx.storage.kv.put('table', table)
+  #save(table: Table) {
+    const now = Date.now()
+    table.until = now + KEEP_FOR
     const next = computerTurn(table)
-    if (!table.game || !next) return this.ctx.storage.setAlarm(table.until)
-    const pause =
-      timeToAnswer(gameOf(table), table.game, this.#seats(table, left)) ??
-      (next.beside ? PAUSE_BESIDE : Math.max(PAUSE, this.#followed - Date.now()))
-    return this.ctx.storage.setAlarm(Math.min(table.until, Date.now() + pause))
+    const seats = table.seats.length
+    const choice =
+      table.game && next
+        ? timeToChoose(gameOf(table), table.game, seats, isComputerAt(table))
+        : null
+    if (choice === TIME_TO_ANSWER) table.asking ??= now
+    else delete table.asking
+    this.ctx.storage.kv.put('table', table)
+    if (!next) return this.ctx.storage.setAlarm(table.until)
+    const pause = next.beside ? PAUSE_BESIDE : Math.max(PAUSE, this.#followed - now)
+    const at = (table.asking ?? now) + (choice ?? pause)
+    return this.ctx.storage.setAlarm(Math.min(table.until, at))
   }
 
   /** Reserves this table. Returns false when the code is already in use. */
@@ -158,19 +174,11 @@ export class RegicideTable extends DurableObject<Env> {
   }
 
   override webSocketClose(ws: WebSocket) {
-    return this.#disconnect(ws)
+    this.#broadcast(ws)
   }
 
   override webSocketError(ws: WebSocket) {
-    return this.#disconnect(ws)
-  }
-
-  async #disconnect(ws: WebSocket) {
     this.#broadcast(ws)
-    const table = this.#load()
-    // A computer that waits for an answer of this person does not wait forever.
-    if (table?.game && timeToAnswer(gameOf(table), table.game, this.#seats(table, ws)) !== null)
-      await this.#save(table, ws)
   }
 
   async #join(ws: WebSocket, table: Table, { token, name }: ClientMessage & { type: 'join' }) {
@@ -370,20 +378,16 @@ export class RegicideTable extends DurableObject<Env> {
     return new Set(sockets.map(tokenOf).filter((token) => token !== null))
   }
 
-  #seats(table: Table, except?: WebSocket) {
-    const online = this.#online(except)
-    return table.seats.map(({ name, token, computer = false }) => ({
-      name,
-      online: computer || online.has(token),
-      computer,
-    }))
-  }
-
   #broadcast(except?: WebSocket) {
     const table = this.#load()
     if (!table) return
     const rules = rulesOf(table)
-    const seats = this.#seats(table, except)
+    const online = this.#online(except)
+    const seats = table.seats.map((s) => ({
+      name: s.name,
+      online: s.computer || online.has(s.token),
+      computer: s.computer ?? false,
+    }))
     const words = this.#words.splice(0)
     for (const ws of this.ctx.getWebSockets()) {
       const me = table.seats.findIndex((s) => s.token === tokenOf(ws))

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { awaitsSignal, levelOf, NAMES, nextComputer } from '#/bots/company'
+import { levelOf, NAMES, nextComputer, timeToChoose } from '#/bots/company'
 import { pick } from '#/bots/search'
 import { choosingNext, heedSignals, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
@@ -155,8 +155,9 @@ export function ComputerTable({
     latest.current = { ask, move, hear, neighbourIn, present }
   })
   useEffect(() => {
-    // Whoever is asked something after a Jester takes all the time they want. The answer changes the table.
-    if (mover === undefined || awaitsSignal(game, state, (seat) => seat !== me)) return
+    const choice = timeToChoose(game, state, players, (seat) => seat !== me) ?? 0
+    // Whoever is asked something after a Jester has all the time they want. The answer changes the table.
+    if (mover === undefined || choice === Infinity) return
     const start = performance.now()
     let timer: ReturnType<typeof setTimeout> | undefined
     const cancel = latest.current.ask(
@@ -168,7 +169,7 @@ export function ComputerTable({
       },
       (action) => {
         // Fast answers wait, so everybody can follow what happens. Nobody watches a game beside this one.
-        const pause = (beside ? 120 : follow.current) - (performance.now() - start)
+        const pause = Math.max(choice, beside ? 120 : follow.current) - (performance.now() - start)
         const heeded = heedSignals(game, state, action, (seat) => seat !== me)
         let dealing = false
         const act = () => {
@@ -199,7 +200,7 @@ export function ComputerTable({
       cancel()
       clearTimeout(timer)
     }
-  }, [beside, game, level, me, mover, state])
+  }, [beside, game, level, me, mover, players, state])
   useEffect(() => {
     if (over || mover !== undefined || !state) return
     const timer = setTimeout(

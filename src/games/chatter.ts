@@ -60,6 +60,7 @@ const seated = (remarks: readonly Remark[], at: readonly number[]) =>
 export function regicideTalk(before: RegicideView, after: RegicideView): Remark[] {
   const { me } = after
   /** Whoever moved speaks, or the next one in line when it was the person at the phone. */
+  const isQueen = before.enemy.rank === 12
   const mate = (seat: number) => (seat === me ? (me + 1) % after.handCounts.length : seat)
   const remarks = after.events.flatMap((event): Remark[] => {
     const mine = event.player === me
@@ -71,12 +72,15 @@ export function regicideTalk(before: RegicideView, after: RegicideView): Remark[
               who,
               3,
               t('Exactly to the point!', 'Auf den Punkt genau!'),
-              t('That one fights for us now.', 'Der kämpft jetzt für uns.'),
+              t(
+                'That one fights for us now.',
+                isQueen ? 'Die kämpft jetzt für uns.' : 'Der kämpft jetzt für uns.',
+              ),
             )
           : say(
               who,
               2,
-              t('One less.', 'Einer weniger.'),
+              t('One less.', isQueen ? 'Eine weniger.' : 'Einer weniger.'),
               t('Well done, all of us.', 'Gut gemacht, wir alle.'),
               t(
                 `Only ${after.castleCount + 1} to go.`,
@@ -129,8 +133,12 @@ export function regicideTalk(before: RegicideView, after: RegicideView): Remark[
         after.tavernCount === 0
           ? t('The tavern is empty!', 'Die Taverne ist leer!')
           : t(
-              `Only ${after.tavernCount} cards left in the tavern!`,
-              `Nur noch ${after.tavernCount} Karten in der Taverne!`,
+              after.tavernCount === 1
+                ? 'Only one card left in the tavern!'
+                : `Only ${after.tavernCount} cards left in the tavern!`,
+              after.tavernCount === 1
+                ? 'Nur noch eine Karte in der Taverne!'
+                : `Nur noch ${after.tavernCount} Karten in der Taverne!`,
             ),
       ),
     )

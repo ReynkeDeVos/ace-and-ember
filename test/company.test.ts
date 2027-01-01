@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { awaitsSignal, nextComputer, tableTalk, TIME_TO_RETURN, timeToAnswer } from '#/bots/company'
+import { awaitsSignal, nextComputer, tableTalk, TIME_TO_ANSWER, timeToChoose } from '#/bots/company'
 import { imagineDuel } from '#/bots/duels'
 import { crownMind, cuttleMind, duel52Mind, regicideMind } from '#/bots/minds'
 import { heedSignals, withSignals } from '#/bots/signals'
@@ -43,20 +43,16 @@ const asked = (signals: RegicideState['signals']): RegicideState => ({
 })
 const choose = (player: number) => ({ type: 'chooseNext', player })
 
-const wait = (signals: RegicideState['signals'], ...online: boolean[]) =>
-  timeToAnswer(
-    'regicide',
-    asked(signals),
-    [0, 1, 2, 3].map((seat) => ({ computer: isLate(seat), online: online[seat] ?? true })),
-  )
+const wait = (signals: RegicideState['signals'], people: number) =>
+  timeToChoose('regicide', asked(signals), 4, (seat) => seat >= people)
 
-test('a computer that asks who goes next waits as long as somebody is there to answer', () => {
-  expect(wait([null, null, null, null])).toBe(Infinity)
-  expect(wait([null, 'pass', null, null]), 'one answer is still missing').toBe(Infinity)
-  expect(wait(['ready', 'pass', null, null]), 'everybody has answered').toBeNull()
-  expect(wait([null, 'pass', null, null], false), 'the last one has gone').toBe(TIME_TO_RETURN)
-  expect(wait([null, null, null, null], false), 'another one is still here').toBe(Infinity)
-  expect(wait([null, null, null, null], false, false), 'nobody is here').toBe(Infinity)
+test('a computer that asks who goes next has patience', () => {
+  expect(wait([null, null, null, null], 1), 'one person has all the time').toBe(Infinity)
+  expect(wait([null, 'pass', null, null], 2), 'several have some time').toBe(TIME_TO_ANSWER)
+  const answered = wait(['ready', 'pass', null, null], 2)
+  expect(answered, 'then it chooses soon').toBeGreaterThan(0)
+  expect(answered).toBeLessThan(5000)
+  expect(timeToChoose('regicide', createRegicide(1, 4), 4, isLate), 'nobody is asked').toBeNull()
 })
 
 test('after a Jester a computer waits for the people and heeds them', () => {
