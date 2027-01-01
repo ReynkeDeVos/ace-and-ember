@@ -10,7 +10,7 @@ import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { isSolo, type TableGame } from '#/games/catalog'
 import { greetings, patience, SIGNALS } from '#/games/chatter'
-import { shownOf, timeToFollow } from '#/games/follow'
+import { shownOf, timeToFollow, timeToShow } from '#/games/follow'
 import type { Said } from '#/games/table-protocol'
 import { isAcross, TABLES } from '#/games/tables'
 import { saveComputer, type ComputerSave } from '#/lib/computer-save'
@@ -137,16 +137,16 @@ export function ComputerTable({
     )
   }
 
-  /** Shows the cards of a computer until a tap. Returns false when there is nothing to show. */
-  function present(action: object, seat: number, go: () => void): boolean {
+  /** Shows the cards of a computer, or plays at once when there is nothing to show. Returns the wait. */
+  function present(action: object, seat: number, go: () => void): number {
     const rules = TABLES[game]
     const result = rules.play(state, seat, action)
-    if (!result.ok || document.visibilityState === 'hidden') return false
+    if (!result.ok || document.visibilityState === 'hidden') return 0
     const [before, after] = [rules.viewFor(state, me), rules.viewFor(result.state, me)]
     const shown = shownOf(game, before, after)
-    if (!shown) return false
+    if (!shown) return 0
     withCardMotion(() => setSpot({ state, shown, before, after, go }))
-    return true
+    return timeToShow(shown)
   }
 
   // The newest functions for a timer that was set in an earlier drawing.
@@ -184,9 +184,12 @@ export function ComputerTable({
             const go = () => {
               if (gone) return
               gone = true
+              clearTimeout(timer)
               latest.current.move(heeded, mover)
             }
-            if (!latest.current.present(heeded, mover, go)) go()
+            const wait = latest.current.present(heeded, mover, go)
+            if (wait > 0) timer = setTimeout(go, wait)
+            else go()
           }
         }
         timer = setTimeout(act, Math.max(waits ? TIME_TO_SIGNAL : 0, pause))

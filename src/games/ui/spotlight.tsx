@@ -17,7 +17,7 @@ export interface Spot {
 
 /**
  * The cards of somebody else, large in the middle. They fly in from the seat and go on to their place
- * once the move takes effect. They stay until a tap anywhere, so everybody reads at their own pace.
+ * once the move takes effect. A tap anywhere on the screen does not wait for that.
  */
 export function Spotlight({
   game,
@@ -62,9 +62,6 @@ export function Spotlight({
         {detail && (
           <span className="mt-0.5 block text-lg leading-tight text-balance">{detail}</span>
         )}
-        <span className="mt-2 block text-base text-light">
-          {t('Tap to go on', 'Tippe zum Weiterspielen')}
-        </span>
       </span>
     </button>
   )

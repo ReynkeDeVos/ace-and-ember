@@ -66,8 +66,8 @@ export const lesson = () =>
           },
           {
             say: t(
-              'The two Jokers are traps. One club, any of them, stays in the box, so 40 cards fill the ground.',
-              'Die beiden Joker sind Fallen. Eine beliebige Kreuzkarte bleibt in der Schachtel, also füllen 40 Karten den Boden.',
+              'The two Jokers are traps. One random club, here the Jack, stays in the box. So 40 cards fill the ground.',
+              'Die beiden Joker sind Fallen. Eine zufällige Kreuzkarte, hier der Bube, bleibt in der Schachtel. So füllen 40 Karten den Boden.',
             ),
             lit: [4, 5],
           },
