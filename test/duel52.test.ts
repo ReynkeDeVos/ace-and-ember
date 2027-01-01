@@ -260,3 +260,37 @@ test('a pair waits for its frozen half, frost spares sleepers', () => {
   const cold = go(field([mage], [foe(4, { open: false, base: true })]), flip(mage))
   expect(cold.lanes[0]![1]![0]!.frozen).toBe(false)
 })
+
+test('a lane is not decided while a fort is about to rise in it', () => {
+  const crowd = [unit(8), unit(9), unit(10)]
+  const forts = [unit(2, { open: false, owner: -1 })]
+  const target = foe(5, { damage: 1 })
+  const start = field(
+    crowd,
+    [target],
+    { forts, won: [null, 0, null], deck: [], hands: [[], []], actions: 1 },
+    { forts: true },
+  )
+  const s = go(start, strike(crowd[0]!, target))
+  expect(s).toMatchObject({ phase: 'playing', turn: 1 })
+  expect(s.lanes[0]![1]).toMatchObject([{ base: true, owner: 1 }])
+})
+
+test('a known fort is chosen before the first card of the turn is drawn', () => {
+  const crowd = [unit(8), unit(9), unit(10)]
+  const forts = [unit(2, { open: false, owner: -1 }), unit(7, { open: false, owner: -1 })]
+  const start = field(crowd, [foe(5)], { forts, seen: [[], [forts[0]!.uid]] }, { forts: true })
+  const asked = go(start, { type: 'end' })
+  const held = asked.hands[1]!.length
+  expect(asked.prompts).toEqual([{ type: 'fort', lane: 0 }])
+  expect(held).toBe(start.hands[1]!.length)
+  const done = go(asked, { type: 'fort', unit: forts[0]!.uid })
+  expect(done.hands[1]).toHaveLength(held + 1)
+})
+
+test('a frozen Nine breaks the ice when it is turned over', () => {
+  const nine = unit(9, { open: false, frozen: true })
+  const herald = unit(5, { open: false })
+  const s = go(field([herald, nine], [foe(8)]), flip(herald))
+  expect(s.lanes[0]![0]![1]).toMatchObject({ open: true, frozen: false })
+})

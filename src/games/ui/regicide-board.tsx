@@ -57,7 +57,7 @@ export function lastWords(view: RegicideView) {
         `The ${cardName(view.enemy)} hits for ${incomingDamage(view)}.`,
         `${cardName(view.enemy)} trifft für ${incomingDamage(view)}.`,
       )
-    : t('No card is left to play.', 'Keine Karte ist mehr zum Spielen da.')
+    : t('No card is left.', 'Keine Karte ist mehr da.')
 }
 
 export function RegicideBoard(props: RegicideProps) {
@@ -441,8 +441,8 @@ function Moves({
       )}
       title={t('Use a Jester?', 'Einen Narren einsetzen?')}
       description={t(
-        'You discard your whole hand and draw 8 new cards. Every Jester costs you a medal.',
-        'Du legst deine ganze Hand ab und ziehst 8 neue Karten. Jeder Narr kostet dich eine Medaille.',
+        'You discard your whole hand and draw 8 new cards. Without a Jester you win gold, with one silver, with two bronze.',
+        'Du legst deine ganze Hand ab und ziehst 8 neue Karten. Ohne Narren gewinnst du Gold, mit einem Silber, mit zweien Bronze.',
       )}
       confirm={t('Use it', 'Einsetzen')}
       disabled={view.jestersUsed >= SOLO_JESTERS}

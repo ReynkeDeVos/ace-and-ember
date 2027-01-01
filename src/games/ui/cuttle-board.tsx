@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { Glasses, Layers, Lock, Trophy } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { CardButton } from '#/components/card-button'
 import { CardFace } from '#/components/card-face'
@@ -22,9 +22,9 @@ import {
   type CuttlePlace,
   type CuttleView,
 } from '#/games/cuttle'
-import { useCoach } from '#/lib/coach'
 import { spoken, t } from '#/lib/language'
 import { listOf, travels } from '#/lib/motion'
+import { useQuietPass } from '#/lib/use-quiet-pass'
 
 import { does, tut, you, namesOf, Waiting, type BoardProps } from './table-parts'
 
@@ -105,6 +105,12 @@ export function CuttleBoard({
   const aims = new Set(own.map(targetOf).filter((id) => id !== null))
   const aim = target && aims.has(target) ? target : null
   const options = own.filter((move) => targetOf(move) === aim)
+  /** The aimed place, when a thief lies there. */
+  const stolen = view.players
+    .flatMap(({ points, royals }) => [...points, ...royals])
+    .find(
+      (place) => place.thieves.length > 0 && [place.card.id, topOf(place).id].includes(aim ?? ''),
+    )
   const others = view.players
     .map((_, i) => (view.me + 1 + i) % view.seats)
     .filter((seat) => seat !== view.me)
@@ -126,7 +132,9 @@ export function CuttleBoard({
     setIds([])
     setTarget(null)
   }
-  useQuietPass(moves, !!result, play)
+  const [only] = moves
+  // Without a Two or a Nine there is nothing to decide.
+  useQuietPass(mine && moves.length === 1 && only?.type === 'counter' ? () => play(only) : null)
 
   const realm = (seat: number) => (
     <Realm
@@ -158,7 +166,14 @@ export function CuttleBoard({
           {foes.map(realm)}
         </div>
       </div>
-      <Middle view={view} nameOf={nameOf} />
+      <Middle
+        view={view}
+        nameOf={nameOf}
+        // Everybody sees what a Seven or a Four turns up, not only whoever chooses from it.
+        shown={
+          source && mine ? [] : view.shown.filter((c) => !me.hand?.some(({ id }) => id === c.id))
+        }
+      />
       <div className={'flex min-h-0 flex-3 flex-col px-3'}>{realm(view.me)}</div>
 
       <section
@@ -244,12 +259,22 @@ export function CuttleBoard({
                     `${SPELLS()[card.rank]} Not possible now.`,
                     `${SPELLS()[card.rank]} Geht gerade nicht.`,
                   )
-                : aims.size > 0 && !aim
-                  ? t(
-                      `${SPELLS()[card.rank]} Or tap a lit card.`,
-                      `${SPELLS()[card.rank]} Oder tippe eine leuchtende Karte an.`,
-                    )
-                  : SPELLS()[card.rank])
+                : stolen && (card.rank === 2 || card.rank === 9)
+                  ? aim === stolen.card.id
+                    ? t(
+                        `The ${nameOfCard(stolen.card)} goes, with everything that lies on it.`,
+                        `${nameOfCard(stolen.card)} kommt weg, mit allem, was darauf liegt.`,
+                      )
+                    : t(
+                        `Only the thief goes. The ${nameOfCard(stolen.card)} is set free.`,
+                        `Nur der Dieb kommt weg. ${nameOfCard(stolen.card)} wird wieder frei.`,
+                      )
+                  : aims.size > 0 && !aim
+                    ? t(
+                        `${SPELLS()[card.rank]} Or tap a lit card.`,
+                        `${SPELLS()[card.rank]} Oder tippe eine leuchtende Karte an.`,
+                      )
+                    : SPELLS()[card.rank])
             }
           >
             {options.length === 0 ? (
@@ -273,31 +298,6 @@ export function CuttleBoard({
         ))}
     </>
   )
-}
-
-/**
- * Without a Two there is nothing to decide. The answer still takes a moment, so the others cannot
- * tell an empty hand from a player who thinks.
- */
-function useQuietPass(moves: CuttleAction[], over: boolean, play: (action: CuttleAction) => void) {
-  const [only] = moves
-  // In a lesson the coach explains it first.
-  const coach = useCoach()
-  const passes = !coach && !over && moves.length === 1 && only?.type === 'counter'
-  // The question itself starts the clock, not each new drawing of the board.
-  const latest = useRef(play)
-  useEffect(() => {
-    latest.current = play
-  })
-  useEffect(() => {
-    if (!passes) return
-    const timer = setTimeout(
-      () => latest.current({ type: 'counter', cardId: null }),
-      // Long enough to read what the spell does.
-      2200 + Math.random() * 1200,
-    )
-    return () => clearTimeout(timer)
-  }, [passes])
 }
 
 const deciderOf = (view: CuttleView) =>
@@ -393,8 +393,20 @@ function Answer({
   if (!pending) return null
   const hand = view.players[view.me]?.hand ?? []
   const answers = moves.flatMap((move) =>
-    move.type === 'counter' && move.cardId !== null ? [{ ...move, cardId: move.cardId }] : [],
+    move.type === 'counter' && move.cardId !== null ? [{ move, cardId: move.cardId }] : [],
   )
+  const aimed = view.players
+    .flatMap(({ points, royals }) => [...points, ...royals])
+    .flatMap((place) => [place.card, topOf(place)])
+    .find((card) => card.id === pending.targetId)
+  const to = nameOf(pending.seat)
+  const effect =
+    view.step === 'nine' && aimed
+      ? t(
+          `It steals the ${nameOfCard(aimed)} for ${to === you() ? 'you' : to}.`,
+          `Damit geht ${nameOfCard(aimed)} an ${to === you() ? 'dich' : to}.`,
+        )
+      : SPELLS()[pending.card.rank]
   const hint =
     pending.twos.length > 0
       ? t(
@@ -402,8 +414,8 @@ function Answer({
           `${tut(nameOf(pending.by), 'wirfst', 'wirft')} eine Zwei gegen ${nameOfCard(pending.twos.at(-2) ?? pending.card)}.`,
         )
       : t(
-          `${does(nameOf(view.turn), 'cast')} the ${nameOfCard(pending.card)}. ${SPELLS()[pending.card.rank]}`,
-          `${tut(nameOf(view.turn), 'wirkst', 'wirkt')} ${nameOfCard(pending.card)}. ${SPELLS()[pending.card.rank]}`,
+          `${does(nameOf(view.turn), view.step === 'nine' ? 'play' : 'cast')} the ${nameOfCard(pending.card)}. ${effect}`,
+          `${tut(nameOf(view.turn), view.step === 'nine' ? 'spielst' : 'wirkst', view.step === 'nine' ? 'spielt' : 'wirkt')} ${nameOfCard(pending.card)}. ${effect}`,
         )
   return (
     <ActionPanel hint={notice ?? hint}>
@@ -412,12 +424,12 @@ function Answer({
           ? t('You cannot stop it', 'Du kannst es nicht stoppen')
           : t('Let it happen', 'Zulassen')}
       </Button>
-      {answers.map((move) => (
-        <Button key={move.cardId} variant="glow" data-spot="counter" onClick={() => play(move)}>
+      {answers.map(({ move, cardId }) => (
+        <Button key={cardId} variant="glow" data-spot="counter" onClick={() => play(move)}>
           {view.step === 'nine'
             ? t('Send it back with the', 'Zurück mit')
             : t('Stop it with the', 'Stoppen mit')}{' '}
-          {nameOfCard(hand.find((card) => card.id === move.cardId) ?? pending.card)}
+          {nameOfCard(hand.find((card) => card.id === cardId) ?? pending.card)}
         </Button>
       ))}
     </ActionPanel>
@@ -449,8 +461,8 @@ function Realm({
   const goal = goalFor(player, view.seats)
   const points = pointsOf(player)
   const foe = areFoes(view.seats, view.me, seat)
-  const isShown = ({ id }: Card) =>
-    view.turn === view.me && view.shown.some((card) => card.id === id)
+  /** It lies in the middle or below for the moment. */
+  const isShown = ({ id }: Card) => view.shown.some((card) => card.id === id)
   const open = seat !== view.me && player.hand
   /** Two enemies share the width. */
   const small = foe && view.seats > 2
@@ -515,10 +527,10 @@ function Realm({
             key={place.card.id}
             place={place}
             guarded={isGuarded(player, place)}
-            lit={aims.has(topOf(place).id)}
-            aimed={aim === topOf(place).id}
+            aims={aims}
+            aim={aim}
             from={`seat-${place.thieves.at(-1)?.seat ?? place.owner}`}
-            onAim={() => onAim(topOf(place).id)}
+            onAim={onAim}
           />
         ))}
         {open && (
@@ -552,76 +564,107 @@ function Realm({
 function Place({
   place,
   guarded,
-  lit,
-  aimed,
+  aims,
+  aim,
   from,
   onAim,
 }: {
   place: CuttlePlace
   guarded: boolean
-  lit: boolean
-  aimed: boolean
+  aims: ReadonlySet<string>
+  aim: string | null
   from: string
-  onAim: () => void
+  onAim: (id: string) => void
 }) {
   const thief = place.thieves.at(-1)
-  return (
-    <button
-      type="button"
-      disabled={!lit}
-      aria-pressed={aimed}
-      aria-label={`${nameOfCard(place.card)}${
-        thief
-          ? t(
-              `, stolen by a ${rankName(thief.card.rank)}`,
-              `, gestohlen von: ${rankName(thief.card.rank)}`,
-            )
-          : ''
-      }${guarded ? t(', protected', ', geschützt') : ''}`}
-      onClick={onAim}
-      className={cn(
-        'relative aspect-[5/7] h-full max-h-28 min-w-8 shrink rounded-card',
-        lit && 'animate-beckon text-danger outline-3 outline-danger',
-        aimed && 'outline-4 outline-light',
-      )}
+  const top = topOf(place).id
+  /** Some cards can aim at the thief alone, or at the stolen card with all that lies on it. */
+  const both = thief && aims.has(top) && aims.has(place.card.id)
+  const target = aims.has(place.card.id) ? place.card.id : top
+  const look = (id: string) =>
+    cn(
+      aims.has(id) && 'animate-beckon text-danger outline-3 outline-danger',
+      aim === id && 'outline-4 outline-light',
+    )
+  const thiefCard = thief && (
+    <span
+      data-card={thief.card.id}
+      data-from={from}
+      data-to=""
+      style={travels(thief.card.id, 'monster')}
+      className="block size-full"
     >
-      <span
-        data-card={place.card.id}
-        data-from={from}
-        // Only a Nine lifts a card from the table without scrapping it. It goes onto the deck.
-        data-to=""
-        style={travels(place.card.id, 'monster')}
-        className="block size-full"
+      <CardFace card={thief.card} game="cuttle" className="shadow-lift" />
+    </span>
+  )
+  const corner = 'absolute top-1/2 left-1/3 aspect-[5/7] h-3/5 rounded-card'
+  return (
+    <span className="relative block aspect-[5/7] h-full max-h-28 min-w-8 shrink">
+      <button
+        type="button"
+        disabled={!aims.has(target)}
+        aria-pressed={aim === target}
+        aria-label={`${nameOfCard(place.card)}${
+          thief
+            ? t(
+                `, stolen by a ${rankName(thief.card.rank)}`,
+                `, gestohlen von: ${rankName(thief.card.rank)}`,
+              )
+            : ''
+        }${guarded ? t(', protected', ', geschützt') : ''}`}
+        onClick={() => onAim(target)}
+        className={cn('relative block size-full rounded-card', look(target))}
       >
-        <CardFace
-          card={place.card}
-          game="cuttle"
-          className={cn(place.card.rank > 10 && 'outline-2 outline-light/60')}
-        />
-      </span>
-      {thief && (
         <span
-          data-card={thief.card.id}
+          data-card={place.card.id}
           data-from={from}
+          // Only a Nine lifts a card from the table without scrapping it. It goes onto the deck.
           data-to=""
-          style={travels(thief.card.id, 'monster')}
-          className="absolute top-1/2 left-1/3 aspect-[5/7] h-3/5"
+          style={travels(place.card.id, 'monster')}
+          className="block size-full"
         >
-          <CardFace card={thief.card} game="cuttle" className="shadow-lift" />
+          <CardFace
+            card={place.card}
+            game="cuttle"
+            className={cn(place.card.rank > 10 && 'outline-2 outline-light/60')}
+          />
         </span>
+        {thief && !both && <span className={corner}>{thiefCard}</span>}
+        {guarded && (
+          <Lock
+            aria-hidden="true"
+            className="absolute right-0.5 bottom-0.5 size-4.5 rounded-full bg-ground/85 p-0.5 text-light"
+          />
+        )}
+      </button>
+      {both && (
+        <button
+          type="button"
+          aria-pressed={aim === top}
+          aria-label={t(
+            `Only the ${rankName(thief.card.rank)} on top`,
+            `Nur: ${rankName(thief.card.rank)}, obenauf`,
+          )}
+          onClick={() => onAim(top)}
+          className={cn(corner, look(top))}
+        >
+          {thiefCard}
+        </button>
       )}
-      {guarded && (
-        <Lock
-          aria-hidden="true"
-          className="absolute right-0.5 bottom-0.5 size-4.5 rounded-full bg-ground/85 p-0.5 text-light"
-        />
-      )}
-    </button>
+    </span>
   )
 }
 
 /** Deck and scrap pile, and between them the spell that everybody may still answer. */
-function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => string }) {
+function Middle({
+  view,
+  nameOf,
+  shown,
+}: {
+  view: CuttleView
+  nameOf: (seat: number) => string
+  shown: readonly Card[]
+}) {
   const { pending, scrap } = view
   const played = pending ? [pending.card, ...pending.twos] : []
   // A spell that still asks for a choice is scrapped already, but it lies in the middle.
@@ -640,7 +683,22 @@ function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => 
         )}
       </span>
       <div className="flex h-full flex-1 items-center justify-center">
+        {shown.map((card, i) => (
+          <span
+            key={card.id}
+            role="img"
+            aria-label={nameOfCard(card)}
+            data-card={card.id}
+            data-from={view.step === 'four' ? `seat-${pending?.seat ?? view.turn}` : ''}
+            data-to={view.step === 'four' ? `seat-${pending?.seat ?? view.turn}` : ''}
+            style={travels(card.id, 'played')}
+            className={cn('aspect-[5/7] h-full rounded-card shadow-lift', i > 0 && 'ml-1')}
+          >
+            <CardFace card={card} game="cuttle" />
+          </span>
+        ))}
         {pending &&
+          shown.length === 0 &&
           played.map((card, i) => (
             <span
               key={card.id}

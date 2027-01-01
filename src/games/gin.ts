@@ -143,8 +143,25 @@ function arrangements(cards: readonly Card[]): Arrangement[] {
 const lightest = <T extends { deadwood: Card[] }>(list: readonly T[]) =>
   list.reduce((best, next) => (totalOf(next.deadwood) < totalOf(best.deadwood) ? next : best))
 
-/** The arrangement with the least deadwood. */
-export const arrange = (cards: readonly Card[]): Arrangement => lightest(arrangements(cards))
+/** How many cards of the others would fit onto these melds. */
+const openings = ({ melds }: Arrangement, own: readonly Card[]) =>
+  cardsOf(range(1, 13)).filter(
+    (card) =>
+      !own.some(({ id }) => id === card.id) && melds.some((meld) => extendsMeld(meld, card)),
+  ).length
+
+/** The arrangement with the least deadwood. Of equal ones, others can add the least to it. */
+export function arrange(cards: readonly Card[]): Arrangement {
+  const all = arrangements(cards)
+  const least = totalOf(lightest(all).deadwood)
+  const [first, ...rest] = all.filter(({ deadwood }) => totalOf(deadwood) === least)
+  return rest.length === 0
+    ? first!
+    : rest.reduce(
+        (best, next) => (openings(next, cards) < openings(best, cards) ? next : best),
+        first!,
+      )
+}
 /** What is left when this card is thrown away. */
 export const deadwoodWithout = (cards: readonly Card[], card: Card) =>
   totalOf(arrange(cards.filter((c) => c !== card)).deadwood)

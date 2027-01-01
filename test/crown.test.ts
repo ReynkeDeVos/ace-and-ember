@@ -120,3 +120,40 @@ test('enough corruption fills the hand and costs two cards', () => {
     crown.play(state, 0, { type: 'place', cardId: me.hand[0]!.id, zone: 'corruption' }).ok,
   ).toBe(false)
 })
+
+test('the Jester comes first, and every heart is cast before any diamond', () => {
+  const start = duel(
+    {
+      hand: [card(2, 'hearts'), card(1, 'diamonds')],
+      placed: { attack: [], defense: [], spell: [card(5, 'diamonds')] },
+    },
+    {
+      weapons: [card(5, 'clubs')],
+      placed: { attack: [], defense: [], spell: [card(4, 'hearts')] },
+    },
+  )
+  // One card is left, and both want it. The weapon is not broken yet, so nobody can draw it.
+  const last = { ...start, jester: 1 as const, deck: [card(9, 'hearts')], discard: [] }
+  const { report } = place(last, 'hearts-2', 'spell')
+  expect(report?.[1]).toMatchObject({ siphoned: 1, shattered: [{ id: 'clubs-5' }] })
+  // The cards of the hands were thrown away before, so they are shuffled for the second one.
+  expect(report?.[0].siphoned).toBe(1)
+})
+
+test('cards that do nothing are thrown away before the fight, so they can be drawn in it', () => {
+  const start = duel(
+    {
+      hand: [card(4, 'hearts'), card(1, 'diamonds')],
+      armor: [card(5, 'spades')],
+      placed: {
+        attack: [],
+        defense: [card(3, 'clubs'), card(5, 'diamonds'), card(6, 'diamonds')],
+        spell: [card(2, 'hearts')],
+      },
+    },
+    { hand: [], weapons: [card(10, 'clubs')] },
+  )
+  const state = place({ ...start, deck: [], discard: [] }, 'hearts-4', 'spell')
+  // Three are due. One comes from the hand, the others are the wrong club and both equal spells.
+  expect(state.report?.[0].drew).toBe(3)
+})

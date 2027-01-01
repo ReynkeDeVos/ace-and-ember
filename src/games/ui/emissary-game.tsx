@@ -92,7 +92,6 @@ function Journey({ onRestart }: { onRestart: () => void }) {
     JSON.stringify(replay.before.last) !== JSON.stringify(state.last)
   const trump = trumpOf(state)
   const swaps = helper !== null && suitOf(state, helper) === 'spades'
-  const canSwap = state.rulers.some((_, i) => i !== state.at && !state.won.includes(i))
 
   function play(action: EmissaryAction) {
     if (!act(action)) return
@@ -120,7 +119,8 @@ function Journey({ onRestart }: { onRestart: () => void }) {
           const spent = state.spent.includes(i)
           const here = state.at === i
           const asked = helper !== null && 'place' in helper && helper.place === i
-          const helps = won && !spent && (ruler.suit !== 'spades' || canSwap)
+          const helps =
+            won && !spent && !helpBlocked(state) && (ruler.suit !== 'spades' || canSwap(state))
           const open =
             !end &&
             // A ruler who was asked can be tapped again to think better of it.
@@ -230,6 +230,9 @@ function Journey({ onRestart }: { onRestart: () => void }) {
   )
 }
 
+/** At the last court nobody is left to take its place. */
+const canSwap = (state: EmissaryState) =>
+  state.rulers.some((_, i) => i !== state.at && !state.won.includes(i))
 const suitOf = (state: EmissaryState, helper: Helper) =>
   'suit' in helper ? helper.suit : state.rulers[helper.place]?.suit
 
@@ -394,7 +397,9 @@ function Advisors({
             size="small"
             variant={chosen ? 'glow' : 'quiet'}
             aria-pressed={chosen}
-            disabled={tired || !!helpBlocked(state) || over}
+            disabled={
+              tired || over || !!helpBlocked(state) || (suit === 'spades' && !canSwap(state))
+            }
             aria-label={t(
               `${suitName(suit)} advisor: ${HELP()[suit].long}`,
               `Berater ${suitName(suit)}: ${HELP()[suit].long}`,
@@ -525,8 +530,8 @@ function Moves({
           lost
             ? missing < 0
               ? t(
-                  'Too many wins. Only new cards or luck can save you.',
-                  'Zu viele Siege. Nur neue Karten oder Glück können dich retten.',
+                  'Too many wins. This court can no longer be won over.',
+                  'Zu viele Siege. Dieser Hof ist nicht mehr zu gewinnen.',
                 )
               : t(
                   'Not enough debates left. Ask someone for more cards.',
@@ -606,10 +611,15 @@ function EmissaryEnding({
       last={
         won
           ? t('The last ruler nods.', 'Der letzte Herrscher nickt.')
-          : t(
-              `${times(state.scored.length, 'win')}, but the court wanted ${goal}.`,
-              `${mal(state.scored.length, 'Sieg', 'Siege')}, aber der Hof wollte ${goal}.`,
-            )
+          : state.scored.length === goal
+            ? t(
+                'No card is left to talk about.',
+                'Es gibt keine Karte mehr, über die ihr reden könnt.',
+              )
+            : t(
+                `${times(state.scored.length, 'win')}, but the court wanted ${goal}.`,
+                `${mal(state.scored.length, 'Sieg', 'Siege')}, aber der Hof wollte ${goal}.`,
+              )
       }
       hero={
         ruler && (

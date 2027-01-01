@@ -95,3 +95,10 @@ test('laying off fills a run before a set, so the next card can follow', () => {
   const done = mustPlay(gin, s, { type: 'knock', cardId: 'spades-13' })
   expect(ids(done.result?.rival?.laidOff ?? [])).toEqual(['hearts-7', 'hearts-8'])
 })
+
+test('of two equal arrangements the knocker lays down the one that helps the other side least', () => {
+  const s = start('5c 5d 5s 5h 6h 7h 8h 2c 3d 4s 13s', '10c 10d 10h 9c 9d 9s 4h 1c 2d 3s')
+  const done = mustPlay(gin, s, { type: 'knock', cardId: 'spades-13' })
+  // With four 5s the 4 of Hearts finds no run.
+  expect(done.result).toMatchObject({ kind: 'knock', winner: 0, points: 1 })
+})

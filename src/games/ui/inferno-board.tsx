@@ -62,7 +62,7 @@ export function lastWords(view: InfernoView) {
         `The ${enemy} hits for ${incomingDamage(view)}.`,
         `${enemy} trifft für ${incomingDamage(view)}.`,
       )
-    : t('No card is left to play.', 'Keine Karte ist mehr zum Spielen da.')
+    : t('No card is left.', 'Keine Karte ist mehr da.')
 }
 
 /** What the person at the phone has to decide. */

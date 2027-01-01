@@ -36,8 +36,8 @@ export function Duel52Rules() {
       <Part title={t('Your turn', 'Dein Zug')}>
         <p>
           {t(
-            'Draw a card, then use three actions. The first turn has only two.',
-            'Zieh eine Karte, dann nutze drei Aktionen. Der allererste Zug hat nur zwei.',
+            'Draw a card, then use three actions. With two players the very first turn has only two.',
+            'Zieh eine Karte, dann nutze drei Aktionen. Zu zweit hat der allererste Zug nur zwei.',
           )}
         </p>
         <p>
@@ -76,11 +76,13 @@ export function Duel52Rules() {
           {t(
             <>
               <strong>Pair up</strong> two open cards of the same number in a lane. They attack as
-              one, for a single action and two damage.
+              one, for a single action and two damage. Two Tens deal two damage to the card you tap
+              first, and one to the next.
             </>,
             <>
               <strong>Paar bilden:</strong> zwei offene Karten derselben Zahl in einer Bahn. Sie
-              greifen gemeinsam an, für eine einzige Aktion und zwei Schaden.
+              greifen gemeinsam an, für eine einzige Aktion und zwei Schaden. Zwei Zehnen machen
+              zwei Schaden an der Karte, die du zuerst antippst, und einen an der nächsten.
             </>,
           )}
         </p>
@@ -136,12 +138,24 @@ export function Duel52Rules() {
             'Ihr spielt alle gegeneinander in vier Bahnen, ohne schlafende Karten. Du hältst eine Bahn, solange du dort allein bist. Ist der Nachziehstapel leer, gewinnt sofort, wer zwei Bahnen hält.',
           )}
         </p>
+        <p>
+          {t(
+            'You use the whole deck and begin with six cards each. The first turn has one action, the second has two. An open Jack protects the cards of its owner from both others, and a Ten may hit one card of each.',
+            'Ihr spielt mit dem ganzen Deck und beginnt mit je sechs Karten. Der erste Zug hat eine Aktion, der zweite zwei. Ein offener Bube schützt die Karten seiner Seite vor beiden anderen, und eine Zehn darf bei jedem von ihnen eine Karte treffen.',
+          )}
+        </p>
       </Part>
       <Part title={t('Four players', 'Zu viert')}>
         <p>
           {t(
             'Two against two, partners sit across from each other. Partners share the lanes, but nobody may look at cards that lie face down, not even at their own.',
             'Zwei gegen zwei. Im Team sitzt ihr euch gegenüber und teilt euch die Bahnen. Niemand darf verdeckte Karten ansehen, auch nicht die eigenen.',
+          )}
+        </p>
+        <p>
+          {t(
+            'You use the whole deck and begin with six cards each. The first turn has one action, the second and the third have two.',
+            'Ihr spielt mit dem ganzen Deck und beginnt mit je sechs Karten. Der erste Zug hat eine Aktion, der zweite und der dritte haben zwei.',
           )}
         </p>
       </Part>
@@ -339,8 +353,14 @@ export function CuttleRules() {
         />
         <p>
           {t(
-            'A Two can be stopped by another Two.',
-            'Eine Zwei kann von einer anderen Zwei gestoppt werden.',
+            'A Two can be stopped by another Two. Nobody can throw a Two at somebody who has a Queen on the table.',
+            'Eine Zwei kann von einer anderen Zwei gestoppt werden. Gegen jemanden mit einer Dame auf dem Tisch kann niemand eine Zwei werfen.',
+          )}
+        </p>
+        <p>
+          {t(
+            'Where a thief lies on a card, a Two or a Nine can take the thief alone, and the stolen card goes back. Or it takes the card below with everything on it. Points are safe from a Two.',
+            'Liegt ein Dieb auf einer Karte, kann eine Zwei oder Neun nur den Dieb treffen, dann geht die gestohlene Karte zurück. Oder sie trifft die Karte darunter mit allem, was auf ihr liegt. Punkte sind vor einer Zwei sicher.',
           )}
         </p>
       </Part>
@@ -364,8 +384,8 @@ export function CuttleRules() {
             [
               t('Queen', 'Dame'),
               t(
-                'Protects your other cards from everything that aims at one card.',
-                'Schützt deine anderen Karten vor allem, was auf eine einzelne Karte zielt.',
+                'Protects your other cards from everything that aims at one card. Two Queens protect each other.',
+                'Schützt deine anderen Karten vor allem, was auf eine einzelne Karte zielt. Zwei Damen schützen sich gegenseitig.',
               ),
             ],
             [t('King', 'König'), t('Lowers your goal.', 'Senkt dein Ziel.')],
@@ -535,10 +555,16 @@ export function CrownRules() {
           )}
         </p>
         <SuitRule suit="clubs">
-          {t('your defence joins your attack.', 'Deine Abwehr zählt zu deinem Angriff dazu.')}
+          {t(
+            'your defence joins your attack, and no defence is left.',
+            'Deine Abwehr zählt zu deinem Angriff dazu, und du hast keine Abwehr mehr.',
+          )}
         </SuitRule>
         <SuitRule suit="spades">
-          {t('your attack joins your defence.', 'Dein Angriff zählt zu deiner Abwehr dazu.')}
+          {t(
+            'your attack joins your defence, and no attack is left.',
+            'Dein Angriff zählt zu deiner Abwehr dazu, und du hast keinen Angriff mehr.',
+          )}
         </SuitRule>
         <SuitRule suit="hearts">
           {t(
@@ -548,24 +574,24 @@ export function CrownRules() {
         </SuitRule>
         <SuitRule suit="diamonds">
           {t(
-            'breaks the lowest enemy equipment, and all of this number.',
-            'Zerbricht die niedrigste gegnerische Ausrüstung und alle Karten dieser Zahl.',
+            'first breaks all enemy equipment with this number, then the lowest card that is left. Between a weapon and armour with the same number the armour breaks.',
+            'Zerbricht erst alle gegnerische Ausrüstung mit dieser Zahl, dann die niedrigste, die noch übrig ist. Bei gleicher Zahl zerbricht die Rüstung vor der Waffe.',
           )}
         </SuitRule>
       </Part>
       <Part title={t('Corruption', 'Verderbnis')}>
         <p>
           {t(
-            'Cards you put aside here wait. Once you have as many as your royal has health, all of them come to your hand. In that round you throw two cards away instead of one, and nothing can go into corruption.',
-            'Karten, die du hier beiseitelegst, warten. Sind es so viele, wie deine Figur Leben hat, kommen alle auf deine Hand. In dieser Runde wirfst du zwei Karten ab statt einer, und nichts kann in die Verderbnis.',
+            'Cards you put aside here wait. Once you have as many as your royal has health at the start, all of them come to your hand. In that round you throw two cards away instead of one, and you cannot put a card there yourself.',
+            'Karten, die du hier beiseitelegst, warten. Sind es so viele, wie deine Figur am Anfang Leben hat, kommen alle auf deine Hand. In dieser Runde wirfst du zwei Karten ab statt einer und kannst selbst keine dorthin legen.',
           )}
         </p>
       </Part>
       <Part title={t('A royal falls', 'Eine Figur fällt')}>
         <p>
           {t(
-            'Its weapons and armour are gone and the next one steps in with full health. At the start of a round you draw 3, 4 or 5 cards, as many as your royal has health.',
-            'Ihre Waffen und ihre Rüstung sind weg, und die nächste kommt mit vollem Leben. Zu Beginn einer Runde ziehst du 3, 4 oder 5 Karten, so viele, wie deine Figur Leben hat.',
+            'Its weapons and armour are gone and the next one steps in with full health. At the start of a round you draw 3, 4 or 5 cards, as many as your royal has health at the start.',
+            'Ihre Waffen und ihre Rüstung sind weg, und die nächste kommt mit vollem Leben. Zu Beginn einer Runde ziehst du 3, 4 oder 5 Karten, so viele, wie deine Figur am Anfang Leben hat.',
           )}
         </p>
       </Part>
@@ -881,13 +907,15 @@ export function DuelsRules() {
           {t(
             <>
               <strong>Save for a level:</strong> lay any cards beside it, in one action or in
-              several. Once they add up to the number on your sheet, you reach it. The cards leave
-              the game, and what you get lasts for the whole duel.
+              several. Once they add up to the number on your sheet, you reach it. An ace counts 1,
+              a Jack 11, a Queen 12 and a King 13. The cards leave the game, and what you get lasts
+              for the whole duel.
             </>,
             <>
               <strong>Für eine Stufe sparen:</strong> Leg beliebige Karten zur Seite, in einer
               Aktion oder in mehreren. Ergeben sie zusammen die Zahl auf deinem Bogen, erreichst du
-              sie. Die Karten verlassen das Spiel, und was du bekommst, gilt für das ganze Duell.
+              sie. Ein Ass zählt 1, ein Bube 11, eine Dame 12 und ein König 13. Die Karten verlassen
+              das Spiel, und was du bekommst, gilt für das ganze Duell.
             </>,
           )}
         </p>

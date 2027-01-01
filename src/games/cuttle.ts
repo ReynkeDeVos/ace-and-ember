@@ -175,6 +175,20 @@ export const topOf = ({ card, thieves }: CuttlePlace) => thieves.at(-1)?.card ??
 /** A Queen guards everything but herself. Two Queens guard each other. */
 export const isGuarded = (player: Field, place: CuttlePlace) =>
   count(player, 12) - (place.card.rank === 12 ? 1 : 0) > 0
+/**
+ * What a Two or a Nine may aim at in one place: the top thief alone, which sets the stolen card free,
+ * or the stolen card with every thief on it. A Two never aims at points.
+ */
+function aimsAt(player: Field, place: CuttlePlace, rank: 2 | 9): Card[] {
+  const { card, thieves } = place
+  const cards: Card[] = []
+  const thief = thieves.at(-1)?.card
+  // A stolen Queen still guards the thief on top of her.
+  if (thief && count(player, 12) === 0) cards.push(thief)
+  const lasts = player.royals.includes(place)
+  if ((rank === 9 || lasts) && !isGuarded(player, place)) cards.push(card)
+  return cards
+}
 
 /** What a Two may scrap and a Joker may take: royals, glasses and the top thief of stolen points. */
 export const lastingPlaces = (player: Field) => [
@@ -223,11 +237,11 @@ const outcomeFor = (state: CuttleState, seat: number) =>
     state.seats === 4 ? seat % 2 : seat,
   )
 
-/** Finds a card on the table by the card on top of it. */
-function find(state: CuttleState, topId: string) {
+/** Finds a place on the table by its card or by the thief on top of it. */
+function find(state: CuttleState, id: string) {
   for (const [seat, player] of state.players.entries())
     for (const list of ['points', 'royals'] as const) {
-      const place = player[list].find((other) => topOf(other).id === topId)
+      const place = player[list].find((other) => other.card.id === id || topOf(other).id === id)
       if (place) return { seat, list, place }
     }
   return null
@@ -237,14 +251,21 @@ function take(state: CuttleState, { seat, list, place }: NonNullable<ReturnType<
   player[list] = player[list].filter((other) => other !== place)
 }
 
-/** Lifts the top card off the table. What it had stolen goes back to its last holder. */
-function lift(state: CuttleState, topId: string): Card | null {
-  const spot = find(state, topId)
+/**
+ * Lifts a card off the table. What a thief had stolen goes back to its last holder. Whoever lies on
+ * the lifted card itself is scrapped.
+ */
+function lift(state: CuttleState, id: string): Card | null {
+  const spot = find(state, id)
   if (!spot) return null
   take(state, spot)
   const { place, list } = spot
+  if (place.card.id === id) {
+    state.scrap.push(...place.thieves.map((thief) => thief.card))
+    return place.card
+  }
   const thief = place.thieves.pop()
-  if (!thief) return place.card
+  if (!thief) return null
   state.players[place.thieves.at(-1)?.seat ?? place.owner]![list].push(place)
   return thief.card
 }
@@ -434,8 +455,14 @@ function playsWith(state: CuttleState, cards: readonly Card[]): CuttleAction[] {
   return cards.flatMap((card): CuttleAction[] => {
     const cardId = card.id
     const oneOff = { type: 'oneOff', cardId } as const
-    const aimed = (place: CuttlePlace) =>
-      ({ type: 'oneOff', cardId, targetId: topOf(place).id }) as const
+    const aimed = (rank: 2 | 9) =>
+      foes.flatMap((seat) =>
+        allPlaces(players[seat]!).flatMap((place) =>
+          aimsAt(players[seat]!, place, rank).map(
+            ({ id }) => ({ type: 'oneOff', cardId, targetId: id }) as const,
+          ),
+        ),
+      )
     const moves: CuttleAction[] = []
     if (card.rank > 0 && card.rank <= 10) {
       moves.push({ type: 'points', cardId })
@@ -460,20 +487,22 @@ function playsWith(state: CuttleState, cards: readonly Card[]): CuttleAction[] {
         moves.push(oneOff)
         break
       case 2:
-        moves.push(...aims(lastingPlaces).map(aimed))
+        moves.push(...aimed(2))
         break
       case 3:
-        if (returnable(state).length > 0) moves.push(oneOff)
+        // A Seven that still waits for its card is not in the scrap pile yet.
+        if (returnable(state.step === 'seven' ? { scrap: state.scrap.slice(0, -1) } : state).length)
+          moves.push(oneOff)
         break
       case 4:
-        for (const seat of foes) if (players[seat]!.hand.length > 0) moves.push({ ...oneOff, seat })
+        for (const seat of foes) moves.push({ ...oneOff, seat })
         break
       case 5:
       case 7:
         if (deck > 0) moves.push(oneOff)
         break
       case 9:
-        moves.push(...aims(allPlaces).map(aimed))
+        moves.push(...aimed(9))
         break
       default:
     }

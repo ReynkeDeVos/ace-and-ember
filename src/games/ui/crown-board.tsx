@@ -58,8 +58,8 @@ function effectOf({ mine }: CrownView, card: Card, zone: Zone): string {
     if (mine.placed.spell.filter((other) => other.suit === opposite).length === 1)
       return t('Attack and defence drop to 0', 'Angriff und Abwehr fallen auf 0')
     return {
-      clubs: t('Defence joins attack', 'Abwehr zählt zum Angriff'),
-      spades: t('Attack joins defence', 'Angriff zählt zur Abwehr'),
+      clubs: t('Defence moves to attack', 'Abwehr geht in den Angriff'),
+      spades: t('Attack moves to defence', 'Angriff geht in die Abwehr'),
       hearts: t('Draws corruption', 'Zieht Verderbnis an'),
       diamonds: t('Breaks equipment', 'Zerbricht Ausrüstung'),
     }[suit ?? 'clubs']
@@ -466,7 +466,8 @@ export function newsOf(
       : placedIn(view.theirs, each) > placedIn(before.theirs, each),
   )
   const placed = own && before.mine.hand.find(({ id }) => !view.mine.hand.some((c) => c.id === id))
-  const where = zone ? ZONE()[zone].name : ''
+  const lying = zone ? placedIn(own ? view.mine : view.theirs, zone) : 0
+  const where = `${zone ? ZONE()[zone].name : ''}${lying > 1 ? t(`, now ${lying} there`, `, dort liegen jetzt ${lying}`) : ''}`
   const who = nameOf(before.turn)
   return placed
     ? t(

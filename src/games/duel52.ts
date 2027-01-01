@@ -262,7 +262,10 @@ export const ROLES = spoken((): Record<number, { name: string; word: string; pow
   7: {
     name: t('Life mage', 'Lebensmagierin'),
     word: t('Heal', 'Heilen'),
-    power: t('Heal all your cards in every lane.', 'Heile alle deine Karten in jeder Bahn.'),
+    power: t(
+      'Heals up to two damage on each of your cards, in every lane.',
+      'Heilt bei jeder deiner Karten bis zu zwei Schaden, in jeder Bahn.',
+    ),
   },
   8: {
     name: t('Spiked soldier', 'Stachelsoldat'),
@@ -273,8 +276,8 @@ export const ROLES = spoken((): Record<number, { name: string; word: string; pow
     name: t('Ninja', 'Ninja'),
     word: t('Nimble', 'Flink'),
     power: t(
-      'Never freezes, ignores spikes and hits a Jack twice as hard.',
-      'Friert nie ein, ignoriert Stacheln und trifft einen Buben doppelt so hart.',
+      'Never freezes, ignores spikes and hits a Jack for one more. A Ten never hits it together with another card.',
+      'Friert nie ein, ignoriert Stacheln und trifft einen Buben für einen Schaden mehr. Eine Zehn trifft sie nie zusammen mit einer anderen Karte.',
     ),
   },
   10: {
@@ -339,8 +342,8 @@ export const HERO_POWERS = spoken((): Record<number, string> => ({
     'Kommt offen in eine Bahn. Wer ihn angreift, nimmt einen Schaden.',
   ),
   9: t(
-    'Enters a lane open. Never freezes and hits a Jack twice as hard.',
-    'Kommt offen in eine Bahn. Friert nie ein und trifft einen Buben doppelt so hart.',
+    'Enters a lane open. Never freezes and hits a Jack for one more.',
+    'Kommt offen in eine Bahn. Friert nie ein und trifft einen Buben für einen Schaden mehr.',
   ),
   10: t(
     'Enters a lane open. Hits two cards with one attack.',
@@ -384,7 +387,10 @@ export const BANNER_POWERS = spoken((): Record<number, string> => ({
     'Your Sixes also keep new enemies out of the lane for one turn.',
     'Deine Sechsen halten außerdem für einen Zug neue Gegner aus der Bahn.',
   ),
-  7: t('Your Twos also heal all your cards.', 'Deine Zweien heilen außerdem alle deine Karten.'),
+  7: t(
+    'Your Twos also heal up to two damage on each of your cards.',
+    'Deine Zweien heilen außerdem bei jeder deiner Karten bis zu zwei Schaden.',
+  ),
   8: t('Your Fours also have spikes.', 'Deine Vieren haben außerdem Stacheln.'),
   9: t('Your Nines hit a Jack for three.', 'Deine Neunen treffen einen Buben für drei.'),
   10: t(
@@ -721,6 +727,12 @@ function heal(state: Duel52State, side: number, unit: Unit, tell: Tell) {
   if (hurtUnits.length > 0) tell('heal', { uid: unit.uid, targets: uidsOf(hurtUnits) })
 }
 
+function turnOver(unit: Unit) {
+  unit.open = true
+  // An open Nine cannot be frozen, so the ice breaks.
+  if (unit.card.rank === 9) unit.frozen = false
+}
+
 /** Starts the power of a card that was turned over or called again. */
 function activate(state: Duel52State, side: number, unit: Unit, tell: Tell) {
   const lane = laneOf(state, unit.uid)
@@ -750,7 +762,7 @@ function activate(state: Duel52State, side: number, unit: Unit, tell: Tell) {
       break
     case 5: {
       const closed = area.filter((u) => !u.open && !u.rushed && !isAsleep(u, state.deck.length))
-      for (const u of closed) u.open = true
+      for (const u of closed) turnOver(u)
       if (closed.length > 0) tell('flip', { lane, uid: unit.uid, targets: uidsOf(closed) })
       queue(state, closed)
       break
@@ -854,8 +866,28 @@ const isSpent = (state: Duel52State, side: number) =>
   state.hands.every((hand, seat) => sideOf(state, seat) !== side || hand.length === 0) &&
   !(state.heroes[side]?.state === 'ready' && isWarrior(state.heroes[side].card.rank))
 
+/** Three open cards of one side in a lane let the other side raise a fort there. */
+function fortLanes(state: Duel52State, side: number) {
+  const foe = sideOf(state, (state.turn + 1) % state.seats)
+  return state.lanes
+    .flatMap((sides, lane) =>
+      side !== foe &&
+      state.won[lane] === null &&
+      !state.built[lane]![foe] &&
+      sides[side]!.filter((unit) => unit.open).length >= 3
+        ? [lane]
+        : [],
+    )
+    .slice(0, state.forts.length)
+}
+
 function checkLanes(state: Duel52State, tell: Tell) {
   if (state.deck.length > 0) return
+  /** A fort is about to rise here, so the lane is not decided yet. */
+  const rising = new Set([
+    ...fortLanes(state, sideOf(state, state.turn)),
+    ...state.prompts.flatMap((prompt) => (prompt.type === 'fort' ? [prompt.lane] : [])),
+  ])
   const sides = sidesOf(state)
   for (const [lane, units] of state.lanes.entries()) {
     const holder = sides.filter((side) => units[side]!.length > 0)
@@ -864,6 +896,7 @@ function checkLanes(state: Duel52State, tell: Tell) {
     if (state.seats === 3) state.won[lane] = alone
     else if (
       state.won[lane] === null &&
+      !rising.has(lane) &&
       alone !== null &&
       sides.every((side) => side === alone || isSpent(state, side))
     ) {
@@ -876,6 +909,7 @@ function checkLanes(state: Duel52State, tell: Tell) {
   const winner = [mine, ...sides].find((side) => held(side) >= 2)
   // Nobody is left to fight and nobody can come: the lanes decide.
   const settled =
+    rising.size === 0 &&
     sides.every((side) => isSpent(state, side)) &&
     state.lanes.every((units) => units.filter((side) => side.length > 0).length <= 1)
   if (winner !== undefined) finish(state, winner)
@@ -902,22 +936,18 @@ function endTurn(state: Duel52State, tell: Tell) {
   const hero = state.heroes[side]
   if (hero?.state === 'used') hero.state = 'ready'
   state.glimpse = null
+  const crowded = fortLanes(state, side)
   state.turns += 1
   state.turn = (state.turn + 1) % state.seats
   state.actions = actionsOf(state)
-  // Three open cards of one side let the other side raise a fort.
-  const next = sideOf(state, state.turn)
-  const crowded = state.lanes.flatMap((sides, lane) =>
-    state.won[lane] === null &&
-    !state.built[lane]![next] &&
-    sides[side]!.filter((unit) => unit.open).length >= 3
-      ? [lane]
-      : [],
-  )
-  for (const lane of crowded.slice(0, state.forts.length)) {
+  for (const lane of crowded) {
     state.prompts.push({ type: 'fort', lane })
     runPrompts(state, tell)
   }
+  // Nobody sees a new card before the fort is chosen.
+  if (state.prompts.length === 0) drawFirst(state, tell)
+}
+function drawFirst(state: Duel52State, tell: Tell) {
   const card = state.deck.shift()
   if (card) {
     state.hands[state.turn]!.push(card)
@@ -1048,7 +1078,7 @@ function cast(state: Duel52State, action: Duel52Action & { type: 'cast' }, tell:
       state.seen[state.turn]!.push(action.unit!)
       break
     case 5:
-      unit!.open = true
+      turnOver(unit!)
       tell('flip', { uid: unit!.uid, targets: [unit!.uid] })
       activate(state, side, unit!, tell)
       unit!.attacks = 0
@@ -1108,7 +1138,7 @@ function apply(state: Duel52State, action: Duel52Action) {
     }
     case 'flip': {
       const unit = unitOf(state, action.unit)!
-      unit.open = true
+      turnOver(unit)
       state.actions -= 1
       tell('flip', { lane: laneOf(state, unit.uid), uid: unit.uid, targets: [unit.uid] })
       activate(state, side, unit, tell)
@@ -1179,6 +1209,8 @@ function apply(state: Duel52State, action: Duel52Action) {
       break
   }
   runPrompts(state, tell)
+  // Forts are only chosen before the first card of a turn.
+  if (action.type === 'fort' && state.prompts.length === 0) drawFirst(state, tell)
   checkLanes(state, tell)
   if (state.phase === 'over' || state.prompts.length > 0 || state.actions > 0) return
   // A hero may still act without an action.

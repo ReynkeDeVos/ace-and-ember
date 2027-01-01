@@ -304,22 +304,37 @@ function Moves({
       )
     }
     case 'potion': {
-      const gain = Math.min(chosen.rank, MAX_HEALTH - state.health)
+      const gain = state.potionUsed ? 0 : Math.min(chosen.rank, MAX_HEALTH - state.health)
+      /** The very last card of a healthy winner counts on top of the score. */
+      const bonus =
+        state.dungeon.length === 0 &&
+        state.room.filter(Boolean).length === 1 &&
+        state.health + gain === MAX_HEALTH
       return (
         <ActionPanel
           hint={
-            state.potionUsed
+            bonus
               ? t(
-                  'Only one potion heals per room. This one is wasted.',
-                  'Nur ein Trank pro Raum heilt. Dieser wirkt nicht mehr.',
+                  `The last card. With full health it counts ${chosen.rank} extra points.`,
+                  `Die letzte Karte. Bei vollem Leben zählt sie ${chosen.rank} Punkte extra.`,
                 )
-              : t(`Your health stops at ${MAX_HEALTH}.`, `Mehr als ${MAX_HEALTH} Leben geht nicht.`)
+              : state.potionUsed
+                ? t(
+                    'Only one potion heals per room. This one is wasted.',
+                    'Nur ein Trank pro Raum heilt. Dieser wirkt nicht mehr.',
+                  )
+                : t(
+                    `Your health stops at ${MAX_HEALTH}.`,
+                    `Mehr als ${MAX_HEALTH} Leben geht nicht.`,
+                  )
           }
         >
           <Button onClick={() => take()}>
-            {state.potionUsed
-              ? t('Throw it away', 'Wegwerfen')
-              : t(`Drink, gain ${gain} health`, `Trinken, ${gain} Leben dazu`)}
+            {bonus && gain === 0
+              ? t('Take it', 'Nehmen')
+              : state.potionUsed
+                ? t('Throw it away', 'Wegwerfen')
+                : t(`Drink, gain ${gain} health`, `Trinken, ${gain} Leben dazu`)}
           </Button>
         </ActionPanel>
       )

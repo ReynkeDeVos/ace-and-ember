@@ -138,8 +138,15 @@ export const lesson = () =>
         },
         {
           say: t(
-            'The Blade needs consecutive numbers to defend. Mia couldn’t block, so 6 cards became wounds. That leaves her 40 − 6 = 34 life.',
-            'Zum Abwehren braucht die Klinge aufeinanderfolgende Zahlen. Mia konnte nicht abwehren, also wurden 6 Karten zu Wunden. Ihr bleiben 40 − 6 = 34 Leben.',
+            'Mia may block the hit with cards from her hand. The Blade needs consecutive numbers for that. Watch whether she has any.',
+            'Mia darf den Treffer mit Handkarten abwehren. Die Klinge braucht dafür aufeinanderfolgende Zahlen. Achte darauf, ob Mia welche hat.',
+          ),
+          auto: [{ type: 'defend', cardIds: [] }],
+        },
+        {
+          say: t(
+            'Mia blocked nothing, so 6 cards became wounds. That leaves her 40 − 6 = 34 life.',
+            'Mia hat nichts abgewehrt, also wurden 6 Karten zu Wunden. Ihr bleiben 40 − 6 = 34 Leben.',
           ),
           look: [MIA()],
         },
@@ -261,8 +268,15 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Three equal cards deal 11. Mia couldn’t block, so she now has 6 + 11 = 17 wounds. Your three 6s went to your discard pile.',
-            'Drei gleiche Karten machen 11 Schaden. Mia konnte nicht abwehren, also hat sie jetzt 6 + 11 = 17 Wunden. Deine drei Sechsen sind auf der Ablage.',
+            'Three equal cards deal 11 damage. Mia decides again whether she blocks some of it.',
+            'Drei gleiche Karten machen 11 Schaden. Mia entscheidet wieder, ob sie etwas davon abwehrt.',
+          ),
+          auto: [{ type: 'defend', cardIds: [] }],
+        },
+        {
+          say: t(
+            'Mia took the whole hit, so she now has 6 + 11 = 17 wounds. Your three 6s went to your discard pile.',
+            'Mia hat den ganzen Treffer eingesteckt und hat jetzt 6 + 11 = 17 Wunden. Deine drei Sechsen sind auf der Ablage.',
           ),
           look: [MIA()],
         },
@@ -383,6 +397,13 @@ export const lesson = () =>
         },
         {
           say: t(
+            'Your wound has healed already. Now watch whether Mia blocks any of the 9 damage.',
+            'Deine Wunde ist schon geheilt. Achte jetzt darauf, ob Mia etwas von den 9 Schaden abwehrt.',
+          ),
+          auto: [{ type: 'defend', cardIds: [] }],
+        },
+        {
+          say: t(
             'Your top wound moved to your discard pile, leaving 9 wounds. The four hearts went there too. With Rampart empty, its protection ends.',
             'Die oberste Wunde liegt jetzt auf der Ablage. Dir bleiben 9 Wunden. Auch die vier Herzen sind abgelegt, also schützt dich der leere Wall nicht mehr.',
           ),
@@ -401,6 +422,13 @@ export const lesson = () =>
           ),
           do: { type: 'add', slot: 1, cardIds: ids('D5 C5'), fire: true },
           look: [BASH],
+        },
+        {
+          say: t(
+            'Mia has 5 life against 6 damage. Only a block can save her now.',
+            'Mia hat 5 Leben gegen 6 Schaden. Jetzt rettet sie nur noch eine Abwehr.',
+          ),
+          auto: [{ type: 'defend', cardIds: [] }],
         },
         {
           say: t(

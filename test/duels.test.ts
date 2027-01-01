@@ -340,3 +340,13 @@ test('every hero has sound numbers', () => {
     }
   }
 })
+
+test('nobody learns from the game that the other side has nothing to defend with', () => {
+  const hit = { type: 'add', slot: 0, cardIds: ids(cards('4h 4s 4c')), fire: true } as const
+  const mine = { hand: cards('4h 4s 4c 9d 2d') }
+  const bare = must(start(['smith', 'warden'], mine, { hand: cards('7s 8c') }), hit)
+  expect(bare.step).toBe('defend')
+  expect(duels.viewFor(bare, 0)).toMatchObject({ step: 'defend' })
+  const empty = must(start(['smith', 'warden'], mine, { hand: [] }), hit)
+  expect(empty.step).toBe('act')
+})

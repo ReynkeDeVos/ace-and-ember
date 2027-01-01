@@ -8,7 +8,7 @@ export function CaptureRules() {
       <Part title={t('Goal', 'Ziel')}>
         <p>
           {t(
-            'Bring all four aces and all twelve court cards to your side. Then no beast is left. If one of these sixteen is lost for good, the hunt is over.',
+            'Bring all four aces and all twelve court cards to your side, until no beast is left at all. If one of these sixteen is lost for good, the hunt is over.',
             'Bring alle vier Asse und alle zwölf Bildkarten auf deine Seite, bis kein Wesen mehr übrig ist. Geht eine dieser sechzehn endgültig verloren, ist die Jagd vorbei.',
           )}
         </p>
