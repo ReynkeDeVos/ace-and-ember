@@ -93,8 +93,8 @@ function Links({ game }: { game: GameId }) {
                 'Regeln und Videos auf Deutsch kennen wir leider nicht. Unter „Lernen“ zeigen wir dir das ganze Spiel auf Deutsch.',
               )
             : t(
-                'We know of no other rules or video. “Learn” teaches you the whole game.',
-                'Andere Regeln oder Videos kennen wir leider nicht. Unter „Lernen“ zeigen wir dir das ganze Spiel.',
+                'We know of no video in German. “Learn” teaches you the whole game in German too.',
+                'Ein Video auf Deutsch kennen wir leider nicht. Unter „Lernen“ zeigen wir dir das ganze Spiel auf Deutsch.',
               )}
         </p>
       )}
