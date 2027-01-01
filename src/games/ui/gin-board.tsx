@@ -366,8 +366,8 @@ export function newsOf(
 export function resultText({ result }: GinView, nameOf: (seat: number) => string) {
   if (!result?.knocker || result.winner === null)
     return t(
-      'No cards left. This hand does not count.',
-      'Keine Karten mehr. Diese Runde zählt nicht.',
+      'Only two cards are left. This hand does not count.',
+      'Nur noch zwei Karten übrig. Diese Runde zählt nicht.',
     )
   const winner = t(
     does(nameOf(result.winner), 'get'),

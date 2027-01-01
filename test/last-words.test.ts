@@ -24,9 +24,9 @@ test('the last words name the hit, or the hand that ran empty', () => {
   const five = card(5, 'clubs')
   const ten = card(10, 'clubs')
   expect(words({ hands: [[five]] }, attack(five.id))).toMatch(/hits for 10/)
-  expect(words({ hands: [[ten]], damage: 10 }, attack(ten.id))).toBe('No card is left to play.')
+  expect(words({ hands: [[ten]], damage: 10 }, attack(ten.id))).toBe('No card is left.')
   expect(words({ hands: [[ten]], phase: 'suffer' }, { type: 'suffer', cardIds: [ten.id] })).toBe(
-    'No card is left to play.',
+    'No card is left.',
   )
 })
 

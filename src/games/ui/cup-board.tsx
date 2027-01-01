@@ -77,8 +77,8 @@ const SHEET = spoken(() => ({
       {
         n: 7,
         name: t(
-          'Last duel, if this was the first loss of both',
-          'Letztes Duell, falls es für beide die erste Niederlage war',
+          'Last duel, if the loser of 6 had never lost before',
+          'Letztes Duell, falls in 6 jemand zum ersten Mal verliert',
         ),
         from: ['', ''],
       },

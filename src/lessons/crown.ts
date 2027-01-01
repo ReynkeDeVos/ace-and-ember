@@ -68,14 +68,14 @@ export const lesson = () =>
         return {
           ...state,
           rng: 207,
-          jester: 0,
-          turn: 0,
+          jester: 1,
+          turn: 1,
           players: [
             { ...state.players[0], suit: 'hearts', hand: deal('C7 S5 H3') },
             { ...state.players[1], suit: 'spades', hand: deal('C4 S6 D6') },
           ],
           deck: deal(
-            'H7 D3 D4 C8 D10 H10 C5 C9 S3 S2 S8 S9 H1 S1 D8 C2 C6 H4 D1 D2 S4 H9 D7 H8 C3 S10 H2 D9 S7 C1 C10 H5 H6 D5',
+            'C8 D10 H10 H7 D3 D4 C5 C9 S3 S2 S8 S9 H1 S1 D8 C2 C6 H4 D1 D2 S4 H9 D7 H8 C3 S10 H2 D9 S7 C1 C10 H5 H6 D5',
           ),
         }
       },
@@ -88,37 +88,43 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You each have three cards. The first Jester goes to one of you at random. You got it, so you start. Take turns placing one card face down.',
-            'Ihr habt je drei Karten. Das Los hat dir den ersten Narren zugeteilt, also fängst du an. Ihr legt abwechselnd je eine Karte verdeckt aus.',
+            'You each have three cards. The first Jester goes to one of you at random. Mia got it, so Mia starts. Take turns placing one card face down.',
+            'Ihr habt je drei Karten. Das Los hat Mia den ersten Narren zugeteilt, also fängt Mia an. Ihr legt abwechselnd je eine Karte verdeckt aus.',
           ),
         },
         {
           say: t(
-            'A club in attack becomes a weapon. Tap the 7 of Clubs, then Attack. That gives your Jack 7 attack.',
-            'Kreuz im Angriff wird zur Waffe. Tippe auf die Kreuz-7 und dann auf „Angriff“. Damit hat dein Bube 7 Angriff.',
-          ),
-          ...put('clubs-7', 'attack'),
-        },
-        {
-          say: t(
-            'Mia goes next. Watch where the card goes. You can see the chosen spot, but the card stays secret until the fight.',
-            'Jetzt ist Mia dran. Achte darauf, wohin Mia die Karte legt. Du siehst den Platz, die Karte bleibt aber bis zum Kampf geheim.',
+            'Watch where Mia’s card goes. You can see the chosen spot, but the card stays secret until the fight.',
+            'Achte darauf, wohin Mia die Karte legt. Du siehst den Platz, die Karte bleibt aber bis zum Kampf geheim.',
           ),
           auto: [place('clubs-4', 'attack')],
         },
         {
           say: t(
-            'You both have two cards, and Mia just played. Put your 5 of Spades in defence. Spades there become armour worth their number.',
-            'Ihr habt je zwei Karten und Mia hat gerade gelegt. Leg die Pik-5 in die Abwehr. Dort wird Pik zur Rüstung und schützt dich mit seiner Zahl.',
+            'Now it’s your turn. A club in attack becomes a weapon. Tap the 7 of Clubs, then Attack. That gives your Jack 7 attack.',
+            'Jetzt bist du dran. Kreuz im Angriff wird zur Waffe. Tippe auf die Kreuz-7 und dann auf „Angriff“. Damit hat dein Bube 7 Angriff.',
+          ),
+          ...put('clubs-7', 'attack'),
+        },
+        {
+          say: t(
+            'You each have two cards, and you just played. So it’s Mia’s turn again. Watch this one go into defence.',
+            'Ihr habt je zwei Karten, und du hast gerade gelegt. Also ist wieder Mia dran. Diese Karte geht in die Abwehr.',
+          ),
+          auto: [place('spades-6', 'defense')],
+        },
+        {
+          say: t(
+            'Put your 5 of Spades in defence too. Spades there become armour worth their number.',
+            'Leg auch deine Pik-5 in die Abwehr. Dort wird Pik zur Rüstung und schützt dich mit seiner Zahl.',
           ),
           ...put('spades-5', 'defense'),
         },
         {
           say: t(
-            'Mia will place a second card too. You each discard the last card in your hand. Watch both attacks as the hidden cards turn over.',
-            'Auch Mia legt gleich die zweite Karte. Die letzte Handkarte werft ihr beide ab. Achte beim Aufdecken auf beide Angriffe.',
+            'Everyone places all cards but one. You each discarded that last card, and then the hidden cards turned over.',
+            'Jede Seite legt alle Karten bis auf eine aus. Diese letzte habt ihr beide abgeworfen, und dann wurden die verdeckten Karten aufgedeckt.',
           ),
-          auto: [place('spades-6', 'defense')],
         },
         {
           say: t(
@@ -139,10 +145,9 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Your hands are equal again, so the Jester changes sides. Watch Mia start this round with a card in attack.',
-            'Ihr habt wieder gleich viele Karten, also wechselt der Narr die Seite. Achte darauf, wie Mia die Runde mit einer Karte im Angriff eröffnet.',
+            'Your hands are equal again, so the Jester changes sides. This time you start the round.',
+            'Ihr habt wieder gleich viele Karten, also wechselt der Narr die Seite. Diesmal eröffnest du die Runde.',
           ),
-          auto: [place('clubs-8', 'attack')],
         },
         {
           say: t(
@@ -153,10 +158,10 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Your attack is now 7 + 14 = 21. Watch Mia place a card in defence. You won’t know how much it blocks until the reveal.',
-            'Dein Angriff zählt jetzt 7 + 14 = 21. Mia legt gleich eine Karte in die Abwehr. Wie viel sie abfängt, erfährst du beim Aufdecken.',
+            'Your attack is now 7 + 14 = 21. Watch Mia add a card to attack.',
+            'Dein Angriff zählt jetzt 7 + 14 = 21. Mia legt gleich auch eine Karte in den Angriff.',
           ),
-          auto: [place('diamonds-10', 'defense')],
+          auto: [place('clubs-8', 'attack')],
         },
         {
           say: t(
@@ -164,6 +169,13 @@ export const lesson = () =>
             'Leg die Karo-3 in den Angriff. Sie bringt beim Treffer 1 Schaden extra, bei gleicher Zahl auf einer Waffe sogar 2. Deine Waffe ist eine 7, also kommt 1 dazu.',
           ),
           ...put('diamonds-3', 'attack'),
+        },
+        {
+          say: t(
+            'Watch Mia place a card in defence. You won’t know how much it blocks until the reveal.',
+            'Mia legt gleich eine Karte in die Abwehr. Wie viel sie abfängt, erfährst du beim Aufdecken.',
+          ),
+          auto: [place('diamonds-10', 'defense')],
         },
         {
           say: t(
@@ -439,7 +451,7 @@ export const lesson = () =>
             'Watch Mia’s hand shrink from five to three. The King has two extra cards, so Mia can place two before you play.',
             'Achte auf Mias Hand. Mit dem König hat Mia fünf Karten, du hast drei. Deshalb legt Mia zweimal, bis ihr gleich viele habt.',
           ),
-          auto: [place('clubs-5', 'attack'), place('spades-2', 'defense')],
+          auto: [place('clubs-5', 'attack'), place('spades-1', 'defense')],
         },
         {
           say: t(
@@ -453,7 +465,7 @@ export const lesson = () =>
             'Watch Mia add another card to defence. Your weapons alone already give you 10 + 2 = 12 attack.',
             'Mia legt gleich noch eine Karte in die Abwehr. Du hast allein durch deine Waffen schon 10 + 2 = 12 Angriff.',
           ),
-          auto: [place('spades-3', 'defense')],
+          auto: [place('spades-2', 'defense')],
         },
         {
           say: t(
@@ -471,8 +483,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Mia’s 5 couldn’t beat your 8 defence, so the diamond did nothing. Your 12 beat the armour of 3 + 1 = 4. Both your diamonds worked!',
-            'Mias 5 kam nicht durch deine Abwehr von 8, also wirkte Mias Karo nicht. Deine 12 schlug die Rüstung von 3 + 1 = 4. Beide Karos wirkten!',
+            'Mia’s 5 couldn’t beat your 8 defence, so the diamond did nothing. Your 12 beat the armour of 2 + 1 = 3. Both your diamonds worked!',
+            'Mias 5 kam nicht durch deine Abwehr von 8, also wirkte Mias Karo nicht. Deine 12 schlug die Rüstung von 2 + 1 = 3. Beide Karos wirkten!',
           ),
         },
         {

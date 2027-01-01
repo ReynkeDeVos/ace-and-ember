@@ -137,3 +137,8 @@ test('both hands run at once, and neither disturbs the other', () => {
     }
   }
 })
+
+test('a table from before the draw for the first team goes on as it was', () => {
+  const { first: _, ...old } = start()
+  expect(must(old).first).toBe(1)
+})

@@ -449,7 +449,12 @@ function Moves({
       <ActionPanel
         hint={
           !way
-            ? t('This tunnel is cut off from yours.', 'Dieser Gang ist von deinem abgeschnitten.')
+            ? chosen === state.at
+              ? t(
+                  'You stand here, and there is no other place to go.',
+                  'Hier stehst du, und du kannst nirgends sonst hin.',
+                )
+              : t('This tunnel is cut off from yours.', 'Dieser Gang ist von deinem abgeschnitten.')
             : !filling
               ? t(
                   'You have no soil or rock to fill it with.',
@@ -506,6 +511,9 @@ function Moves({
             'Vorsicht: Das löst die Falle daneben aus.',
           )
         : `${groundName(state, place.card)}.${costs ? t(' Clearing it costs a spade.', ' Wegräumen kostet einen Spaten.') : suit === 'diamonds' ? t(` Worth ${pointsOf(place.card)} points.`, ` ${pointsOf(place.card)} Punkte wert.`) : t(' Clearing it is free.', ' Wegräumen kostet nichts.')}`
+  /** A probe also passes open ground, but it only shows what is still closed. */
+  const closedOf = (cells: readonly number[]) =>
+    cells.filter((cell) => !state.grid[cell]?.open).length
   const Arrow = way?.kind === 'probe' ? ARROW[way.direction] : null
   return (
     <ActionPanel hint={hint}>
@@ -517,8 +525,8 @@ function Moves({
         >
           <Arrow />
           {t(
-            `Probe ${COUNT[way.cells.length]}, 1 spade`,
-            `${way.cells.length} sondieren, 1 Spaten`,
+            `Probe ${COUNT[closedOf(way.cells)]}, 1 spade`,
+            `${closedOf(way.cells)} sondieren, 1 Spaten`,
           )}
         </Button>
       )}

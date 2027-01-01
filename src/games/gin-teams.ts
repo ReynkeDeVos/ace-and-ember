@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { t } from '#/lib/language'
 
-import { cardSchema, refuse, type MoveResult } from './cards'
+import { cardSchema, refuse, shuffle, type MoveResult } from './cards'
 import { outcome, type DuelRules } from './duel'
 import {
   dealHand,
@@ -30,6 +30,8 @@ const base = {
   v: z.literal(1),
   /** Counts the deals. */
   round: z.int(),
+  /** The team that deals first. */
+  first: z.int().default(1),
   /** The points of both teams. */
   scores: pairSchema,
   /** What the last deal brought, once both hands are over. */
@@ -87,7 +89,7 @@ function deal(state: GinTeamsState) {
     // The teams deal in turns, so nobody always goes first.
     const hand = dealHand(
       state.rng,
-      at.findIndex((seat) => teamOf(seat) === state.round % 2),
+      at.findIndex((seat) => teamOf(seat) === (state.first + state.round + 1) % 2),
     )
     state.rng = hand.rng
     return { at, hand }
@@ -95,16 +97,18 @@ function deal(state: GinTeamsState) {
 }
 
 function create(seed: number): GinTeamsState {
+  const [teams, rng] = shuffle([0, 1], seed)
   const state: GinTeamsState = {
     teams: true,
     v: 1,
     round: 0,
+    first: teams[0]!,
     scores: [0, 0],
     gain: null,
     ready: [],
     phase: 'playing',
     winner: null,
-    rng: seed,
+    rng,
     tables: [],
   }
   deal(state)

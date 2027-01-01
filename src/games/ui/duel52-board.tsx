@@ -132,7 +132,10 @@ export function Duel52Board({
         : pick?.kind === 'unit'
           ? 'unit' in move &&
             move.type !== 'cast' &&
-            (move.unit === pick.uid || (move.type === 'pair' && move.with === pick.uid))
+            // One card of a pair speaks for both, and either of them can be tapped.
+            (move.unit === pick.uid ||
+              (move.type === 'pair' && move.with === pick.uid) ||
+              (move.type === 'attack' && move.unit === unit?.pair))
           : pick?.kind === 'hero'
             ? move.type === 'hero' || move.type === 'cast'
             : false,
@@ -577,6 +580,8 @@ function Question({
   play: (action: Duel52Action) => void
 }) {
   const [first] = moves
+  const rises = view.prompts.at(-1)
+  const risesIn = rises?.type === 'fort' ? rises.lane : 0
   const chosen = moves.find((move) => 'unit' in move && move.unit === target && target !== null)
   switch (first?.type) {
     case 'bet':
@@ -640,8 +645,8 @@ function Question({
           hint={
             notice ??
             t(
-              'A fort rises for you. Which card do you want there?',
-              'Eine Festung entsteht für dich. Welche Karte willst du dort?',
+              `A fort rises for you in lane ${risesIn + 1}. Which card do you want there?`,
+              `In Bahn ${risesIn + 1} entsteht eine Festung für dich. Welche Karte willst du dort?`,
             )
           }
         >

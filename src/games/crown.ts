@@ -225,11 +225,19 @@ function beginRound(state: CrownState) {
   }
 }
 
+/** Cards that do nothing where they lie. They are thrown away as soon as they are turned over. */
+const uselessOf = ({ attack, defense, spell }: CrownPlayer['placed']) => [
+  ...attack.filter((c) => c.suit === 'spades'),
+  ...defense.filter((c) => c.suit === 'clubs'),
+  ...spell.filter((c) => spell.filter((twin) => twin.suit === c.suit).length > 1),
+]
+
 /** Reveal, fight, spells and cleanup. */
 function resolveRound(state: CrownState) {
-  const sides = [0, 1] as const
+  // Whoever holds the Jester comes first wherever the order matters, such as for the last cards.
+  const sides = [state.jester, other(state.jester)] as const
   for (const player of state.players) {
-    state.discard.push(...player.hand)
+    state.discard.push(...player.hand, ...uselessOf(player.placed))
     player.hand = []
     const weapons = bySuit(player.placed.attack, 'clubs')
     const armor = bySuit(player.placed.defense, 'spades')
@@ -283,20 +291,21 @@ function resolveRound(state: CrownState) {
   }
 
   // Red spells look at the equipment of the other side before any of it breaks.
-  const siphons = sides.map((side) => {
+  const siphons = ([0, 1] as const).map((side) => {
     const heart = spellOf(state.players[side].placed, 'hearts')
     const foe = state.players[other(side)]
     return heart ? 1 + [foe.weapons, foe.armor].filter((stack) => has(stack, heart.rank)).length : 0
   })
-  for (const side of sides) {
-    const diamond = spellOf(state.players[side].placed, 'diamonds')
-    const foe = state.players[other(side)]
+  for (const side of sides)
     for (let i = 0; i < siphons[side]!; i++) {
       const next = drawOne(state)
       if (!next) break
       state.players[side].corruption.push({ card: next, secret: true })
       reports[side].siphoned += 1
     }
+  for (const side of sides) {
+    const diamond = spellOf(state.players[side].placed, 'diamonds')
+    const foe = state.players[other(side)]
     if (!diamond) continue
     const broken = [...foe.weapons, ...foe.armor].filter((c) => c.rank === diamond.rank)
     const left = [...foe.armor, ...foe.weapons].filter((c) => !broken.includes(c))
@@ -313,10 +322,13 @@ function resolveRound(state: CrownState) {
   for (const side of sides) {
     const player = state.players[side]
     const { attack, defense, spell } = player.placed
+    const useless = uselessOf(player.placed)
     state.discard.push(
-      ...attack.filter((c) => c.suit !== 'clubs'),
-      ...defense.filter((c) => c.suit !== 'spades'),
-      ...spell,
+      ...[
+        ...attack.filter((c) => c.suit !== 'clubs'),
+        ...defense.filter((c) => c.suit !== 'spades'),
+        ...spell,
+      ].filter((c) => !useless.includes(c)),
     )
     player.placed = emptyPlaced()
     if (player.damage < vitalityOf(player)) continue
@@ -335,7 +347,7 @@ function resolveRound(state: CrownState) {
     state.winner = dead.length === 2 ? null : other(dead[0]!)
     return
   }
-  for (const player of state.players) drawTo(state, player, vitalityOf(player))
+  for (const side of sides) drawTo(state, state.players[side], vitalityOf(state.players[side]))
   for (const side of sides) {
     const player = state.players[side]
     player.corrupt = player.corruption.length >= vitalityOf(player)

@@ -504,7 +504,11 @@ function strike(state: DuelsState, seat: Side, damage: number, slot: number) {
     return
   }
   if (victim.nemesis) hurt(state, seat, left - nemesisWard(state, seat, left))
-  else if (wardsOf(victim).length === 0) hurt(state, seat, left)
+  // Whether somebody has nothing to defend with is their secret. Only the Nemesis does not care.
+  else if (
+    state.players[other(seat)].nemesis ? wardsOf(victim).length === 0 : victim.hand.length === 0
+  )
+    hurt(state, seat, left)
   else {
     state.threat = { damage: left, slot }
     state.step = 'defend'

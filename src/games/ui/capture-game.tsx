@@ -8,7 +8,6 @@ import { Deck, Pile } from '#/components/deck'
 import { Hero } from '#/components/ending'
 import { ActionPanel, ConfirmButton } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
-import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import {
   captureBlocked,
   createCapture,
@@ -162,7 +161,7 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
             card={card}
             game="capture"
             chosen={chosen.includes(card)}
-            dim={!fits(card)}
+            dim={!fits(card) && !chosen.includes(card)}
             label={nameOf(card)}
             disabled={!!end}
             onClick={() => toggle(card)}
@@ -182,85 +181,49 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
   )
 }
 
-/** Between the two lines: the cards you own. A caught beast turns to your side here. */
+/**
+ * Between the two lines: the cards you own, as numbers only. The rules forbid looking through them.
+ * A caught beast turns to your side here.
+ */
 function Piles({ state, dealt }: { state: CaptureState; dealt: boolean }) {
   const top = state.discard.at(-1)
   return (
-    <Drawer>
-      <DrawerTrigger className="mt-2 h-16 shrink-0 text-left text-base leading-tight short:h-12">
-        <span className="flex h-full items-center gap-3 px-4">
-          {dealt ? (
-            <Pile
-              game="capture"
-              empty={state.deck.length === 0}
-              className="h-12 w-8.5 short:h-10 short:w-7"
-            />
-          ) : (
-            <span className="h-12 w-8.5 short:h-10 short:w-7" />
-          )}
-          <span className="relative flex-1">
-            <Change value={state.deck.length} className="-top-3 left-6" />
-            {t('', 'noch ')}
-            <strong className="lining-nums tabular-nums">{state.deck.length}</strong>
-            {t(' to draw', '')}
-          </span>
-          <span className="flex-1 text-right underline decoration-paper/50 underline-offset-3">
-            <strong className="lining-nums tabular-nums">{state.discard.length}</strong>{' '}
-            {t('discarded', 'abgelegt')}
-            <span className="block text-paper-dim">
-              {state.lost.length} {t('lost for good', 'verloren')}
-            </span>
-          </span>
-          <span
-            data-pile="discard"
-            // Everything else that leaves the hand is lost for good.
-            data-cards={listOf([...state.discard, ...state.deck])}
-            className="h-full w-11.5 shrink-0 rounded-card bg-black/25 short:w-9"
-          >
-            {top && (
-              <span key={top.id} style={travels(top.id, 'still')} className="block size-full">
-                <CardFace card={top} game="capture" />
-              </span>
-            )}
-          </span>
+    <div className="mt-2 flex h-16 shrink-0 items-center gap-3 px-4 text-base leading-tight short:h-12">
+      {dealt ? (
+        <Pile
+          game="capture"
+          empty={state.deck.length === 0}
+          className="h-12 w-8.5 short:h-10 short:w-7"
+        />
+      ) : (
+        <span className="h-12 w-8.5 short:h-10 short:w-7" />
+      )}
+      <span className="relative flex-1">
+        <Change value={state.deck.length} className="-top-3 left-6" />
+        {t('', 'noch ')}
+        <strong className="lining-nums tabular-nums">{state.deck.length}</strong>
+        {t(' to draw', '')}
+      </span>
+      <span className="flex-1 text-right">
+        <strong className="lining-nums tabular-nums">{state.discard.length}</strong>{' '}
+        {t('discarded', 'abgelegt')}
+        <span className="block text-paper-dim">
+          {state.lost.length} {t('lost for good', 'verloren')}
         </span>
-      </DrawerTrigger>
-      <DrawerContent
-        title={t('Your cards', 'Deine Karten')}
-        description={t(
-          'When the deck is empty, the discarded cards are shuffled and become the new deck.',
-          'Wenn das Deck leer ist, werden die abgelegten Karten gemischt und bilden das neue Deck.',
-        )}
-        footer={
-          <DrawerClose render={<Button>{t('Back to the hunt', 'Zurück zur Jagd')}</Button>} />
-        }
+      </span>
+      <span
+        data-pile="discard"
+        // Everything else that leaves the hand is lost for good.
+        data-cards={listOf([...state.discard, ...state.deck])}
+        className="h-full w-11.5 shrink-0 rounded-card bg-black/25 short:w-9"
       >
-        {(
-          [
-            [t('Still to draw, sorted', 'Noch zu ziehen, sortiert'), state.deck],
-            [t('Discarded', 'Abgelegt'), state.discard],
-            [t('Lost for good', 'Endgültig verloren'), state.lost],
-          ] as const
-        ).map(([title, cards]) => (
-          <section key={title}>
-            <h3 className="mt-5 text-2xl">
-              {title} ({cards.length})
-            </h3>
-            <ul className="mt-2 grid grid-cols-6 gap-2">
-              {cards
-                .toSorted(
-                  (a, b) => (a.suit ?? '').localeCompare(b.suit ?? '') || valueOf(a) - valueOf(b),
-                )
-                .map((card) => (
-                  <li key={card.id} aria-label={nameOf(card)} className="aspect-[5/7]">
-                    <CardFace card={card} game="capture" />
-                  </li>
-                ))}
-            </ul>
-          </section>
-        ))}
-      </DrawerContent>
-    </Drawer>
+        {top && (
+          <span key={top.id} style={travels(top.id, 'still')} className="block size-full">
+            <CardFace card={top} game="capture" />
+          </span>
+        )}
+      </span>
+    </div>
   )
 }
 
@@ -277,7 +240,11 @@ function Moves({
 }) {
   const cardIds = chosen.map((card) => card.id)
   if (state.step === 'discard') {
-    const missing = 4 - state.hand.length + chosen.length
+    // Late in the game there can be fewer cards left than places in the hand.
+    const missing = Math.min(
+      4 - state.hand.length + chosen.length,
+      state.deck.length + state.discard.length + chosen.length,
+    )
     return (
       <ActionPanel
         hint={t(
@@ -293,7 +260,7 @@ function Moves({
               )
             : missing > 0
               ? t(`Keep all, draw ${missing}`, `Alle behalten, ${missing} ziehen`)
-              : t('Keep all four', 'Alle vier behalten')}
+              : t('Keep them all', 'Alle behalten')}
         </Button>
       </ActionPanel>
     )
@@ -320,11 +287,16 @@ function Moves({
           `Needs ${valueOf(enemy)} in ${suitName(enemy.suit ?? 'clubs')}.`,
           `Braucht ${valueOf(enemy)} in ${suitName(enemy.suit ?? 'clubs')}.`,
         )
-      : (blocked ??
-        t(
-          `${strength} against ${valueOf(enemy)}. It joins you.`,
-          `${strength} gegen ${valueOf(enemy)}. Es schließt sich dir an.`,
-        ))
+      : canSacrifice && blocked
+        ? t(
+            `Give up both, and the ${cardName(enemy)} goes back under the pile.`,
+            `Opfere beide, dann kommt ${cardName(enemy)} wieder unter den Stapel.`,
+          )
+        : (blocked ??
+          t(
+            `${strength} against ${valueOf(enemy)}. It joins you.`,
+            `${strength} gegen ${valueOf(enemy)}. Es schließt sich dir an.`,
+          ))
 
   return (
     <ActionPanel hint={hint}>

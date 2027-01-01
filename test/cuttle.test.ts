@@ -236,3 +236,55 @@ test('a full hand may still draw, and throws away what is too much at the end of
   expect(five.step).toBe('limit')
   expect(five.players[0]!.hand).toHaveLength(9)
 })
+
+/** Everything that this card may aim at. */
+const aimsOf = (state: CuttleState, cardId: string) =>
+  cuttle
+    .movesOf(state)
+    .flatMap((move) =>
+      move.type === 'oneOff' && move.cardId === cardId && move.targetId ? [move.targetId] : [],
+    )
+
+test('a Two or a Nine takes the thief alone, or the stolen card with the thief on it', () => {
+  const points = player([], { points: [place(card(10, 'spades'), 0, [card(11, 'clubs'), 1])] })
+  const start = table([player([card(9, 'diamonds'), card(2, 'clubs')]), points])
+  expect(aimsOf(start, 'diamonds-9')).toEqual(['clubs-11', 'spades-10'])
+  // Points themselves are safe from a Two.
+  expect(aimsOf(start, 'clubs-2')).toEqual(['clubs-11'])
+  const nine = { type: 'oneOff', cardId: 'diamonds-9' } as const
+  const whole = act(start, { ...nine, targetId: 'spades-10' })
+  expect(whole.deck[0]?.id).toBe('spades-10')
+  expect(ids(whole.scrap)).toEqual(['diamonds-9', 'clubs-11'])
+  const alone = act(start, { ...nine, targetId: 'clubs-11' })
+  expect(alone.deck[0]?.id).toBe('clubs-11')
+  expect(ids(alone.players[0]!.points.map((p) => p.card))).toEqual(['spades-10'])
+})
+
+test('a stolen Queen guards the Joker on top of her, but not herself', () => {
+  const queen = player([], { royals: [place(card(12, 'hearts'), 0, [joker(1), 1])] })
+  const start = table([player([card(2, 'clubs')]), queen, player([])])
+  expect(aimsOf(start, 'clubs-2')).toEqual(['hearts-12'])
+  const done = act(start, { type: 'oneOff', cardId: 'clubs-2', targetId: 'hearts-12' })
+  expect(ids(done.scrap)).toEqual(['clubs-2', 'joker-1', 'hearts-12'])
+})
+
+test('the news name the stolen card when it is the target, and the thief when only that one is', () => {
+  const ten = player([], { points: [place(card(10, 'spades'), 0, [card(11, 'clubs'), 1])] })
+  const start = table([player([card(9, 'hearts')]), ten, player([])])
+  const aim = (targetId: string) =>
+    act(start, { type: 'oneOff', cardId: 'hearts-9', targetId }).events.find(
+      ({ type }) => type === 'oneOff',
+    )?.target?.id
+  expect(aim('spades-10')).toBe('spades-10')
+  expect(aim('clubs-11')).toBe('clubs-11')
+})
+
+test('a Three from a Seven cannot count on the Seven, a Four may aim at an empty hand', () => {
+  const deck = [card(3, 'spades'), card(4, 'hearts'), card(5, 'hearts')]
+  const shown = act(table([player([card(7, 'clubs')]), player([])], { deck }), {
+    type: 'oneOff',
+    cardId: 'clubs-7',
+  })
+  const casts = cuttle.movesOf(shown).filter((move) => move.type === 'oneOff')
+  expect(casts).toEqual([{ type: 'oneOff', cardId: 'hearts-4', seat: 1 }])
+})

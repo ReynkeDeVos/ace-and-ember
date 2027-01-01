@@ -37,7 +37,7 @@ Mostly portrait phone screens and touch input, sometimes a tablet, a Full HD or 
 - Cuttle: 2 to 4 players, rules of cuttle.cards. Two can play a match until one has won twice, and four a cup of duels with single or double elimination. The seasons and rankings of cuttle.cards are left out, because this site has no accounts.
 - Duel 52: solo, or 2 to 4 players, with its official variants and the Heroes & Bannermen expansion.
 - 52 Duels: 2 players, or solo against a Nemesis. Rules by Matthew Dunstan and Rory Muldoon. The six heroes are our own, because the original ones are printed sheets that are sold.
-- Regicide: Crown Duels: 2 players. Rules by Badgers from Mars.
+- Regicide: Crown Duels: 2 players. Rules by Badgers from Mars, without the advanced rule in which a royal stands aside.
 - Collapsi: 2 to 4 players. Rules by Mark S. Ball.
 - Only official variants. House rules are a later topic (user decision).
 - Every game has a lesson. It is one continuous game with a prepared deck on the normal board, and it teaches all rules by playing. Before the first card is dealt, the whole deck lies open and the coach shows what each part of it is for. The table is only cleared, in view of the player, when a rule needs a different one.

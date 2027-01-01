@@ -116,8 +116,8 @@ function RegicideRules() {
         </p>
         <p>
           {t(
-            'With three or four players there are Jesters in the deck. A Jester ends the enemy’s immunity, skips its hit, and you choose who goes next.',
-            'Zu dritt oder viert liegen Narren im Deck. Ein Narr beendet die Immunität des Gegners, lässt seinen Treffer ausfallen, und du bestimmst, wer als Nächstes dran ist.',
+            'With three players there is one Jester in the deck, with four there are two. A Jester ends the enemy’s immunity, skips its hit, and you choose who goes next.',
+            'Zu dritt liegt ein Narr im Deck, zu viert sind es zwei. Ein Narr beendet die Immunität des Gegners, lässt seinen Treffer ausfallen, und du bestimmst, wer als Nächstes dran ist.',
           )}
         </p>
         <p>
