@@ -189,7 +189,13 @@ export function InfernoBoard(props: InfernoProps) {
         <div className="h-50 shrink-0 short:h-44 wide:h-60" />
       )}
       {seats.length > 0 && (
-        <Players seats={seats} me={view.me} turn={view.turn} className="mt-2 px-4 pb-0">
+        <Players
+          seats={seats}
+          me={view.me}
+          turn={view.turn}
+          holds={view.handCounts}
+          className="mt-2 px-4 pb-0"
+        >
           {(seat) =>
             view.phase === 'claim' && view.handCounts[seat]
               ? view.waiting.includes(seat)
@@ -228,6 +234,8 @@ export function InfernoBoard(props: InfernoProps) {
 
       <div
         data-looks={looks ? '' : undefined}
+        // Your hand waits while you choose from the cards that a mage has found.
+        data-kept={looks ? view.hand.map(({ id }) => id).join(' ') : undefined}
         className={cn(
           'relative grid min-h-0 flex-1 card-row gap-2 px-3 pt-4 pb-3 [--fit:8.5rem]',
           'content-center',
@@ -552,16 +560,6 @@ function Played({ view, dealt, choice }: { view: InfernoView; dealt: boolean; ch
                   to="0 0"
                 />
               )}
-              {blow && blow.drawn > 0 && blow.player !== view.me && (
-                <PassOn
-                  key={`drawn ${moment}`}
-                  game="inferno"
-                  count={blow.drawn}
-                  suit="diamonds"
-                  from="0 0"
-                  to="-5rem -3.5rem"
-                />
-              )}
             </span>
             <span className="relative block">
               <Change value={view.tavernCount} className="-top-2 right-full mr-1" />
@@ -569,7 +567,10 @@ function Played({ view, dealt, choice }: { view: InfernoView; dealt: boolean; ch
               {next && next.tavern !== view.tavernCount && <After value={next.tavern} />}{' '}
               {t('in the tavern', 'in der Taverne')}
             </span>
-            <span className="relative block underline decoration-paper/50 underline-offset-3">
+            <span
+              data-pile="discard"
+              className="relative block underline decoration-paper/50 underline-offset-3"
+            >
               <Change value={view.discard.length} className="-top-1 right-full mr-1" />
               <strong className="lining-nums tabular-nums">{view.discard.length}</strong>
               {next?.discard != null && next.discard !== view.discard.length && (

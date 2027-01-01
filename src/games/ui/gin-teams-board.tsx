@@ -60,6 +60,7 @@ export function GinTeamsBoard({
                   key={team}
                   aria-current={plays}
                   data-pile={`seat-${place}`}
+                  data-holds={place === hand.me ? undefined : hand.handCounts[place]}
                   data-voice={nameOf(team === teamOf(me) ? partner : rival)}
                   className={cn(
                     'min-w-0 flex-1 rounded-sm px-2 py-1 text-base leading-tight transition-colors duration-200',

@@ -26,7 +26,7 @@ import { cardName, newSeed, suitName, type Card } from '#/games/cards'
 import { captureCues } from '#/games/cues'
 import { captureTale } from '#/games/tales'
 import { t } from '#/lib/language'
-import { travels } from '#/lib/motion'
+import { listOf, travels } from '#/lib/motion'
 import { useRounds } from '#/lib/use-rounds'
 
 import { SoloEnding, SoloFrame, useSolo, type SoloRules } from './solo'
@@ -79,6 +79,8 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
             <Pile
               game="capture"
               name="enemies"
+              // An enemy that is given up does not come back.
+              cards={state.enemies}
               empty={state.enemies.length === 0}
               className="h-9 w-6.5"
             />
@@ -132,6 +134,7 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
                   game="capture"
                   foe
                   from="enemies"
+                  to="enemies"
                   chosen={card.id === enemyId}
                   label={t(
                     `${cardName(card)}${place === 0 ? ', in front' : ''}`,
@@ -208,9 +211,14 @@ function Piles({ state, dealt }: { state: CaptureState; dealt: boolean }) {
               {state.lost.length} {t('lost for good', 'verloren')}
             </span>
           </span>
-          <span className="h-full w-11.5 shrink-0 rounded-card bg-black/25 short:w-9">
+          <span
+            data-pile="discard"
+            // Everything else that leaves the hand is lost for good.
+            data-cards={listOf([...state.discard, ...state.deck])}
+            className="h-full w-11.5 shrink-0 rounded-card bg-black/25 short:w-9"
+          >
             {top && (
-              <span key={top.id} style={travels(top.id)} className="block size-full">
+              <span key={top.id} style={travels(top.id, 'still')} className="block size-full">
                 <CardFace card={top} game="capture" />
               </span>
             )}

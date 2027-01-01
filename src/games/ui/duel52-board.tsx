@@ -248,6 +248,7 @@ export function Duel52Board({
         }
         me={solo ? -1 : view.me}
         turn={result ? null : view.turn}
+        holds={solo ? undefined : view.handCounts}
       >
         {(seat) => (
           <span className="flex items-center gap-1.5">
@@ -363,12 +364,23 @@ export function Duel52Board({
               pick?.kind === 'hero' && '-translate-y-1.5 outline-4 outline-light',
             )}
           >
-            <CardFace card={hero.card} game="duel52" />
+            <span
+              data-card={hero.card.id}
+              style={travels(hero.card.id)}
+              className="block size-full"
+            >
+              <CardFace card={hero.card} game="duel52" />
+            </span>
             <PowerSign rank={hero.card.rank} />
           </button>
         )}
         <div
-          data-pile="hand"
+          // Alone you hold both hands, and the other one waits.
+          data-kept={
+            solo
+              ? (actor === view.me ? (view.glimpse ?? []) : view.hand).map(({ id }) => id).join(' ')
+              : undefined
+          }
           style={{ gridTemplateColumns: `repeat(${Math.max(5, hand.length)}, minmax(0, 1fr))` }}
           className="grid min-w-0 flex-1 card-row gap-1 [--fit:5.5rem] wide:gap-2"
         >
@@ -790,6 +802,8 @@ function UnitCard({
   const happened = view.events.filter(
     (event) => event.uid === unit.uid || event.targets.includes(unit.uid),
   )
+  /** At a table of four you forget your closed card as soon as it lies, but it came from your hand. */
+  const played = happened.find(({ type, uid }) => type === 'play' && uid === unit.uid)?.card
   const hurt = happened.some(({ type }) => type === 'hurt' || type === 'trap')
   /** The card of somebody else leans towards you before its blow lands. */
   const attacks =
@@ -817,7 +831,10 @@ function UnitCard({
         // Each attack leans again, also when the same card strikes twice in a row.
         key={attacks ? `${view.turns} ${view.actions}` : 'rests'}
         data-card={`u${unit.uid}`}
-        data-from={`seat-${unit.owner}`}
+        // The same card had its own name in the hand.
+        data-twin={(card ?? played)?.id}
+        // What lies here from the start and every fort come from the deck.
+        data-from={unit.base ? undefined : `seat-${unit.owner}`}
         data-closed={open ? undefined : ''}
         style={{
           ...travels(`u${unit.uid}`, 'monster', ...(turning ? ['turned'] : [])),

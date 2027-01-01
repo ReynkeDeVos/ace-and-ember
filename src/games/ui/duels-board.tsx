@@ -284,7 +284,7 @@ function Arena({
               )}
               <span className="truncate">{abilityOf(theirs, slot).name}</span>
             </span>
-            <LyingFar cards={theirs.slots[slot]!} owner={`foe-${slot}`} />
+            <LyingFar cards={theirs.slots[slot]!} owner={`foe-${slot}`} seat={foe} />
           </button>
         ))}
       </div>
@@ -343,7 +343,7 @@ function Arena({
                   </span>
                 )}
               </span>
-              <Lying cards={lying} owner={`mine-${slot}`} />
+              <Lying cards={lying} owner={`mine-${slot}`} seat={view.me} />
             </button>
           )
         })}
@@ -358,6 +358,8 @@ function Arena({
         seat={view.me}
       />
       <div
+        // Your hand waits while you choose what a bomb hits.
+        data-kept={targets.length > 0 ? hand.map(({ id }) => id).join(' ') : undefined}
         style={{ gridTemplateColumns: `repeat(${Math.max(5, hand.length)}, minmax(0, 1fr))` }}
         className={cn(
           'grid h-30 shrink-0 card-row gap-1.5 px-3 pt-2.5 pb-2 [--fit:6.5rem] short:h-22 wide:h-40 tight:wide:h-28',
@@ -388,6 +390,7 @@ function Arena({
                 card={card}
                 game="duels"
                 from={`seat-${view.me}`}
+                to={`seat-${view.me}`}
                 chosen={ids.includes(card.id) || card.id === item?.cardId}
                 // Only a cloak and a crystal need more cards of the hand.
                 disabled={!active || (closed && card.id !== item?.cardId)}
@@ -641,13 +644,16 @@ const lyingText = (cards: Lain) =>
     .join('')
 
 /** Cards at an ability. Each covers the one before, but not its number and suit. */
-function Lying({ cards, owner }: { cards: Lain; owner: string }) {
+function Lying({ cards, owner, seat }: { cards: Lain; owner: string; seat: number }) {
   return (
     <span className="mt-1 flex min-h-0 w-full flex-1 flex-col short:mt-0.5">
       {cards.map(({ card, wild }, i) => (
         <span
           key={card?.id ?? `${owner}-${i}`}
-          data-card={card?.id}
+          data-card={card?.id ?? `${owner}-${i}`}
+          data-from={`hand-${seat}`}
+          data-to={`seat-${seat}`}
+          data-closed={card ? undefined : ''}
           style={travels(card?.id ?? `${owner}-${i}`)}
           className={cn(
             'relative h-12 min-h-5 w-full shrink short:h-8',
@@ -667,13 +673,16 @@ function Lying({ cards, owner }: { cards: Lain; owner: string }) {
 }
 
 /** The same on the other side, where there is less room. More than two cards are only strips. */
-function LyingFar({ cards, owner }: { cards: Lain; owner: string }) {
+function LyingFar({ cards, owner, seat }: { cards: Lain; owner: string; seat: number }) {
   return (
     <span className="mt-1 grid min-h-0 w-full flex-1 auto-rows-fr grid-cols-2 gap-0.5 short:mt-0.5">
       {cards.map(({ card }, i) => (
         <span
           key={card?.id ?? `${owner}-${i}`}
-          data-card={card?.id}
+          data-card={card?.id ?? `${owner}-${i}`}
+          data-from={`hand-${seat}`}
+          data-to={`seat-${seat}`}
+          data-closed={card ? undefined : ''}
           style={travels(card?.id ?? `${owner}-${i}`)}
           className="relative min-h-0 min-w-0"
         >
@@ -737,6 +746,9 @@ function FighterBar({
       trigger={
         <button
           type="button"
+          data-pile={`hand-${seat}`}
+          data-holds={foe ? handCount : undefined}
+          data-draws={`seat-${seat}`}
           data-voice={name}
           aria-label={t(
             `${name}: ${heroName(fighter)}, ${life} life. Show abilities`,

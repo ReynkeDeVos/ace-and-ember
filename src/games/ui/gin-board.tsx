@@ -49,6 +49,7 @@ export function GinBoard({
           seats={seats}
           me={view.me}
           turn={result || view.step === 'scored' ? null : view.turn}
+          holds={view.handCounts}
         >
           {(seat) => (
             <>
@@ -100,7 +101,7 @@ export function GinBoard({
               {view.below && (
                 <span
                   key={view.below.id}
-                  style={travels(view.below.id)}
+                  style={travels(view.below.id, 'still')}
                   className="absolute inset-0"
                 >
                   <CardFace card={view.below} game="gin" />
@@ -111,7 +112,9 @@ export function GinBoard({
                   key={view.top.id}
                   data-card={view.top.id}
                   data-from={`seat-${view.pair.find((seat) => seat !== view.turn) ?? ''}`}
-                  style={travels(view.top.id)}
+                  // Somebody else takes it. In your own hand it is seen anyway.
+                  data-to={view.turn === view.me ? undefined : `seat-${view.turn}`}
+                  style={travels(view.top.id, 'still')}
                   className="absolute inset-0"
                 >
                   <CardFace card={view.top} game="gin" className="shadow-lift" />
@@ -440,6 +443,8 @@ function Spread({ spread, title, won }: { spread: GinSpread; title: string; won:
                 <li
                   key={card.id}
                   aria-label={cardName(card)}
+                  data-card={card.id}
+                  data-from={`seat-${spread.seat}`}
                   style={travels(card.id)}
                   className="h-20 w-10 short:h-16 short:w-9"
                 >

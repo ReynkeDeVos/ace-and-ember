@@ -218,7 +218,7 @@ export function After({ value }: { value: number }) {
   )
 }
 
-/** Cards on their way from the discard pile into the tavern, or from the tavern to the players. */
+/** Cards on their way from the discard pile into the tavern. */
 export function PassOn({
   game,
   count,

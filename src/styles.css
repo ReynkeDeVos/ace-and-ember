@@ -476,14 +476,31 @@
   animation-duration: var(--beat);
   animation-timing-function: var(--ease-paper);
 }
-/* The draw pile and the discard pile are both on the upper right. */
+/*
+ * Paper does not glow: the new picture covers the old one, instead of both adding their light.
+ * Chrome never matches :not(:only-child) here, so what comes or goes alone is styled further below.
+ */
+::view-transition-old(.card) {
+  animation: covered 250ms step-end both;
+  mix-blend-mode: normal;
+}
+::view-transition-new(.card) {
+  animation: fade 250ms linear both;
+  mix-blend-mode: normal;
+}
+/* Cards fly from a pile and to a pile, see motion.ts. Where none is known they only fade. */
 ::view-transition-new(.card):only-child {
-  animation: from-pile var(--beat) var(--ease-paper) both;
+  animation: fade var(--beat) var(--ease-paper) both;
 }
 ::view-transition-old(.card):only-child {
-  animation: from-pile calc(var(--beat) * 0.8) ease-in reverse both;
+  animation: fade calc(var(--beat) * 0.8) ease-in reverse both;
 }
 ::view-transition-new(.drawn):only-child {
+  animation: none;
+}
+/* A card that is covered by another one lies still. */
+::view-transition-new(.still):only-child,
+::view-transition-old(.still):only-child {
   animation: none;
 }
 /* A card that is turned over at its place shows its back by itself, see TurnedCard. */
@@ -492,9 +509,13 @@
   animation: none;
   opacity: 1;
 }
-::view-transition-old(.turned):not(:only-child) {
+::view-transition-old(.turned) {
   animation: none;
   opacity: 0;
+}
+/* One that leaves the table in that moment is seen as it goes. */
+::view-transition-old(.turned):only-child {
+  opacity: 1;
 }
 /* The deck waits until the last card is dealt, then it moves to its place beside the number. */
 ::view-transition-group(.deck) {
@@ -511,12 +532,13 @@
 }
 ::view-transition-old(.deck):only-child {
   animation: fade var(--beat) linear var(--dealing, 0s) reverse both;
+  opacity: 1;
 }
 ::view-transition-new(.deck):only-child {
   opacity: 1;
 }
 /* A new game brings the whole deck back at once, so the shuffle can be seen. */
-::view-transition-old(.whole):not(:only-child) {
+::view-transition-old(.whole) {
   opacity: 0;
 }
 ::view-transition-new(.whole) {
@@ -591,8 +613,11 @@
 ::view-transition-old(.potion):only-child {
   animation: drink var(--beat) ease-in both;
 }
-[data-beat='avoid']::view-transition-old(.card):only-child {
-  animation: from-pile var(--beat) ease-in reverse both;
+/* The old picture is gone as soon as nothing of it should be seen any more. */
+@keyframes covered {
+  to {
+    opacity: 0;
+  }
 }
 @keyframes riffle {
   18%,
@@ -659,14 +684,6 @@
 @keyframes fade {
   from {
     opacity: 0;
-  }
-}
-@keyframes from-pile {
-  from {
-    opacity: 0;
-    translate: 35vw -18vh;
-    rotate: 14deg;
-    scale: 0.4;
   }
 }
 @keyframes slam {

@@ -165,7 +165,8 @@ function Night({ onRestart }: { onRestart: () => void }) {
                 <span
                   key={card.id}
                   data-card={card.id}
-                  style={travels(card.id)}
+                  // The next card on this pile covers it.
+                  style={travels(card.id, 'still')}
                   className={cn(
                     'relative block size-full transition-[filter] duration-200',
                     state.step === 'play' && !fits && !line.includes(i) && 'brightness-60',

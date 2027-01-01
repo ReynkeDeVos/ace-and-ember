@@ -43,12 +43,15 @@ export function Players({
   seats,
   me,
   turn,
+  holds,
   className,
   children,
 }: {
   seats: readonly SeatInfo[]
   me: number
   turn: number | null
+  /** How many cards each seat holds. New ones are seen on their way to the others. */
+  holds?: readonly number[]
   className?: string
   /** The line below the name. */
   children: (seat: number) => ReactNode
@@ -62,6 +65,7 @@ export function Players({
           key={i}
           aria-current={turn === i}
           data-pile={`seat-${i}`}
+          data-holds={i === me ? undefined : holds?.[i]}
           data-voice={seat.name}
           className={cn(
             'relative min-w-0 flex-1 rounded-sm px-2 py-1 text-base leading-tight transition-colors duration-200',
