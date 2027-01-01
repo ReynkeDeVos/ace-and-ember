@@ -515,7 +515,7 @@ function Moves({
     cells.filter((cell) => !state.grid[cell]?.open).length
   const Arrow = way?.kind === 'probe' ? ARROW[way.direction] : null
   const cost = (
-    <span className="ml-1 inline-flex items-center gap-0.5">
+    <span className="inline-flex items-center gap-0.5">
       1 <SuitShape suit="spades" className="size-4" />
       <span className="sr-only">{t('spade', 'Spaten')}</span>
     </span>
@@ -524,19 +524,21 @@ function Moves({
     <ActionPanel hint={hint}>
       {way && Arrow && (
         <Button
-          className="gap-1 px-1 max-[420px]:text-base"
+          size="small"
           variant={main ? 'quiet' : 'primary'}
           disabled={state.spades === 0}
           onClick={() => play(way.action)}
         >
-          <Arrow />
-          {t(`Probe ${closedOf(way.cells)}`, `${closedOf(way.cells)} sondieren`)}
+          <span className="flex items-center gap-1">
+            <Arrow className="size-4" />
+            {t(`Probe ${closedOf(way.cells)}`, `${closedOf(way.cells)} sondieren`)}
+          </span>
           {cost}
         </Button>
       )}
       {(main || !way) && (
         <Button
-          className="gap-1 px-1 max-[420px]:text-base"
+          size="small"
           variant={boom ? 'danger' : 'primary'}
           disabled={!main || (costs && place.open && state.spades === 0)}
           onClick={() => main && play(main.action)}

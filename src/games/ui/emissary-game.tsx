@@ -396,7 +396,6 @@ function Advisors({
           <Button
             key={suit}
             size="small"
-            className="px-0"
             variant={chosen ? 'glow' : 'quiet'}
             aria-pressed={chosen}
             disabled={
@@ -408,7 +407,7 @@ function Advisors({
             )}
             onClick={() => onChoose({ suit })}
           >
-            <span className="grid justify-items-center gap-0.5 text-sm leading-tight">
+            <span className="grid justify-items-center gap-0.5 text-sm leading-tight whitespace-nowrap">
               <SuitShape
                 suit={suit}
                 className={cn('size-5', chosen ? SUIT_INK[suit] : SUIT_GLOW[suit])}
