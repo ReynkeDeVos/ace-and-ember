@@ -20,6 +20,25 @@ import { Button, buttonVariants } from './ui/button'
 /** Where the sparks of a victory rise, in percent of the width. */
 const SPARKS = [6, 13, 21, 28, 34, 43, 52, 58, 66, 73, 79, 87, 94]
 
+/**
+ * A small phone shows only a strip of the picture. Where a head, a crown or a light would be cut off
+ * in the middle of it, this is how far down the strip lies, in percent.
+ */
+const FOCUS: Partial<Record<`${GameId}/${'won' | 'lost'}`, number>> = {
+  'regicide/won': 58,
+  'regicide/lost': 25,
+  'inferno/lost': 25,
+  'scoundrel/won': 30,
+  'scoundrel/lost': 28,
+  'treasure/won': 25,
+  'capture/won': 38,
+  'duel52/won': 20,
+  'gin/won': 30,
+  'cuttle/won': 15,
+  'crown/won': 25,
+  'duels/won': 20,
+}
+
 /** What somebody has reached: a number, and what it counts or whose it is. */
 export interface Score {
   value: number
@@ -61,6 +80,7 @@ export function Ending({
   const last = words ?? replay?.last
   const game = named ?? replay?.game
   const picture = game && `/art/${game}/${draw ? 'stage-tall' : won ? 'won' : 'lost'}.webp`
+  const focus = game && FOCUS[`${game}/${won ? 'won' : 'lost'}`]
   const own = useState<Scene>('none')
   const [shows, setShows] = replay ? ([replay.scene, replay.setScene] as const) : own
   /** The curtain falls only once, however often the table below it changes. */
@@ -139,6 +159,7 @@ export function Ending({
                 <img
                   src={picture}
                   alt=""
+                  style={{ objectPosition: draw ? undefined : `50% ${focus ?? 50}%` }}
                   className={cn(
                     'absolute top-0 left-0 w-full object-cover sm:left-1/2 sm:w-auto sm:-translate-x-1/2 sm:mask-x-from-80%',
                     // The title picture has its scene in the upper 65%.
@@ -261,7 +282,7 @@ function Scores({ scores }: { scores: Score[] }) {
           >
             {value}
           </strong>
-          <span className="max-w-full truncate">{label}</span>
+          <span className={alone ? 'text-left text-balance' : 'max-w-full truncate'}>{label}</span>
         </li>
       ))}
     </ul>
