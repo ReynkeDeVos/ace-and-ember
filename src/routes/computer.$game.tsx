@@ -10,9 +10,9 @@ import { GAME_INFO, isTableGame, isTeam, type TableGame } from '#/games/catalog'
 import { TABLES } from '#/games/tables'
 import { ComputerTable } from '#/games/ui/computer-table'
 import { Choice, ComputerLevel, TableSetup } from '#/games/ui/table-setup'
-import { loadComputer, saveComputer, type ComputerSave } from '#/lib/computer-save'
 import { t } from '#/lib/language'
 import { changeWaits, withCardMotion } from '#/lib/motion'
+import { loadComputer, saveComputer, type ComputerSave } from '#/lib/phone-save'
 import { profileReady } from '#/lib/profile'
 
 // The computer thinks on the phone, so only the phone can draw the table.

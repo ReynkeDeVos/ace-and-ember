@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Bot } from 'lucide-react'
+import { Bot, Smartphone } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { z } from 'zod'
 
@@ -8,7 +8,7 @@ import { NameField } from '#/components/name-field'
 import { PaperEdge } from '#/components/paper-edge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
-import { friendsFor, isTableGame, isTeam, type TableGame } from '#/games/catalog'
+import { friendsFor, isOpenGame, isTableGame, isTeam, type TableGame } from '#/games/catalog'
 import { CODE_LENGTH, codeSchema } from '#/games/table-protocol'
 import { t } from '#/lib/language'
 import { getProfile, profileReady, updateProfile } from '#/lib/profile'
@@ -133,6 +133,16 @@ function Together() {
               </p>
             </div>
           </form>
+          {isOpenGame(game) && (
+            <Link
+              to="/one-device/$game"
+              params={{ game }}
+              className={buttonVariants({ variant: 'quiet' })}
+            >
+              <Smartphone />
+              {t('All on one device', 'Alle an einem Gerät')}
+            </Link>
+          )}
           <Link
             to="/computer/$game"
             params={{ game }}

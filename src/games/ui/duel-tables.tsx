@@ -18,6 +18,7 @@ import { duelsActionSchema, duelsViewSchema } from '#/games/duels'
 import { finalScore, ginActionSchema, type GinAction, type GinView } from '#/games/gin'
 import { ginForAll, TEAM_TARGET, teamOf, type GinTeamsView } from '#/games/gin-teams'
 import { t } from '#/lib/language'
+import type { Seating } from '#/lib/phone-save'
 
 import { CollapsiBoard } from './collapsi-board'
 import { CrownBoard } from './crown-board'
@@ -40,6 +41,8 @@ export interface DuelTableProps {
   onAction: (action: unknown) => void
   /** Only computers play on once you are out of a tournament, so nobody has to wait for them. */
   alone?: boolean
+  /** Everybody plays on this device and sits like this. */
+  seating?: Seating | undefined
   /** The buttons of the last scene. */
   actions: ReactNode
 }
@@ -47,6 +50,8 @@ interface EndProps<View> {
   view: View
   outcome: Outcome
   nameOf: (seat: number) => string
+  /** Everybody looks at the same last scene, so it names who has won. */
+  shared: boolean
   actions: ReactNode
 }
 
@@ -87,7 +92,8 @@ function duelTable<View extends { me: number }, Action>({
             <End
               view={end}
               outcome={ended}
-              nameOf={namesOf(props.seats, view.me)}
+              nameOf={namesOf(props.seats, props.seating ? -1 : view.me)}
+              shared={props.seating !== undefined}
               actions={actions}
             />
           )
@@ -114,6 +120,11 @@ const cupOutcome = (view: CupView, alone: boolean) =>
     ? 'lost'
     : outcome(view.phase === 'over', view.winner, view.me)
 
+const wonBy = (name: string) => ({
+  title: t(`${name} wins`, `${name} gewinnt`),
+  button: t(`${name} has won`, `${name} hat gewonnen`),
+})
+
 const standing = ({ tiles }: CollapsiView) => tiles.filter(({ down }) => !down).length
 
 export const DUEL_TABLES: Record<
@@ -125,9 +136,10 @@ export const DUEL_TABLES: Record<
     actionSchema: collapsiActionSchema,
     outcomeOf: (view) => outcome(view.phase === 'over', view.winner, view.me),
     Board: CollapsiBoard,
-    End: ({ view, nameOf, ...end }) => (
+    End: ({ view, nameOf, shared, ...end }) => (
       <DuelEnding
         {...end}
+        {...(shared && wonBy(nameOf(view.winner ?? view.me)))}
         scores={
           view.options.match
             ? allScores(view.scores.length, view.me, nameOf, (seat) => view.scores[seat]!)
@@ -154,7 +166,7 @@ export const DUEL_TABLES: Record<
       ) : (
         <GinBoard {...props} view={view} />
       ),
-    End: ({ view, nameOf, ...end }) =>
+    End: ({ view, nameOf, shared: _shared, ...end }) =>
       'teams' in view ? (
         <DuelEnding
           {...end}
@@ -237,7 +249,7 @@ export const DUEL_TABLES: Record<
       newsOf: cuttleNews,
       score: (n) => `${n} ${n === 1 ? t('point', 'Punkt') : t('points', 'Punkte')}`,
     }),
-    End: ({ view, nameOf, ...end }) => {
+    End: ({ view, nameOf, shared: _shared, ...end }) => {
       if (isCupView(view)) return <CupEnding {...end} view={view} nameOf={nameOf} game="cuttle" />
       const winner = view.winner === null ? null : view.players[view.winner]!
       const best = winner && [...winner.points].toSorted((a, b) => b.card.rank - a.card.rank)[0]
@@ -357,7 +369,7 @@ export const DUEL_TABLES: Record<
       newsOf: duel52News,
       score: (n) => `${n} ${n === 1 ? t('lane', 'Bahn') : t('lanes', 'Bahnen')}`,
     }),
-    End: ({ view, nameOf, ...end }) => {
+    End: ({ view, nameOf, shared: _shared, ...end }) => {
       if (isCupView(view)) return <CupEnding {...end} view={view} nameOf={nameOf} game="duel52" />
       const units = view.winner === null ? [] : view.lanes.flatMap((sides) => sides[view.winner!]!)
       const best = units.find((unit) => unit.open && unit.card)?.card

@@ -10,7 +10,8 @@ import type { SeatInfo } from './table-parts'
 export function useLocalTable(
   game: TableGame,
   start: object,
-  me: number,
+  /** Whose view it is. Around one device that changes with the turn. */
+  seatOf: number | ((state: object) => number),
   names: string[],
   /** A lesson puts the hidden cards in order after a move. */
   stack = (next: object) => next,
@@ -18,6 +19,7 @@ export function useLocalTable(
   const rules = TABLES[game]
   const [state, setState] = useState(start)
   const [notice, setNotice] = useState<string | null>(null)
+  const me = typeof seatOf === 'number' ? seatOf : seatOf(state)
   const view = rules.viewFor(state, me)
   const turn = rules.turnOf(state)
   const seats: SeatInfo[] = names.map((name) => ({ name, online: true }))

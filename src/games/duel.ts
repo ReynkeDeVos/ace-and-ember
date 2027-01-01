@@ -16,7 +16,8 @@ export interface DuelRules<State, Action, View, Options = object> {
   optionsSchema: z.ZodType<Options>
   /** How many players it takes. */
   seats: readonly number[]
-  create: (seed: number, seats: number, options: Options) => State
+  /** A game can let another seat than the first one begin. */
+  create: (seed: number, seats: number, options: Options, first?: number) => State
   /** The seat that has to decide now. Null when the game is over. */
   turnOf: (state: State) => number | null
   /** Null while the game runs. */

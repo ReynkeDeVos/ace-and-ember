@@ -37,7 +37,8 @@ export function TableBoard({
   const { me } = seatSchema.parse(props.view)
   const replay = useReplay(
     props.view,
-    (before, after) => tableTale(game, before, after, namesOf(props.seats, me)),
+    (before, after) =>
+      tableTale(game, before, after, namesOf(props.seats, props.seating ? -1 : me)),
     looksSame,
   )
   const table = {
