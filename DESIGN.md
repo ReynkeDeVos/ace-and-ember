@@ -11,6 +11,11 @@ colors:
   regicide-mid: '#7a1220'
   regicide-accent: '#e2432b'
   regicide-light: '#ffbe7a'
+  inferno-ground: '#060a1a'
+  inferno-panel: '#1c193d'
+  inferno-mid: '#47336b'
+  inferno-accent: '#bf286a'
+  inferno-light: '#9ff3ff'
   scoundrel-ground: '#001117'
   scoundrel-panel: '#062c38'
   scoundrel-mid: '#0c5561'
@@ -244,6 +249,7 @@ The other games use the same roles in their own light:
 
 | Game                | Light                   | Ground  | Panel   | Mid     | Accent  | Light tone |
 | ------------------- | ----------------------- | ------- | ------- | ------- | ------- | ---------- |
+| Regicide: Inferno   | cold fire under ash     | #060a1a | #1c193d | #47336b | #bf286a | #9ff3ff    |
 | Gin Rummy           | evening olive           | #14120a | #353015 | #6f6424 | #a97f14 | #fff2a8    |
 | Cuttle              | arcane blue             | #060a12 | #10234a | #1f4a80 | #2f7fd0 | #d8ecff    |
 | Duel 52             | steel and signal orange | #0e1013 | #23282f | #414b58 | #d9571f | #e8eef5    |
@@ -385,9 +391,13 @@ On the ring of Loot the Loop, open jewels and the exit are a little longer. Each
 
 The hand keeps one place for every card it may hold. A free place is a dashed frame in `paper` at 20%, so everybody sees how many cards they could still draw. What the chosen cards would change stands behind its number with an arrow in `light`: the strength of the royal, the tavern and the discard pile. The line about immunity lights up when a chosen card has no power because of it.
 
+### Inferno board
+
+The board of Regicide with one more line under the royal: the flames (`data-zone`). Each card that feeds the enemy lies there small, with the sum in front of it, and the number of the hit grows with it. While somebody pays, the card touched last carries a small Danger Red flame, because the enemy takes that one. Stars are the fifth suit, violet (#822cd1 on paper, #dfacff on dark). What a mage finds lies where the hand was, and the hand moves up into one small row. Alone, five helpers and two Jesters lie between the piles and the hand. Cards that others may still add to have a ring in `light` until the attack counts.
+
 ### Regicide figures
 
-Every number card from 2 to 10 is a member of a guild. An ace is the animal of its guild, one that is small by nature: hare, songbird, hedgehog and tortoise with a scarf in the colour of the suit. The Jester dances in plum and cream. All of them stand on light paper: hearts are healers in red, diamonds bards in gold, clubs fighters in green, spades shield bearers in blue. Each is one full figure in flat cut paper with a strong outline and one large prop that is readable at 65 pixels. Strength can be seen: from ace to 10 every figure is taller, broader and better equipped than the one before, from a pot lid to a tower shield and from a stick to a giant axe. Small figures are never enlarged to fill the card. The figure stands on the lower right in a 3:5 frame: below number and suit on a tall card, beside them on others. Its size comes from the `card-figure` utility.
+Every number card from 2 to 10 is a member of a guild. An ace is the animal of its guild, one that is small by nature: hare, songbird, hedgehog, tortoise and salamander with a scarf in the colour of the suit. The Jester dances in plum and cream. All of them stand on light paper: hearts are healers in red, diamonds bards in gold, clubs fighters in green, spades shield bearers in blue, and in Inferno stars are mages in violet. Each is one full figure in flat cut paper with a strong outline and one large prop that is readable at 65 pixels. Strength can be seen: from ace to 10 every figure is taller, broader and better equipped than the one before, from a pot lid to a tower shield and from a stick to a giant axe. Small figures are never enlarged to fill the card. The figure stands on the lower right in a 3:5 frame: below number and suit on a tall card, beside them on others. Its size comes from the `card-figure` utility.
 
 Royals are backlit: near-black silhouettes with cut-out eyes in front of one bright light in the colour of their suit.
 
@@ -444,6 +454,7 @@ Cards travel as one object between hand, table and piles (`travels` and `withCar
 | Game                | `--beat` | Pace                      |
 | ------------------- | -------- | ------------------------- |
 | Regicide            | 420ms    | slow, room to think       |
+| Regicide: Inferno   | 420ms    | slow, room to think       |
 | Scoundrel           | 260ms    | brisk                     |
 | Loot the Loop       | 180ms    | very fast                 |
 | Gin Rummy           | 300ms    | relaxed                   |
@@ -461,7 +472,7 @@ Cards travel as one object between hand, table and piles (`travels` and `withCar
 - **Travel:** one beat with `cubic-bezier(0.22, 1, 0.36, 1)`. New cards leave the pile face down and turn over at their place, one after the other at 0.4 beats per card, 155ms at least and never more than 2.1 seconds for all of them.
 - **New game and new round:** the deck lies in the middle and is shuffled twice (1450ms in every game, `SHUFFLE_TIME`). The halves run together when the recording rustles. Then the cards, stones or rooms leave the deck one after the other, each with its own sound, and the rest of the deck moves beside its number. This never happens after a reload. Moves wait until the shuffle ends, and computer players, the coach and messages from the server wait until everybody has their cards.
 - **Events:** a beaten royal topples and its name and health change with it, a joining royal flies to the player, a potion rises, an avoided room returns to the pile, a closed room turns over.
-- **Cards of others:** in Regicide and Cuttle a card that somebody plays from a hidden hand flies from their seat to the middle, lies there large on a `night` sheet with what it does (`Spotlight`), and goes on to its place as the move takes effect. 3.2 seconds for one card, 0.5 more for each further one. The whole screen is the button to go on sooner. How long a computer waits after that is counted in `follow.ts`, on the phone and on the server.
+- **Cards of others:** in Regicide, Inferno and Cuttle a card that somebody plays from a hidden hand flies from their seat to the middle, lies there large on a `night` sheet with what it does (`Spotlight`), and goes on to its place as the move takes effect. 3.2 seconds for one card, 0.5 more for each further one. The whole screen is the button to go on sooner. How long a computer waits after that is counted in `follow.ts`, on the phone and on the server.
 - **A blow in Regicide:** a cut of light in the colour of the attack runs over the royal and scraps of paper fly off. A royal that dies is cut in two, and the next one comes after both halves have slid away. Hearts carry cards from the discard pile into the tavern, diamonds carry them from the tavern to the players.
 - **Your turn to pay in Regicide:** the edge of the screen glows in Danger Red and the royal leans over you and hovers, 0.3rem in 2.6 seconds, until the hit is paid. This is the one motion that goes on by itself. It stays this small because the player adds up cards.
 - **Effects:** recoil, lunge, pop, shake, flash and rise last a fixed 320 to 480ms. The beat decides when most of them begin.

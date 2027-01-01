@@ -5,7 +5,7 @@ import { GameFrame } from '#/components/game-frame'
 import { PaperEdge } from '#/components/paper-edge'
 import { Button } from '#/components/ui/button'
 import { newSeed } from '#/games/cards'
-import { GAME_INFO, isTableGame, type TableGame } from '#/games/catalog'
+import { GAME_INFO, isTableGame, isTeam, type TableGame } from '#/games/catalog'
 import { TABLES } from '#/games/tables'
 import { ComputerTable } from '#/games/ui/computer-table'
 import { Choice, ComputerLevel, TableSetup } from '#/games/ui/table-setup'
@@ -102,7 +102,7 @@ function Setup({
 }) {
   const navigate = useNavigate()
   const { seats } = TABLES[game]
-  const together = game === 'regicide'
+  const together = isTeam(game)
   return (
     <GameFrame game={game} scrolls>
       <main className="mt-auto">

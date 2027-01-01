@@ -24,9 +24,11 @@ import {
 } from '#/games/catalog'
 import { killed, ZOMBIES } from '#/games/dead'
 import { KINGDOMS } from '#/games/emissary'
+import { healthOf as infernoHealth } from '#/games/inferno'
 import { jewelsIn } from '#/games/loop'
 import { healthOf } from '#/games/regicide'
 import { DIAMONDS, found } from '#/games/treasure'
+import { describeScore as infernoScore } from '#/games/ui/inferno-game'
 import { describeScore } from '#/games/ui/regicide-game'
 import { useComputerRuns } from '#/lib/computer-runs'
 import { t } from '#/lib/language'
@@ -58,6 +60,20 @@ function statusOf(game: GameId, { saves, records }: Profile): string | null {
       return best === null
         ? null
         : t(`Best: ${describeScore(best)}`, `Bestes Ergebnis: ${describeScore(best)}`)
+    }
+    case 'inferno': {
+      const { enemy, damage } = saves.inferno ?? {}
+      if (enemy) {
+        const health = infernoHealth(enemy)
+        return t(
+          `${cardName(enemy)}, ${health - (damage ?? 0)} of ${health} health left`,
+          `${cardName(enemy)}, noch ${health - (damage ?? 0)} von ${health} Leben`,
+        )
+      }
+      const { best } = records.inferno
+      return best === null
+        ? null
+        : t(`Best: ${infernoScore(best)}`, `Bestes Ergebnis: ${infernoScore(best)}`)
     }
     case 'scoundrel': {
       const run = saves.scoundrel

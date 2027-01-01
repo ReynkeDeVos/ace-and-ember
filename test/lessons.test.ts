@@ -10,7 +10,10 @@ import { cardsOn } from './playout'
 
 const sorted = (names: string[]) => names.toSorted((a, b) => a.localeCompare(b))
 const isOver = (state: object) =>
-  'phase' in state && !['playing', 'play', 'suffer', 'chooseNext'].includes(String(state.phase))
+  'phase' in state &&
+  !['playing', 'play', 'suffer', 'chooseNext', 'join', 'choose', 'claim'].includes(
+    String(state.phase),
+  )
 
 test.each(GAMES)('%s: the lesson is one game of legal moves', async (game) => {
   const lesson = await LESSONS[game]()

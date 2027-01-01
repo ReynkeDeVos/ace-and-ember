@@ -1,16 +1,16 @@
 import { cn } from 'cn'
-import { Shield, Swords, X } from 'lucide-react'
+import { Shield, Swords } from 'lucide-react'
 import { useState } from 'react'
 
 import { CardButton } from '#/components/card-button'
-import { CardBack, CardFace } from '#/components/card-face'
+import { CardFace } from '#/components/card-face'
 import { Change } from '#/components/change'
 import { Deck, Pile } from '#/components/deck'
 import { ActionPanel, BackToTable, ConfirmButton, Meter } from '#/components/game-frame'
 import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
-import { cardName, suitName, type Card, type Suit } from '#/games/cards'
+import { cardName, suitName, type Card } from '#/games/cards'
 import {
   attackOf,
   canYield,
@@ -37,17 +37,12 @@ import { capital, t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { useDeal } from '#/lib/use-deal'
 
+import { After, Castle, PassOn, RoyalCard, sorted } from './royal-parts'
 import { cardsText, namesOf, Players, tut, type BoardProps } from './table-parts'
 
 type RegicideProps = Omit<BoardProps<RegicideView, RegicideAction>, 'moves'> & {
   onSignal?: (signal: Signal) => void
 }
-
-const ORDER = { clubs: 0, diamonds: 1, hearts: 2, spades: 3 }
-const sorted = (cards: readonly Card[]) =>
-  cards.toSorted(
-    (a, b) => a.rank - b.rank || (a.suit && b.suit ? ORDER[a.suit] - ORDER[b.suit] : 0),
-  )
 
 /** What brought the end, while the last blow still lands. */
 export function lastWords(view: RegicideView) {
@@ -191,43 +186,6 @@ const suitsIn = ({ events }: RegicideView) =>
     event.type === 'attack' ? event.cards.flatMap(({ suit }) => suit ?? []) : [],
   )
 
-/** A cut of light over the card, and scraps of paper in the colours of the attack. */
-function Blow({ suits, damage }: { suits: Suit[]; damage: number }) {
-  const shards = Math.min(5 + Math.floor(damage / 3), 14)
-  const glow = (i: number) => SUIT_GLOW[suits[i % suits.length] ?? 'clubs']
-  return (
-    <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10">
-      <span className="absolute top-1/2 left-1/2 w-[150%] -translate-1/2 -rotate-50">
-        <span
-          className={cn(
-            'block h-2 origin-left animate-slash bg-paper shadow-[0_0_1.25rem_0.4rem_currentColor]',
-            glow(0),
-          )}
-        />
-      </span>
-      {Array.from({ length: shards }, (_, i) => (
-        <span
-          // oxlint-disable-next-line react/no-array-index-key
-          key={i}
-          style={{
-            '--way': `${(i * 360) / shards + (i % 3) * 14}deg`,
-            '--far': `${4 + (i % 4)}rem`,
-          }}
-          className={cn(
-            'absolute top-1/2 left-1/2 h-4 w-3 animate-shard bg-current [clip-path:polygon(0_15%,100%_0,70%_100%)]',
-            glow(i),
-          )}
-        />
-      ))}
-    </span>
-  )
-}
-
-const HALVES = [
-  { side: -1, cut: '[clip-path:polygon(0_0,100%_0,0_100%)]' },
-  { side: 1, cut: '[clip-path:polygon(100%_0,100%_100%,0_100%)]' },
-]
-
 function Enemy({
   view,
   preview,
@@ -245,9 +203,7 @@ function Enemy({
   const hitAfter = Math.max(0, attack - shield)
   const suit = enemy.suit ?? 'clubs'
   const left = health - (preview?.damage ?? 0)
-  // The royal reels from a hit, and leans in when it hits back.
   const blow = view.events.find((event) => event.type === 'attack')
-  const struck = damage > 0 && blow !== undefined
   const strikes = view.phase === 'suffer' || view.phase === 'lost'
   const threatens = view.phase === 'suffer' && view.turn === view.me
 
@@ -256,46 +212,17 @@ function Enemy({
       aria-label={t('Enemy', 'Gegner')}
       className="flex h-46 shrink-0 gap-4 px-4 short:h-38 wide:h-56"
     >
-      <div className="relative aspect-[5/7] h-full">
-        {fallen && (
-          <span
-            key={fallen.id}
-            data-fallen=""
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10"
-          >
-            {HALVES.map(({ side, cut }) => (
-              <span
-                key={side}
-                style={{ '--side': side }}
-                className={cn('absolute inset-0 animate-cleave', cut)}
-              >
-                <CardFace card={fallen} game="regicide" />
-              </span>
-            ))}
-            {blow && <Blow suits={suitsIn(view)} damage={blow.damage} />}
-          </span>
-        )}
-        <div
-          className={cn('relative h-full', view.phase === 'won' && fallen && 'invisible')}
-          // The last royal lies on the table in two halves already.
-          style={view.phase === 'won' && fallen ? undefined : travels(enemy.id, 'royal')}
-        >
-          {struck && !fallen && <Blow key={damage} suits={suitsIn(view)} damage={blow.damage} />}
-          <div
-            key={`${damage} ${view.phase} ${view.turn}`}
-            className={cn(
-              'h-full',
-              struck && (strikes ? 'animate-recoil-lunge' : 'animate-recoil'),
-              !struck && strikes && 'animate-lunge',
-            )}
-          >
-            <div className={cn('h-full', threatens && 'animate-loom')}>
-              <CardFace card={enemy} game="regicide" className="shadow-lift" />
-            </div>
-          </div>
-        </div>
-      </div>
+      <RoyalCard
+        game="regicide"
+        enemy={enemy}
+        fallen={fallen}
+        last={view.phase === 'won'}
+        blow={blow ? { suits: suitsIn(view), damage: blow.damage } : null}
+        damage={damage}
+        moment={`${damage} ${view.phase} ${view.turn}`}
+        strikes={strikes}
+        threatens={threatens}
+      />
       <div
         style={{
           viewTransitionName: `about-${enemy.id}`,
@@ -306,7 +233,7 @@ function Enemy({
         <h2 className="text-3xl short:text-2xl">{cardName(enemy)}</h2>
         <div>
           <p className="mb-1 flex items-baseline justify-between gap-2 text-lg">
-            <span className="relative">
+            <span className="relative whitespace-nowrap">
               <Change value={health} good="down" className="-top-3 left-full ml-2" />
               <strong className="font-display text-3xl leading-none font-normal lining-nums tabular-nums">
                 {health}
@@ -359,109 +286,18 @@ function Enemy({
             ? t(`Immune to ${suitName(suit)}`, `Immun gegen ${suitName(suit)}`)
             : t('Immunity is broken', 'Immunität gebrochen')}
         </p>
-        <Castle view={view} />
+        <Castle
+          game="regicide"
+          {...view}
+          all={ROYALS}
+          description={t(
+            'Bright cards can still come: first the Jacks, then the Queens, then the Kings. Nobody knows in which order the suits come.',
+            'Helle Karten können noch kommen: erst die Buben, dann die Damen, dann die Könige. In welcher Reihenfolge die Farben kommen, weiß niemand.',
+          )}
+        />
       </div>
     </section>
   )
-}
-
-/** Who may come next, and behind it all twelve royals. */
-function Castle({ view: { royals, enemy, phase } }: { view: RegicideView }) {
-  const next = royals.filter(({ rank }) => rank === royals[0]?.rank)
-  return (
-    <Drawer>
-      <DrawerTrigger className="relative text-left text-sm whitespace-nowrap after:absolute after:inset-x-0 after:-top-4 after:-bottom-2 sm:text-base">
-        <span className="flex items-center gap-1 sm:gap-1.5">
-          <span className="underline decoration-paper/50 underline-offset-3">
-            {next[0] ? nextName(next[0]) : t('The last royal', 'Der letzte Adlige')}
-            {next.length > 1 && '?'}
-          </span>
-          {next.map(
-            ({ id, suit }) =>
-              suit && (
-                <SuitShape key={id} suit={suit} className={cn('w-3.5 sm:w-4', SUIT_GLOW[suit])} />
-              ),
-          )}
-          <span className="sr-only">
-            {next.map(({ suit }) => suit && suitName(suit)).join(', ')}
-          </span>
-        </span>
-      </DrawerTrigger>
-      <DrawerContent
-        title={t('The castle', 'Das Schloss')}
-        description={t(
-          'Bright cards can still come: first the Jacks, then the Queens, then the Kings. Nobody knows in which order the suits come.',
-          'Helle Karten können noch kommen: erst die Buben, dann die Damen, dann die Könige. In welcher Reihenfolge die Farben kommen, weiß niemand.',
-        )}
-        footer={<BackToTable />}
-      >
-        <ul className="mx-auto mt-4 grid max-w-80 grid-cols-4 gap-2">
-          {ROYALS.map((card) => {
-            const waits = royals.some(({ id }) => id === card.id)
-            const fights = card.id === enemy.id && phase !== 'won'
-            return (
-              <li
-                key={card.id}
-                className={cn(
-                  'relative aspect-[5/7] rounded-card',
-                  fights && 'outline-4 outline-light',
-                )}
-              >
-                <span
-                  role="img"
-                  aria-label={`${cardName(card)}, ${waits ? t('can still come', 'kann noch kommen') : fights ? t('fighting now', 'kämpft gerade') : t('gone', 'weg')}`}
-                  className={cn('block size-full', !waits && !fights && 'opacity-30 grayscale')}
-                >
-                  <CardFace card={card} game="regicide" />
-                </span>
-                {!waits && !fights && <X className="absolute inset-0 m-auto size-10" />}
-              </li>
-            )
-          })}
-        </ul>
-      </DrawerContent>
-    </Drawer>
-  )
-}
-const nextName = ({ rank }: Card) =>
-  rank === 11
-    ? t('Next Jack', 'Nächster Bube')
-    : rank === 12
-      ? t('Next Queen', 'Nächste Dame')
-      : t('Next King', 'Nächster König')
-
-/** What a number becomes with the chosen cards. */
-function After({ value }: { value: number }) {
-  return (
-    <strong className="text-light lining-nums tabular-nums">
-      <span aria-hidden="true"> → </span>
-      <span className="sr-only">{t(', then ', ', danach ')}</span>
-      {value}
-    </strong>
-  )
-}
-
-/** Cards on their way from the discard pile into the tavern, or from the tavern to the players. */
-function PassOn({
-  count,
-  from,
-  to,
-  suit,
-}: Record<'from' | 'to', string> & { count: number; suit: Suit }) {
-  return Array.from({ length: Math.min(count, 4) }, (_, i) => (
-    <span
-      // oxlint-disable-next-line react/no-array-index-key
-      key={i}
-      aria-hidden="true"
-      style={{ '--from': from, '--to': to, '--nth': i }}
-      className={cn(
-        'pointer-events-none absolute inset-0 z-10 animate-pass-on rounded-sm outline-2 outline-current',
-        SUIT_GLOW[suit],
-      )}
-    >
-      <CardBack game="regicide" />
-    </span>
-  ))
 }
 
 function Played({
@@ -511,6 +347,7 @@ function Played({
               )}
               {blow && blow.healed > 0 && (
                 <PassOn
+                  game="regicide"
                   key={`back ${moment}`}
                   count={blow.healed}
                   suit="hearts"
@@ -520,6 +357,7 @@ function Played({
               )}
               {blow && blow.drawn > 0 && blow.player !== view.me && (
                 <PassOn
+                  game="regicide"
                   key={`drawn ${moment}`}
                   count={blow.drawn}
                   suit="diamonds"

@@ -7,10 +7,12 @@ import type { DuelRules } from '#/games/duel'
 import { duel52ForAll } from '#/games/duel52-cup'
 import { duelsSchema } from '#/games/duels'
 import { ginForAll, handOf } from '#/games/gin-teams'
+import { infernoSchema } from '#/games/inferno'
 import { regicideSchema } from '#/games/regicide'
 
 import { duelsMove } from './duels'
 import { ginMove } from './gin'
+import { answerOf, infernoMind } from './inferno'
 import type { Level } from './levels'
 import { collapsiMind, crownMind, cuttleMind, duel52Mind, regicideMind } from './minds'
 import { search, type Random } from './search'
@@ -79,6 +81,12 @@ export function think(
     case 'duel52': {
       const now = duelIn(duel52ForAll, state, seat)
       return now.duel ? search(duel52Mind, now.duel, goOn, random) : now.move
+    }
+    case 'inferno': {
+      const table = infernoSchema.parse(state)
+      const asked = table.phase === 'join' || table.phase === 'claim'
+      const who = seat ?? infernoMind.turnOf(table)
+      return asked && who !== null ? answerOf(table, who) : search(infernoMind, table, goOn, random)
     }
     case 'regicide':
       return search(regicideMind, regicideSchema.parse(state), goOn, random)

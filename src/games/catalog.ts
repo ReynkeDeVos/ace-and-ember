@@ -1,9 +1,10 @@
 import { t } from '#/lib/language'
 
-import type { Card } from './cards'
+import type { AnyCard } from './cards'
 
 export const GAMES = [
   'regicide',
+  'inferno',
   'scoundrel',
   'loop',
   'gin',
@@ -22,6 +23,7 @@ export type GameId = (typeof GAMES)[number]
 /** Games that are played on this phone alone. */
 export const SOLO_GAMES = [
   'regicide',
+  'inferno',
   'scoundrel',
   'loop',
   'treasure',
@@ -36,6 +38,7 @@ export const isSolo = (game: GameId): game is SoloGame => SOLO_GAMES.some((solo)
 /** Games for a table with friends, each on their own phone. */
 export const TABLE_GAMES = [
   'regicide',
+  'inferno',
   'gin',
   'cuttle',
   'duel52',
@@ -46,6 +49,9 @@ export const TABLE_GAMES = [
 export type TableGame = (typeof TABLE_GAMES)[number]
 export const isTableGame = (game: unknown): game is TableGame =>
   TABLE_GAMES.some((table) => table === game)
+
+/** Everybody at the table wins or loses together. */
+export const isTeam = (game: GameId) => game === 'regicide' || game === 'inferno'
 
 /** How a game can be started, the quickest way first. */
 export type Way = 'solo' | 'computer' | 'friends'
@@ -85,6 +91,18 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
     players: [1, 2, 3, 4],
     level: 3,
     minutes: 20,
+  },
+  inferno: {
+    name: 'Regicide: Inferno',
+    get line() {
+      return t(
+        'Fifteen royals in the flames. Each turn feeds them.',
+        'Fünfzehn Adlige in den Flammen. Jeder Zug nährt sie.',
+      )
+    },
+    players: [1, 2, 3, 4],
+    level: 3,
+    minutes: 30,
   },
   scoundrel: {
     name: 'Scoundrel',
@@ -252,7 +270,7 @@ export const playersOf = (game: GameId) => {
 
 /** Whether people play as one team or against each other. Null when nobody else plays. */
 export const sideOf = (game: GameId) =>
-  isTableGame(game) ? (game === 'regicide' ? 'team' : 'rivals') : null
+  isTableGame(game) ? (isTeam(game) ? 'team' : 'rivals') : null
 export const sideName = (game: GameId) =>
   ({
     team: t('Cooperative', 'Miteinander'),
@@ -280,7 +298,7 @@ const named = (list: [number, string][], value: number) =>
   list.find(([from]) => value >= from)?.[1] ?? ''
 
 /** What a Scoundrel card shows. */
-export const scoundrelName = (card: Card) =>
+export const scoundrelName = (card: AnyCard) =>
   card.suit === 'hearts'
     ? 'potion'
     : card.suit === 'diamonds'
@@ -301,25 +319,26 @@ const SCOUNDREL_DE: Record<string, string> = {
   rats: 'Ratten',
 }
 /** The same for the player. The plain name also finds the picture. */
-export const scoundrelWord = (card: Card) => {
+export const scoundrelWord = (card: AnyCard) => {
   const name = scoundrelName(card)
   return t(name, SCOUNDREL_DE[name] ?? name)
 }
 
 /** The guild of each suit, its animal companion, its bright court and the Jester. */
-const allyOf = (card: Card) => {
+const allyOf = (card: AnyCard) => {
   const court = COURT[card.rank - 11]
   if (court) return `/art/court/${court}-${card.suit}.webp`
   return `/art/regicide/crew/${card.suit ? `${card.suit}-${card.rank}` : 'jester'}.webp`
 }
 
 /** The court and the Jester. A number that means nothing but its value shows its suit instead. */
-const courtOf = (card: Card) => (card.rank === 0 || card.rank >= 11 ? allyOf(card) : null)
+const courtOf = (card: AnyCard) => (card.rank === 0 || card.rank >= 11 ? allyOf(card) : null)
 
 /** A figure that stands on light paper. In Regicide and Card Capture light paper means a friend. */
-export function figureFor(game: GameId, card: Card, foe = false): string | null {
+export function figureFor(game: GameId, card: AnyCard, foe = false): string | null {
   switch (game) {
     case 'regicide':
+    case 'inferno':
       return card.rank <= 10 ? allyOf(card) : null
     case 'crown':
       return allyOf(card)
@@ -354,12 +373,13 @@ export function figureFor(game: GameId, card: Card, foe = false): string | null 
 }
 
 /** A picture that fills the card. */
-export function artFor(game: GameId, card: Card, foe = false): string | null {
+export function artFor(game: GameId, card: AnyCard, foe = false): string | null {
   const court = COURT[card.rank - 11]
   switch (game) {
     case 'regicide':
+    case 'inferno':
       // Dark paper with a light behind it means an enemy.
-      return court ? `/art/regicide/court/${court}-${card.suit}.webp` : null
+      return court ? `/art/${game}/court/${court}-${card.suit}.webp` : null
     case 'capture':
       if (!foe) return null
       if (court) return `/art/regicide/court/${court}-${card.suit}.webp`

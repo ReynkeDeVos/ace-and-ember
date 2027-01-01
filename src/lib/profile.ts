@@ -11,6 +11,7 @@ import { duel52Schema } from '#/games/duel52'
 import { duelsSchema } from '#/games/duels'
 import { emissarySchema } from '#/games/emissary'
 import { ginSchema } from '#/games/gin'
+import { infernoSchema } from '#/games/inferno'
 import { loopSchema } from '#/games/loop'
 import { regicideSchema } from '#/games/regicide'
 import { scoundrelSchema } from '#/games/scoundrel'
@@ -29,6 +30,7 @@ const noRecord: GameRecord = { played: 0, won: 0, best: null }
 /** Something for every game. */
 const forAll = <T>(of: (game: GameId) => T): Record<GameId, T> => ({
   regicide: of('regicide'),
+  inferno: of('inferno'),
   scoundrel: of('scoundrel'),
   loop: of('loop'),
   gin: of('gin'),
@@ -46,6 +48,7 @@ const forAll = <T>(of: (game: GameId) => T): Record<GameId, T> => ({
 // Each part falls back on its own, so one damaged save never takes the records with it.
 const savesSchema = z.object({
   regicide: regicideSchema.nullable().catch(null),
+  inferno: infernoSchema.nullable().catch(null),
   scoundrel: scoundrelSchema.nullable().catch(null),
   loop: loopSchema.nullable().catch(null),
   gin: ginSchema.nullable().catch(null),

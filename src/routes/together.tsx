@@ -8,7 +8,7 @@ import { NameField } from '#/components/name-field'
 import { PaperEdge } from '#/components/paper-edge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
-import { friendsFor, isTableGame, type TableGame } from '#/games/catalog'
+import { friendsFor, isTableGame, isTeam, type TableGame } from '#/games/catalog'
 import { CODE_LENGTH, codeSchema } from '#/games/table-protocol'
 import { t } from '#/lib/language'
 import { getProfile, profileReady, updateProfile } from '#/lib/profile'
@@ -123,7 +123,7 @@ function Together() {
             className={buttonVariants({ variant: 'quiet' })}
           >
             <Bot />
-            {game === 'regicide'
+            {isTeam(game)
               ? t('Play with the computer', 'Mit dem Computer spielen')
               : t('Play against the computer', 'Gegen den Computer spielen')}
           </Link>

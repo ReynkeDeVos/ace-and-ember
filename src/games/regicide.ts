@@ -9,6 +9,7 @@ import {
   range,
   refuse,
   shuffle,
+  type AnyCard,
   type Card,
   type MoveResult,
   type Suit,
@@ -113,7 +114,7 @@ export function viewFor(state: RegicideState, me: number): RegicideView {
 }
 
 /** Attack value of a card, both when played and when discarded against damage. */
-export const valueOf = (card: Card) => (card.rank > 10 ? (card.rank - 9) * 5 : card.rank)
+export const valueOf = (card: AnyCard) => (card.rank > 10 ? (card.rank - 9) * 5 : card.rank)
 export const attackOf = (enemy: Card) => (enemy.rank - 9) * 5
 export const healthOf = (enemy: Card) => (enemy.rank - 9) * 10
 export const sumOf = (cards: readonly Card[]) => cards.reduce((sum, c) => sum + valueOf(c), 0)

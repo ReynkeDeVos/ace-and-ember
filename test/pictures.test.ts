@@ -2,15 +2,19 @@ import { existsSync } from 'node:fs'
 
 import { expect, test } from 'vitest'
 
-import { cardsOf, joker, range } from '#/games/cards'
+import { cardsOf, joker, range, type AnyCard } from '#/games/cards'
 import { artFor, figureFor, GAMES, type GameId } from '#/games/catalog'
+import { deckOf as starsOf } from '#/games/inferno'
 
 const WITHOUT_JOKER = new Set<GameId>(['scoundrel', 'duel52', 'duels'])
-const deckOf = (game: GameId) =>
-  cardsOf(range(1, 13))
-    // Scoundrel is played without red aces and a red court.
-    .filter(({ rank, suit }) => game !== 'scoundrel' || rank > 1 || suit !== 'diamonds')
-    .concat(WITHOUT_JOKER.has(game) ? [] : joker())
+const deckOf = (game: GameId): AnyCard[] => [
+  // Scoundrel is played without red aces and a red court.
+  ...cardsOf(range(1, 13)).filter(
+    ({ rank, suit }) => game !== 'scoundrel' || rank > 1 || suit !== 'diamonds',
+  ),
+  ...(game === 'inferno' ? starsOf(range(1, 13), ['stars']) : []),
+  ...(WITHOUT_JOKER.has(game) ? [] : [joker()]),
+]
 // Collapsi draws its own tiles.
 const CARD_GAMES = GAMES.filter((game) => game !== 'collapsi')
 

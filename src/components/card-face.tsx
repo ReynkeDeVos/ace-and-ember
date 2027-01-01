@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import { useState, type ReactNode } from 'react'
 
-import { rankLabel, type Card } from '#/games/cards'
+import { rankLabel, type AnyCard } from '#/games/cards'
 import { artFor, figureFor, type GameId } from '#/games/catalog'
 import { isCalm } from '#/lib/beat'
 
@@ -14,7 +14,7 @@ export function CardFace({
   foe,
   className,
 }: {
-  card: Card
+  card: AnyCard
   game: GameId
   /** Still against you, in games where a card can change sides. */
   foe?: boolean

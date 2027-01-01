@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { TABLE_GAMES } from '#/games/catalog'
+import { isTeam, TABLE_GAMES } from '#/games/catalog'
 import { PLAIN_TABLE } from '#/games/duel52-cup'
 import { PLAIN_DUEL } from '#/games/duels'
 import { tableStateSchema } from '#/games/table-protocol'
@@ -8,7 +8,7 @@ import { TABLES } from '#/games/tables'
 
 import { reload } from './playout'
 
-const duels = TABLE_GAMES.filter((game) => game !== 'regicide')
+const duels = TABLE_GAMES.filter((game) => !isTeam(game))
 
 test.each(duels)('a table for %s runs with what the network and the storage carry', (game) => {
   const rules = TABLES[game]

@@ -60,6 +60,40 @@ export const ABOUT: Record<GameId, () => About> = {
       video: { en: youtube('7XoRlKzLobk'), de: youtube('WcuNwmKXj_Q') },
     },
   }),
+  inferno: () => ({
+    kind: t('Cooperative battle for experts', 'Kooperatives Kampfspiel für Erfahrene'),
+    deck: t(
+      '65 cards in five suits and up to 2 Jokers',
+      '65 Karten in fünf Farben und bis zu 2 Joker',
+    ),
+    what: t(
+      'Regicide with a fifth suit and a fire that keeps growing. Fifteen royals come at you one after the other, and every turn makes them stronger.',
+      'Regicide mit einer fünften Farbe und einem Feuer, das immer weiter wächst. Fünfzehn Adlige greifen nacheinander an, und jeder Zug macht sie stärker.',
+    ),
+    how: [
+      t(
+        'Stars are mages: they look into the draw pile and add a card of your choice to the attack.',
+        'Sterne sind Magier: Sie sehen in den Nachziehstapel und holen eine Karte deiner Wahl in den Angriff.',
+      ),
+      t(
+        'What you discard last feeds the enemy. From then on it hits harder.',
+        'Was du zuletzt ablegst, nährt den Gegner. Ab dann trifft er härter.',
+      ),
+      t(
+        'The others may add cards of the same number to your attack.',
+        'Die anderen dürfen Karten mit derselben Zahl zu deinem Angriff legen.',
+      ),
+    ],
+    like: t(
+      'Regicide, which you should know first. This one is longer and harder.',
+      'Regicide. Das solltest du zuerst kennen, denn hier wird es länger und schwerer.',
+    ),
+    links: {
+      bgg: bgg('boardgame/460927/regicide-inferno'),
+      rules: {},
+      video: { en: youtube('iHmgdDg_m64') },
+    },
+  }),
   scoundrel: () => ({
     kind: t('Dungeon adventure for one', 'Dungeon-Abenteuer für eine Person'),
     deck: t(

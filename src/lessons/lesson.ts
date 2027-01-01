@@ -1,4 +1,4 @@
-import type { Card } from '#/games/cards'
+import type { AnyCard } from '#/games/cards'
 import type { GameId } from '#/games/catalog'
 
 /**
@@ -11,6 +11,8 @@ export interface Step<Action = object, State = object> {
   say: string
   /** The move the player has to find. Without one the coach only talks. */
   do?: Action
+  /** The order of its cards matters too. */
+  ordered?: boolean
   /** Moves that play by themselves when the step begins, one after the other. */
   auto?: Action[]
   /** Those moves show nothing new and only bring the game on, so they play a little faster. */
@@ -27,7 +29,7 @@ export interface Step<Action = object, State = object> {
 export interface Kit {
   groups: {
     name: string
-    cards: Card[]
+    cards: AnyCard[]
     /** Stays in the box. */
     out?: boolean
   }[]
@@ -37,7 +39,7 @@ export interface Kit {
 
 export interface Chapter<State = object, Action = object> {
   title: string
-  /** Everyone at the table, the player first. Without it you and Mia, in Regicide you alone. */
+  /** Everyone at the table, the player first. Without it you and Mia, in Regicide and Inferno you alone. */
   names?: string[]
   /** A new table. Without it the game of the part before goes on. */
   start?: () => State
@@ -60,23 +62,27 @@ export const teach = <State extends object, Action extends object>(
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
 ): Lesson => ({ game, chapters: chapters as unknown as Chapter[] })
 
-const plain = (value: unknown): unknown =>
+const plain = (value: unknown, ordered: boolean): unknown =>
   Array.isArray(value)
-    ? value.map((item) => JSON.stringify(plain(item))).toSorted((a, b) => a.localeCompare(b))
+    ? ordered
+      ? value
+      : value
+          .map((item) => JSON.stringify(plain(item, false)))
+          .toSorted((a, b) => a.localeCompare(b))
     : value && typeof value === 'object'
       ? Object.entries(value)
           .filter(([, part]) => part !== undefined)
-          .map(([key, part]) => [key, plain(part)])
+          .map(([key, part]) => [key, plain(part, ordered)])
           .toSorted(([a], [b]) => String(a).localeCompare(String(b)))
       : value
-/** The same move, in whatever order its cards were chosen. */
-export const sameMove = (a: unknown, b: unknown) =>
-  JSON.stringify(plain(a)) === JSON.stringify(plain(b))
+/** The same move, in whatever order its cards were chosen unless that matters. */
+export const sameMove = (a: unknown, b: unknown, ordered = false) =>
+  JSON.stringify(plain(a, ordered)) === JSON.stringify(plain(b, ordered))
 
 /** Every card that a move names. */
 export const cardsIn = (move: object): string[] =>
   Object.values(move).flatMap((part: unknown) =>
     (Array.isArray(part) ? part : [part]).filter(
-      (id) => typeof id === 'string' && /^(?:clubs|diamonds|hearts|spades|joker)-/.test(id),
+      (id) => typeof id === 'string' && /^(?:clubs|diamonds|hearts|spades|stars|joker)-/.test(id),
     ),
   )

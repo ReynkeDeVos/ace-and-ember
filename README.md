@@ -1,6 +1,6 @@
 # Ace & Ember
 
-Thirteen card games for your phone. All they need is an ordinary deck of 52 cards, and you do not even need that.
+Fourteen card games for your phone. Almost all they need is an ordinary deck of 52 cards, and you do not even need that.
 
 **[Open the site and play.](https://ace-and-ember.renkebrixel.workers.dev)** It costs nothing, and there is no account, no advertising and no app to install.
 
@@ -24,6 +24,7 @@ Thirteen card games for your phone. All they need is an ordinary deck of 52 card
 - **Cuttle**: every card is points or a spell. Also as a tournament.
 - **Duel 52**: three lanes of hidden troops. Also with heroes, or as a tournament.
 - **52 Duels**: six heroes, and your deck is your life.
+- **Regicide: Inferno**: Regicide with a fifth suit, fifteen royals and a fire that grows every turn. Alone or together, and harder still.
 - **Regicide: Crown Duels**: two royal houses and a lot of bluffing.
 - **Collapsi**: the tile you leave falls. Over in five minutes.
 
@@ -37,9 +38,9 @@ Thirteen card games for your phone. All they need is an ordinary deck of 52 card
 
 ## Who made these games?
 
-Not me. They were invented by Paul Abrahams, Luke Badger and Andy Richdale (Regicide), Badgers from Mars (Crown Duels), Zach Gage and Kurt Bieg (Scoundrel), Wilhelm Su (Loot the Loop, The Emissary, and Dead Center after Tom Francis), Elwood T. Baker (Gin Rummy), Judd Madden and Nina Riddell (Duel 52), Matthew Dunstan and Rory Muldoon (52 Duels), D. Teuber (Treasure, in Spades), Lucas Gentry (Card Capture), Mark S. Ball (Collapsi), and players nobody remembers (Cuttle). If you like one, buy the real thing or play it with real cards.
+Not me. They were invented by Paul Abrahams, Luke Badger and Andy Richdale (Regicide), Badgers from Mars (Crown Duels, Inferno), Zach Gage and Kurt Bieg (Scoundrel), Wilhelm Su (Loot the Loop, The Emissary, and Dead Center after Tom Francis), Elwood T. Baker (Gin Rummy), Judd Madden and Nina Riddell (Duel 52), Matthew Dunstan and Rory Muldoon (52 Duels), D. Teuber (Treasure, in Spades), Lucas Gentry (Card Capture), Mark S. Ball (Collapsi), and players nobody remembers (Cuttle). If you like one, buy the real thing or play it with real cards.
 
-This is a private fan project without any connection to them. The pictures were made with ChatGPT for this site, and the music is free music from OpenGameArt, credited [on the site](https://ace-and-ember.renkebrixel.workers.dev/credits).
+This is a private fan project without any connection to them. The pictures were made with ChatGPT for this site, and the music is free music from OpenGameArt, except for one piece made with OpenAI for Inferno, credited [on the site](https://ace-and-ember.renkebrixel.workers.dev/credits).
 
 ## For the curious
 

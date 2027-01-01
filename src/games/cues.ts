@@ -9,6 +9,7 @@ import type { DuelsView } from './duels'
 import type { EmissaryAction, EmissaryState } from './emissary'
 import type { GinView } from './gin'
 import type { GinTeamsView } from './gin-teams'
+import { newsOf, type InfernoView } from './inferno'
 import { landingOf, type LoopAction, type LoopState } from './loop'
 import type { RegicideView } from './regicide'
 import { kindOf, type ScoundrelAction, type ScoundrelState } from './scoundrel'
@@ -80,6 +81,44 @@ export function regicideCues({ events, phase }: Pick<RegicideView, 'events' | 'p
   // In the middle of the lunge, which waits until the royal has reeled from a blow.
   if (phase === 'suffer' || phase === 'lost')
     cues.push(['hit', events.some(({ type }) => type === 'attack') ? 2.8 : 2.5])
+  return cues
+}
+
+export function infernoCues(
+  before: Pick<InfernoView, 'events'> | null,
+  after: Pick<InfernoView, 'events' | 'phase'>,
+): Cue[] {
+  const news = newsOf(before, after)
+  const attacks = news.some(({ type }) => type === 'attack')
+  const cues = news.flatMap((event): Cue[] => {
+    switch (event.type) {
+      case 'attack': {
+        const strike: Cue[] = [['strike', 0.8, -Math.min(5, event.damage / 4)]]
+        if (event.healed > 0) strike.push(['turn', 1.55, -3])
+        // A Jester alone has no cards that were laid down before.
+        if (event.as) strike.push(['slide', 0])
+        return strike
+      }
+      // The top of the tavern is turned, page by page.
+      case 'looked':
+        return [['spell', attacks ? 1.6 : 0.6, -4]]
+      case 'defeated':
+        return [event.exact ? ['bell', 2.3] : ['fall', 2]]
+      case 'blocked':
+        return [['block', 1.6]]
+      // The card slides over to the enemy, deep and quiet.
+      case 'fed':
+        return [['slide', attacks ? 2.6 : 1, -7]]
+      case 'formed':
+      case 'joined':
+      case 'jester':
+      case 'yield':
+      case 'suffered':
+      case 'claimed':
+        return [['slide', 0]]
+    }
+  })
+  if (after.phase === 'suffer' || after.phase === 'lost') cues.push(['hit', attacks ? 2.8 : 2.5])
   return cues
 }
 

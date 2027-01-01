@@ -69,10 +69,12 @@
   --color-suit-diamonds: #c98a00;
   --color-suit-hearts: #b3122c;
   --color-suit-spades: #1b2350;
+  --color-suit-stars: #822cd1;
   --color-glow-clubs: #5fd0a0;
   --color-glow-diamonds: #ffd23f;
   --color-glow-hearts: #ff6072;
   --color-glow-spades: #7fb0ff;
+  --color-glow-stars: #dfacff;
 
   --radius-card: 0.5rem;
   --shadow-paper: 0 3px 8px rgb(0 0 0 / 0.45);
@@ -109,6 +111,17 @@
   @variant wide {
     --stage: 38rem;
   }
+}
+[data-game='inferno'] {
+  --ground: #060a1a;
+  --panel: #1c193d;
+  --mid: #47336b;
+  --accent: #bf286a;
+  --light: #9ff3ff;
+  --night: #02040e;
+  --back: url(/art/inferno/back.webp);
+  --edge: var(--color-paper);
+  --beat: 420ms;
 }
 [data-game='scoundrel'] {
   --ground: #001117;

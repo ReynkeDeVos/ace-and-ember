@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
 
 import { think } from '#/bots/think'
-import { TABLE_GAMES } from '#/games/catalog'
+import { isTeam, TABLE_GAMES } from '#/games/catalog'
 import { TABLES } from '#/games/tables'
 
 import { dice, GAMES, run } from './bot-games'
 
-test.each(TABLE_GAMES.filter((game) => game !== 'regicide'))(
+test.each(TABLE_GAMES.filter((game) => !isTeam(game)))(
   '%s: the computer beats a player who taps anything',
   (game) => {
     const random = dice(3)

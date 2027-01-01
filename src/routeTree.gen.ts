@@ -15,6 +15,7 @@ import { Route as CreditsRouteImport } from './routes/credits'
 import { Route as DeadRouteImport } from './routes/dead'
 import { Route as Duel52RouteImport } from './routes/duel52'
 import { Route as EmissaryRouteImport } from './routes/emissary'
+import { Route as InfernoRouteImport } from './routes/inferno'
 import { Route as LoopRouteImport } from './routes/loop'
 import { Route as RegicideRouteImport } from './routes/regicide'
 import { Route as ScoundrelRouteImport } from './routes/scoundrel'
@@ -52,6 +53,11 @@ const Duel52Route = Duel52RouteImport.update({
 const EmissaryRoute = EmissaryRouteImport.update({
   id: '/emissary',
   path: '/emissary',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InfernoRoute = InfernoRouteImport.update({
+  id: '/inferno',
+  path: '/inferno',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoopRoute = LoopRouteImport.update({
@@ -102,6 +108,7 @@ export interface FileRoutesByFullPath {
   '/dead': typeof DeadRoute
   '/duel52': typeof Duel52Route
   '/emissary': typeof EmissaryRoute
+  '/inferno': typeof InfernoRoute
   '/loop': typeof LoopRoute
   '/regicide': typeof RegicideRoute
   '/scoundrel': typeof ScoundrelRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/dead': typeof DeadRoute
   '/duel52': typeof Duel52Route
   '/emissary': typeof EmissaryRoute
+  '/inferno': typeof InfernoRoute
   '/loop': typeof LoopRoute
   '/regicide': typeof RegicideRoute
   '/scoundrel': typeof ScoundrelRoute
@@ -135,6 +143,7 @@ export interface FileRoutesById {
   '/dead': typeof DeadRoute
   '/duel52': typeof Duel52Route
   '/emissary': typeof EmissaryRoute
+  '/inferno': typeof InfernoRoute
   '/loop': typeof LoopRoute
   '/regicide': typeof RegicideRoute
   '/scoundrel': typeof ScoundrelRoute
@@ -153,6 +162,7 @@ export interface FileRouteTypes {
     | '/dead'
     | '/duel52'
     | '/emissary'
+    | '/inferno'
     | '/loop'
     | '/regicide'
     | '/scoundrel'
@@ -169,6 +179,7 @@ export interface FileRouteTypes {
     | '/dead'
     | '/duel52'
     | '/emissary'
+    | '/inferno'
     | '/loop'
     | '/regicide'
     | '/scoundrel'
@@ -185,6 +196,7 @@ export interface FileRouteTypes {
     | '/dead'
     | '/duel52'
     | '/emissary'
+    | '/inferno'
     | '/loop'
     | '/regicide'
     | '/scoundrel'
@@ -202,6 +214,7 @@ export interface RootRouteChildren {
   DeadRoute: typeof DeadRoute
   Duel52Route: typeof Duel52Route
   EmissaryRoute: typeof EmissaryRoute
+  InfernoRoute: typeof InfernoRoute
   LoopRoute: typeof LoopRoute
   RegicideRoute: typeof RegicideRoute
   ScoundrelRoute: typeof ScoundrelRoute
@@ -254,6 +267,13 @@ declare module '@tanstack/react-router' {
       path: '/emissary'
       fullPath: '/emissary'
       preLoaderRoute: typeof EmissaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inferno': {
+      id: '/inferno'
+      path: '/inferno'
+      fullPath: '/inferno'
+      preLoaderRoute: typeof InfernoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/loop': {
@@ -322,6 +342,7 @@ const rootRouteChildren: RootRouteChildren = {
   DeadRoute: DeadRoute,
   Duel52Route: Duel52Route,
   EmissaryRoute: EmissaryRoute,
+  InfernoRoute: InfernoRoute,
   LoopRoute: LoopRoute,
   RegicideRoute: RegicideRoute,
   ScoundrelRoute: ScoundrelRoute,
