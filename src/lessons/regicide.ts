@@ -3,7 +3,7 @@ import { createRegicide, type RegicideAction, type RegicideState } from '#/games
 import { spoken, t } from '#/lib/language'
 
 import { deal, ids, one, without } from './cards'
-import { teach } from './lesson'
+import { askFriends, teach } from './lesson'
 
 const attack = (cards: string): RegicideAction => ({ type: 'attack', cardIds: ids(cards) })
 const suffer = (cards: string): RegicideAction => ({ type: 'suffer', cardIds: ids(cards) })
@@ -284,6 +284,12 @@ export const lesson = () =>
             'Du hast das Schloss mit einem Narren befreit. Dafür gibt es Silber. Ohne Narren gibt es Gold, mit beiden Bronze.',
           ),
         },
+      ],
+    },
+    {
+      title: t('With friends', 'Mit Freunden'),
+      ask: askFriends(),
+      steps: [
         {
           say: t(
             'With friends you take turns against one castle. With two, three or four players the hand limit is 7, 6 or 5 each. Keep your cards secret.',

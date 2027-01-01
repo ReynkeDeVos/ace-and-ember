@@ -71,6 +71,8 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const [nudged, setNudged] = useState(0)
   /** How many moves have played by themselves in a step. */
   const [moved, setMoved] = useState(0)
+  /** The coach asks whether the next part is wanted at all. */
+  const [asks, setAsks] = useState(false)
   const chapter = chapters[part]
   const step = chapter?.steps[at]
   const auto = step?.auto?.[moved]
@@ -95,6 +97,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     setPlace([next, first])
     setNudged(0)
     setMoved(0)
+    setAsks(false)
   }
   /** Clears the table and lays the one that a part begins with. */
   async function open(next: number) {
@@ -119,6 +122,10 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       return
     }
     const next = chapters[part + 1]
+    if (next?.ask && !asks) {
+      setAsks(true)
+      return
+    }
     // The same game goes on, so nothing on the table changes.
     if (next && !next.start) goTo(part + 1, 0)
     else void open(part + 1)
@@ -143,15 +150,17 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   if (!chapter || !step) return <Graduation lesson={lesson} onRepeat={repeat} />
   /** Somebody else plays, and the words tell what they did. Alone, the coach first says what to watch. */
   const reports = !!step.auto && sideOf(game) === 'rivals'
-  const glowing = told
-    ? (told.lit ?? []).map((group) => `[data-kit="${group}"]`)
-    : [
-        // What others aim at is not given away before they play.
-        ...(reports && moved === 0 ? [] : (step.look ?? [])),
-        // The place in the ground where the coach digs next.
-        ...(auto && 'cell' in auto ? [`[data-cell="${String(auto.cell)}"]`] : []),
-        ...(step.do && !step.onlyLook ? cardsIn(step.do).map((id) => `[data-card="${id}"]`) : []),
-      ]
+  const glowing = asks
+    ? []
+    : told
+      ? (told.lit ?? []).map((group) => `[data-kit="${group}"]`)
+      : [
+          // What others aim at is not given away before they play.
+          ...(reports && moved === 0 ? [] : (step.look ?? [])),
+          // The place in the ground where the coach digs next.
+          ...(auto && 'cell' in auto ? [`[data-cell="${String(auto.cell)}"]`] : []),
+          ...(step.do && !step.onlyLook ? cardsIn(step.do).map((id) => `[data-card="${id}"]`) : []),
+        ]
   /** The step before, unless this table was only just laid. */
   const earlier =
     at > 0
@@ -159,14 +168,16 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       : table.part === part
         ? undefined
         : chapters[part - 1]?.steps.at(-1)
-  const words = !reports
-    ? wordsOf(step)
-    : moved > 0
-      ? wordsOf(step, moved)
-      : // Nothing has happened yet, so the last words stay.
-        earlier
-        ? wordsOf(earlier)
-        : t('We go on from here.', 'Hier geht es weiter.')
+  const words = asks
+    ? (chapters[part + 1]?.ask ?? '')
+    : !reports
+      ? wordsOf(step)
+      : moved > 0
+        ? wordsOf(step, moved)
+        : // Nothing has happened yet, so the last words stay.
+          earlier
+          ? wordsOf(earlier)
+          : t('We go on from here.', 'Hier geht es weiter.')
   const read = ([step.say].flat()[reports ? moved - 1 : 0]?.length ?? 0) * READ
   const pause = reports
     ? moved > 0
@@ -177,7 +188,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     : // The text comes first, then each move can be followed on its own.
       Math.max(moved === 0 ? Math.min(read, MOST_READ) : 0, step.fast ? 750 : 1100)
   const lastStep = at === chapter.steps.length - 1
-  const continues = chapters[part + 1]?.start === undefined
+  const continues = chapters[part + 1]?.start === undefined || chapters[part + 1]?.ask !== undefined
   const Solo = SOLO[game]
   return (
     <CoachContext
@@ -208,17 +219,21 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         next:
           clear || !step.do
             ? {
-                label: clear
-                  ? t('Go on', 'Weiter')
-                  : part === chapters.length - 1 && lastStep
-                    ? t('Finish', 'Fertig')
-                    : lastStep && !continues
-                      ? t('Next table', 'Nächster Tisch')
-                      : t('Go on', 'Weiter'),
+                label: asks
+                  ? t('Yes, show me', 'Ja, zeigen')
+                  : clear
+                    ? t('Go on', 'Weiter')
+                    : part === chapters.length - 1 && lastStep
+                      ? t('Finish', 'Fertig')
+                      : lastStep && !continues
+                        ? t('Next table', 'Nächster Tisch')
+                        : t('Go on', 'Weiter'),
                 ready: !!told || waits || (!clear && !auto),
                 go: told ? () => void tellOn() : waits ? () => setHeard(true) : forward,
+                skip: asks ? () => void open(chapters.length) : undefined,
               }
             : null,
+        retells: reports && moved > 0 && !asks,
         title: told ? nameOf(lesson) : `${part + 1}. ${chapter.title}`,
         progress: told
           ? ((about ?? 0) + 1) / kit.steps.length
@@ -330,7 +345,7 @@ function Graduation({ lesson, onRepeat }: { lesson: Lesson; onRepeat: () => void
           <img
             src="/art/regicide/crew/jester.webp"
             alt=""
-            className="size-full rounded-card bg-paper object-contain p-1"
+            className="size-full rounded-card bg-paper object-contain p-1 shadow-lift"
           />
         }
         actions={

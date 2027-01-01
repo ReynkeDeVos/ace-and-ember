@@ -5,7 +5,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import type { GameId } from '#/games/catalog'
 import { beatLength, isCalm } from '#/lib/beat'
-import { useCoach } from '#/lib/coach'
 import { t } from '#/lib/language'
 import { changeWaits, withCardMotion } from '#/lib/motion'
 import { hushMusic, wakeMusic } from '#/lib/music'
@@ -46,12 +45,14 @@ export interface Score {
 }
 
 /**
- * The last scene. A defeat puts the light out, a victory lets it flood the stage, and then a picture
- * shows how the story of this game ends. The next game lifts this curtain again.
+ * The last scene. The table stays as it ended until the player goes on. Then a defeat puts the light
+ * out, a victory lets it flood the stage, and a picture shows how the story of this game ends. The
+ * next game lifts this curtain again.
  */
 export function Ending({
   won,
   draw = false,
+  team = false,
   game: named,
   title,
   last: words,
@@ -63,6 +64,8 @@ export function Ending({
   won: boolean
   /** Nobody won, so the picture from the start of the game comes back. */
   draw?: boolean
+  /** You did not play for yourself alone. */
+  team?: boolean
   /** The game of the picture, where the table does not say it. */
   game?: GameId
   title: string
@@ -75,36 +78,33 @@ export function Ending({
   children: ReactNode
   actions: ReactNode
 }) {
-  const coach = useCoach()
   const replay = useReplayed()
   const last = words ?? replay?.last
   const game = named ?? replay?.game
   const picture = game && `/art/${game}/${draw ? 'stage-tall' : won ? 'won' : 'lost'}.webp`
   const focus = game && FOCUS[`${game}/${won ? 'won' : 'lost'}`]
-  const own = useState<Scene>('none')
+  // Without a table there is nothing to look at first.
+  const own = useState<Scene>('open')
   const [shows, setShows] = replay ? ([replay.scene, replay.setScene] as const) : own
-  /** The curtain falls only once, however often the table below it changes. */
-  const waits = shows === 'none'
+  /** The last blow has landed. */
+  const [landed, setLanded] = useState(false)
   const open = shows === 'open' || shows === 'again'
   const scene = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
-    if (!waits) return
-    // The last blow lands first.
-    const timer = setTimeout(
-      () => {
-        setShows('open')
-        playCues([[won ? 'win' : 'lose', won ? 0.5 : 1]])
-        if (!won) hushMusic()
-      },
-      isCalm() ? 400 : 400 + beatLength() * 2,
-    )
+    // A second tap on the last move must not put the table away.
+    const timer = setTimeout(() => setLanded(true), isCalm() ? 400 : 400 + beatLength() * 2)
     return () => clearTimeout(timer)
-  }, [setShows, waits, won])
+  }, [])
+  useEffect(() => {
+    if (shows !== 'open') return
+    playCues([[won ? 'win' : 'lose', won ? 0.5 : 1]])
+    if (!won) hushMusic()
+  }, [shows, won])
   useEffect(() => wakeMusic, [])
   useEffect(() => {
-    // It loads while the last blow lands.
+    // It loads while the table is still there.
     if (picture) new Image().src = picture
   }, [picture])
   useEffect(() => {
@@ -128,7 +128,17 @@ export function Ending({
         />
       ) : (
         <ActionPanel hint={last}>
-          <span className="min-h-12" />
+          <Button disabled={!landed} onClick={() => setShows('open')}>
+            {draw
+              ? t('It’s a draw', 'Unentschieden')
+              : won
+                ? team
+                  ? t('You have won', 'Ihr habt gewonnen')
+                  : t('You have won', 'Du hast gewonnen')
+                : team
+                  ? t('You have lost', 'Ihr habt verloren')
+                  : t('You have lost', 'Du hast verloren')}
+          </Button>
         </ActionPanel>
       )}
       {open && (
@@ -210,20 +220,13 @@ export function Ending({
                   {title}
                 </h2>
                 <div className="animate-after">
-                  {!coach?.next && scores && <Scores scores={scores} />}
-                  {/* In a lesson the coach has the last word, and the lesson goes on from here. */}
+                  {scores && <Scores scores={scores} />}
                   <div className="mt-3 text-xl text-pretty short:text-lg">
-                    {coach?.next ? (
-                      <p>{coach.say}</p>
-                    ) : (
-                      <>
-                        <p className="font-bold">{last}</p>
-                        {children}
-                        {replay?.counts && <Tally />}
-                      </>
-                    )}
+                    <p className="font-bold">{last}</p>
+                    {children}
+                    {replay?.counts && <Tally />}
                   </div>
-                  {!coach?.next && replay && (
+                  {replay && (
                     <Button
                       variant="bare"
                       className="mt-3 w-full"
@@ -234,13 +237,7 @@ export function Ending({
                     </Button>
                   )}
                   <div className="mt-4 grid auto-cols-fr grid-flow-col gap-3 pb-2 max-sm:*:px-2">
-                    {coach?.next ? (
-                      <Button size="large" disabled={!coach.next.ready} onClick={coach.next.go}>
-                        {coach.next.label}
-                      </Button>
-                    ) : (
-                      actions
-                    )}
+                    {actions}
                   </div>
                 </div>
               </div>

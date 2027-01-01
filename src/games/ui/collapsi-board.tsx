@@ -17,6 +17,7 @@ import {
   type Tile,
 } from '#/games/collapsi'
 import { beatLength, isCalm } from '#/lib/beat'
+import { useCoach } from '#/lib/coach'
 import { spoken, t } from '#/lib/language'
 
 import { does, tut, you, namesOf, Players, Waiting, type BoardProps } from './table-parts'
@@ -49,6 +50,7 @@ export function CollapsiBoard({
   )
   const [view, walking] = useWalkFirst(now)
   const nameOf = namesOf(seats, view.me)
+  const coach = useCoach()
   const mine = moves.length > 0 && !result
   const at = view.pawns[view.me] ?? null
   const steps = at === null ? 0 : stepsOf(view.tiles[at]!)
@@ -73,16 +75,14 @@ export function CollapsiBoard({
     else setPicked(tile === i ? null : { round: view.round, from: at, tile: i })
   }
 
-  const rows = view.tiles.map(({ row }) => row)
-  const cols = view.tiles.map(({ col }) => col)
-  const [top, left] = [Math.min(...rows), Math.min(...cols)]
-  // Slid stones may stand beyond the old edge. The board then shrinks a little to show them.
-  const size = Math.max(Math.max(...rows) - top, Math.max(...cols) - left) + 1
+  const edges = edgesOf(view.tiles)
+  const { top, left, bottom, right } = useLateCamera(edges, view.round)
+  const size = Math.max(bottom - top, right - left) + 1
   const cell = 100 / size
   const inset = (count: number) => ((size - count) * cell) / 2
   const place = ({ row, col }: Tile) => ({
-    left: `${(col - left) * cell + inset(Math.max(...cols) - left + 1)}%`,
-    top: `${(row - top) * cell + inset(Math.max(...rows) - top + 1)}%`,
+    left: `${(col - left) * cell + inset(right - left + 1)}%`,
+    top: `${(row - top) * cell + inset(bottom - top + 1)}%`,
     width: `${cell}%`,
     height: `${cell}%`,
   })
@@ -92,9 +92,14 @@ export function CollapsiBoard({
 
   function score(seat: number) {
     const points = view.scores[seat]
-    if (view.options.match && view.step === 'scored') return `${points} (+${view.gained[seat]})`
-    if (view.out.includes(seat)) return t('Out', 'Raus')
+    if (view.out.includes(seat) && !(view.options.match && view.step === 'scored'))
+      return t('Out', 'Raus')
     if (!view.options.match) return PAWNS()[seat]
+    const gain = view.step === 'scored' ? ` (+${view.gained[seat]})` : ''
+    // Three or four play a fixed number of rounds and have no goal.
+    if (view.seats === 2)
+      return t(`${points} of ${TARGET}${gain}`, `${points} von ${TARGET}${gain}`)
+    if (gain) return `${points}${gain}`
     if (crowded) return t(`${points} pts`, `${points} Pkt.`)
     return points === 1 ? t('1 point', '1 Punkt') : t(`${points} points`, `${points} Punkte`)
   }
@@ -141,13 +146,13 @@ export function CollapsiBoard({
                 disabled={!mine || !free.has(i)}
                 aria-pressed={view.options.shift ? tile === i : undefined}
                 aria-label={t(
-                  `${stone.down ? 'Gap' : `Stone with ${stepsOf(stone)}`}, row ${stone.row - top + 1}, column ${stone.col - left + 1}`,
-                  `${stone.down ? 'Lücke' : `Stein mit ${stepsOf(stone)}`}, Reihe ${stone.row - top + 1}, Spalte ${stone.col - left + 1}`,
+                  `${stone.down ? 'Gap' : `Stone with ${stepsOf(stone)}`}, row ${stone.row - edges.top + 1}, column ${stone.col - edges.left + 1}`,
+                  `${stone.down ? 'Lücke' : `Stein mit ${stepsOf(stone)}`}, Reihe ${stone.row - edges.top + 1}, Spalte ${stone.col - edges.left + 1}`,
                 )}
                 onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setOver(i)}
                 onPointerLeave={() => setOver(null)}
                 onClick={() => touch(i)}
-                className="absolute p-[1.5%] transition-[left,top] duration-500 ease-paper disabled:pointer-events-none"
+                className="absolute p-[1.5%] transition-[left,top,width,height] duration-500 ease-paper disabled:pointer-events-none"
               >
                 {/* On a shifted board the tap area can reach into a gap, behind the other stones. */}
                 {free.has(i) && (
@@ -200,6 +205,16 @@ export function CollapsiBoard({
               </button>
             )
           })}
+          {/* In a lesson the way somebody else has walked stays while the coach tells about it. A line
+              that slid has taken its stones somewhere else. */}
+          {coach?.retells && view.path && view.path.seat !== view.me && !view.options.shift && (
+            <Trail
+              key={view.path.tiles.join()}
+              stones={view.path.tiles.map((i) => view.tiles[i]!)}
+              size={size}
+              wait={walkTime(view.path)}
+            />
+          )}
           {view.pawns.map((stone, seat) => {
             const under = stone === null ? undefined : view.tiles[stone]
             return (
@@ -271,6 +286,44 @@ export function CollapsiBoard({
   )
 }
 
+interface Edges {
+  top: number
+  left: number
+  bottom: number
+  right: number
+}
+function edgesOf(tiles: readonly Tile[]): Edges {
+  const rows = tiles.map(({ row }) => row)
+  const cols = tiles.map(({ col }) => col)
+  return {
+    top: Math.min(...rows),
+    left: Math.min(...cols),
+    bottom: Math.max(...rows),
+    right: Math.max(...cols),
+  }
+}
+
+/**
+ * Slid stones may stand beyond the old edge. Only when they have arrived there does the whole board
+ * shrink or grow to show them, so nobody has to follow two movements at once.
+ */
+function useLateCamera({ top, left, bottom, right }: Edges, round: number): Edges {
+  const now = useMemo(() => ({ top, left, bottom, right }), [top, left, bottom, right])
+  const [camera, setCamera] = useState({ edges: now, round })
+  // New stones are laid where they belong.
+  if (camera.round !== round) setCamera({ edges: now, round })
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setCamera((old) => (old.edges === now ? old : { ...old, edges: now })),
+      isCalm() ? 0 : SLIDE_TIME + 200,
+    )
+    return () => clearTimeout(timer)
+  }, [now])
+  return camera.edges
+}
+/** How long stones slide, like the class `duration-500` above. */
+const SLIDE_TIME = 500
+
 /** How long a pawn walks, from stone to stone. */
 const walkTime = (path: NonNullable<CollapsiView['path']>) => (path.tiles.length - 1) * beatLength()
 
@@ -314,6 +367,54 @@ function useWalkFirst(view: CollapsiView): [shown: CollapsiView, walking: boolea
     [view, shown.tiles],
   )
   return [table, waiting]
+}
+
+/** A line from the stone where a pawn set out to the one where it stands now. */
+function Trail({ stones, size, wait }: { stones: Tile[]; size: number; wait: number }) {
+  /** One arrow for each step, because the pawn stands on the end of the line. */
+  const arrows: string[] = []
+  const line = stones.map(({ row, col }, i) => {
+    const before = stones[i - 1]
+    if (!before) return `M${col} ${row}`
+    const [dx, dy] = [col - before.col, row - before.row]
+    const overEdge = Math.abs(dx) + Math.abs(dy) > 1
+    // Out over the edge, and in again on the other side.
+    const [x, y] = [
+      Math.sign(dx) * (overEdge ? -0.5 : 0.5),
+      Math.sign(dy) * (overEdge ? -0.5 : 0.5),
+    ]
+    arrows.push(
+      `translate(${before.col + x} ${before.row + y}) rotate(${(Math.atan2(y, x) * 180) / Math.PI})`,
+    )
+    return overEdge
+      ? `L${before.col + x} ${before.row + y}M${col - x} ${row - y}L${col} ${row}`
+      : `L${col} ${row}`
+  })
+  const start = stones[0]!
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox={`-0.5 -0.5 ${size} ${size}`}
+      // It comes once the pawn has arrived.
+      style={{ transitionDelay: `${isCalm() ? 0 : wait}ms` }}
+      className="pointer-events-none absolute inset-0 z-20 size-full overflow-visible fill-accent stroke-paper transition-opacity duration-300 starting:opacity-0"
+    >
+      <g className="fill-none" strokeLinecap="round" strokeLinejoin="round">
+        <path d={line.join('')} strokeWidth="0.15" />
+        <path d={line.join('')} strokeWidth="0.08" className="stroke-accent" />
+      </g>
+      <circle cx={start.col} cy={start.row} r="0.13" strokeWidth="0.035" />
+      {arrows.map((place) => (
+        <path
+          key={place}
+          transform={place}
+          d="M-0.11 -0.17L0.17 0L-0.11 0.17z"
+          strokeWidth="0.035"
+          strokeLinejoin="round"
+        />
+      ))}
+    </svg>
+  )
 }
 
 /** Walks the way of its last move stone by stone. Over the edge it comes back on the other side. */
@@ -370,9 +471,10 @@ function Pawn({
   return (
     <span
       ref={pawn}
+      data-stands=""
       style={style}
       // It stands to the right, so the number of its stone stays readable, and above the glow of a hint.
-      className="pointer-events-none absolute z-30 flex items-end justify-end pr-[3%] transition-[left,top] duration-500 ease-paper"
+      className="pointer-events-none absolute z-30 flex items-end justify-end pr-[3%] transition-[left,top,width,height] duration-500 ease-paper"
     >
       <img
         src={pawnArt(seat)}
@@ -429,16 +531,33 @@ function RoundOver({
 }) {
   const winner = view.scores.findIndex((_, seat) => !view.out.includes(seat))
   const points = view.gained[winner] ?? 0
-  const goal =
-    view.seats === 2 ? t(` First to ${TARGET} wins.`, ` Wer zuerst ${TARGET} hat, gewinnt.`) : ''
   const waiting = view.ready[view.me]
   return (
     <ActionPanel
       hint={
-        notice ??
-        t(
-          `${does(nameOf(winner), 'win')} the round and ${points} ${points === 1 ? 'point' : 'points'}.${goal}`,
-          `${tut(nameOf(winner), 'gewinnst', 'gewinnt')} die Runde und ${points} ${points === 1 ? 'Punkt' : 'Punkte'}.${goal}`,
+        notice ?? (
+          <span className="grid">
+            <strong className="font-display text-3xl leading-tight font-normal">
+              {t(
+                `${does(nameOf(winner), 'win')} the round`,
+                `${tut(nameOf(winner), 'gewinnst', 'gewinnt')} die Runde`,
+              )}
+            </strong>
+            <span>
+              {t(
+                `${points} ${points === 1 ? 'point' : 'points'}.`,
+                `${points} ${points === 1 ? 'Punkt' : 'Punkte'}.`,
+              )}{' '}
+              {view.seats === 2
+                ? t(`First to ${TARGET} wins.`, `Wer zuerst ${TARGET} hat, gewinnt.`)
+                : view.round < view.seats
+                  ? t(
+                      `Round ${view.round} of ${view.seats}.`,
+                      `Runde ${view.round} von ${view.seats}.`,
+                    )
+                  : t('A tie, so one more round.', 'Gleichstand, also noch eine Runde.')}
+            </span>
+          </span>
         )
       }
     >

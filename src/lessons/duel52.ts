@@ -3,7 +3,7 @@ import { duel52, PLAIN, type Duel52Action, type Duel52State } from '#/games/duel
 import { t } from '#/lib/language'
 
 import { deal } from './cards'
-import { teach } from './lesson'
+import { askVariants, teach } from './lesson'
 
 function table(): Duel52State {
   const state = duel52.create(1, 2, PLAIN)
@@ -588,6 +588,12 @@ export const lesson = () =>
             'Das war ein kurzes Deck. In kurzen Spielen bleiben 16 Karten draußen, in normalen 10. In einem langen Spiel spielt ihr das ganze Deck.',
           ),
         },
+      ],
+    },
+    {
+      title: t('Variants', 'Varianten'),
+      ask: askVariants(),
+      steps: [
         {
           say: t(
             'For two players, Heroes & Bannermen adds optional rules. You can end a turn early with any of them. A mage can cast once per turn for free while cards remain to draw.',
