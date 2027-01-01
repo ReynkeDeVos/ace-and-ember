@@ -302,9 +302,18 @@ function Raid({ onRestart }: { onRestart: () => void }) {
             }
             last={
               {
-                won: t('The way out.', 'Der Weg hinaus.'),
-                trapped: t('A trap!', 'Eine Falle!'),
-                stuck: t('No way forward.', 'Kein Weg führt weiter.'),
+                won: t(
+                  'You reached the exit with all four jewels.',
+                  'Du hast den Ausgang mit allen vier Juwelen erreicht.',
+                ),
+                trapped: t(
+                  `You landed on ${nameOf(state.temple[0]?.card ?? NO_CARD)}.`,
+                  `Du bist auf ${nameOf(state.temple[0]?.card ?? NO_CARD)} gelandet.`,
+                ),
+                stuck: t(
+                  'No number to walk with and no notes left.',
+                  'Keine Zahl zum Gehen und keine Notiz mehr.',
+                ),
                 playing: '',
               }[state.phase]
             }
@@ -324,13 +333,10 @@ function Raid({ onRestart }: { onRestart: () => void }) {
                   `You carry out ${state.loot.length} pieces of loot`,
                   `Du trägst ${state.loot.length} Beutestücke hinaus`,
                 )}
-              {state.phase === 'trapped' &&
-                t(
-                  `You landed on ${nameOf(state.temple[0]?.card ?? NO_CARD)}. ${state.loot.length === 0 ? 'You had no loot yet' : `Your loot of ${state.loot.length} is gone`}`,
-                  `Du landest auf ${nameOf(state.temple[0]?.card ?? NO_CARD)}. ${state.loot.length === 0 ? 'Beute hattest du noch keine' : `Deine Beute aus ${state.loot.length} Karten ist weg`}`,
-                )}
-              {state.phase === 'stuck' &&
-                t('There is no way forward from here', 'Von hier führt kein Weg weiter')}
+              {state.phase !== 'won' &&
+                (state.loot.length === 0
+                  ? t('You had no loot yet', 'Du hattest noch keine Beute')
+                  : t(`Loot lost: ${state.loot.length}`, `Verlorene Beute: ${state.loot.length}`))}
               {best !== null
                 ? t(`. Your best haul is ${best}.`, `. Deine beste Beute: ${best}.`)
                 : '.'}
@@ -361,6 +367,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
             {walks.map(({ from, steps, look }) => (
               <Button
                 key={from}
+                className="px-1"
                 variant={look.button}
                 disabled={busy}
                 onClick={() => play({ type: 'explore', from })}
@@ -369,7 +376,12 @@ function Raid({ onRestart }: { onRestart: () => void }) {
               </Button>
             ))}
             {!looting && canMark(state) && (
-              <Button variant="quiet" disabled={busy} onClick={() => play({ type: 'mark' })}>
+              <Button
+                variant="quiet"
+                className="gap-1 px-1"
+                disabled={busy}
+                onClick={() => play({ type: 'mark' })}
+              >
                 <NotebookPen /> {t('Mark', 'Merken')}
               </Button>
             )}
@@ -411,18 +423,17 @@ function LoopHint({ state, walks }: { state: LoopState; walks: Walk[] }) {
   if (walks.length > 0)
     return walks.map(({ from, steps, lands }) => {
       const room = state.temple[lands]
-      const target = room?.open ? nameOf(room.card) : t('a closed room', 'einem verdeckten Raum')
+      const target = room?.open ? nameOf(room.card) : t('a closed room', 'ein verdeckter Raum')
       return (
         <span key={from} className="block">
           {t(
             <>
-              Walk {steps} lands on {target}
+              {steps} steps to {target}
               {room?.open && isTrap(room.card) && ', a trap'}
             </>,
             <>
-              {steps} gehen führt{' '}
-              {room?.open && room.card.rank === 0 ? 'zum Ausgang' : `zu ${target}`}
-              {room?.open && isTrap(room.card) && ', einer Falle'}
+              {steps} Schritte: {target}
+              {room?.open && isTrap(room.card) && ', eine Falle'}
             </>,
           )}
         </span>
