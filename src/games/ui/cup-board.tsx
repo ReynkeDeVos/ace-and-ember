@@ -11,7 +11,6 @@ import type { TableGame } from '#/games/catalog'
 import {
   isCupView,
   isOut,
-  lossesOf,
   nextUp,
   playersOf,
   winsOf,
@@ -428,8 +427,8 @@ export function CupEnding({
             )
           : isMatch
             ? t(
-                `${does(nameOf(winner), 'win')} ${winsOf(view, winner)} to ${lossesOf(view, winner)}.`,
-                `${tut(nameOf(winner), 'gewinnst', 'gewinnt')} ${winsOf(view, winner)} zu ${lossesOf(view, winner)}.`,
+                `${does(nameOf(winner), 'win')} the match.`,
+                `${tut(nameOf(winner), 'gewinnst', 'gewinnt')} die Partie.`,
               )
             : t(
                 `${does(nameOf(winner), 'win')} the tournament.`,

@@ -398,7 +398,6 @@ function Raid({ onRestart }: { onRestart: () => void }) {
   )
 }
 
-/** The four jewels of a good raid, or the room where it ended. */
 /** The room in which the raid ended. */
 function LoopHero({ room }: { room: LoopState['temple'][number] | undefined }) {
   return room?.open ? (

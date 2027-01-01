@@ -603,7 +603,7 @@ function TreasureEnding({
       scores={[
         {
           value: scoreOf(state),
-          label: scoreOf(state) === 1 ? t('point', 'Punkt') : t('points', 'Punkte'),
+          label: Math.abs(scoreOf(state)) === 1 ? t('point', 'Punkt') : t('points', 'Punkte'),
         },
       ]}
       hero={hero && <CardFace card={hero} game="treasure" className="shadow-lift" />}

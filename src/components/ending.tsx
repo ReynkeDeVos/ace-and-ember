@@ -261,7 +261,12 @@ export function Ending({
 function Scores({ scores }: { scores: Score[] }) {
   const alone = scores.length === 1
   return (
-    <ul className="mt-2 flex items-end justify-center gap-x-8 gap-y-1">
+    <ul
+      className={cn(
+        'mt-2 flex items-end justify-center',
+        scores.length > 2 ? 'gap-4 sm:gap-8' : 'gap-8',
+      )}
+    >
       {scores.map(({ value, label }, i) => (
         <li
           // The players of a table never change their places.
