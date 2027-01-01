@@ -304,8 +304,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'With three or four players, Jesters are in the deck. Play one to unblock the enemy’s suit, skip the hit and pick who plays next.',
-            'Zu dritt oder viert sind Narren im Deck. Spielst du einen, wirkt auch die Farbe des Gegners wieder. Sein Schlag fällt aus und du bestimmst, wer weiterspielt.',
+            'With three players one Jester is in the deck, with four there are two. Play one to unblock the enemy’s suit, skip the hit and pick who plays next.',
+            'Zu dritt ist ein Narr im Deck, zu viert sind es zwei. Spielst du einen, wirkt auch die Farbe des Gegners. Sein Schlag fällt aus, und du bestimmst, wer weiterspielt.',
           ),
         },
       ],

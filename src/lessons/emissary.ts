@@ -50,7 +50,8 @@ export const lesson = () =>
         groups: [
           { name: t('Rulers', 'Herrscher'), cards: cardsOf([12, 13]) },
           { name: t('Your deck', 'Dein Deck'), cards: ALL },
-          { name: t('In the box', 'In der Schachtel'), cards: cardsOf([9, 10, 11]), out: true },
+          { name: t('Advisors', 'Berater'), cards: cardsOf([11]) },
+          { name: t('In the box', 'In der Schachtel'), cards: cardsOf([9, 10]), out: true },
         ],
         steps: [
           {
@@ -75,10 +76,17 @@ export const lesson = () =>
           },
           {
             say: t(
-              'Every 9, 10 and Jack stays in the box.',
-              'Jede 9, jede 10 und jeder Bube bleibt in der Schachtel.',
+              'The four Jacks are your advisors, one of each suit. At every court each of them can help you once.',
+              'Die vier Buben sind deine Berater, einer pro Farbe. An jedem Hof kann dir jeder von ihnen einmal helfen.',
             ),
             lit: [2],
+          },
+          {
+            say: t(
+              'On a real table every 9 and 10 marks the place of a court. Here the numbers stand above the rulers, so these cards stay in the box.',
+              'Auf einem echten Tisch markiert jede 9 und jede 10 den Platz eines Hofs. Hier stehen die Zahlen über den Herrschern, also bleiben diese Karten in der Schachtel.',
+            ),
+            lit: [3],
           },
           {
             say: t(
