@@ -73,7 +73,7 @@ const credited = () => [
   {
     name: 'Treasure, in Spades',
     by: 'D. Teuber, 2026',
-    url: null,
+    url: 'https://boardgamegeek.com/boardgame/484436/treasure-in-spades',
   },
   {
     name: 'Card Capture',
