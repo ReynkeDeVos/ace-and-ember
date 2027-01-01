@@ -43,7 +43,7 @@ const LEVELS: Record<Sound, number> = {
   turn: 1.35,
   strike: 0.8,
   hit: 0.8,
-  fall: 0.56,
+  fall: 0.46,
   block: 1.38,
   coins: 1.26,
   drink: 0.56,

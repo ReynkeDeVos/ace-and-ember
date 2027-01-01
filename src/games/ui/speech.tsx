@@ -19,7 +19,8 @@ export function useSpeech(first: readonly Said[] = []) {
   const turn = useRef(0)
   const last = useRef<Talked>({ at: -Infinity, lines: [] })
 
-  async function speak(next: readonly Said[], wait = beatLength() * 2) {
+  /** The words come after what the move does, so they never cover it. */
+  async function speak(next: readonly Said[], wait = beatLength() * 4) {
     turn.current += 1
     const own = turn.current
     last.current = {

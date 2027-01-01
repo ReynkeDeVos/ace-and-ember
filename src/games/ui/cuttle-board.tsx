@@ -11,6 +11,7 @@ import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { cardName, rankName, type Card } from '#/games/cards'
 import {
   areFoes,
+  cuttleViewSchema,
   goalFor,
   isGuarded,
   pointsOf,
@@ -280,7 +281,8 @@ function useQuietPass(moves: CuttleAction[], over: boolean, play: (action: Cuttl
     if (!passes) return
     const timer = setTimeout(
       () => latest.current({ type: 'counter', cardId: null }),
-      900 + Math.random() * 1600,
+      // Long enough to read what the spell does.
+      2200 + Math.random() * 1200,
     )
     return () => clearTimeout(timer)
   }, [passes])
@@ -680,12 +682,29 @@ function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => 
 /** The last things that happened, in one line. */
 export function newsOf(view: CuttleView, nameOf: (seat: number) => string) {
   const line = view.events.map((event) => sentence(event, nameOf)).join(' ')
-  return (
-    line ||
-    (view.turn === view.me
-      ? t('Your turn. Choose a card, or draw.', 'Du bist dran. Wähle eine Karte, oder zieh.')
-      : t('The duel begins.', 'Das Duell beginnt.'))
-  )
+  if (line) return line
+  const decider = deciderOf(view)
+  if (decider === view.me && view.step === 'main')
+    return t('Your turn. Choose a card, or draw.', 'Du bist dran. Wähle eine Karte, oder zieh.')
+  // Showing cards or letting a spell pass leaves no news.
+  const begun =
+    view.pending !== null ||
+    view.scrap.length > 0 ||
+    view.players.some(({ points, royals }) => points.length + royals.length > 0)
+  return begun
+    ? t(
+        `${nameOf(decider)} ${decider === view.me ? 'are' : 'is'} to move.`,
+        `${tut(nameOf(decider), 'bist', 'ist')} dran.`,
+      )
+    : t('The duel begins.', 'Das Duell beginnt.')
+}
+/** What the card of somebody else does, while it lies large in the middle. */
+export function captionOf(
+  after: unknown,
+  nameOf: (seat: number) => string,
+): [title: string, detail?: string] {
+  const event = cuttleViewSchema.safeParse(after).data?.events[0]
+  return [event ? sentence(event, nameOf) : '']
 }
 function sentence({ type, seat, card, target }: CuttleEvent, nameOf: (seat: number) => string) {
   const who = nameOf(seat)
@@ -728,5 +747,9 @@ function sentence({ type, seat, card, target }: CuttleEvent, nameOf: (seat: numb
       return t(`The ${a} works.`, `${a} wirkt.`)
     case 'fizzled':
       return t(`The ${a} is stopped.`, `${a} ist gestoppt.`)
+    case 'discard':
+      return t(`${does(who, 'discard')} the ${a}.`, `${tut(who, 'wirfst', 'wirft')} ${a} ab.`)
+    case 'recover':
+      return t(`${does(who, 'take')} the ${a} back.`, `${tut(who, 'holst', 'holt')} ${a} zurück.`)
   }
 }

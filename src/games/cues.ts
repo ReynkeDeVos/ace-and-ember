@@ -58,10 +58,14 @@ export function regicideCues({ events, phase }: Pick<RegicideView, 'events' | 'p
       case 'attack':
         return [
           ['slide', 0],
-          ['strike', 0.8],
+          // The heavier the blow, the deeper it sounds.
+          ['strike', 0.8, -Math.min(5, event.damage / 4)],
+          // Cards go back into the tavern.
+          ...(event.healed > 0 ? [['turn', 1.55, -3] satisfies Cue] : []),
         ]
+      // Cut in two, the royal comes down. Or it arrives in the tavern, on your side.
       case 'defeated':
-        return [[event.exact ? 'coins' : 'fall', 1.2]]
+        return [event.exact ? ['bell', 2.3] : ['fall', 2]]
       case 'blocked':
         return [['block', 1.6]]
       // The new hand is heard card by card, see withCardMotion.
@@ -73,7 +77,9 @@ export function regicideCues({ events, phase }: Pick<RegicideView, 'events' | 'p
         return [['slide', 0]]
     }
   })
-  if (phase === 'suffer' || phase === 'lost') cues.push(['hit', 2])
+  // In the middle of the lunge, which waits until the royal has reeled from a blow.
+  if (phase === 'suffer' || phase === 'lost')
+    cues.push(['hit', events.some(({ type }) => type === 'attack') ? 2.8 : 2.5])
   return cues
 }
 
@@ -275,6 +281,8 @@ export function cuttleCues({ events }: Pick<CuttleView, 'events'>): Cue[] {
       case 'points':
       case 'draw':
       case 'royal':
+      case 'discard':
+      case 'recover':
         return [['slide', i]]
       case 'scuttle':
         return [

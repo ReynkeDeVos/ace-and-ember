@@ -6,16 +6,32 @@ import { t } from '#/lib/language'
 
 import { DUEL_TABLES, type DuelTableProps } from './duel-tables'
 import { lastWords, RegicideBoard } from './regicide-board'
+import { Spotlight, type Spot } from './spotlight'
+import { namesOf } from './table-parts'
 
-/** The board of any game for a table, with its last scene. */
+/** The board of any game for a table, with its last scene, and the cards somebody else plays now. */
 export function TableBoard({
   game,
   onSignal,
+  spot,
+  onSkip,
   ...props
-}: DuelTableProps & { game: TableGame; onSignal?: (signal: Signal) => void }) {
-  if (game === 'regicide') return <RegicideTable {...props} onSignal={onSignal} />
-  const Duel = DUEL_TABLES[game]
-  return <Duel {...props} />
+}: DuelTableProps & {
+  game: TableGame
+  onSignal?: (signal: Signal) => void
+  spot?: Spot | null
+  onSkip?: () => void
+}) {
+  const Duel = game === 'regicide' ? null : DUEL_TABLES[game]
+  return (
+    <>
+      {Duel ? <Duel {...props} /> : <RegicideTable {...props} onSignal={onSignal} />}
+      {spot && (
+        // It is never your own move, so the seat of the player does not matter.
+        <Spotlight game={game} spot={spot} nameOf={namesOf(props.seats, -1)} onSkip={onSkip} />
+      )}
+    </>
+  )
 }
 
 function RegicideTable({

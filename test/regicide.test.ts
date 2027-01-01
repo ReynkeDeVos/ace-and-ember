@@ -8,6 +8,8 @@ import {
   maxHand,
   playBlocked,
   playRegicide,
+  previewAttack,
+  previewPiles,
   regicideSchema,
   shieldOf,
   sumOf,
@@ -275,4 +277,37 @@ test('random games always end and never lose a card', () => {
     }
     expect(regicideSchema.parse(reload(state))).toEqual(state)
   }
+})
+
+test('the preview of the piles is what an attack leaves behind', () => {
+  const pair = [card(2, 'hearts'), card(2, 'diamonds')]
+  const start = createRegicide(4, 3)
+  const rest = [...start.hands.flat(), ...start.tavern].filter(
+    ({ id }) => !pair.some((own) => own.id === id),
+  )
+  for (const [thrown, others] of [
+    [0, 6],
+    [2, 3],
+    [20, 1],
+  ] as const)
+    // The king stays, is hit exactly, or falls.
+    for (const damage of [0, 36, 38]) {
+      const state = table(
+        {
+          enemy: card(13, 'clubs'),
+          damage,
+          played: [{ player: 1, cards: [card(9, 'spades')] }],
+          hands: [pair, rest.slice(0, others), rest.slice(6, 6 + others)],
+          discard: rest.slice(12, 12 + thrown),
+          tavern: rest.slice(33),
+        },
+        3,
+      )
+      const view = viewFor(state, 0)
+      const after = attack(state, ...pair)
+      expect(previewPiles(view, pair, previewAttack(view, pair))).toEqual({
+        tavern: after.tavern.length,
+        discard: after.discard.length,
+      })
+    }
 })

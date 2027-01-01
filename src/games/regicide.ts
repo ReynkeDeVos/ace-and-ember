@@ -181,6 +181,31 @@ export function previewAttack(board: Board, cards: readonly Card[]): AttackPrevi
   }
 }
 
+/** How many cards lie in the tavern and on the discard pile after an attack. */
+export function previewPiles(
+  view: Pick<
+    RegicideView,
+    'discard' | 'tavernCount' | 'handCounts' | 'played' | 'enemy' | 'damage'
+  >,
+  cards: readonly Card[],
+  { heal, draw, damage }: AttackPreview,
+): { tavern: number; discard: number } {
+  const healed = Math.min(heal, view.discard.length)
+  // The cards of the attack have left the hand when everybody draws.
+  const places = view.handCounts.reduce(
+    (sum, count) => sum + maxHand(view.handCounts.length) - count,
+    cards.length,
+  )
+  const drawn = Math.max(0, Math.min(draw, places, view.tavernCount + healed))
+  const left = healthOf(view.enemy) - view.damage - damage
+  const played = view.played.reduce((sum, play) => sum + play.cards.length, cards.length)
+  return {
+    tavern: view.tavernCount + healed - drawn + (left === 0 ? 1 : 0),
+    // A royal that falls clears the table of everything that was played against it.
+    discard: view.discard.length - healed + (left > 0 ? 0 : played + (left < 0 ? 1 : 0)),
+  }
+}
+
 /** Yielding needs another player who did not yield on their own last turn, so solo play has none. */
 export const canYield = (state: Pick<RegicideState, 'yielded' | 'turn'>) =>
   state.yielded.some((yielded, player) => player !== state.turn && !yielded)

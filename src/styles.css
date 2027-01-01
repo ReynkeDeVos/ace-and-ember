@@ -22,6 +22,17 @@
   /* Effects wait for the card that causes them. */
   --animate-float: float calc(700ms + var(--beat) * 2) var(--ease-paper) var(--beat) both;
   --animate-flash: flash 450ms ease-out var(--beat) both;
+  /** Rises as the royal leans in and stays until the hit is paid. */
+  --animate-threat: threat 700ms ease-out calc(var(--beat) * 2) both;
+  /** The royal leans over whoever has to pay and hovers. Slow and small, because they have to add up. */
+  --animate-loom:
+    lean 500ms var(--ease-paper) calc(var(--beat) * 2 + 400ms) both,
+    hover 2.6s ease-in-out calc(var(--beat) * 2 + 900ms) infinite alternate;
+  --animate-slash: slash 340ms var(--ease-paper) calc(var(--beat) * 0.75) both;
+  --animate-shard: shard 700ms var(--ease-paper) calc(var(--beat) * 0.9) both;
+  --animate-cleave: cleave calc(500ms + var(--beat) * 1.3) ease-in calc(var(--beat) * 0.8) both;
+  --animate-pass-on: pass-on 480ms var(--ease-paper) calc(var(--beat) * 1.1 + var(--nth) * 80ms)
+    both;
   --animate-pop: pop 320ms var(--ease-paper) var(--beat);
   --animate-shake: shake 320ms linear var(--beat);
   --animate-recoil: recoil 400ms ease-out calc(var(--beat) * 0.8);
@@ -85,8 +96,11 @@
 :root {
   /* How wide a table gets. */
   --stage: 32rem;
+  /* From a royal to the tavern beside the table. */
+  --to-tavern: 38vw;
   @variant wide {
     --stage: 60rem;
+    --to-tavern: 44.5rem;
   }
 }
 /* A square or upright ground stays compact. */
@@ -500,6 +514,16 @@
 ::view-transition-old(.curtain):only-child {
   animation: lift 520ms cubic-bezier(0.6, 0, 0.3, 1) both;
 }
+/* The paper under the cards that somebody else plays. It stays below them while they fly. */
+::view-transition-group(.shown) {
+  animation: none;
+}
+::view-transition-new(.shown):only-child {
+  animation: speak 260ms var(--ease-paper) both;
+}
+::view-transition-old(.shown):only-child {
+  animation: fade 200ms linear reverse both;
+}
 /* Regicide: a friend's card lands on the table, a beaten royal falls and the next one steps in. */
 ::view-transition-new(.played):only-child {
   animation-name: slam;
@@ -510,6 +534,11 @@
 [data-beat='exact']::view-transition-old(.royal):only-child {
   animation: join calc(var(--beat) * 1.6) ease-in both;
 }
+/* The royal that was cut in two falls on the table itself, and the next one waits for that. */
+:root:has([data-fallen])::view-transition-old(.royal):only-child {
+  animation: none;
+  opacity: 0;
+}
 /* Name and health belong to the royal and change together with it. */
 ::view-transition-old(.royal-text):only-child {
   animation: fade calc(var(--beat) * 0.3) linear var(--beat) reverse both;
@@ -519,6 +548,13 @@
 }
 ::view-transition-new(.royal):only-child {
   animation: rise var(--beat) var(--ease-paper) calc(var(--beat) * 1.1) both;
+}
+:root:has([data-fallen])::view-transition-new(.royal):only-child,
+:root:has([data-fallen])::view-transition-new(.royal-text):only-child {
+  animation-delay: calc(var(--beat) * 2.2);
+}
+:root:has([data-fallen])::view-transition-old(.royal-text):only-child {
+  animation-delay: calc(var(--beat) * 1.8);
 }
 /* Scoundrel: a monster is struck down, a potion is drunk, an avoided room returns to the pile. */
 ::view-transition-old(.monster):only-child {
@@ -627,12 +663,18 @@
 }
 @keyframes join {
   35% {
+    opacity: 1;
+    translate: 0 0;
     scale: 1.08;
     filter: brightness(1.6);
   }
+  80% {
+    opacity: 1;
+  }
   to {
     opacity: 0;
-    translate: 60vw 22vh;
+    /* Where the tavern lies. */
+    translate: var(--to-tavern) 12rem;
     rotate: 14deg;
     scale: 0.25;
   }
@@ -674,6 +716,102 @@
   from,
   to {
     opacity: 0;
+  }
+}
+@keyframes threat {
+  from {
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+@keyframes lean {
+  to {
+    rotate: 3deg;
+    scale: 1.02;
+  }
+}
+@keyframes hover {
+  to {
+    translate: 0 0.3rem;
+  }
+}
+/* A blade of light runs over the card, and scraps of paper fly off. */
+@keyframes slash {
+  from {
+    opacity: 1;
+    scale: 0 1;
+  }
+  45% {
+    opacity: 1;
+    scale: 1 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1 0.1;
+  }
+}
+@keyframes shard {
+  from {
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: calc(cos(var(--way)) * var(--far)) calc(sin(var(--way)) * var(--far) + 1.5rem);
+    rotate: 260deg;
+    scale: 0.6;
+  }
+}
+/* Both halves of a beaten royal hold for a moment before they slide apart. */
+@keyframes cleave {
+  from {
+    filter: brightness(1);
+  }
+  12% {
+    filter: brightness(1.9);
+  }
+  35% {
+    translate: calc(var(--side) * 0.2rem) calc(var(--side) * 0.12rem);
+    rotate: 0deg;
+    opacity: 1;
+    filter: brightness(1);
+  }
+  70% {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0;
+    translate: calc(var(--side) * 2.2rem) calc(4rem + var(--side) * 1.5rem);
+    rotate: calc(var(--side) * 15deg);
+    filter: brightness(0.4);
+  }
+}
+/* A card goes from one pile to another. */
+@keyframes pass-on {
+  from {
+    opacity: 0;
+    translate: var(--from);
+    rotate: 24deg;
+  }
+  25%,
+  75% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: var(--to);
+    rotate: 0deg;
   }
 }
 @keyframes recoil {

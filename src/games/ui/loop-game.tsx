@@ -720,7 +720,8 @@ function TempleRing({
             <g data-ring={count} className="origin-[100px_100px]">
               <g>
                 {state.temple.map((room, i) => {
-                  const special = room.open && !isTrinket(room.card)
+                  // Jewels and the exit stand out. A trap is red, which says enough.
+                  const special = room.open && !isTrinket(room.card) && !isTrap(room.card)
                   const target = walks.find(({ lands }) => lands === i)
                   const outer = target ? 99 : special ? 95 : 90
                   const inner = 70

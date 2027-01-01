@@ -6,7 +6,7 @@ import { CardBack, CardFace } from '#/components/card-face'
 import { Pile } from '#/components/deck'
 import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
-import { cardName, type Card } from '#/games/cards'
+import { cardName, cardsOf, range, type Card } from '#/games/cards'
 import {
   arrange,
   deadwoodWithout,
@@ -234,6 +234,9 @@ function Moves({
   nameOf: (seat: number) => string
 }) {
   const top = view.top && cardName(view.top)
+  /** Everybody saw which open card was taken. */
+  const taken = cardsOf(range(1, 13)).find(({ id }) => id === view.taken)
+  const rival = nameOf(view.pair.find((seat) => seat !== view.turn) ?? view.turn)
   if (view.step === 'scored')
     return (
       <ActionPanel hint={notice ?? resultText(view, nameOf)}>
@@ -250,10 +253,15 @@ function Moves({
         hint={
           notice ??
           (view.step === 'discard'
-            ? t(
-                `${does(nameOf(view.turn), 'draw')} a card.`,
-                `${tut(nameOf(view.turn), 'ziehst', 'zieht')} eine Karte.`,
-              )
+            ? taken
+              ? t(
+                  `${does(nameOf(view.turn), 'take')} the ${cardName(taken)}.`,
+                  `${tut(nameOf(view.turn), 'nimmst', 'nimmt')} ${cardName(taken)}.`,
+                )
+              : t(
+                  `${does(nameOf(view.turn), 'draw')} a card.`,
+                  `${tut(nameOf(view.turn), 'ziehst', 'zieht')} eine Karte.`,
+                )
             : view.step === 'offer'
               ? t(
                   `${does(nameOf(view.turn), 'look')} at the ${top}.`,
@@ -281,7 +289,10 @@ function Moves({
             notice ??
             (view.refused === 2
               ? t('Nobody wanted that card. Draw one.', 'Niemand wollte diese Karte. Zieh eine.')
-              : t('Draw, or take the open card.', 'Zieh, oder nimm die offene Karte.'))
+              : t(
+                  `${does(rival, 'throw')} away the ${top}. Draw, or take it.`,
+                  `${tut(rival, 'wirfst', 'wirft')} ${top} ab. Zieh, oder nimm diese Karte.`,
+                ))
           }
         >
           <Button onClick={() => onAction({ type: 'draw' })}>{t('Draw', 'Ziehen')}</Button>
