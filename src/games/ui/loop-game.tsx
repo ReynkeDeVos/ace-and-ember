@@ -354,7 +354,12 @@ function Raid({ onRestart }: { onRestart: () => void }) {
                   `Du nimmst ${nameOf(looting.next.loot.at(-1) ?? NO_CARD)}.`,
                 )
               ) : (
-                <LoopHint state={state} walks={walks} />
+                <>
+                  {replay.before && replay.before.loot.length < state.loot.length && (
+                    <span className="block">{told}</span>
+                  )}
+                  <LoopHint state={state} walks={walks} />
+                </>
               )
             }
           >
@@ -367,7 +372,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
             {walks.map(({ from, steps, look }) => (
               <Button
                 key={from}
-                className="px-1"
+                size="small"
                 variant={look.button}
                 disabled={busy}
                 onClick={() => play({ type: 'explore', from })}
@@ -378,7 +383,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
             {!looting && canMark(state) && (
               <Button
                 variant="quiet"
-                className="gap-1 px-1"
+                size="small"
                 disabled={busy}
                 onClick={() => play({ type: 'mark' })}
               >
