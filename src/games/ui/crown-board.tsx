@@ -72,8 +72,8 @@ function effectOf({ mine }: CrownView, card: Card, zone: Zone): string {
   if (suit === 'hearts') return t(`+${rank * twice} this round`, `+${rank * twice} in dieser Runde`)
   if (suit === 'diamonds')
     return zone === 'attack'
-      ? t(`${twice} more damage if you hit`, `${twice} Schaden mehr, wenn du triffst`)
-      : t(`Draw ${twice} if you are hit`, `Zieh ${twice}, wenn du getroffen wirst`)
+      ? t(`Hit for +${twice} damage`, `Treffer: +${twice} Schaden`)
+      : t(`If hit, draw ${twice}`, `Getroffen? Zieh ${twice}`)
   if (suit !== fits) return t('No use here', 'Bringt hier nichts')
   const waiting = mine.placed[zone].filter((other) => other.suit === fits)
   return t(
@@ -94,8 +94,9 @@ export function CrownBoard({
   /** The round whose report was put away. */
   const [read, setRead] = useState(view.report ? view.round : 1)
   const coach = useCoach()
-  // The coach has a button of its own, so its next question puts the report away.
-  if (coach && !coach.next && view.report && read !== view.round) setRead(view.round)
+  // The next round may start with a move by the coach.
+  if (coach && (coach.auto || !coach.next) && view.report && read !== view.round)
+    setRead(view.round)
   const nameOf = namesOf(seats, view.me)
   const { mine, theirs } = view
   const foe = view.me === 0 ? 1 : 0
@@ -126,7 +127,7 @@ export function CrownBoard({
       />
       <div
         aria-label={t(`${nameOf(foe)} placed`, `${nameOf(foe)} hat gelegt`)}
-        className="grid shrink-0 grid-cols-4 gap-2 px-3 py-2"
+        className="grid shrink-0 grid-cols-4 gap-2 px-3 py-2 short:py-1"
       >
         {ZONES.map((zone) => (
           <Backs
@@ -160,7 +161,7 @@ export function CrownBoard({
                   setChosenId(null)
                 }}
                 className={cn(
-                  'flex min-h-0 min-w-0 flex-col items-center gap-1 rounded-card bg-black/30 p-1.5 text-center',
+                  'flex min-h-0 min-w-0 flex-col items-center gap-1 rounded-card bg-black/30 p-1.5 text-center short:gap-0.5 short:p-0.5',
                   open && 'bg-mid outline-3 outline-light',
                 )}
               >
@@ -221,12 +222,12 @@ export function CrownBoard({
       />
       {/* The new cards are dealt once the report was read. */}
       {!showsReport && (
-        <div className="flex min-h-0 flex-3 items-stretch gap-2 px-3 pt-3 pb-3">
+        <div className="flex min-h-0 flex-3 items-stretch gap-2 px-2 py-3 sm:px-3 short:pb-1.5">
           <div
             style={{
               gridTemplateColumns: `repeat(${Math.max(5, mine.hand.length)}, minmax(0, 1fr))`,
             }}
-            className="grid min-h-0 min-w-0 flex-1 card-row gap-1.5 [--fit:6.5rem]"
+            className="grid min-h-0 min-w-0 flex-1 card-row gap-1 [--fit:6.5rem] sm:gap-1.5"
           >
             {sorted(mine.hand).map((card) => (
               <CardButton
@@ -267,15 +268,20 @@ export function CrownBoard({
               notice ??
               (chosen
                 ? t(`Where does the ${cardName(chosen)} go?`, `Wohin mit ${cardName(chosen)}?`)
-                : t(
-                    `Place a card. ${keepOf(mine) === 1 ? 'The last one is' : 'The last two are'} thrown away.`,
-                    `Lege eine Karte. ${keepOf(mine) === 1 ? 'Die letzte wird' : 'Die letzten zwei werden'} abgeworfen.`,
-                  ))
+                : keepOf(mine) === 1
+                  ? t(
+                      'Place a card. The last is discarded.',
+                      'Leg eine Karte. Die letzte wird abgeworfen.',
+                    )
+                  : t(
+                      'Place a card. The last two are discarded.',
+                      'Leg eine Karte. Die letzten zwei werden abgeworfen.',
+                    ))
             }
           >
             <Button disabled>
               {chosen
-                ? t('Tap one of the four places', 'Tippe einen der vier Plätze an')
+                ? t('Tap a lit space', 'Tippe auf ein helles Feld')
                 : t('Choose a card', 'Wähle eine Karte')}
             </Button>
           </ActionPanel>
@@ -322,7 +328,7 @@ function Royal({
   const card = royalCard(side)
   const health = VITALITY[side.royal] ?? 3
   return (
-    <section aria-label={name} className="flex h-26 shrink-0 gap-3 px-3 short:h-20 tight:wide:h-20">
+    <section aria-label={name} className="flex h-26 shrink-0 gap-3 px-3 short:h-18 tight:wide:h-20">
       {side.damage > 0 && !foe && <HitFlash key={`${side.royal} ${side.damage}`} />}
       <span className="aspect-[5/7] h-full" style={travels(card.id, 'royal')}>
         <span key={side.damage} className={cn('block h-full', side.damage > 0 && 'animate-recoil')}>
@@ -360,7 +366,7 @@ function Royal({
                 key={i}
                 aria-hidden="true"
                 className={cn(
-                  'size-6',
+                  'size-6 short:size-5',
                   i < health - side.damage ? 'fill-glow-hearts text-glow-hearts' : 'text-paper/40',
                 )}
               />
