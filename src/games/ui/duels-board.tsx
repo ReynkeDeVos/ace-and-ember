@@ -4,7 +4,7 @@ import { useState, type ReactElement } from 'react'
 
 import { CardButton } from '#/components/card-button'
 import { CardBack, CardFace } from '#/components/card-face'
-import { HitFlash } from '#/components/change'
+import { HitFlash, SeatGlow } from '#/components/change'
 import { Pile } from '#/components/deck'
 import { ActionPanel, BackToTable, Meter } from '#/components/game-frame'
 import { SUIT_GLOW, SUIT_INK, SuitShape } from '#/components/suit-shape'
@@ -779,6 +779,9 @@ function FighterBar({
   const happened = (type: DuelsEvent['type']) =>
     events.some((event) => event.type === type && event.seat === seat)
   const hurt = happened('hit')
+  const struck = events.findLast(
+    (event) => event.seat === seat && event.type === (hurt ? 'hit' : 'ward'),
+  )
   return (
     <SheetDrawer
       fighter={fighter}
@@ -799,6 +802,9 @@ function FighterBar({
           )}
         >
           {hurt && !foe && <HitFlash key={woundCount} />}
+          {struck && (
+            <SeatGlow key={JSON.stringify(events)} n={struck.n} stopped={struck.type === 'ward'} />
+          )}
           <span
             key={`${woundCount} ${happened('fire') ? events.length : 0}`}
             className={cn(

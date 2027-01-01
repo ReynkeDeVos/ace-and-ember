@@ -7,6 +7,8 @@ import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { cardName, suitName, type AnyCard, type AnySuit } from '#/games/cards'
 import type { GameId } from '#/games/catalog'
+import type { InfernoView } from '#/games/inferno'
+import type { RegicideView } from '#/games/regicide'
 import { t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 
@@ -256,4 +258,17 @@ export function PassOn({
       <CardBack game={game} />
     </span>
   ))
+}
+
+/** Whose seat the royal hits, and for how much. Without a number the shield stopped all of it. */
+export function hitOn(
+  { phase, turn, events }: Pick<RegicideView | InfernoView, 'phase' | 'turn' | 'events'>,
+  damage: number,
+) {
+  const last = events.at(-1)?.type
+  // Whoever loses after another move had no card left, and nothing hit them.
+  const lost = phase === 'lost' && (last === 'attack' || last === 'yield')
+  if (phase === 'suffer' || lost) return { seat: turn, n: damage }
+  const stopped = events.find(({ type }) => type === 'blocked')
+  return stopped ? { seat: stopped.player } : null
 }

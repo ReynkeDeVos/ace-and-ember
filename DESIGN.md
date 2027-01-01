@@ -453,6 +453,8 @@ A recessed 0.75rem bar, filled in `light`. While a move is chosen, the part it w
 
 Seats are small `panel` sheets. The seat whose turn it is turns to cream with ink. In the lobby a taken seat is `mid` and a free one is a recess.
 
+A seat that is hit gets a fine Danger Red outline (`SeatGlow`) as the blow lands. In Regicide, Inferno and 52 Duels a small badge names the damage. In Regicide and Inferno it stays until the hit is paid, elsewhere it lasts 1.1 seconds. A hit that was stopped glows in `glow-spades` with a shield instead. This tells who it is about, so it stays small.
+
 ### Table motion
 
 Cards travel as one object between hand, table and piles (`travels` and `withCardMotion`). A move and its consequence are told one after the other: the card needs one beat, what it causes starts on the next.

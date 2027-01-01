@@ -22,6 +22,10 @@
   /* Effects wait for the card that causes them. */
   --animate-float: float calc(700ms + var(--beat) * 2) var(--ease-paper) var(--beat) both;
   --animate-flash: flash 450ms ease-out var(--beat) both;
+  --animate-struck: glow 1100ms ease-out var(--beat) both;
+  /** A hit in Regicide comes later: the shield stops it, or the royal reaches the seat and it stays. */
+  --animate-held: glow 1100ms ease-out calc(var(--beat) * 1.6) both;
+  --animate-owed: fade 200ms ease-out calc(var(--beat) * 2 + 240ms) both;
   /** Rises as the royal leans in and stays until the hit is paid. */
   --animate-threat: threat 700ms ease-out calc(var(--beat) * 2) both;
   /** The royal leans over whoever has to pay and hovers. Slow and small, because they have to add up. */
@@ -754,6 +758,16 @@
 @keyframes flash {
   25% {
     opacity: 0.8;
+  }
+  from,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes glow {
+  15%,
+  60% {
+    opacity: 1;
   }
   from,
   to {

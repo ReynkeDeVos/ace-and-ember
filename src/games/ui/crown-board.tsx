@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 
 import { CardButton } from '#/components/card-button'
 import { CardBack, CardFace, TurnedCard } from '#/components/card-face'
-import { HitFlash } from '#/components/change'
+import { HitFlash, SeatGlow } from '#/components/change'
 import { Pile } from '#/components/deck'
 import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
@@ -117,11 +117,17 @@ export function CrownBoard({
     (result
       ? view.phase === 'over' || (!!before && before.round !== view.round)
       : read !== view.round)
+  // The blow that ends the duel starts no new round. Looking back, only its own moment shows it.
+  const hitOn = (seat: 0 | 1) =>
+    view.report?.[seat].lost && (!result || showsReport)
+      ? `${view.round} ${view.phase === 'over'}`
+      : null
 
   return (
     <>
       <Royal
         side={theirs}
+        hit={hitOn(foe)}
         seat={foe}
         name={nameOf(foe)}
         online={seats[foe]?.online ?? true}
@@ -221,6 +227,7 @@ export function CrownBoard({
       )}
       <Royal
         side={mine}
+        hit={hitOn(view.me)}
         seat={view.me}
         name={you()}
         online
@@ -345,6 +352,7 @@ function growStackSafe(stack: readonly Card[], placed: readonly Card[], suit: Ca
 
 function Royal({
   side,
+  hit,
   seat,
   name,
   online,
@@ -356,6 +364,8 @@ function Royal({
   corruption,
 }: {
   side: Pick<CrownView['theirs'], 'suit' | 'royal' | 'damage' | 'weapons' | 'armor' | 'corrupt'>
+  /** Names the last blow if it hurt. The damage does not tell, because the next royal comes unhurt. */
+  hit: string | null
   seat: number
   name: string
   online: boolean
@@ -371,7 +381,7 @@ function Royal({
   const health = VITALITY[side.royal] ?? 3
   return (
     <section aria-label={name} className="flex h-26 shrink-0 gap-3 px-3 short:h-18 tight:wide:h-20">
-      {side.damage > 0 && !foe && <HitFlash key={`${side.royal} ${side.damage}`} />}
+      {hit && !foe && <HitFlash key={hit} />}
       <span className="aspect-[5/7] h-full" style={travels(card.id, 'royal')}>
         <span key={side.damage} className={cn('block h-full', side.damage > 0 && 'animate-recoil')}>
           {/* Dark paper means the other side, as in Regicide. */}
@@ -384,10 +394,11 @@ function Royal({
           data-pile={`seat-${seat}`}
           data-holds={holds}
           className={cn(
-            'flex justify-between gap-2 rounded-sm px-2 py-0.5',
+            'relative flex justify-between gap-2 rounded-sm px-2 py-0.5',
             active ? 'bg-paper text-ink' : 'bg-panel',
           )}
         >
+          {hit && <SeatGlow key={hit} />}
           <strong className="truncate">{name}</strong>
           <span className="shrink-0">
             {online ? `${cardsText(cards)}${jester ? t(', Jester', ', Narr') : ''}` : 'Offline'}
