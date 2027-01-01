@@ -75,7 +75,7 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
       key: 'match',
       label: t('Match', 'Partie'),
       note: t('Whoever first wins two games.', 'Wer zuerst zwei Spiele gewinnt.'),
-      only: (players) => players === 2,
+      only: (players) => players <= 2,
     },
     fourPlayers(),
   ],
