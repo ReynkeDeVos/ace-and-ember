@@ -41,6 +41,7 @@ import { getProfile, updateProfile, useProfile } from '#/lib/profile'
 import { useRounds } from '#/lib/use-rounds'
 
 import { SoloEnding, SoloFrame, useSolo, type SoloRules } from './solo'
+import { cardsText } from './table-parts'
 
 const isUntouched = ({ grid, spades }: TreasureState) =>
   spades === SPADES && grid.every((place, cell) => place?.open === cell < COLS)
@@ -531,10 +532,10 @@ function Moves({
         >
           <span className="flex items-center gap-1">
             <Arrow className="size-4" />
-            {t(`Probe ${closedOf(way.cells)}`, `${closedOf(way.cells)} sondieren`)}
+            {t('Probe', 'Sondieren')}
+            {/* The glow on the ground shows how many. */}
+            <span className="sr-only">: {cardsText(closedOf(way.cells))}, </span>
           </span>
-          <span aria-hidden="true">·</span>
-          <span className="sr-only">, </span>
           {cost}
         </Button>
       )}

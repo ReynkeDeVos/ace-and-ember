@@ -369,7 +369,7 @@ function Enemy({
               {t('health', 'Leben')}
             </span>
             {preview && (
-              <span className="text-base font-extrabold whitespace-nowrap text-light">
+              <span className="text-base font-extrabold whitespace-nowrap text-light max-[380px]:text-sm">
                 {left > 0
                   ? preview.look > 0
                     ? // The card that the mage adds still comes on top.
