@@ -16,8 +16,7 @@ import { TableBoard } from './table-board'
 /** The table belongs to whoever is on turn, and in the end to whoever has won. */
 function holderOf(game: OpenGame, players: number, state: object) {
   const rules = TABLES[game]
-  const winner = range(0, players - 1).find((seat) => rules.hasWon(state, seat))
-  return rules.turnOf(state) ?? winner ?? 0
+  return rules.turnOf(state) ?? range(0, players - 1).find((seat) => rules.hasWon(state, seat)) ?? 0
 }
 
 /** One game for everybody around this device. Nobody needs a name, the figures have some. */

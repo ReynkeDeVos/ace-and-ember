@@ -42,6 +42,7 @@ export const pawnArt = (seat: number) => `/art/collapsi/pawn-${seat + 1}.webp`
 
 export function CollapsiBoard({
   view: now,
+  winner: champion,
   moves,
   seats,
   notice,
@@ -60,7 +61,7 @@ export function CollapsiBoard({
   const across = seating === 'across'
   /** The round is over, so the table belongs to everybody again. */
   const rests = !!result || view.step === 'scored'
-  const facing = useFacing(now, rests ? 0 : view.turn)
+  const facing = useFacing(now, rests || !seating ? 0 : view.turn)
   const turned = across && facing === 1
   // Nobody moves for the next one with a second tap, before the table has turned to them.
   const mine = moves.length > 0 && !result && (!seating || facing === view.turn)
@@ -102,6 +103,8 @@ export function CollapsiBoard({
   /** Four seats leave little room for each on a phone. */
   const crowded = seats.length > 3
 
+  /** Of the round, or of the whole game once that is over, also while somebody looks back. */
+  const winner = champion ?? view.scores.findIndex((_, seat) => !view.out.includes(seat))
   const pointsOf = (seat: number) =>
     t(`${view.scores[seat]} of ${TARGET} points`, `${view.scores[seat]} von ${TARGET} Punkten`)
 
@@ -130,6 +133,9 @@ export function CollapsiBoard({
               key={direction}
               // A cream button would be lost on a light sheet.
               variant={seating ? 'quiet' : 'primary'}
+              // Beside the pawn there is little room for four of them.
+              size={seating ? 'icon' : 'default'}
+              className={cn(seating && 'w-full')}
               aria-label={t(
                 `Walk, then slide ${direction}`,
                 `Gehen, dann ${DIRECTIONS_DE[direction]} schieben`,
@@ -146,8 +152,7 @@ export function CollapsiBoard({
 
   /** The front paper of somebody at this device. */
   function sheet(seat: number) {
-    const winner = view.scores.findIndex((_, i) => !view.out.includes(i))
-    const won = seat === (result ? (view.winner ?? winner) : winner)
+    const won = seat === winner
     const lit = rests ? won : seat === facing
     return (
       <TurnSheet
@@ -190,7 +195,7 @@ export function CollapsiBoard({
     if (!view.options.match) {
       if (!seating) return PAWNS()[seat]
       // The pawn is the name here already.
-      if (rests) return t('Winner', 'Gewonnen')
+      if (rests) return seat === winner ? t('Winner', 'Gewonnen') : t('Lost', 'Verloren')
       return seat === facing ? t('Is up', 'Ist dran') : t('Waits', 'Wartet')
     }
     const gain = view.step === 'scored' ? ` (+${view.gained[seat]})` : ''
@@ -265,7 +270,7 @@ export function CollapsiBoard({
                   // Like a wave that runs to the other side of the device.
                   style={{
                     transitionDelay: across
-                      ? `${(turned ? bottom - stone.row : stone.row - top) * 35}ms`
+                      ? `${(turned ? edges.bottom - stone.row : stone.row - edges.top) * 35}ms`
                       : undefined,
                   }}
                   className={cn('block size-full turns-about', turned && '[--about:1]')}
@@ -348,7 +353,14 @@ export function CollapsiBoard({
       </div>
       {result ??
         (view.step === 'scored' ? (
-          <RoundOver view={view} nameOf={nameOf} notice={notice} onAction={onAction} />
+          <RoundOver
+            view={view}
+            nameOf={nameOf}
+            notice={notice}
+            onAction={onAction}
+            // The sheet of the near end, which shows it otherwise, makes room for this.
+            own={across ? `${nameOf(0)}: ${pointsOf(0)}.` : undefined}
+          />
         ) : seating ? (
           sheet(across ? 0 : facing)
         ) : !mine ? (
@@ -641,8 +653,11 @@ function RoundOver({
   nameOf,
   notice,
   onAction,
+  own,
 }: Pick<BoardProps<CollapsiView, CollapsiAction>, 'view' | 'notice' | 'onAction'> & {
   nameOf: (seat: number) => string
+  /** The points so far of whoever sits in front of it. */
+  own: string | undefined
 }) {
   const winner = view.scores.findIndex((_, seat) => !view.out.includes(seat))
   const points = view.gained[winner] ?? 0
@@ -663,14 +678,15 @@ function RoundOver({
                 `${points} ${points === 1 ? 'point' : 'points'}.`,
                 `${points} ${points === 1 ? 'Punkt' : 'Punkte'}.`,
               )}{' '}
-              {view.seats === 2
-                ? t(`First to ${TARGET} wins.`, `Wer zuerst ${TARGET} hat, gewinnt.`)
-                : view.round < view.seats
-                  ? t(
-                      `Round ${view.round} of ${view.seats}.`,
-                      `Runde ${view.round} von ${view.seats}.`,
-                    )
-                  : t('A tie, so one more round.', 'Gleichstand, also noch eine Runde.')}
+              {own ??
+                (view.seats === 2
+                  ? t(`First to ${TARGET} wins.`, `Wer zuerst ${TARGET} hat, gewinnt.`)
+                  : view.round < view.seats
+                    ? t(
+                        `Round ${view.round} of ${view.seats}.`,
+                        `Runde ${view.round} von ${view.seats}.`,
+                      )
+                    : t('A tie, so one more round.', 'Gleichstand, also noch eine Runde.'))}
             </span>
           </span>
         )

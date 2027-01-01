@@ -47,7 +47,7 @@ export function TurnSheet({
       <span
         aria-hidden="true"
         className={cn(
-          'absolute -top-2 left-1/2 w-screen -translate-x-1/2 overflow-clip',
+          'pointer-events-none absolute -top-2 left-1/2 w-screen -translate-x-1/2 overflow-clip',
           far ? '-bottom-2' : 'bottom-0',
         )}
       >
@@ -79,7 +79,7 @@ export function TurnSheet({
             <strong className="font-display text-3xl leading-none font-normal">{title}</strong>
           )}
           {hint && <p className="text-lg leading-tight font-bold text-pretty">{hint}</p>}
-          {children && <div className="grid auto-cols-fr grid-flow-col gap-2">{children}</div>}
+          {children && <div className="grid auto-cols-fr grid-flow-col gap-1.5">{children}</div>}
         </div>
       </div>
     </section>

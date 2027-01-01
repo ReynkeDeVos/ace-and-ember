@@ -86,6 +86,8 @@ function duelTable<View extends { me: number }, Action>({
       <Board
         {...props}
         view={view}
+        // In the end the table on one device belongs to whoever has won.
+        winner={props.seating && ended ? end.me : undefined}
         moves={moves}
         result={
           ended && (

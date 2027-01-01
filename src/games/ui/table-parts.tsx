@@ -25,6 +25,8 @@ export interface BoardProps<View, Action> {
   onAction: (action: Action) => void
   /** Everybody plays on this device and sits like this. Then nobody is "you". */
   seating?: Seating | undefined
+  /** Who has won on this device, also while `view` shows an earlier move. */
+  winner?: number | undefined
   /** Replaces the moves once the game is over. */
   result?: ReactNode
 }
