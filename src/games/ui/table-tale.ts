@@ -8,6 +8,7 @@ import { duelInCup } from '#/games/follow'
 import { ginForAll } from '#/games/gin-teams'
 import { infernoViewSchema, newsOf as infernoNews } from '#/games/inferno'
 import { regicideViewSchema } from '#/games/regicide'
+import { isOver } from '#/games/tables'
 import { t } from '#/lib/language'
 
 import { newsOf as collapsiTale } from './collapsi-board'
@@ -33,8 +34,12 @@ export function tableTale(
 ): string | null {
   const duel = duelInCup(after)
   if (duel) {
-    const old = duelInCup(before)?.view
-    return tableTale(game, old, duel.view, (seat) => nameOf(duel.at[seat] ?? seat))
+    // A new duel does not go on from how the last one ended.
+    const old = duelInCup(before)
+    const goesOn = old?.n === duel.n && !isOver(old.view)
+    return tableTale(game, goesOn ? old.view : null, duel.view, (seat) =>
+      nameOf(duel.at[seat] ?? seat),
+    )
   }
   if (isCup(after)) return t('Your duel is over.', 'Dein Duell ist vorbei.')
   switch (game) {

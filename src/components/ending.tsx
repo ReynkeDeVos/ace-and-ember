@@ -220,7 +220,10 @@ function LookBack({
   onDone: () => void
 }) {
   const done = useRef<HTMLButtonElement>(null)
-  useEffect(() => done.current?.focus({ preventScroll: true }), [])
+  const further = useRef<HTMLButtonElement>(null)
+  // A board can change all of its parts on the way back, and the finger on the key stays where it is.
+  const [onTheWay] = useState(back > 0)
+  useEffect(() => (onTheWay ? further : done).current?.focus({ preventScroll: true }), [onTheWay])
   const go = (moves: number) => () => withCardMotion(() => goBack(moves))
   return (
     <ActionPanel
@@ -235,12 +238,15 @@ function LookBack({
                 )}
           </span>
           {note ??
-            (back === 0 ? last : t('Nobody has moved yet.', 'Noch hat niemand etwas getan.'))}
+            (back === 0
+              ? last
+              : t('This is as far back as it goes.', 'Weiter zurück geht es nicht.'))}
         </>
       }
     >
       <div className="grid grid-cols-2 gap-3">
         <Button
+          ref={further}
           variant="quiet"
           size="icon"
           className="w-full"

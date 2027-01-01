@@ -1043,10 +1043,10 @@ function quietNews(
   nameOf: (seat: number) => string,
   before: Duel52View | null | undefined,
 ) {
+  if (view.phase === 'over')
+    return t('Nobody can do anything any more.', 'Niemand kann noch etwas tun.')
   if (before) {
     const who = nameOf(before.turn)
-    if (view.phase === 'over')
-      return t('Nobody can do anything any more.', 'Niemand kann noch etwas tun.')
     if (view.bet !== before.bet) return t('The bet is placed.', 'Die Wette steht.')
     if (view.banners.flat().length > before.banners.flat().length)
       return t(`${does(who, 'choose')} a banner.`, `${tut(who, 'wählst', 'wählt')} ein Banner.`)
@@ -1061,7 +1061,10 @@ function quietNews(
   const who = nameOf(view.turn)
   return view.turns === 0
     ? t(`${does(who, 'begin')}.`, `${tut(who, 'beginnst', 'beginnt')}.`)
-    : t(`It is the turn of ${who === you() ? 'you' : who}.`, `${tut(who, 'bist', 'ist')} dran.`)
+    : t(
+        who === you() ? 'It is your turn.' : `It is ${who}’s turn.`,
+        `${tut(who, 'bist', 'ist')} dran.`,
+      )
 }
 function sentence(view: Duel52View, event: Duel52Event, nameOf: (seat: number) => string) {
   const who = nameOf(event.seat)
@@ -1096,11 +1099,13 @@ function sentence(view: Duel52View, event: Duel52Event, nameOf: (seat: number) =
         `${tut(who, 'bildest', 'bildet')} ein Paar${lane}.`,
       )
     case 'freeze':
+      if (event.targets.length === 0) return ''
       return t(
         `${cardsText(event.targets.length)} ${event.targets.length === 1 ? 'freezes' : 'freeze'}${lane}.`,
         `${cardsText(event.targets.length)} ${event.targets.length === 1 ? 'friert' : 'frieren'} ein${lane}.`,
       )
     case 'heal':
+      if (event.targets.length === 0) return ''
       return t(
         `${does(who, 'heal')} ${cardsText(event.targets.length)}.`,
         `${tut(who, 'heilst', 'heilt')} ${cardsText(event.targets.length)}.`,

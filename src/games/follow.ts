@@ -32,7 +32,7 @@ export interface Shown {
 }
 
 const inCupSchema = z.object({
-  mine: z.object({ at: z.tuple([z.int(), z.int()]), view: z.looseObject({}) }),
+  mine: z.object({ n: z.int(), at: z.tuple([z.int(), z.int()]), view: z.looseObject({}) }),
 })
 /** The duel of a player in a view of a cup, and who sits at it. Null for every other game. */
 export const duelInCup = (view: unknown) => inCupSchema.safeParse(view).data?.mine ?? null
