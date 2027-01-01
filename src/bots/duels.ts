@@ -2,7 +2,7 @@ import { copyOf, range } from '#/games/cards'
 import { duels, effectAt, mostAt, totalOf, type DuelsAction, type DuelsState } from '#/games/duels'
 import { HEROES } from '#/games/duels-heroes'
 
-import { anySeed, mix, shuffled } from './minds'
+import { anySeed, mix, shuffled } from './mix'
 import { pick, type Random } from './search'
 
 /** Tables it imagines, and moves it thinks through to the end of its turn. */

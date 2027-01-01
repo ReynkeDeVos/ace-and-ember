@@ -387,7 +387,7 @@ The hand keeps one place for every card it may hold. A free place is a dashed fr
 
 ### Regicide figures
 
-Every number card from 2 to 10 is a member of a guild. An ace is the animal of its guild: bear, fox, stag and raven with a scarf in the colour of the suit. The Jester dances in plum and cream. All of them stand on light paper: hearts are healers in red, diamonds bards in gold, clubs fighters in green, spades shield bearers in blue. Each is one full figure in flat cut paper with a strong outline and one large prop that is readable at 65 pixels. The figure stands on the lower right in a 3:5 frame: below number and suit on a tall card, beside them on others. Its size comes from the `card-figure` utility.
+Every number card from 2 to 10 is a member of a guild. An ace is the animal of its guild, one that is small by nature: hare, songbird, hedgehog and tortoise with a scarf in the colour of the suit. The Jester dances in plum and cream. All of them stand on light paper: hearts are healers in red, diamonds bards in gold, clubs fighters in green, spades shield bearers in blue. Each is one full figure in flat cut paper with a strong outline and one large prop that is readable at 65 pixels. Strength can be seen: from ace to 10 every figure is taller, broader and better equipped than the one before, from a pot lid to a tower shield and from a stick to a giant axe. Small figures are never enlarged to fill the card. The figure stands on the lower right in a 3:5 frame: below number and suit on a tall card, beside them on others. Its size comes from the `card-figure` utility.
 
 Royals are backlit: near-black silhouettes with cut-out eyes in front of one bright light in the colour of their suit.
 

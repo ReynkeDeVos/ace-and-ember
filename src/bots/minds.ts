@@ -1,4 +1,4 @@
-import { copyOf, cardsOf, range, shuffle, type Card } from '#/games/cards'
+import { copyOf, cardsOf, range, type Card } from '#/games/cards'
 import { collapsi, type CollapsiAction, type CollapsiState } from '#/games/collapsi'
 import {
   crown,
@@ -43,24 +43,9 @@ import {
   type RegicideState,
 } from '#/games/regicide'
 
-import { pick, type Mind, type Random } from './search'
-
-/** The next shuffle is a secret too. */
-export const anySeed = (random: Random) => Math.floor(random() * 2 ** 31)
-export const shuffled = <T>(items: readonly T[], random: Random) =>
-  shuffle(items, anySeed(random))[0]
-
-/** Deals all cards in these piles and places anew. Cards from outside the game may come in. */
-export function mix(
-  piles: Card[][],
-  places: { card: Card }[],
-  random: Random,
-  outside: readonly Card[] = [],
-) {
-  const pool = shuffled([...piles.flat(), ...places.map(({ card }) => card), ...outside], random)
-  for (const pile of piles) pile.splice(0, pile.length, ...pool.splice(0, pile.length))
-  for (const place of places) place.card = pool.pop()!
-}
+import { drawnBy, handsFilled, needsCards, thirst } from './hands'
+import { anySeed, mix, shuffled } from './mix'
+import { pick, type Mind } from './search'
 
 const within = (value: number) => Math.min(0.98, Math.max(0.02, value))
 const RATING = { won: 1, draw: 0.5, lost: 0 }
@@ -266,6 +251,19 @@ export const regicideMind: Mind<RegicideState, RegicideAction> = {
           return cards[0]?.rank !== 0 && previewAttack(state, cards).damage === left
         })
         const fewest = Math.min(...exact.map(({ cardIds }) => cardIds.length))
+        if (exact.length === 0 && needsCards(state.hands, maxHand(state.hands.length))) {
+          // Somebody has hardly a card left. If everybody can draw now, only a kill or a Jester is as good.
+          const draws = attacks.filter((move) => {
+            const cards = cardsOfMove(move)
+            return drawnBy(previewAttack(state, cards), state) >= 3 && survives(state, hand, cards)
+          })
+          if (draws.length > 0)
+            return attacks.filter((move) => {
+              const cards = cardsOfMove(move)
+              const ends = previewAttack(state, cards).damage >= left
+              return ends || cards[0]?.rank === 0 || draws.includes(move)
+            })
+        }
         return attacks.filter((move) => move.cardIds.length < fewest || exact.includes(move))
       }
       case 'suffer':
@@ -299,24 +297,32 @@ export const regicideMind: Mind<RegicideState, RegicideAction> = {
     const cards = state.hands.flat()
     const full = maxHand(state.hands.length) * state.hands.length
     return (
-      0.3 +
+      0.25 +
       (0.35 * beaten) / ENEMIES +
-      0.15 * Math.min(1, cards.length / full) +
-      0.1 * Math.min(1, sumOf(cards) / (full * 7)) +
-      0.1 * Math.min(1, state.tavern.length / 20)
+      0.25 * handsFilled(state.hands, maxHand(state.hands.length)) +
+      0.08 * Math.min(1, sumOf(cards) / (full * 7)) +
+      0.07 * Math.min(1, state.tavern.length / 20)
     )
   },
   guess(state, moves, random) {
     if (state.phase === 'suffer') return moves[0]!
     if (state.phase !== 'play') return pick(moves, random)
+    const dry = thirst(state.hands, maxHand(state.hands.length))
     // Of a few attacks, the one that does the most.
     const worth = (action: RegicideAction) => {
       if (action.type !== 'attack') return 4
       const cards = state.hands[state.turn]!.filter(({ id }) => action.cardIds.includes(id))
       if (cards[0]?.rank === 0) return 5
-      const { damage, heal, draw, shield } = previewAttack(state, cards)
+      const preview = previewAttack(state, cards)
+      const { damage, heal, shield } = preview
       const left = enemyHealth(state.enemy) - state.damage - damage
-      return damage + 0.6 * heal + 0.8 * draw + 0.8 * shield + (left === 0 ? 25 : left < 0 ? 12 : 0)
+      return (
+        damage +
+        0.6 * heal +
+        0.8 * dry * drawnBy(preview, state) +
+        0.8 * shield +
+        (left === 0 ? 25 : left < 0 ? 12 : 0)
+      )
     }
     const some = range(1, 4).map(() => pick(moves, random))
     return some.reduce((best, other) => (worth(other) > worth(best) ? other : best))

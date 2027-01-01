@@ -37,3 +37,28 @@ test('a companion in Regicide takes an exact kill, unless fewer cards do as well
     'two 3s are exact, and single cards stay possible',
   ).toEqual([1, 1, 1, 1, 2])
 })
+
+test('a companion in Regicide lets everybody draw when somebody has hardly a card left', () => {
+  const own: Card[] = [
+    ...clubs(6, 9),
+    { id: 'diamonds-7', suit: 'diamonds', rank: 7 },
+    { id: 'spades-8', suit: 'spades', rank: 8 },
+    { id: 'hearts-9', suit: 'hearts', rank: 9 },
+  ]
+  const suits = (others: number, damage = 0, change: Partial<RegicideState> = {}, hand = own) => {
+    const hands = [hand, clubs(2, 3, 4, 5, 6, 7).slice(0, others)]
+    const enemy: Card = { id: 'spades-11', suit: 'spades', rank: 11 }
+    return movesWith(hand, { hands, enemy, damage, ...change }).flatMap((move) =>
+      move.type === 'attack' ? [move.cardIds.join()] : [],
+    )
+  }
+  expect(suits(2), 'the other one is nearly out').toEqual(['diamonds-7'])
+  expect(suits(6), 'both hold enough').toHaveLength(5)
+  expect(suits(2, 11), 'an exact kill still comes first').toContain('hearts-9')
+  expect(suits(2, 0, { tavern: [] }), 'nothing is left to draw').toHaveLength(5)
+  expect(suits(2, 0, {}, [joker(1), ...own]), 'a Jester stays possible').toEqual([
+    'joker-1',
+    'diamonds-7',
+  ])
+  expect(suits(2, 14, {}, clubs(2, 4)), 'no diamond, so nothing is ruled out').toContain('clubs-2')
+})
