@@ -15,6 +15,7 @@ import { think } from '#/bots/think'
 import { newSeed } from '#/games/cards'
 import type { TableGame } from '#/games/catalog'
 import { chooseRemark, greetings, SIGNALS, type Remark, type Talked } from '#/games/chatter'
+import { shownOf, timeToFollow, timeToShow } from '#/games/follow'
 import { regicideSchema } from '#/games/regicide'
 import { clientMessageSchema, type ClientMessage, type ServerMessage } from '#/games/table-protocol'
 import { TABLES } from '#/games/tables'
@@ -56,7 +57,7 @@ const computerTurn = (table: Table) =>
   table.game && nextComputer(gameOf(table), table.game, table.seats.length, isComputerAt(table))
 
 const KEEP_FOR = 14 * 24 * 60 * 60 * 1000
-/** A computer waits this long before it moves, so everybody can follow what happens. */
+/** A computer waits at least this long before it moves. After a move it waits until all could follow. */
 const PAUSE = 1200
 /** Nobody watches a game between computers. */
 const PAUSE_BESIDE = 150
@@ -81,6 +82,9 @@ export class RegicideTable extends DurableObject<Env> {
   /** What the computers say with the next broadcast. */
   #words: { seat: number; hearers: number[]; text: Record<Language, string> }[] = []
 
+  /** How long the people need to follow the move that was just played. */
+  #follow = 0
+
   #load = () => this.ctx.storage.kv.get<Table>('table')
 
   /** The alarm wakes the table for the next move of a computer, or else to clear it away. */
@@ -93,7 +97,8 @@ export class RegicideTable extends DurableObject<Env> {
       ? TIME_TO_SIGNAL
       : next.beside
         ? PAUSE_BESIDE
-        : PAUSE
+        : Math.max(PAUSE, this.#follow)
+    this.#follow = 0
     return this.ctx.storage.setAlarm(Date.now() + pause)
   }
 
@@ -300,7 +305,10 @@ export class RegicideTable extends DurableObject<Env> {
     const result = rules.play(before, seat, action)
     if (!result.ok) return result.reason
     table.game = withSignals(gameOf(table), result.state, isComputerAt(table))
-    if (before) this.#comment(table, [before, table.game], seat)
+    if (before) {
+      this.#comment(table, [before, table.game], seat)
+      this.#follow = timeFor(table, [before, table.game], seat)
+    }
     table.rev += 1
     table.since = since.map((old, i) =>
       i === seat || rules.sharesTable(result.state, seat, i) ? table.rev : old,
@@ -400,6 +408,20 @@ export class RegicideTable extends DurableObject<Env> {
     send(ws, { type: 'closed', reason })
     ws.close(1000, 'turned away')
   }
+}
+
+/** The people see the cards of a move first, unless they played it, and then what it does. */
+function timeFor(table: Table, [before, after]: [before: object, after: object], mover: number) {
+  const game = gameOf(table)
+  const { viewFor } = TABLES[game]
+  const times = [...table.seats.keys()]
+    .filter((seat) => !isComputerAt(table)(seat))
+    .map((seat) => {
+      const views = [viewFor(before, seat), viewFor(after, seat)] as const
+      const shown = seat === mover ? null : shownOf(game, ...views)
+      return (shown ? timeToShow(shown) : 0) + timeToFollow(game, ...views)
+    })
+  return Math.max(0, ...times)
 }
 
 const noTable = () =>

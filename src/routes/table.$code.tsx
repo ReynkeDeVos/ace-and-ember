@@ -85,7 +85,7 @@ function Introduce() {
 }
 
 function Table({ code, name }: { code: string; name: string }) {
-  const { state, online, said, refusal, closed, send } = useTable(code, name)
+  const { state, spot, onSkip, online, said, refusal, closed, send } = useTable(code, name)
 
   if (closed) return <NoTable title={t('No seat for you', 'Kein Platz für dich')} reason={closed} />
   if (!state)
@@ -97,18 +97,30 @@ function Table({ code, name }: { code: string; name: string }) {
     )
   if (!state.game)
     return <Lobby code={code} state={state} online={online} refusal={refusal} send={send} />
-  return <Playing state={state} online={online} said={said} refusal={refusal} send={send} />
+  return (
+    <Playing
+      state={state}
+      spot={spot}
+      onSkip={onSkip}
+      online={online}
+      said={said}
+      refusal={refusal}
+      send={send}
+    />
+  )
 }
 
 /** Every game says in its view whether it is over. */
 
 function Playing({
   state,
+  spot,
+  onSkip,
   online,
   said: words,
   refusal,
   send,
-}: LobbyProps & Pick<TableConnection, 'said'>) {
+}: LobbyProps & Pick<TableConnection, 'said' | 'spot' | 'onSkip'>) {
   const { game, gameId, moves, seats, rev } = state
   const over = isOver(game)
   // "Play again" deals a new game on the same table. Its numbers did not change, they start over.
@@ -168,6 +180,8 @@ function Playing({
         moves={moves}
         seats={seats}
         notice={notice}
+        spot={spot}
+        onSkip={onSkip}
         onAction={onAction}
         onSignal={(signal) => send({ type: 'signal', signal })}
         actions={actions}

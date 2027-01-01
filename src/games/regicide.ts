@@ -181,6 +181,21 @@ export function previewAttack(board: Board, cards: readonly Card[]): AttackPrevi
   }
 }
 
+/** How many cards an attack brings back from the discard pile, and how many are drawn after that. */
+export function previewPiles(
+  view: Pick<RegicideView, 'discard' | 'tavernCount' | 'handCounts'>,
+  cards: readonly Card[],
+  { heal, draw }: AttackPreview,
+): { healed: number; drawn: number } {
+  const healed = Math.min(heal, view.discard.length)
+  // The cards of the attack have left the hand when everybody draws.
+  const places = view.handCounts.reduce(
+    (sum, count) => sum + maxHand(view.handCounts.length) - count,
+    cards.length,
+  )
+  return { healed, drawn: Math.max(0, Math.min(draw, places, view.tavernCount + healed)) }
+}
+
 /** Yielding needs another player who did not yield on their own last turn, so solo play has none. */
 export const canYield = (state: Pick<RegicideState, 'yielded' | 'turn'>) =>
   state.yielded.some((yielded, player) => player !== state.turn && !yielded)

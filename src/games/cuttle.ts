@@ -48,6 +48,9 @@ const eventSchema = z.object({
     'returned',
     'resolved',
     'fizzled',
+    'discard',
+    /** From the scrap pile, with a Three. */
+    'recover',
   ]),
   seat: z.int(),
   card: cardSchema.nullable(),
@@ -656,8 +659,15 @@ function choose(state: CuttleState, seat: number, cardIds: string[]) {
   const me = state.players[seat]!
   const chosen = (cards: readonly Card[]) => cards.filter(({ id }) => cardIds.includes(id))
   const rest = (cards: readonly Card[]) => cards.filter(({ id }) => !cardIds.includes(id))
+  const tell = (type: CuttleEvent['type'], who: number, cards: readonly Card[]) =>
+    state.events.push(...cards.map((card) => ({ type, seat: who, card, target: null })))
+  const discard = (who: number, cards: readonly Card[]) => {
+    state.scrap.push(...cards)
+    tell('discard', who, cards)
+  }
   switch (state.step) {
     case 'three':
+      tell('recover', seat, chosen(state.scrap))
       me.hand.push(...chosen(state.scrap))
       state.scrap = rest(state.scrap)
       if (state.pending) state.scrap.push(state.pending.card)
@@ -667,22 +677,23 @@ function choose(state: CuttleState, seat: number, cardIds: string[]) {
       state.step = 'four'
       return
     case 'four': {
-      const rival = state.players[state.pending?.seat ?? seat]!
-      state.scrap.push(...chosen(rival.hand))
+      const victim = state.pending?.seat ?? seat
+      const rival = state.players[victim]!
+      discard(victim, chosen(rival.hand))
       rival.hand = rest(rival.hand)
       break
     }
     case 'five':
-      state.scrap.push(...chosen(me.hand))
+      discard(seat, chosen(me.hand))
       me.hand = rest(me.hand)
       drawCards(state, seat, 3)
       break
     case 'limit':
-      state.scrap.push(...chosen(me.hand))
+      discard(seat, chosen(me.hand))
       me.hand = rest(me.hand)
       break
     case 'seven':
-      state.scrap.push(...chosen(state.shown))
+      discard(seat, chosen(state.shown))
       state.deck.unshift(...rest(state.shown))
       break
     default:

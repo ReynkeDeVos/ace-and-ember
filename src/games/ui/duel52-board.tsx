@@ -781,6 +781,10 @@ function UnitCard({
     (event) => event.uid === unit.uid || event.targets.includes(unit.uid),
   )
   const hurt = happened.some(({ type }) => type === 'hurt' || type === 'trap')
+  /** The card of somebody else leans towards you before its blow lands. */
+  const attacks =
+    side !== sideOf(view, view.me) &&
+    happened.some(({ type, uid }) => type === 'attack' && uid === unit.uid)
   return (
     <button
       type="button"
@@ -801,8 +805,11 @@ function UnitCard({
         data-card={`u${unit.uid}`}
         data-from={`seat-${unit.owner}`}
         data-closed={open ? undefined : ''}
-        style={travels(`u${unit.uid}`, 'monster')}
-        className={cn('block size-full', hurt && 'animate-shake')}
+        style={{
+          ...travels(`u${unit.uid}`, 'monster'),
+          animationDelay: attacks && !hurt ? '0s' : undefined,
+        }}
+        className={cn('block size-full', hurt ? 'animate-shake' : attacks && 'animate-lunge')}
       >
         {card && open ? (
           <span key="open" className="block size-full animate-turn">

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { shownOf, timeToShow } from '#/games/follow'
 import {
   serverMessageSchema,
   type ClientMessage,
@@ -8,6 +9,7 @@ import {
   type TableState,
 } from '#/games/table-protocol'
 import { isAcross, isExactKill, isOver, TABLES } from '#/games/tables'
+import type { Spot } from '#/games/ui/spotlight'
 
 import { whenDealt, withCardMotion } from './motion'
 import { getProfile } from './profile'
@@ -15,6 +17,10 @@ import { getProfile } from './profile'
 export interface TableConnection {
   state: TableState | null
   online: boolean
+  /** The cards that somebody else plays, before their move takes effect. */
+  spot: Spot | null
+  /** Does not look at them any longer. */
+  onSkip: () => void
   /** What the computer players said last. A new list each time. */
   said: Said[] | null
   /** The last refused move. */
@@ -34,6 +40,8 @@ export function useTable(code: string, name: string): TableConnection {
   const [refusal, setRefusal] = useState<string | null>(null)
   const [closed, setClosed] = useState<string | null>(null)
   const socket = useRef<WebSocket | null>(null)
+  const [spot, setSpot] = useState<Spot | null>(null)
+  const skip = useRef(() => {})
   /** Nobody waits for the answer to their own move. */
   const acted = useRef(false)
 
@@ -47,7 +55,8 @@ export function useTable(code: string, name: string): TableConnection {
 
     /** The next move of somebody else waits until everybody has their cards. */
     async function show(message: Exclude<ServerMessage, { type: 'closed' | 'said' }>) {
-      if (!acted.current) await whenDealt()
+      const own = acted.current
+      if (!own) await whenDealt()
       if (done) return
       if (message.type === 'refused') {
         acted.current = false
@@ -65,16 +74,41 @@ export function useTable(code: string, name: string): TableConnection {
         const old = moved ? latest?.game : null
         // "Play again" deals a new game over the one that has ended.
         const begins = moved && !!message.game && (!old || (isOver(old) && !isOver(message.game)))
+        const seen = latest?.rev ?? 0
         latest = message
+        // Whoever moved knows the cards, and after a lost connection more than one move may be missing.
+        const shown =
+          old &&
+          !begins &&
+          !own &&
+          message.rev === seen + 1 &&
+          document.visibilityState === 'visible'
+            ? shownOf(message.gameId, old, message.game)
+            : null
+        if (shown) {
+          withCardMotion(() => setSpot({ shown, before: old, after: message.game }))
+          await new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, timeToShow(shown))
+            skip.current = () => {
+              clearTimeout(timer)
+              resolve()
+            }
+          })
+          if (done) return
+        }
+        const change = () => {
+          setSpot(null)
+          setState(message)
+        }
         // Only a move has cards to show. A friend's signal must not cut off a running animation.
         if (moved)
-          withCardMotion(() => setState(message), {
+          withCardMotion(change, {
             beat: isExactKill(message.gameId, message.game) ? 'exact' : undefined,
             cues:
               old && message.game && !begins ? TABLES[message.gameId].cues(old, message.game) : [],
             deals: begins,
           })
-        else setState(message)
+        else change()
       }
     }
 
@@ -100,7 +134,7 @@ export function useTable(code: string, name: string): TableConnection {
           setClosed(message.reason)
         } else if (message?.type === 'said')
           // Words hold up no move.
-          void whenDealt().then(() => !done && latest?.game && setSaid(message.said))
+          void queue.then(whenDealt).then(() => !done && latest?.game && setSaid(message.said))
         else if (message)
           // One broken message must not stop the ones after it.
           queue = queue.then(() => show(message)).catch(reportError)
@@ -150,5 +184,5 @@ export function useTable(code: string, name: string): TableConnection {
     acted.current = message.type === 'move'
     socket.current.send(JSON.stringify(message))
   }
-  return { state, online, said, refusal, closed, send }
+  return { state, spot, onSkip: () => skip.current(), online, said, refusal, closed, send }
 }

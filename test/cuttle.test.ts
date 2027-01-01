@@ -8,6 +8,7 @@ import {
   type CuttlePlayer,
   type CuttleState,
 } from '#/games/cuttle'
+import { newsOf } from '#/games/ui/cuttle-board'
 
 import { expectComplete, expectSecret, ids, mustPlay, playOut } from './playout'
 
@@ -139,6 +140,10 @@ test('Four, Five, Seven and Nine', () => {
     { type: 'choose', cardIds: ['hearts-3', 'hearts-5'] },
   )
   expect(ids(s.players[1]!.hand)).toEqual(['hearts-1', 'hearts-6'])
+  expect(s.events).toMatchObject([
+    { type: 'discard', seat: 1, card: { id: 'hearts-3' } },
+    { type: 'discard', seat: 1, card: { id: 'hearts-5' } },
+  ])
 
   s = act(
     table([player([card(5, 'clubs'), card(13, 'clubs')]), player([])]),
@@ -206,6 +211,8 @@ test('a Three never brings back another Three', () => {
   expect(cuttle.play(s, 0, three).ok).toBe(false)
   const more = act({ ...s, scrap: [...s.scrap, card(4, 'hearts')] }, three)
   expect(cuttle.movesOf(more)).toEqual([{ type: 'choose', cardIds: ['hearts-4'] }])
+  const back = act(more, { type: 'choose', cardIds: ['hearts-4'] })
+  expect(back.events).toMatchObject([{ type: 'recover', seat: 0, card: { id: 'hearts-4' } }])
 })
 
 test('a full hand may still draw, and throws away what is too much at the end of the turn', () => {
@@ -216,6 +223,10 @@ test('a full hand may still draw, and throws away what is too much at the end of
   expect(after).toMatchObject({ step: 'main', turn: 1 })
   expect(after.players[0]!.hand).toHaveLength(8)
   expect(ids(after.scrap)).toEqual(['hearts-2'])
+  expect(after.events).toEqual([
+    { type: 'discard', seat: 0, card: card(2, 'hearts'), target: null },
+  ])
+  expect(newsOf(cuttle.viewFor(after, 1), () => 'Mia')).toBe('Mia discards the 2 of Hearts.')
   // A Five draws its three cards first.
   const five = act(
     table([player([...full, card(5, 'hearts')]), player([])]),

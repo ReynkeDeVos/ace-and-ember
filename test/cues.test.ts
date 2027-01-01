@@ -15,8 +15,8 @@ const defeated = (exact: boolean) =>
   regicideCues({ phase: 'play', events: [{ type: 'defeated', player: 0, enemy: royal, exact }] })
 
 test('a beaten royal falls, an exact kill brings it into the tavern', () => {
-  expect(defeated(false)).toEqual([['fall', 1.2]])
-  expect(defeated(true)).toEqual([['coins', 1.2]])
+  expect(defeated(false)).toEqual([['fall', 2]])
+  expect(defeated(true)).toEqual([['bell', 2.3]])
 })
 
 test('a monster that hurts is heard, an avoided room is heard through the new cards', () => {

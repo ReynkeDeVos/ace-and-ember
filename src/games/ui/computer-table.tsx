@@ -10,19 +10,22 @@ import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { isSolo, type TableGame } from '#/games/catalog'
 import { greetings, patience, SIGNALS } from '#/games/chatter'
+import { shownOf, timeToFollow, timeToShow } from '#/games/follow'
 import type { Said } from '#/games/table-protocol'
 import { TABLES } from '#/games/tables'
-import { beatLength } from '#/lib/beat'
 import { saveComputer, type ComputerSave } from '#/lib/computer-save'
 import { t } from '#/lib/language'
-import { changeWaits, isDealing } from '#/lib/motion'
+import { changeWaits, isDealing, withCardMotion } from '#/lib/motion'
 import { recordResult } from '#/lib/profile'
 
 import { useLocalTable } from './local-table'
 import { Speeches, useSpeech } from './speech'
+import type { Spot } from './spotlight'
 import { TableBoard } from './table-board'
 import { you } from './table-parts'
 
+/** The first computer looks at its cards. */
+const FIRST_LOOK = 1000
 /** After this long somebody says that there is no hurry. */
 const LONG_THOUGHT = 40_000
 
@@ -101,6 +104,10 @@ export function ComputerTable({
   const [hello] = useState(() => greeting(game, neighbourIn(save.state)))
   const { said, speak, hear, hush } = useSpeech(hello)
   const ask = useComputer()
+  /** The cards of a computer before its move takes effect. They belong to one state of the table. */
+  const [spot, setSpot] = useState<(Spot & { state: object; go: () => void }) | null>(null)
+  /** How long the last move has to be looked at. */
+  const follow = useRef(FIRST_LOOK)
   const over = TABLES[game].isDone(state, me)
   // Where two games run at once, the one beside me goes on during my turn.
   const { seat: mover, beside = false } =
@@ -111,6 +118,11 @@ export function ComputerTable({
       action,
       (next) => {
         const ended = TABLES[game].isDone(next, me)
+        follow.current = timeToFollow(
+          game,
+          TABLES[game].viewFor(state, me),
+          TABLES[game].viewFor(next, me),
+        )
         saveComputer(game, { ...save, state: ended ? null : next })
         // The records of the other games belong to the game for one.
         if (ended && !isSolo(game)) recordResult(game, TABLES[game].hasWon(next, me), null)
@@ -127,10 +139,22 @@ export function ComputerTable({
     )
   }
 
+  /** Shows the cards of a computer, or plays at once when there is nothing to show. Returns the wait. */
+  function present(action: object, seat: number, go: () => void): number {
+    const rules = TABLES[game]
+    const result = rules.play(state, seat, action)
+    if (!result.ok || document.visibilityState === 'hidden') return 0
+    const [before, after] = [rules.viewFor(state, me), rules.viewFor(result.state, me)]
+    const shown = shownOf(game, before, after)
+    if (!shown) return 0
+    withCardMotion(() => setSpot({ state, shown, before, after, go }))
+    return timeToShow(shown)
+  }
+
   // The newest functions for a timer that was set in an earlier drawing.
-  const latest = useRef({ ask, move, hear, neighbourIn })
+  const latest = useRef({ ask, move, hear, neighbourIn, present })
   useEffect(() => {
-    latest.current = { ask, move, hear, neighbourIn }
+    latest.current = { ask, move, hear, neighbourIn, present }
   })
   useEffect(() => {
     if (mover === undefined) return
@@ -145,7 +169,7 @@ export function ComputerTable({
       },
       (action) => {
         // Fast answers wait, so everybody can follow what happens. Nobody watches a game beside this one.
-        const pause = (beside ? 120 : 350 + beatLength() * 1.5) - (performance.now() - start)
+        const pause = (beside ? 120 : follow.current) - (performance.now() - start)
         const heeded = heedSignals(game, state, action, (seat) => seat !== me)
         const waits = awaitsSignal(game, state, (seat) => seat !== me)
         let dealing = false
@@ -157,7 +181,15 @@ export function ComputerTable({
             // A short look at the new cards.
             dealing = false
             timer = setTimeout(act, 500)
-          } else if (heeded) latest.current.move(heeded, mover)
+          } else if (heeded) {
+            const go = () => {
+              clearTimeout(timer)
+              latest.current.move(heeded, mover)
+            }
+            const wait = latest.current.present(heeded, mover, go)
+            if (wait > 0) timer = setTimeout(go, wait)
+            else go()
+          }
         }
         timer = setTimeout(act, Math.max(waits ? TIME_TO_SIGNAL : 0, pause))
       },
@@ -200,6 +232,8 @@ export function ComputerTable({
       <TableBoard
         {...board}
         alone
+        spot={spot?.state === state ? spot : null}
+        onSkip={() => !changeWaits() && spot?.go()}
         onSignal={(signal) => {
           const table = choosingNext(game, state)
           if (table)

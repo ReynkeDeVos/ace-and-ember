@@ -259,7 +259,7 @@ The other games use the same roles in their own light:
 
 - **Suit inks:** clubs #0b7a5a, diamonds #c98a00, hearts #b3122c, spades #1b2350. For suits printed on cream.
 - **Suit glows:** clubs #5fd0a0, diamonds #ffd23f, hearts #ff6072, spades #7fb0ff. For suits on dark paper. The clubs and hearts glows also colour a change that helps or hurts the player, always with a plus or minus sign.
-- **Danger Red** (#d92f33): a deadly or final move, a trap, and the hit flash at the edge of the stage.
+- **Danger Red** (#d92f33): a deadly or final move, a trap, and the edge of the stage: as a flash for a hit, and as a steady glow while a hit in Regicide has to be paid.
 
 ### Neutral
 
@@ -377,9 +377,13 @@ In Collapsi only the number and the pawns count. So the pictures and suits of it
 
 A place where a move would land is a different thing from a chosen card. Loot the Loop marks it with a cream outline and a cream number tab. A room that a note would reach, once it is back on top, carries that note as a tiny cream card with its number and suit, and a dot inside the ring. It looks like the note it stands for, so nobody takes it for the number of the room or of the card below. The room gets no outline, but it stays bright while other closed rooms are dimmed.
 
-On the ring of Loot the Loop, each open jewel has its suit on the outside and the open exit a small white gate. These signs stay upright while the ring turns. Traps have only their red.
+On the ring of Loot the Loop, open jewels and the exit are a little longer. Each jewel has its suit on the outside and the exit a small white gate. These signs stay upright while the ring turns. Traps have only their red and are as long as any other room.
 
 **The Picture Means Something Rule.** A number card has a picture only when it is more than a number: a character, a power, a weapon, a monster, a treasure or a beast to hunt. A plain value shows its suit large instead, as in Gin Rummy, The Emissary and on your own numbers in Card Capture. Jack, Queen, King and Joker always have a picture.
+
+### Regicide hand
+
+The hand keeps one place for every card it may hold. A free place is a dashed frame in `paper` at 20%, so everybody sees how many cards they could still draw. What the chosen cards would change stands behind its number with an arrow in `light`: the strength of the royal, the tavern and the discard pile. The line about immunity lights up when a chosen card has no power because of it.
 
 ### Regicide figures
 
@@ -456,6 +460,9 @@ Cards travel as one object between hand, table and piles (`travels` and `withCar
 - **Travel:** one beat with `cubic-bezier(0.22, 1, 0.36, 1)`. New cards leave the pile face down and turn over at their place, one after the other at 0.4 beats per card, 155ms at least and never more than 2.1 seconds for all of them.
 - **New game and new round:** the deck lies in the middle and is shuffled twice (1450ms in every game, `SHUFFLE_TIME`). The halves run together when the recording rustles. Then the cards, stones or rooms leave the deck one after the other, each with its own sound, and the rest of the deck moves beside its number. This never happens after a reload. Moves wait until the shuffle ends, and computer players, the coach and messages from the server wait until everybody has their cards.
 - **Events:** a beaten royal topples and its name and health change with it, a joining royal flies to the player, a potion rises, an avoided room returns to the pile, a closed room turns over.
+- **Cards of others:** in Regicide and Cuttle a card that somebody plays from a hidden hand flies from their seat to the middle, lies there large on a `night` sheet with what it does (`Spotlight`), and goes on to its place as the move takes effect. 1.7 seconds for one card, 0.3 more for each further one. How long a computer waits after that is counted in `follow.ts`, on the phone and on the server.
+- **A blow in Regicide:** a cut of light in the colour of the attack runs over the royal and scraps of paper fly off. A royal that dies is cut in two, and the next one comes after both halves have slid away. Hearts carry cards from the discard pile into the tavern, diamonds carry them from the tavern to the players.
+- **Your turn to pay in Regicide:** the edge of the screen glows in Danger Red and the royal leans over you and hovers, 0.3rem in 2.6 seconds, until the hit is paid. This is the one motion that goes on by itself. It stays this small because the player adds up cards.
 - **Effects:** recoil, lunge, pop, shake, flash and rise last a fixed 320 to 480ms. The beat decides when most of them begin.
 - **Changes:** the difference floats away from its number with a sign.
 - **Walking in Loot the Loop:** the footprints count every room they pass (0.55 beats each), every step is heard as a footprint reaches its room, and the row pushes along below as one piece. A room that leaves on the left comes back on the right behind the last one, never while it is still seen on the left. Then the new room flies up and turns over, and loot flies to the ring, where the coins ring as it lands. A tap skips ahead. The row can be dragged to look further and starts at the far left again after each move.
@@ -467,7 +474,7 @@ Short recordings follow the motion they belong to (`cues.ts`), and a sound names
 
 Collapsi has its own voice, because its stones are no cards: every step of a pawn is a note on wooden bars, each higher than the one before, and the stone it leaves sinks with a low, soft tone. The four notes of a won round come from the same bars.
 
-**The Cause and Effect Rule.** Motion shows what a move caused. Nothing moves to decorate or to idle, and only a finished game is celebrated or mourned.
+**The Cause and Effect Rule.** Motion shows what a move caused. Nothing moves to decorate or to idle, except the royal that waits for its payment, and only a finished game is celebrated or mourned.
 
 **The Never Wait Rule.** Motion never blocks a touch. State changes at once, transitions and floating numbers ignore the pointer, and no control waits for an animation to end. The shuffle of a new game or round is the only pause, 1450ms. A browser ignores touches on everything that travels, so only the card inside a button gets `travels`, never the button, and the page itself stays out of the transition.
 
