@@ -4,11 +4,19 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { chooseRemark, type Remark, type Talked } from '#/games/chatter'
 import type { Said } from '#/games/table-protocol'
 import { beatLength } from '#/lib/beat'
-import { whenStill } from '#/lib/motion'
+import { isDealing, whenDealt, whenStill } from '#/lib/motion'
 
-/** A bubble that comes or goes while cards are moving would stop them. */
+const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time))
+/**
+ * A bubble that comes or goes while cards are moving would stop them. And nobody talks before they
+ * have picked up their cards and had a look at them.
+ */
 async function pause(time: number) {
-  await new Promise((resolve) => setTimeout(resolve, time))
+  await wait(time)
+  if (isDealing()) {
+    await whenDealt()
+    await wait(300)
+  }
   await whenStill()
 }
 
@@ -20,14 +28,14 @@ export function useSpeech(first: readonly Said[] = []) {
   const last = useRef<Talked>({ at: -Infinity, lines: [] })
 
   /** The words come after what the move does, so they never cover it. */
-  async function speak(next: readonly Said[], wait = beatLength() * 4) {
+  async function speak(next: readonly Said[], delay = beatLength() * 4) {
     turn.current += 1
     const own = turn.current
     last.current = {
-      at: performance.now() + wait,
+      at: performance.now() + delay,
       lines: [...last.current.lines, ...next.map(({ text }) => text)].slice(-6),
     }
-    await pause(wait)
+    await pause(delay)
     if (own !== turn.current) return
     setSaid(next)
     await pause(2200 + Math.max(0, ...next.map(({ text }) => text.length)) * 55)
