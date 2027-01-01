@@ -31,6 +31,7 @@ import {
   type Direction,
   type TreasureAction,
   type TreasureState,
+  fillerOf,
 } from '#/games/treasure'
 import { useCoach } from '#/lib/coach'
 import { spoken, t } from '#/lib/language'
@@ -230,7 +231,7 @@ function Purse({
   over: boolean
   play: (action: TreasureAction) => void
 }) {
-  const filling = state.clubs.at(-1) ?? state.hearts.at(-1)
+  const filling = fillerOf(state)
   const jewel = state.diamonds.at(-1)
   return (
     <div className="grid shrink-0 grid-cols-3 items-center gap-2 px-4 pb-2 text-base leading-tight">
@@ -273,7 +274,7 @@ function Purse({
           </strong>
           {t('to fill', 'zum Füllen')}
         </span>
-        <span className="h-9 w-6.5 rounded-sm bg-black/30">
+        <span className="h-9 w-6.5 rounded-sm bg-black/30" data-spot="fill">
           {filling && (
             <span key={filling.id} style={travels(filling.id)} className="block size-full">
               <CardFace card={filling} game="treasure" />
@@ -426,7 +427,7 @@ function Moves({
   const boom = trial?.ok && trial.state.end === 'blast'
 
   if (!place) {
-    const filling = state.clubs.length + state.hearts.length > 0
+    const filling = fillerOf(state)
     const cut = way?.kind === 'fill' && way.cut
     return (
       <ActionPanel
@@ -453,7 +454,12 @@ function Moves({
           disabled={!way || !filling || state.spades === 0}
           onClick={() => way && play(way.action)}
         >
-          {t('Fill it for a spade', 'Für einen Spaten zuschütten')}
+          {filling
+            ? t(
+                `Put back the ${cardName(filling)} for a spade`,
+                `${cardName(filling)} für einen Spaten zurücklegen`,
+              )
+            : t('Fill it for a spade', 'Für einen Spaten zuschütten')}
         </Button>
       </ActionPanel>
     )

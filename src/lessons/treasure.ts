@@ -231,11 +231,11 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'So put something back on its left. Filling a place costs a spade. Soil goes in first, and rock only when you have no soil.',
-            'Lege also links von ihr etwas zurück. Das kostet einen Spaten. Du nimmst dafür Erde, und Fels nur, wenn du keine Erde hast.',
+            'So put a card back on its left, for a spade. It is always the soil you cleared last, here the 7 of clubs at the top right. Only without soil you use rock.',
+            'Lege also links von ihr eine Karte zurück, für einen Spaten. Es ist immer deine zuletzt weggeräumte Erde, hier die Kreuz 7 oben rechts. Nur ohne Erde nimmst du Fels.',
           ),
           do: { type: 'fill', cell: at(3, 2), stay: at(4, 2) },
-          look: [place(3, 2)],
+          look: [place(3, 2), '[data-spot="fill"]'],
         },
         {
           say: t('Now it is safe. Take the diamond.', 'Jetzt ist es sicher. Nimm das Karo.'),

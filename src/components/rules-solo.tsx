@@ -284,13 +284,14 @@ export function TreasureRules() {
         <p>
           {t(
             <>
-              <strong>Fill</strong> for a spade: put soil, or rock if you have no soil, back into a
-              cleared place. If that cuts your tunnel, you choose the side you stay on.
+              <strong>Fill</strong> for a spade: put the soil you cleared last back into a cleared
+              place, or the last rock if you have no soil. If that cuts your tunnel, you choose the
+              side you stay on.
             </>,
             <>
-              <strong>Zuschütten</strong> für einen Spaten: Lege Erde zurück an eine freie Stelle,
-              oder Fels, wenn du keine Erde hast. Trennt das deinen Gang, wählst du die Seite, auf
-              der du bleibst.
+              <strong>Zuschütten</strong> für einen Spaten: Lege die zuletzt weggeräumte Erde zurück
+              an eine freie Stelle, oder den letzten Fels, wenn du keine Erde hast. Trennt das
+              deinen Gang, wählst du die Seite, auf der du bleibst.
             </>,
           )}
         </p>
