@@ -341,14 +341,8 @@ function Lobby({
                         )))}
           </p>
           <div className="grid grid-cols-2 gap-3">
-            <Button
-              size="large"
-              variant="quiet"
-              onClick={invite}
-              aria-live="polite"
-              className="px-2"
-            >
-              <Share2 />{' '}
+            <Button size="stage" variant="quiet" onClick={invite} aria-live="polite">
+              {inviteStatus !== 'copied' && <Share2 />}
               {inviteStatus === 'copied'
                 ? t('Link copied', 'Link kopiert')
                 : t('Invite', 'Einladen')}

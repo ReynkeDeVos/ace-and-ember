@@ -111,9 +111,9 @@ function Together() {
                 autoComplete="off"
                 autoCorrect="off"
                 spellCheck={false}
-                className="flex-1 px-2 font-display text-2xl font-normal tracking-wide sm:text-3xl"
+                className="flex-1 font-display text-2xl font-normal sm:text-3xl sm:tracking-wide"
               />
-              <Button type="submit" variant="accent" size="large" disabled={busy}>
+              <Button type="submit" variant="accent" size="stage" disabled={busy}>
                 {t('Join', 'Beitreten')}
               </Button>
             </div>
