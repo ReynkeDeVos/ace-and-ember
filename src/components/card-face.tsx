@@ -72,7 +72,14 @@ export function CardFace({
         >
           {rankLabel(card)}
           {value !== null && (
-            <span className="absolute top-full left-[0.1em] leading-none card-value">{value}</span>
+            <span
+              className={cn(
+                'absolute top-full left-[0.1em] card-value',
+                art && '[text-shadow:0_1px_3px_rgb(0_0_0/0.9),0_0_8px_rgb(0_0_0/0.7)]',
+              )}
+            >
+              {value}
+            </span>
           )}
         </span>
         {card.suit && (

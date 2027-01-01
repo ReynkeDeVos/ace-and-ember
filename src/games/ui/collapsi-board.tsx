@@ -158,7 +158,7 @@ export function CollapsiBoard({
                     {stone.card.rank === 11 ? rankLabel(stone.card) : stone.card.rank}
                     {/* The start stone counts one step. */}
                     {stone.card.rank === 11 && (
-                      <span className="absolute top-full left-[0.1em] leading-none card-value">
+                      <span className="absolute top-full left-[0.1em] font-sans text-[0.55em] leading-none font-extrabold lining-nums">
                         1
                       </span>
                     )}

@@ -43,7 +43,7 @@ export function CardButton({
     <button
       type="button"
       aria-pressed={chosen}
-      aria-label={label ?? (value === null ? cardName(card) : `${cardName(card)}, ${value}`)}
+      aria-label={`${label ?? cardName(card)}${value === null ? '' : `, ${value}`}`}
       disabled={disabled}
       onClick={onClick}
       className={cn(

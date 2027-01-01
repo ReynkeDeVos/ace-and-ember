@@ -25,6 +25,10 @@ test('the number below a letter is what the rules of the game count', () => {
 test('a number card shows its number only, and so do royals whose value stands beside them', () => {
   expect(valueFor('scoundrel', card(7, 'clubs'))).toBeNull()
   expect(valueFor('gin', joker())).toBeNull()
-  for (const rank of LETTERS) expect(valueFor('regicide', card(rank, 'clubs'))).toBeNull()
-  expect(valueFor('cuttle', card(13, 'clubs'))).toBeNull()
+  for (const game of ['cuttle', 'crown', 'dead', 'emissary'] as const) {
+    expect(valueFor(game, card(1, 'clubs'))).toBe(1)
+    for (const rank of [11, 12, 13]) expect(valueFor(game, card(rank, 'clubs'))).toBeNull()
+  }
+  for (const game of ['regicide', 'inferno', 'loop', 'duel52', 'collapsi'] as const)
+    for (const rank of LETTERS) expect(valueFor(game, card(rank, 'clubs'))).toBeNull()
 })
