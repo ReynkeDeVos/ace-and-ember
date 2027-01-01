@@ -72,7 +72,7 @@ function effectOf({ mine }: CrownView, card: Card, zone: Zone): string {
   if (suit === 'hearts') return t(`+${rank * twice} this round`, `+${rank * twice} in dieser Runde`)
   if (suit === 'diamonds')
     return zone === 'attack'
-      ? t(`Hit for +${twice} damage`, `Treffer: +${twice} Schaden`)
+      ? t(`On a hit, +${twice} damage`, `Treffer: +${twice} Schaden`)
       : t(`If hit, draw ${twice}`, `Getroffen? Zieh ${twice}`)
   if (suit !== fits) return t('No use here', 'Bringt hier nichts')
   const waiting = mine.placed[zone].filter((other) => other.suit === fits)

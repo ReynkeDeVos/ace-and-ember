@@ -105,13 +105,18 @@ export function CuttleBoard({
   const own = asks ? [] : moves.filter((move) => card && cardIdOf(move) === card.id)
   const aims = new Set(own.map(targetOf).filter((id) => id !== null))
   const aim = target && aims.has(target) ? target : null
-  const options = own.filter((move) => targetOf(move) === aim)
   /** The aimed place, when a thief lies there. */
   const stolen = view.players
     .flatMap(({ points, royals }) => [...points, ...royals])
     .find(
       (place) => place.thieves.length > 0 && [place.card.id, topOf(place).id].includes(aim ?? ''),
     )
+  const options = own.filter((move) =>
+    // Scuttling takes the stolen card itself, so it belongs there and not to the thief alone.
+    move.type === 'scuttle' && stolen && aims.has(stolen.card.id)
+      ? move.targetId === topOf(stolen).id && aim === stolen.card.id
+      : targetOf(move) === aim,
+  )
   const others = view.players
     .map((_, i) => (view.me + 1 + i) % view.seats)
     .filter((seat) => seat !== view.me)
@@ -269,13 +274,15 @@ export function CuttleBoard({
                         `The ${nameOfCard(stolen.card)} goes, with everything that lies on it.`,
                         `${nameOfCard(stolen.card)} kommt weg, mit allem, was darauf liegt.`,
                       )
-                    : t(
-                        `Only the thief goes. The ${nameOfCard(stolen.card)} is set free.`,
-                        `Nur der Dieb kommt weg. ${nameOfCard(stolen.card)} wird wieder frei.`,
-                      ) +
-                      (options.some((move) => move.type === 'scuttle')
-                        ? t(' Scuttling takes both.', ' Versenken nimmt beide mit.')
-                        : '')
+                    : stolen.thieves.length > 1
+                      ? t(
+                          'Only the top thief goes. The card moves one step back.',
+                          'Nur der oberste Dieb geht. Die Karte wandert einen Schritt zurück.',
+                        )
+                      : t(
+                          `Only the thief goes. The ${nameOfCard(stolen.card)} is set free.`,
+                          `Nur der Dieb kommt weg. ${nameOfCard(stolen.card)} wird wieder frei.`,
+                        )
                 : aims.size > 0 && !aim && options.length > 0
                   ? t(
                       `${SPELLS()[card.rank]} Or tap a lit target.`,
@@ -446,16 +453,18 @@ function Answer({
         )
   return (
     <ActionPanel hint={notice ?? hint}>
-      <div className={cn('flex gap-3', answers.length > 2 && 'gap-1')}>
+      <div className={cn('flex gap-3', answers.length > 2 && 'flex-wrap gap-1')}>
         <Button
           size="small"
           className="flex-1"
           variant="quiet"
           onClick={() => play({ type: 'counter', cardId: null })}
         >
-          {answers.length === 0
-            ? t('You cannot stop it', 'Du kannst es nicht stoppen')
-            : t('Allow', 'Zulassen')}
+          <span className={cn(answers.length === 4 && 'text-sm')}>
+            {answers.length === 0
+              ? t('You cannot stop it', 'Du kannst es nicht stoppen')
+              : t('Allow', 'Zulassen')}
+          </span>
         </Button>
         {answers.map(({ move, cardId }) => {
           const card = hand.find((c) => c.id === cardId) ?? pending.card
@@ -526,7 +535,7 @@ function Realm({
   const small = foe && view.seats > 2
   const cards = [...player.points, ...player.royals]
   return (
-    <section aria-label={name} className="flex min-h-0 flex-1 flex-col">
+    <section aria-label={name} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <button
         type="button"
         data-pile={seatId}
@@ -572,7 +581,13 @@ function Realm({
           </span>
         </span>
       </button>
-      <div className="flex min-h-0 flex-1 gap-1.5 py-1.5">
+      <div
+        className={cn(
+          'flex min-h-0 flex-1 gap-1.5 py-1.5',
+          // With many targets the row moves sideways instead of reaching into the next one.
+          cards.length > (small ? 2 : 6) && '-mx-1 overflow-x-auto px-1',
+        )}
+      >
         {cards.length === 0 && !open && (
           <p className="self-center text-base text-paper-dim">
             {small

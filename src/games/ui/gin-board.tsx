@@ -291,7 +291,7 @@ function Moves({
                     'You can knock. Choose a discard.',
                     'Du kannst klopfen. Wähle eine Karte zum Abwerfen.',
                   )
-                : t('Choose a card to throw away.', 'Wähle eine Karte zum Abwerfen.')
+                : t('Choose a card to discard.', 'Wähle eine Karte zum Abwerfen.')
               : left === 0
                 ? t(
                     'Every card is in a meld. That is gin.',

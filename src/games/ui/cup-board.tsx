@@ -254,8 +254,8 @@ function CupBoard<View extends { phase: string; winner: number | null }, Action>
                     'Du bist ausgeschieden. Sieh zu, wer den Pokal gewinnt.',
                   )
                 : t(
-                    'The other duel will decide who you face next.',
-                    'Das andere Duell entscheidet, gegen wen du als Nächstes spielst.',
+                    'It’s still open who you face next.',
+                    'Noch ist offen, gegen wen du als Nächstes spielst.',
                   ))
           }
         >

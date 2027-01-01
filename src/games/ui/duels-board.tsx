@@ -537,7 +537,7 @@ function Arena({
                       )
                     : t(
                         'The bomb can only hit a random card in their hand.',
-                        'Die Bombe trifft nur eine zufällige Handkarte der Gegenseite.',
+                        'Die Bombe kann nur eine zufällige Handkarte der Gegenseite treffen.',
                       ))
             }
           >

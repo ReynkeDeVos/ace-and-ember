@@ -364,7 +364,7 @@ export function Duel52Board({
             aria-pressed={pick?.kind === 'hero'}
             aria-label={t(
               `Your hero, ${ROLES()[hero.card.rank]?.name}`,
-              `Dein Held, ${ROLES()[hero.card.rank]?.name}`,
+              `Deine Heldenkarte, ${ROLES()[hero.card.rank]?.name}`,
             )}
             onClick={() => {
               reset()
@@ -531,7 +531,9 @@ function Idle({
   return (
     <>
       <Button size="small" disabled>
-        {actions === 0 ? t('Select your hero', 'Held wählen') : t('Choose a card', 'Karte wählen')}
+        {actions === 0
+          ? t('Select your hero', 'Heldenkarte wählen')
+          : t('Choose a card', 'Karte wählen')}
       </Button>
       {end && (
         <Button variant="quiet" onClick={() => play(end)}>
@@ -646,14 +648,14 @@ function Question({
                 ? move
                   ? BANNER_POWERS()[card.rank]
                   : banneredBy(view, view.turn, card.rank)
-                    ? t('This rank already has a banner.', 'Diese Zahl hat schon ein Banner.')
+                    ? t('This rank already has a banner.', 'Dieser Wert hat schon ein Banner.')
                     : t(
                         'No card of this rank is left in the deck.',
-                        'Von dieser Zahl ist keine Karte mehr im Deck.',
+                        'Von diesem Wert ist keine Karte mehr im Deck.',
                       )
                 : t(
-                    'Choose a card. Its banner strengthens all your cards of that rank.',
-                    'Wähle eine Karte. Das Banner stärkt alle deine Karten dieser Zahl.',
+                    'Choose a card. Its rank gets a banner with a power of its own.',
+                    'Wähle eine Karte. Ihr Wert bekommt ein Banner mit eigener Kraft.',
                   )
               : t('Throw one card away.', 'Wirf eine Karte ab.'))
           }
@@ -931,8 +933,11 @@ function PowerSign({ rank, vampire = false }: { rank: number; vampire?: boolean 
   const Icon = vampire && (rank === 3 || rank === 4) ? Droplet : POWER_ICON[rank]
   return (
     Icon && (
-      <span className="absolute bottom-[min(0.25rem,5cqmin)] left-[min(0.25rem,5cqmin)] flex size-[clamp(0.75rem,40cqmin,1.375rem)] after-deal items-center justify-center rounded-full bg-ink text-light">
-        <Icon className="size-3/4" aria-hidden="true" />
+      // Measured by the card, wherever it lies.
+      <span className="@container-size pointer-events-none absolute inset-0">
+        <span className="absolute bottom-[min(0.25rem,5cqmin)] left-[min(0.25rem,5cqmin)] flex size-[clamp(0.75rem,40cqmin,1.375rem)] after-deal items-center justify-center rounded-full bg-ink text-light">
+          <Icon className="size-3/4" aria-hidden="true" />
+        </span>
       </span>
     )
   )
@@ -1173,7 +1178,7 @@ function sentence(view: Duel52View, event: Duel52Event, nameOf: (seat: number) =
       )
     }
     case 'hero':
-      return t(`The hero enters${lane}.`, `Der Held kommt ins Spiel${lane}.`)
+      return t(`The hero enters${lane}.`, `Die Heldenkarte kommt ins Spiel${lane}.`)
     case 'fort':
       return t(`A fort rises${lane}.`, `Eine Festung entsteht${lane}.`)
     case 'lane':

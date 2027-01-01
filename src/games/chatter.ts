@@ -468,7 +468,7 @@ export const greetings = (game: TableGame): string[] =>
       ]
     : [
         t('Good luck!', 'Viel Glück!'),
-        t('May the better one win.', 'Möge der Bessere gewinnen.'),
+        t('May the better one win.', 'Mögen die besseren Karten gewinnen.'),
         t('Nice to have you here.', 'Schön, dass du da bist.'),
       ]
 export const patience = () => [

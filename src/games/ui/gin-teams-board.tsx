@@ -132,7 +132,7 @@ export function GinTeamsBoard({
                       'Gleichstand. Kein Team bekommt Punkte.',
                     )
                   : t(
-                      `${done.winner === null ? 'Your hand doesn’t count. ' : ''}${gain.points} ${gain.points === 1 ? 'point' : 'points'} for ${teamName(gain.team, me, nameOf)}.`,
+                      `${done.winner === null ? 'Your hand doesn’t count. ' : ''}${gain.points} ${gain.points === 1 ? 'point' : 'points'} for ${gain.team === teamOf(me) ? `you and ${nameOf(partner)}` : teamName(gain.team, me, nameOf)}.`,
                       `${done.winner === null ? 'Deine Runde zählt nicht. ' : ''}${gain.points} ${gain.points === 1 ? 'Punkt' : 'Punkte'} für ${gain.team === teamOf(me) ? `dich und ${nameOf(partner)}` : teamName(gain.team, me, nameOf)}.`,
                     ))
             }

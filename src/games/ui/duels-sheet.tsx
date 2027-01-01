@@ -98,7 +98,7 @@ export function wardText({ by, each }: Ward) {
 function giftText(gift: Gift, abilityName: (slot: number) => string) {
   switch (gift.type) {
     case 'guard':
-      return t(`Block ${gift.n} more damage.`, `Wehre ${gift.n} Schaden mehr ab.`)
+      return t(`Defending stops ${gift.n} more damage.`, `Abwehren stoppt ${gift.n} Schaden mehr.`)
     case 'power':
       return t(
         `${abilityName(gift.slot)} hits ${gift.n} harder.`,
