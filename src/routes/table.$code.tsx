@@ -36,10 +36,10 @@ function TablePage() {
   if (!codeSchema.safeParse(code).success)
     return (
       <NoTable
-        title={t('No seat for you', 'Kein Platz für dich')}
+        title={t('Invalid table code', 'Ungültiger Tischcode')}
         reason={t(
-          'This is not a table code. Check the link.',
-          'Das ist kein Tischcode. Prüfe den Link.',
+          'Check the invitation link or enter the code by hand.',
+          'Prüfe den Einladungslink oder gib den Code von Hand ein.',
         )}
       />
     )
@@ -51,9 +51,11 @@ function NoTable({ title, reason }: { title: string; reason: string }) {
     <GameFrame game="regicide" scrolls>
       <div className="mt-auto grid gap-5 px-5 pb-8">
         <h2 className="text-5xl">{title}</h2>
-        <p className="text-xl">{reason}</p>
+        <p role="status" className="text-xl">
+          {reason}
+        </p>
         <Link to="/together" className={buttonVariants({ variant: 'quiet' })}>
-          {t('Choose another table', 'Anderen Tisch wählen')}
+          {t('Open or join a table', 'Tisch öffnen oder beitreten')}
         </Link>
       </div>
     </GameFrame>
@@ -71,12 +73,12 @@ function Introduce() {
           if (name.trim()) updateProfile({ name: name.trim() })
         }}
       >
-        <h2 className="px-5 pb-5 text-5xl">{t('Take a seat', 'Nimm Platz')}</h2>
+        <h2 className="px-5 pb-4 text-5xl short:pb-2">{t('Take a seat', 'Nimm Platz')}</h2>
         <PaperEdge className="text-panel" />
         <div className="grid gap-5 bg-panel px-5 pt-3 pb-safe">
           <NameField value={name} onChange={setName} />
           <Button type="submit" size="large" disabled={!name.trim()}>
-            {t('Join the table', 'An den Tisch')}
+            {t('Join table', 'Beitreten')}
           </Button>
         </div>
       </form>
@@ -87,12 +89,13 @@ function Introduce() {
 function Table({ code, name }: { code: string; name: string }) {
   const { state, spot, onSkip, online, said, refusal, closed, send } = useTable(code, name)
 
-  if (closed) return <NoTable title={t('No seat for you', 'Kein Platz für dich')} reason={closed} />
+  if (closed)
+    return <NoTable title={t('Can’t join this table', 'Beitritt nicht möglich')} reason={closed} />
   if (!state)
     return (
       <NoTable
-        title={t('Finding your seat', 'Dein Platz wird gesucht')}
-        reason={t(`Connecting to table ${code}.`, `Verbindung zu Tisch ${code} wird aufgebaut.`)}
+        title={t(`Table ${code}`, `Tisch ${code}`)}
+        reason={t('Connecting…', 'Verbindung wird aufgebaut…')}
       />
     )
   if (!state.game)
@@ -142,7 +145,7 @@ function Playing({
 
   const notice = online
     ? refusal
-    : t('Connection lost. Trying to get you back.', 'Verbindung verloren. Wir holen dich zurück.')
+    : t('Connection lost. Reconnecting…', 'Verbindung verloren. Neuer Versuch…')
   const onAction = (action: unknown) => {
     // The second tap on "Start" must not play a card that is still in the deck.
     if (!changeWaits()) send({ type: 'move', rev, action })
@@ -162,12 +165,12 @@ function Playing({
         !over && (
           <ConfirmButton
             label={t('End this game for everyone', 'Spiel für alle beenden')}
-            title={t('End the game?', 'Spiel beenden?')}
+            title={t('End the game for everyone?', 'Spiel für alle beenden?')}
             description={t(
-              'All players return to the lobby and this game is lost.',
-              'Alle kehren in die Lobby zurück, und dieses Spiel ist verloren.',
+              'Everyone returns to the lobby. You can’t resume this game.',
+              'Alle kehren in die Lobby zurück. Dieses Spiel lässt sich nicht fortsetzen.',
             )}
-            confirm={t('End it', 'Beenden')}
+            confirm={t('End game', 'Spiel beenden')}
             onConfirm={() => send({ type: 'finish', after: false })}
           />
         )
@@ -206,7 +209,7 @@ function Lobby({
   send,
 }: LobbyProps & { code: string }) {
   const navigate = useNavigate()
-  const [copied, setCopied] = useState(false)
+  const [inviteStatus, setInviteStatus] = useState<'copied' | 'failed' | null>(null)
   const present = seats.filter((seat) => seat.online).length
   const sizes = TABLES[gameId].seats
   const fits = sizes.includes(present)
@@ -214,6 +217,7 @@ function Lobby({
   const room = Math.max(...sizes) - (seats.length - computers)
 
   async function invite() {
+    setInviteStatus(null)
     const url = location.href
     try {
       if (navigator.share)
@@ -226,10 +230,10 @@ function Lobby({
         })
       else {
         await navigator.clipboard.writeText(url)
-        setCopied(true)
+        setInviteStatus('copied')
       }
-    } catch {
-      // The player closed the share sheet. The code above still works.
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setInviteStatus('failed')
     }
   }
 
@@ -240,6 +244,7 @@ function Lobby({
       menu={
         <Button
           variant="quiet"
+          disabled={!online}
           onClick={() => {
             send({ type: 'leave' })
             void navigate({ to: '/together', search: { game: gameId } })
@@ -250,13 +255,13 @@ function Lobby({
       }
     >
       <main className="mt-auto">
-        <div className="px-5 pb-5">
+        <div className="px-5 pb-4 short:pb-2">
           <p className="text-lg">{t('Table code', 'Tischcode')}</p>
-          <h2 className="font-display text-7xl tracking-wider">{code}</h2>
+          <h2 className="text-[min(14vw,4.5rem)] leading-none tracking-wider">{code}</h2>
         </div>
         <PaperEdge className="text-panel" />
-        <div className="grid gap-4 bg-panel px-5 pt-3 pb-safe">
-          <ul className="grid gap-2">
+        <div className="grid gap-4 bg-panel px-5 pt-3 pb-safe short:gap-2">
+          <ul className="grid gap-2 short:gap-1">
             {Array.from({ length: Math.max(...sizes, seats.length) }, (_, i) => {
               const seat = seats[i]
               return (
@@ -264,14 +269,14 @@ function Lobby({
                   key={i}
                   className={
                     seat
-                      ? 'flex min-h-12 items-center justify-between rounded-md bg-mid px-4 text-xl font-bold'
-                      : 'flex min-h-12 items-center rounded-md bg-black/25 px-4 text-lg text-paper-dim'
+                      ? 'flex min-h-12 items-center justify-between gap-2 rounded-md bg-mid px-4 text-xl font-bold short:min-h-9'
+                      : 'flex min-h-12 items-center rounded-md bg-black/25 px-4 text-lg text-paper-dim short:min-h-9'
                   }
                 >
                   {seat ? (
                     <>
                       <span className="truncate">{seat.name}</span>
-                      <span className="flex items-center gap-1.5 text-base font-medium">
+                      <span className="flex shrink-0 items-center gap-1.5 text-base font-medium">
                         {seat.computer && <Bot className="size-5" />}
                         {i === me
                           ? t('You', 'Du')
@@ -289,48 +294,64 @@ function Lobby({
               )
             })}
           </ul>
-          <TableSetup
-            game={gameId}
-            options={options}
-            players={present}
-            onChange={(game, next) => send({ type: 'setup', game, options: next })}
-          />
-          {room > 0 && (
-            <Choice
-              label={t('Computer players', 'Computerspieler')}
-              value={computers}
-              values={Array.from({ length: room + 1 }, (_, count) => [count, String(count), ''])}
-              onChoose={(count) => send({ type: 'computers', count, level })}
+          <fieldset disabled={!online} className="grid min-w-0 gap-4 short:gap-2">
+            <TableSetup
+              game={gameId}
+              options={options}
+              players={present}
+              onChange={(game, next) => send({ type: 'setup', game, options: next })}
             />
-          )}
-          {computers > 0 && !isTeam(gameId) && (
-            <ComputerLevel
-              level={level}
-              onChoose={(next) => send({ type: 'computers', count: computers, level: next })}
-            />
-          )}
-          <p aria-live="polite" className="min-h-6 text-center text-lg font-bold">
+            {room > 0 && (
+              <Choice
+                label={t('Computer players', 'Computer am Tisch')}
+                value={computers}
+                values={Array.from({ length: room + 1 }, (_, count) => [count, String(count), ''])}
+                onChoose={(count) => send({ type: 'computers', count, level })}
+              />
+            )}
+            {computers > 0 && !isTeam(gameId) && (
+              <ComputerLevel
+                level={level}
+                onChoose={(next) => send({ type: 'computers', count: computers, level: next })}
+              />
+            )}
+          </fieldset>
+          <p
+            aria-live="polite"
+            className="min-h-6 text-center text-lg leading-tight font-bold text-balance"
+          >
             {!online
-              ? t(
-                  'Connection lost. Trying to get you back.',
-                  'Verbindung verloren. Wir holen dich zurück.',
-                )
+              ? t('Connection lost. Reconnecting…', 'Verbindung verloren. Neuer Versuch…')
               : (refusal ??
-                (fits
-                  ? t('Any player can start the game.', 'Jeder am Tisch kann das Spiel starten.')
-                  : present < Math.min(...sizes)
-                    ? t(
-                        'Invite somebody or add a computer player.',
-                        'Lade jemanden ein oder nimm einen Computerspieler dazu.',
-                      )
-                    : t(
-                        `${GAME_INFO[gameId].name} is for ${friendsFor(gameId)}.`,
-                        `${GAME_INFO[gameId].name} ist für ${friendsFor(gameId)}.`,
-                      )))}
+                (inviteStatus === 'failed'
+                  ? t(
+                      `Can’t share the link. Pass on code ${code} instead.`,
+                      `Link nicht verfügbar. Gib den Code ${code} weiter.`,
+                    )
+                  : fits
+                    ? t('Anyone at the table can start.', 'Alle am Tisch können starten.')
+                    : present < Math.min(...sizes)
+                      ? t(
+                          'Invite someone or add a computer.',
+                          'Lade jemanden ein oder füge einen Computer hinzu.',
+                        )
+                      : t(
+                          `${GAME_INFO[gameId].name} is for ${friendsFor(gameId)}.`,
+                          `${GAME_INFO[gameId].name} ist für ${friendsFor(gameId)}.`,
+                        )))}
           </p>
           <div className="grid grid-cols-2 gap-3">
-            <Button size="large" variant="quiet" onClick={invite}>
-              <Share2 /> {copied ? t('Link copied', 'Link kopiert') : t('Invite', 'Einladen')}
+            <Button
+              size="large"
+              variant="quiet"
+              onClick={invite}
+              aria-live="polite"
+              className="px-2"
+            >
+              <Share2 />{' '}
+              {inviteStatus === 'copied'
+                ? t('Link copied', 'Link kopiert')
+                : t('Invite', 'Einladen')}
             </Button>
             <Button
               size="large"

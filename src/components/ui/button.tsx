@@ -9,7 +9,8 @@ export const buttonVariants = cva(
       variant: {
         primary:
           'bg-paper text-ink shadow-paper hover:bg-white disabled:bg-black/30 disabled:text-paper-dim disabled:shadow-none',
-        accent: 'bg-accent text-white shadow-paper hover:brightness-110 disabled:opacity-50',
+        accent:
+          'bg-[color-mix(in_srgb,var(--accent)_80%,var(--ground))] text-white shadow-paper hover:brightness-105 disabled:bg-black/30 disabled:text-paper-dim disabled:shadow-none',
         quiet:
           'bg-mid text-paper hover:brightness-115 disabled:bg-black/30 disabled:text-paper-dim',
         danger: 'bg-danger text-white shadow-paper hover:brightness-110',

@@ -106,15 +106,15 @@ function Setup({
   return (
     <GameFrame game={game} scrolls>
       <main className="mt-auto">
-        <div className="px-5 pb-5">
-          <h2 className="text-5xl text-balance">
+        <div className="px-5 pb-4 short:pb-2">
+          <h2 className="text-5xl short:text-4xl">
             {together
-              ? t('Play with the computer', 'Mit dem Computer spielen')
-              : t('Play against the computer', 'Gegen den Computer spielen')}
+              ? t('With the computer', 'Mit dem Computer')
+              : t('Against the computer', 'Gegen den Computer')}
           </h2>
         </div>
         <PaperEdge className="text-panel" />
-        <div className="grid gap-4 bg-panel px-5 pt-3 pb-safe">
+        <div className="grid gap-4 bg-panel px-5 pt-3 pb-safe short:gap-3">
           <TableSetup
             game={game}
             options={save.options}
@@ -127,7 +127,7 @@ function Setup({
           />
           {seats.length > 1 && (
             <Choice
-              label={t('Computer players', 'Computerspieler')}
+              label={t('Computer players', 'Computer am Tisch')}
               value={save.players}
               values={seats.map((count) => [count, String(count - 1), ''])}
               onChoose={(players) => onChange({ ...save, players })}

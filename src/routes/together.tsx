@@ -29,7 +29,7 @@ function Together() {
   const { game = 'regicide' } = Route.useSearch()
   const [name, setName] = useState(() => getProfile().name)
   const [code, setCode] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<'name' | 'code' | 'open' | null>(null)
   const [busy, setBusy] = useState(false)
 
   function ready() {
@@ -37,12 +37,12 @@ function Together() {
       updateProfile({ name: name.trim() })
       return true
     }
-    setError(t('Tell the others your name first.', 'Sag den anderen zuerst deinen Namen.'))
+    setError('name')
     return false
   }
 
   async function open() {
-    if (!ready()) return
+    if (busy || !ready()) return
     setBusy(true)
     setError(null)
     try {
@@ -54,69 +54,79 @@ function Together() {
       const table = z.object({ code: z.string() }).parse(await response.json())
       await navigate({ to: '/table/$code', params: { code: table.code } })
     } catch {
-      setError(
-        t(
-          'The table could not be opened. Check your connection and try again.',
-          'Der Tisch ließ sich nicht öffnen. Prüfe deine Verbindung und versuch es noch einmal.',
-        ),
-      )
+      setError('open')
       setBusy(false)
     }
   }
 
   function join(event: FormEvent) {
     event.preventDefault()
-    if (!ready()) return
+    if (busy || !ready()) return
     const parsed = codeSchema.safeParse(code)
-    if (!parsed.success)
-      return setError(
-        t(
-          `A table code has ${CODE_LENGTH} letters.`,
-          `Ein Tischcode hat ${CODE_LENGTH} Buchstaben.`,
-        ),
-      )
+    if (!parsed.success) return setError('code')
     void navigate({ to: '/table/$code', params: { code: parsed.data } })
   }
 
   return (
     <GameFrame game={game} scrolls>
       <main className="mt-auto">
-        <div className="px-5 pb-5">
-          <h2 className="text-5xl">{t('Play together', 'Zusammen spielen')}</h2>
+        <div className="px-5 pb-5 short:pb-3">
+          <h2 className="text-5xl short:text-4xl">{t('Play together', 'Zusammen spielen')}</h2>
           <p className="mt-2 text-lg">
             {friendsFor(game)}
-            {t(', each on their own phone.', ', jeder auf dem eigenen Handy.')}
+            {t(', one phone each.', ', je ein Handy.')}
           </p>
         </div>
         <PaperEdge className="text-panel" />
-        <div className="grid gap-5 bg-panel px-5 pt-3 pb-safe">
-          <NameField value={name} onChange={setName} />
+        <div className="grid gap-4 bg-panel px-5 pt-3 pb-safe short:gap-3">
+          <NameField
+            value={name}
+            invalid={error === 'name'}
+            onChange={(value) => {
+              setName(value)
+              if (error === 'name') setError(null)
+            }}
+          />
           <Button size="large" disabled={busy} onClick={open}>
             {busy
-              ? t('Opening a table', 'Tisch wird geöffnet')
+              ? t('Opening table…', 'Tisch wird geöffnet…')
               : t('Open a new table', 'Neuen Tisch öffnen')}
           </Button>
           <form onSubmit={join} className="grid gap-2">
             <label htmlFor="code" className="text-lg font-bold">
-              {t('Or join with a table code', 'Oder mit einem Tischcode dazukommen')}
+              {t(`Table code (${CODE_LENGTH} letters)`, `Tischcode (${CODE_LENGTH} Buchstaben)`)}
             </label>
             <div className="flex gap-3">
               <Input
                 id="code"
                 value={code}
-                onChange={(event) => setCode(event.target.value.toUpperCase())}
+                aria-invalid={error === 'code'}
+                aria-describedby={error === 'code' ? 'table-error' : undefined}
+                onChange={(event) => {
+                  setCode(event.target.value.toUpperCase())
+                  if (error === 'code') setError(null)
+                }}
                 maxLength={CODE_LENGTH}
                 autoCapitalize="characters"
                 autoComplete="off"
                 autoCorrect="off"
                 spellCheck={false}
-                className="flex-1 font-display text-3xl font-normal tracking-widest"
+                className="flex-1 px-2 font-display text-2xl font-normal tracking-wide sm:text-3xl"
               />
-              <Button type="submit" variant="accent" size="large">
+              <Button type="submit" variant="accent" size="large" disabled={busy}>
                 {t('Join', 'Beitreten')}
               </Button>
             </div>
           </form>
+          <p id="table-error" role="alert" className="text-lg font-bold text-light empty:hidden">
+            {error === 'code' &&
+              t('Check the code in your invitation.', 'Prüfe den Code in deiner Einladung.')}
+            {error === 'open' &&
+              t(
+                'Couldn’t open the table. Check your connection and try again.',
+                'Tisch nicht erreichbar. Prüfe deine Verbindung und versuch es erneut.',
+              )}
+          </p>
           <Link
             to="/computer/$game"
             params={{ game }}
@@ -124,12 +134,9 @@ function Together() {
           >
             <Bot />
             {isTeam(game)
-              ? t('Play with the computer', 'Mit dem Computer spielen')
-              : t('Play against the computer', 'Gegen den Computer spielen')}
+              ? t('With the computer', 'Mit dem Computer')
+              : t('Against the computer', 'Gegen den Computer')}
           </Link>
-          <p role="alert" className="min-h-6 text-lg font-bold text-light">
-            {error}
-          </p>
         </div>
       </main>
     </GameFrame>

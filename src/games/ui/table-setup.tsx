@@ -29,11 +29,7 @@ const fourPlayers = (): Setting => ({
   label: t('Four players', 'Zu viert'),
   values: [
     ['none', 'Teams', t('Two against two.', 'Zwei gegen zwei.')],
-    [
-      'single',
-      t('Cup', 'Pokal'),
-      t('One loss and you are out.', 'Eine Niederlage, und du bist raus.'),
-    ],
+    ['single', t('Cup', 'Pokal'), t('Out after one loss.', 'Raus nach einer Niederlage.')],
     [
       'double',
       t('Long cup', 'Langer Pokal'),
@@ -52,17 +48,14 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
         [
           'classic',
           t('Classic', 'Klassisch'),
-          t(
-            'Knock with 10 or less, play to 100.',
-            'Klopfen mit höchstens 10, gespielt wird bis 100.',
-          ),
+          t('Knock at 10 or less. First to 100.', 'Klopfen bis 10. Ziel: 100 Punkte.'),
         ],
         [
           'oklahoma',
           'Oklahoma',
           t(
-            'The first card sets the limit, play to 150.',
-            'Die erste Karte setzt die Grenze, gespielt wird bis 150.',
+            'First card sets the limit. First to 150.',
+            'Die erste Karte setzt das Limit. Ziel: 150 Punkte.',
           ),
         ],
       ],
@@ -74,7 +67,10 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
     {
       key: 'match',
       label: t('Match', 'Partie'),
-      note: t('Whoever first wins two games.', 'Wer zuerst zwei Spiele gewinnt.'),
+      note: t(
+        'First to win two games wins the match.',
+        'Wer zuerst zweimal gewinnt, gewinnt die Partie.',
+      ),
       only: (players) => players <= 2,
     },
     fourPlayers(),
@@ -85,12 +81,8 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
       key: 'length',
       label: t('Length', 'Länge'),
       values: [
-        ['quick', t('Quick', 'Kurz'), t('16 cards stay out.', '16 Karten bleiben draußen.')],
-        [
-          'standard',
-          t('Standard', 'Normal'),
-          t('10 cards stay out.', '10 Karten bleiben draußen.'),
-        ],
+        ['quick', t('Quick', 'Kurz'), t('16 fewer cards.', '16 Karten weniger.')],
+        ['standard', t('Standard', 'Normal'), t('10 fewer cards.', '10 Karten weniger.')],
         ['long', t('Long', 'Lang'), t('The whole deck.', 'Das ganze Deck.')],
       ],
       // The expansion sets its own number of cards.
@@ -105,7 +97,7 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
     {
       key: 'banners',
       label: t('Bannermen', 'Bannerträger'),
-      note: t('Two of your numbers become stronger.', 'Zwei deiner Zahlen werden stärker.'),
+      note: t('Two of your ranks get stronger.', 'Zwei deiner Kartenwerte werden stärker.'),
       only: (players) => players <= 2,
     },
     {
@@ -118,7 +110,7 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
   duels: [
     {
       key: 'rival',
-      label: t('You fight', 'Du kämpfst gegen'),
+      label: t('Duel against', 'Duell gegen'),
       values: [
         [
           'hero',
@@ -128,7 +120,7 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
         [
           'nemesis',
           t('The Nemesis', 'Die Nemesis'),
-          t('A dark hero, with its own rules.', 'Ein dunkler Held, mit eigenen Regeln.'),
+          t('A dark hero with special rules.', 'Ein dunkler Held mit eigenen Regeln.'),
         ],
       ],
       alone: true,
@@ -150,8 +142,8 @@ const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
       key: 'board',
       label: t('Board', 'Brett'),
       values: [
-        ['small', t('Small', 'Klein'), t('Four by four.', 'Vier mal vier.')],
-        ['big', t('Big', 'Groß'), t('Six by six.', 'Sechs mal sechs.')],
+        ['small', t('Small', 'Klein'), '4 × 4'],
+        ['big', t('Big', 'Groß'), '6 × 6'],
       ],
       only: (players) => players <= 2,
     },
@@ -209,7 +201,11 @@ export function Choice<Value extends string | number>({
           >
             <span>
               {name}
-              {note && <span className="block text-sm font-medium">{note}</span>}
+              {note && (
+                <span className="block text-base leading-tight font-medium text-balance">
+                  {note}
+                </span>
+              )}
             </span>
           </Button>
         ))}
@@ -228,7 +224,7 @@ export function ComputerLevel({
 }) {
   return (
     <Choice
-      label={t('Strength', 'Stärke')}
+      label={t('Computer strength', 'Spielstärke')}
       value={level}
       values={[
         ['easy', t('Easy', 'Leicht'), t('Makes mistakes.', 'Macht Fehler.')],
@@ -259,7 +255,7 @@ export function TableSetup({
   )
   const set = (key: string, value: unknown) => onChange(game, { ...options, [key]: value })
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-3 short:gap-2">
       <Drawer>
         <DrawerTrigger
           render={
@@ -268,7 +264,7 @@ export function TableSetup({
             </Button>
           }
         />
-        <DrawerContent title={t('What do you play?', 'Was spielt ihr?')}>
+        <DrawerContent title={t('Choose a game', 'Spiel wählen')}>
           <ul className="mt-4 grid gap-2">
             {TABLE_GAMES.map((id) => (
               <li key={id} className="grid">
@@ -304,7 +300,7 @@ export function TableSetup({
           <label
             key={key}
             htmlFor={`option-${key}`}
-            className="flex min-h-11 items-center gap-3 text-lg leading-tight"
+            className="flex min-h-[44px] cursor-pointer items-center gap-3 text-lg leading-tight hover:text-light"
           >
             <input
               id={`option-${key}`}
