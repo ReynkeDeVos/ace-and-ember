@@ -4,14 +4,13 @@ import { GAME_INFO } from '#/games/catalog'
 import { LessonPlayer } from '#/games/ui/lesson-player'
 import { LESSONS } from '#/lessons'
 import { t } from '#/lib/language'
-import { isGameId, profileReady } from '#/lib/profile'
+import { isGameId } from '#/lib/profile'
 
 export const Route = createFileRoute('/learn/$game')({
   ssr: false,
-  loader: async ({ params: { game } }) => {
+  loader: ({ params: { game } }) => {
     if (!isGameId(game)) throw notFound()
-    const [lesson] = await Promise.all([LESSONS[game](), profileReady()])
-    return lesson
+    return LESSONS[game]()
   },
   head: ({ params: { game } }) => ({
     meta: [

@@ -300,7 +300,7 @@ export async function moveTemple(table: HTMLElement, move: Move, show: () => voi
       easing: EASE,
       ...options,
     }),
-    ...(ring && shift > 0
+    ...(ring && turn > 0
       ? [
           ring.animate([{ rotate: '0deg' }, { rotate: `${-turn}deg` }], {
             fill: 'both',

@@ -462,6 +462,8 @@ function RoomsAhead({
               style={{ '--place': Math.min(place, 12) * 4 }}
               className={cn(
                 'room-width flex flex-col transition-[scale,opacity] duration-200 ease-paper',
+                // A mark with more than one suit is wider than its room.
+                notes.length > 0 && 'z-5',
                 target
                   ? 'z-10 origin-bottom scale-114'
                   : walks.length > 0 && !room.open && notes.length === 0 && 'opacity-70',
@@ -508,7 +510,7 @@ function NoteMark({ notes }: { notes: Card[] }) {
         `Your note ${note.rank} would end here`,
         `Deine Notiz ${note.rank} würde hier enden`,
       )}
-      className="absolute inset-x-0 bottom-1 mx-auto flex w-fit items-center gap-px rounded-sm bg-paper px-1 text-sm leading-4 font-extrabold text-ink lining-nums tabular-nums outline-2 outline-ink"
+      className="absolute bottom-1 left-1/2 flex w-max -translate-x-1/2 items-center gap-px rounded-sm bg-paper px-1 text-sm leading-4 font-extrabold text-ink lining-nums tabular-nums outline-2 outline-ink"
     >
       {note.rank}
       {/* Equal numbers end in the same room. */}
@@ -683,7 +685,8 @@ function TempleRing({
           className="@container-size relative aspect-square h-full max-h-72 wide:h-auto wide:max-h-full wide:w-full wide:max-w-104"
         >
           <svg
-            viewBox={`0 -12 ${SIZE} ${SIZE + 12}`}
+            // Room for the arrow and the signs all around the ring.
+            viewBox={`-13 -13 ${SIZE + 26} ${SIZE + 26}`}
             aria-hidden="true"
             className="size-full overflow-visible"
           >
@@ -763,7 +766,7 @@ function TempleRing({
             )}
             <path className="fill-light" d={`M${CENTER} -1l-8 -11h16z`} />
           </svg>
-          <span className="absolute inset-0 flex flex-col items-center justify-center pt-[6cqmin]">
+          <span className="absolute inset-0 flex flex-col items-center justify-center">
             <span
               key={loot.times}
               className={cn(
