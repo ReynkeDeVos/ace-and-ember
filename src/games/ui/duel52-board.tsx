@@ -281,7 +281,7 @@ export function Duel52Board({
 
       <div
         style={{ gridTemplateColumns: `repeat(${view.lanes.length}, minmax(0, 1fr))` }}
-        className="grid min-h-0 flex-1 gap-1 px-1.5 sm:gap-1.5 sm:px-2"
+        className="grid min-h-0 flex-1 gap-0.5 px-1 sm:gap-1.5 sm:px-2"
       >
         {view.lanes.map((sides, lane) => {
           const open = lanes.has(lane)
@@ -353,7 +353,7 @@ export function Duel52Board({
 
       <div
         className={cn(
-          'flex h-29 shrink-0 gap-1 px-2 pt-3 pb-2 short:h-20 sm:gap-2 wide:h-38',
+          'flex h-29 shrink-0 gap-1 px-2 pt-3 pb-2 short:h-20 sm:gap-2 wide:h-36',
           fullHand && 'max-[420px]:h-34 max-[420px]:short:h-30',
         )}
       >
@@ -772,7 +772,9 @@ function Troop({
   disabled: boolean
   onTouch: (uid: number) => void
 }) {
-  const columns = units.length > 6 ? 3 : units.length > (view.seats === 3 ? 2 : 1) ? 2 : 1
+  // Three players share four narrower lanes, each with three rows of troops.
+  const narrow = view.seats === 3
+  const columns = units.length > (narrow ? 6 : 8) ? 3 : units.length > (narrow ? 2 : 1) ? 2 : 1
   const rows = Math.ceil(units.length / columns)
   return (
     <div
@@ -781,7 +783,8 @@ function Troop({
         gridTemplateRows: `repeat(${Math.max(1, rows)}, minmax(0, auto))`,
       }}
       className={cn(
-        'grid min-h-0 flex-1 justify-center gap-0.5 sm:gap-1 sm:p-0.5',
+        'grid min-h-0 flex-1 justify-center gap-0.5',
+        rows < 3 && 'sm:gap-1 sm:p-0.5',
         mine ? 'content-end' : 'content-start',
       )}
     >
@@ -846,7 +849,7 @@ function UnitCard({
       )}
       onClick={onTouch}
       className={cn(
-        'relative card-place min-h-0 min-w-0 rounded-card transition-[translate] duration-200',
+        'relative @container-size card-place min-h-0 min-w-0 rounded-card transition-[translate] duration-200',
         lit && 'z-10 outline-3 outline-danger',
         pressed && 'z-10 outline-4 outline-light',
       )}
@@ -882,21 +885,21 @@ function UnitCard({
       </span>
       {card && open && <PowerSign rank={card.rank} vampire={view.options.solo} />}
       {(damage > 0 || open) && (
-        <span className="absolute inset-x-0 -bottom-0.5 flex justify-center gap-0.5">
+        <span className="absolute inset-x-0 bottom-0 flex justify-center gap-px @max-[4rem]:justify-end">
           {Array.from({ length: health }, (_, i) => (
             <Droplet
               // oxlint-disable-next-line react/no-array-index-key
               key={i}
               aria-hidden="true"
               className={cn(
-                'size-4 stroke-ink stroke-2',
+                'size-[min(1rem,28cqmin)] stroke-ink stroke-2',
                 i < health - damage ? 'fill-glow-hearts' : 'fill-ink/80',
               )}
             />
           ))}
         </span>
       )}
-      <span className="absolute right-0.5 bottom-4 flex after-deal flex-col gap-0.5">
+      <span className="absolute right-0.5 bottom-[min(1rem,28cqmin)] flex after-deal flex-col gap-0.5">
         {asleep && <State Icon={Moon} label={t('asleep', 'schläft')} />}
         {unit.frozen && <State Icon={Snowflake} label={t('frozen', 'eingefroren')} cold />}
         {unit.rushed && (
@@ -915,11 +918,11 @@ function State({ Icon, label, cold = false }: { Icon: LucideIcon; label: string;
   return (
     <span
       className={cn(
-        'flex size-5 items-center justify-center rounded-full',
+        'flex size-[min(1.25rem,44cqmin)] items-center justify-center rounded-full',
         cold ? 'bg-glow-spades text-ink' : 'bg-ground text-light',
       )}
     >
-      <Icon className="size-3.5" aria-label={label} />
+      <Icon className="size-3/4" aria-label={label} />
     </span>
   )
 }
@@ -928,8 +931,8 @@ function PowerSign({ rank, vampire = false }: { rank: number; vampire?: boolean 
   const Icon = vampire && (rank === 3 || rank === 4) ? Droplet : POWER_ICON[rank]
   return (
     Icon && (
-      <span className="absolute bottom-1 left-1 flex size-5.5 after-deal items-center justify-center rounded-full bg-ink text-light">
-        <Icon className="size-4" aria-hidden="true" />
+      <span className="absolute bottom-[min(0.25rem,5cqmin)] left-[min(0.25rem,5cqmin)] flex size-[clamp(0.75rem,40cqmin,1.375rem)] after-deal items-center justify-center rounded-full bg-ink text-light">
+        <Icon className="size-3/4" aria-hidden="true" />
       </span>
     )
   )
