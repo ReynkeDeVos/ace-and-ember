@@ -266,7 +266,8 @@ export class RegicideTable extends DurableObject<Env> {
         table.game = rules.create(newSeed(), count, table.options)
         table.rev += 1
         delete table.since
-        this.#followed = Date.now() + DEAL_TIME
+        // In 52 Duels the heroes are chosen before anybody gets a card.
+        this.#followed = Date.now() + (table.gameId === 'duels' ? 0 : DEAL_TIME)
         this.#greet(table)
         return null
       }

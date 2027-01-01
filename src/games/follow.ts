@@ -46,9 +46,11 @@ export function shownOf(game: TableGame, before: unknown, after: unknown): Shown
     const view = cuttleViewSchema.safeParse(after).data
     const event = view?.events[0]
     if (!event?.card) return null
-    // A spell that others may still stop waits in the middle of the table by itself.
     const plays = ['points', 'scuttle', 'royal', 'steal']
-    if (!view?.pending) plays.push('oneOff', 'counter', 'returned')
+    // A spell that others may still stop waits in the middle of the table by itself.
+    const waiting = view?.pending ? [view.pending.card, ...view.pending.twos] : []
+    if (!waiting.some(({ id }) => id === event.card?.id))
+      plays.push('oneOff', 'counter', 'returned')
     if (!plays.includes(event.type)) return null
     // Whoever wears glasses has seen the card in the hand, and it flies from there.
     const open = cuttleViewSchema.safeParse(before).data?.players[event.seat]?.hand
@@ -83,7 +85,7 @@ function newsIn(game: TableGame, after: unknown): number {
 }
 
 /** A deck is shuffled, and everybody gets their cards. The phones wait for the real end themselves. */
-export const DEAL_TIME = 4000
+export const DEAL_TIME = 4300
 
 /** From the change of the table until somebody else may move: its motion, and a look at the result. */
 export function timeToFollow(game: TableGame, before: unknown, after: unknown): number {
