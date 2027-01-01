@@ -5,7 +5,6 @@ import { useState } from 'react'
 import { CardButton } from '#/components/card-button'
 import { CardFace } from '#/components/card-face'
 import { Deck, Pile } from '#/components/deck'
-import { Hero } from '#/components/ending'
 import { ActionPanel } from '#/components/game-frame'
 import { SUIT_GLOW, SUIT_INK, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
@@ -628,25 +627,30 @@ function EmissaryEnding({
                 `${mal(state.scored.length, 'Sieg', 'Siege')}, aber der Hof wollte ${goal}.`,
               )
       }
-      hero={
-        ruler && (
-          <Hero won={won}>
-            <CardFace card={ruler} game="emissary" className="shadow-lift" />
-          </Hero>
-        )
-      }
+      scores={[
+        won
+          ? {
+              value: scoreOf(state),
+              label: t(`of ${KINGDOMS * 2} points`, `von ${KINGDOMS * 2} Punkten`),
+            }
+          : {
+              value: state.won.length,
+              label: t(
+                `of ${KINGDOMS} kingdoms won over`,
+                `von ${KINGDOMS} Königreichen überzeugt`,
+              ),
+            },
+      ]}
+      hero={ruler && <CardFace card={ruler} game="emissary" className="shadow-lift" />}
     >
-      <p>
-        {won
-          ? t(
-              `Score ${scoreOf(state)} of ${KINGDOMS * 2}. Each court you asked for help cost one point.`,
-              `${scoreOf(state)} von ${KINGDOMS * 2} Punkten. Jeder Hof, den du um Hilfe gebeten hast, kostet einen Punkt.`,
-            )
-          : t(
-              `${times(state.won.length, 'kingdom')} of ${KINGDOMS} supported you.`,
-              `${state.won.length} von ${KINGDOMS} Königreichen standen dir bei.`,
-            )}
-      </p>
+      {won && (
+        <p>
+          {t(
+            'Each court you asked for help cost one point.',
+            'Jeder Hof, den du um Hilfe gebeten hast, kostet einen Punkt.',
+          )}
+        </p>
+      )}
     </SoloEnding>
   )
 }

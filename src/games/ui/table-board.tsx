@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { z } from 'zod'
 
 import { CardFace } from '#/components/card-face'
-import { Ending, Hero } from '#/components/ending'
+import { Ending, type Score } from '#/components/ending'
 import type { AnyCard } from '#/games/cards'
 import { isSolo, type TableGame } from '#/games/catalog'
 import * as inferno from '#/games/inferno'
@@ -13,6 +13,7 @@ import { ReplayContext, useReplay } from '#/lib/replay'
 import { DUEL_TABLES, type DuelTableProps } from './duel-tables'
 import { InfernoBoard, lastWords as lastOfInferno } from './inferno-board'
 import { lastWords, RegicideBoard } from './regicide-board'
+import { royalsBeaten } from './royal-parts'
 import { Spotlight, type Spot } from './spotlight'
 import { namesOf } from './table-parts'
 import { looksSame, tableTale } from './table-tale'
@@ -80,7 +81,7 @@ function RegicideTable({
       result={teamEnding({
         game: 'regicide',
         view: end,
-        beaten: `${defeatedCount(end)} ${t('of', 'von')} ${ENEMIES}`,
+        beaten: royalsBeaten(defeatedCount(end), ENEMIES),
         last: lastWords(end),
         notice: props.notice,
         actions,
@@ -100,7 +101,7 @@ function InfernoTable({ view: seen, final, moves: _moves, actions, ...props }: D
       result={teamEnding({
         game: 'inferno',
         view: end,
-        beaten: `${inferno.defeatedCount(end)} ${t('of', 'von')} ${inferno.ENEMIES}`,
+        beaten: royalsBeaten(inferno.defeatedCount(end), inferno.ENEMIES),
         last: lastOfInferno(end),
         notice: props.notice,
         actions,
@@ -120,7 +121,7 @@ function teamEnding({
 }: {
   game: 'regicide' | 'inferno'
   view: { phase: string; enemy: AnyCard }
-  beaten: string
+  beaten: Score
   last: ReactNode
   notice: string | null | undefined
   actions: ReactNode
@@ -136,21 +137,18 @@ function teamEnding({
             : t('All have fallen', 'Alle sind gefallen')
         }
         last={last}
-        hero={
-          <Hero won={won}>
-            <CardFace card={enemy} game={game} className="shadow-lift" />
-          </Hero>
-        }
+        scores={[beaten]}
+        hero={<CardFace card={enemy} game={game} className="shadow-lift" />}
         actions={actions}
       >
-        <p>
-          {won
-            ? t(
-                'You defeated the last King together.',
-                'Ihr habt den letzten König gemeinsam besiegt.',
-              )
-            : t(`${beaten} royals defeated.`, `${beaten} Adligen besiegt.`)}
-        </p>
+        {won && (
+          <p>
+            {t(
+              'You defeated the last King together.',
+              'Ihr habt den letzten König gemeinsam besiegt.',
+            )}
+          </p>
+        )}
         {notice && <p className="font-bold text-light">{notice}</p>}
       </Ending>
     )

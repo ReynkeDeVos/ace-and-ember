@@ -5,7 +5,6 @@ import { CardButton } from '#/components/card-button'
 import { CardFace } from '#/components/card-face'
 import { Change, HitFlash, useChange } from '#/components/change'
 import { Deck, Pile } from '#/components/deck'
-import { Hero } from '#/components/ending'
 import { ActionPanel, Meter } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { cardName, newSeed, type Card } from '#/games/cards'
@@ -116,21 +115,21 @@ function Run({ onRestart }: { onRestart: () => void }) {
                   `Das war zu viel: ${foe ? scoundrelWord(foe) : 'der Dungeon'}.`,
                 )
           }
-          hero={
-            hero && (
-              <Hero won={final.phase === 'won'}>
-                <CardFace card={hero} game="scoundrel" className="shadow-lift" />
-              </Hero>
-            )
-          }
+          scores={[
+            {
+              value: final.score ?? 0,
+              label: final.score === 1 ? t('point', 'Punkt') : t('points', 'Punkte'),
+            },
+          ]}
+          hero={hero && <CardFace card={hero} game="scoundrel" className="shadow-lift" />}
         >
-          <p>
-            {t('Score', 'Punkte:')} <strong className="text-2xl">{final.score}</strong>
-            {best !== null &&
-              (best === final.score
-                ? t(', your best so far', ', dein bisheriger Rekord')
-                : t(`, your best is ${best}`, `, dein Rekord ist ${best}`))}
-          </p>
+          {best !== null && (
+            <p>
+              {best === final.score
+                ? t('Your best so far.', 'Das ist dein Rekord.')
+                : t(`Your best is ${best}.`, `Dein Rekord ist ${best}.`)}
+            </p>
+          )}
         </SoloEnding>
       ) : (
         <div inert={!dealt} className="contents">

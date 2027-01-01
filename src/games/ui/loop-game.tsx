@@ -6,7 +6,7 @@ import { flushSync } from 'react-dom'
 import { CardBack, CardFace } from '#/components/card-face'
 import { HitFlash, useChange } from '#/components/change'
 import { Deck } from '#/components/deck'
-import { Ending, Hero, ToAllGames } from '#/components/ending'
+import { Ending, ToAllGames } from '#/components/ending'
 import { ActionPanel, BackToTable, ConfirmButton, GameFrame } from '#/components/game-frame'
 import { SUIT_GLOW, SUIT_INK, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
@@ -18,7 +18,6 @@ import {
   canLook,
   canMark,
   createLoop,
-  isJewel,
   isTrap,
   isTrinket,
   jewelsIn,
@@ -86,6 +85,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
   const fresh = !state.temple.some(({ open }) => open) && state.temple.length === 53
   const dealt = useDeal(fresh)
   const best = useProfile()?.records.loop.best ?? null
+  const pieces = state.loot.length === 1 ? t('piece', 'Beutestück') : t('pieces', 'Beutestücke')
   const over = state.phase !== 'playing'
   /** The last move in a few words. */
   const [told, setTold] = useState<string | null>(null)
@@ -317,7 +317,16 @@ function Raid({ onRestart }: { onRestart: () => void }) {
                 playing: '',
               }[state.phase]
             }
-            hero={<LoopHero state={state} />}
+            scores={[
+              {
+                value: state.loot.length,
+                label:
+                  state.phase === 'won'
+                    ? t(`${pieces} of loot`, pieces)
+                    : t(`${pieces} of loot lost`, `${pieces} verloren`),
+              },
+            ]}
+            hero={<LoopHero room={state.temple[0]} />}
             actions={
               <>
                 <ToAllGames />
@@ -327,20 +336,9 @@ function Raid({ onRestart }: { onRestart: () => void }) {
               </>
             }
           >
-            <p>
-              {state.phase === 'won' &&
-                t(
-                  `You carry out ${state.loot.length} pieces of loot`,
-                  `Du trägst ${state.loot.length} Beutestücke hinaus`,
-                )}
-              {state.phase !== 'won' &&
-                (state.loot.length === 0
-                  ? t('You had no loot yet', 'Du hattest noch keine Beute')
-                  : t(`Loot lost: ${state.loot.length}`, `Verlorene Beute: ${state.loot.length}`))}
-              {best !== null
-                ? t(`. Your best haul is ${best}.`, `. Deine beste Beute: ${best}.`)
-                : '.'}
-            </p>
+            {best !== null && (
+              <p>{t(`Your best haul is ${best}.`, `Deine beste Beute: ${best}.`)}</p>
+            )}
           </Ending>
         </ReplayContext>
       ) : (
@@ -400,27 +398,12 @@ function Raid({ onRestart }: { onRestart: () => void }) {
   )
 }
 
-/** The four jewels of a good raid, or the room where it ended. */
-function LoopHero({ state }: { state: LoopState }) {
-  const room = state.temple[0]
-  if (state.phase !== 'won')
-    return (
-      <Hero won={false}>
-        {room?.open ? (
-          <CardFace card={room.card} game="loop" className="shadow-lift" />
-        ) : (
-          <CardBack game="loop" className="shadow-lift" />
-        )}
-      </Hero>
-    )
-  return (
-    <div className="grid h-full grid-cols-2 grid-rows-2 gap-3">
-      {state.loot.filter(isJewel).map((card) => (
-        <span key={card.id} className="aspect-[5/7] h-full min-h-0">
-          <CardFace card={card} game="loop" className="shadow-lift" />
-        </span>
-      ))}
-    </div>
+/** The room in which the raid ended. */
+function LoopHero({ room }: { room: LoopState['temple'][number] | undefined }) {
+  return room?.open ? (
+    <CardFace card={room.card} game="loop" className="shadow-lift" />
+  ) : (
+    <CardBack game="loop" className="shadow-lift" />
   )
 }
 

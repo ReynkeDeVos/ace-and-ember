@@ -5,7 +5,6 @@ import { CardButton } from '#/components/card-button'
 import { CardFace } from '#/components/card-face'
 import { Change } from '#/components/change'
 import { Deck, Pile } from '#/components/deck'
-import { Hero } from '#/components/ending'
 import { ActionPanel, ConfirmButton } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import {
@@ -386,25 +385,22 @@ function CaptureEnding({
             ? t(`The ${cardName(fallen)} is lost.`, `${cardName(fallen)} ist verloren.`)
             : t('No card is left.', 'Keine Karte ist übrig.')
       }
-      hero={
-        hero && (
-          <Hero won={won}>
-            <CardFace card={hero} game="capture" foe={!won} className="shadow-lift" />
-          </Hero>
-        )
-      }
+      scores={[
+        {
+          value: royalsWon(state),
+          label: t(`of ${ROYALS} nobles on your side`, `von ${ROYALS} Adligen bei dir`),
+        },
+      ]}
+      hero={hero && <CardFace card={hero} game="capture" foe={!won} className="shadow-lift" />}
     >
-      <p>
-        {won
-          ? t(
-              'Every ace and every royal is on your side.',
-              'Alle Asse und Bildkarten stehen auf deiner Seite.',
-            )
-          : t(
-              `You had ${royalsWon(state)} of ${ROYALS} nobles on your side.`,
-              `Du hattest ${royalsWon(state)} von ${ROYALS} Adligen auf deiner Seite.`,
-            )}
-      </p>
+      {won && (
+        <p>
+          {t(
+            'Every ace and every royal is on your side.',
+            'Alle Asse und Bildkarten stehen auf deiner Seite.',
+          )}
+        </p>
+      )}
     </SoloEnding>
   )
 }

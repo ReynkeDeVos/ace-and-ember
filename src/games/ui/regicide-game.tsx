@@ -1,5 +1,5 @@
 import { CardFace } from '#/components/card-face'
-import { Ending, Hero, ToAllGames } from '#/components/ending'
+import { Ending, ToAllGames } from '#/components/ending'
 import { Button } from '#/components/ui/button'
 import { cardName, newSeed } from '#/games/cards'
 import { regicideCues } from '#/games/cues'
@@ -21,6 +21,7 @@ import { playCues } from '#/lib/sound'
 import { useRounds } from '#/lib/use-rounds'
 
 import { lastWords, RegicideBoard } from './regicide-board'
+import { royalsBeaten } from './royal-parts'
 import { SoloFrame } from './solo'
 import { you } from './table-parts'
 import { looksSame, tableTale } from './table-tale'
@@ -82,11 +83,8 @@ function Game({ onRestart }: { onRestart: () => void }) {
                   : t('You have fallen', 'Du bist gefallen')
               }
               last={lastWords(view)}
-              hero={
-                <Hero won={view.phase === 'won'}>
-                  <CardFace card={view.enemy} game="regicide" className="shadow-lift" />
-                </Hero>
-              }
+              scores={[royalsBeaten(defeatedCount(view), ENEMIES)]}
+              hero={<CardFace card={view.enemy} game="regicide" className="shadow-lift" />}
               actions={
                 <>
                   <ToAllGames />
@@ -103,8 +101,8 @@ function Game({ onRestart }: { onRestart: () => void }) {
                       'Der letzte König ist besiegt und das Reich ist frei.',
                     )
                   : t(
-                      `The ${cardName(view.enemy)} was too strong. ${describeScore(defeatedCount(view))}.`,
-                      `${cardName(view.enemy)} war zu stark. ${describeScore(defeatedCount(view))}.`,
+                      `The ${cardName(view.enemy)} was too strong.`,
+                      `${cardName(view.enemy)} war zu stark.`,
                     )}
               </p>
             </Ending>

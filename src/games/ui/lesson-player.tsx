@@ -323,9 +323,16 @@ function Graduation({ lesson, onRepeat }: { lesson: Lesson; onRepeat: () => void
     <GameFrame game={game}>
       <Ending
         won
+        game={game}
         title={t('Lesson complete', 'Lektion geschafft')}
         last={nameOf(lesson)}
-        hero={<img src="/art/regicide/crew/jester.webp" alt="" className="h-full object-contain" />}
+        hero={
+          <img
+            src="/art/regicide/crew/jester.webp"
+            alt=""
+            className="size-full rounded-card bg-paper object-contain p-1"
+          />
+        }
         actions={
           about === 'nemesis' ? (
             <Link

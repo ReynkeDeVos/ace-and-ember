@@ -3,7 +3,6 @@ import { useState } from 'react'
 
 import { CardBack, CardFace, TurnedCard, useTurning } from '#/components/card-face'
 import { Deck, Pile } from '#/components/deck'
-import { Hero } from '#/components/ending'
 import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { cardName, rankName, newSeed, type Card } from '#/games/cards'
@@ -401,23 +400,29 @@ function DeadEnding({
                 `${state.drawn ? nameOf(state.drawn) : 'Die Karte'} passt auf keinen Stapel.`,
               )
       }
-      hero={
-        <Hero won={won}>
-          <CardFace card={hero} game="dead" className="shadow-lift" />
-        </Hero>
-      }
+      scores={[
+        won
+          ? {
+              value: state.deck.length,
+              label:
+                state.deck.length === 1
+                  ? t('card to spare', 'Karte übrig')
+                  : t('cards to spare', 'Karten übrig'),
+            }
+          : {
+              value: killed(state),
+              label: t(`of ${ZOMBIES} zombies fell`, `von ${ZOMBIES} Zombies gefallen`),
+            },
+      ]}
+      hero={<CardFace card={hero} game="dead" className="shadow-lift" />}
     >
-      <p>
-        {won
-          ? t(
-              `${state.deck.length} ${state.deck.length === 1 ? 'card' : 'cards'} to spare${state.jokers < 2 ? `, with ${state.jokers === 0 ? 'no Joker' : 'one Joker'}` : ''}.`,
-              `${state.deck.length} ${state.deck.length === 1 ? 'Karte' : 'Karten'} übrig${state.jokers < 2 ? (state.jokers === 0 ? ', ohne Joker' : ', mit einem Joker') : ''}.`,
-            )
-          : t(
-              `${killed(state)} of ${ZOMBIES} zombies fell.`,
-              `${killed(state)} von ${ZOMBIES} Zombies sind gefallen.`,
-            )}
-      </p>
+      {won && state.jokers < 2 && (
+        <p>
+          {state.jokers === 0
+            ? t('And that with no Joker.', 'Und das ohne Joker.')
+            : t('And that with just one Joker.', 'Und das mit nur einem Joker.')}
+        </p>
+      )}
     </SoloEnding>
   )
 }
