@@ -456,8 +456,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Face cards go toward levels first. Level 1 needs two, then each new level needs three more. A stronger Nemesis starts with two or five face cards.',
-            'Bildkarten zählen zuerst für die Stufen. Stufe 1 braucht zwei, jede weitere drei neue Bildkarten. Eine stärkere Nemesis startet mit zwei oder fünf Bildkarten.',
+            'Face cards go toward levels first. Level 1 needs two, then each new level needs three more. A stronger Nemesis starts with two, five or eight.',
+            'Bildkarten zählen zuerst für die Stufen. Stufe 1 braucht zwei, jede weitere drei neue Bildkarten. Eine stärkere Nemesis startet mit zwei, fünf oder acht.',
           ),
         },
       ],

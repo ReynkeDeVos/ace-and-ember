@@ -388,6 +388,12 @@ export const lesson = () =>
         },
         {
           say: t(
+            'When you play alone, you can choose your five helpers before the first move: one of each number, all of different suits.',
+            'Spielst du allein, darfst du deine fünf Helfer vor dem ersten Zug selbst wählen: einen je Zahl, alle mit anderer Farbe.',
+          ),
+        },
+        {
+          say: t(
             'With friends you take turns and keep your cards secret. The hand limit is seven with two players, six with three and five with four.',
             'Mit Freunden spielt ihr reihum und haltet eure Karten geheim. Zu zweit habt ihr je sieben Karten, zu dritt sechs und zu viert fünf.',
           ),

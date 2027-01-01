@@ -66,6 +66,19 @@ test('a match goes to whoever wins two games first, and a stalemate does not cou
   expect([winsOf(third, a), winsOf(third, b)]).toEqual([1, 1])
 })
 
+/** How many cards the first duel has before anybody plays. */
+const deckOf = ({ duels: [game] }: Cup) =>
+  [...game!.duel.deck, ...game!.duel.players.flatMap(({ hand }) => hand)].length
+
+test('a match keeps its Jokers, and a tournament never has any', () => {
+  const first = start({ match: true, jokers: true }, 2)
+  expect([deckOf(first), deckOf(onward(end(first, 0)))]).toEqual([54, 54])
+  expect(deckOf(start({ cup: 'single', jokers: true }, 4))).toBe(52)
+  // A match that was saved before there was a choice.
+  const { options: _options, ...old } = start({ match: true }, 2)
+  expect(deckOf(onward(end(old, 0)))).toBe(52)
+})
+
 test('random matches and tournaments end with one winner and keep every secret', () => {
   const cups: [Partial<CuttleOptions>, number][] = [
     [{ match: true }, 2],

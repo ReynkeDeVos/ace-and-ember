@@ -8,9 +8,11 @@ const optionsSchema = z.object({
   cup: z.enum(['none', 'single', 'double']).default('none'),
   /** Two players: one game, or as many as it takes until somebody has won twice. */
   match: z.boolean().default(false),
+  /** Two players: the two Jokers join the deck. */
+  jokers: z.boolean().default(false),
 })
 export type CuttleOptions = z.infer<typeof optionsSchema>
-export const PLAIN_CUTTLE: CuttleOptions = { cup: 'none', match: false }
+export const PLAIN_CUTTLE: CuttleOptions = { cup: 'none', match: false, jokers: false }
 
 /** Cuttle for a table. Its tournaments follow cuttle.cards, where only games for two count. */
 export const cuttleForAll = withCups(

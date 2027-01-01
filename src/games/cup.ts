@@ -42,6 +42,8 @@ export type CupState<Duel = DuelState> = Base & {
   rng: number
   /** The duels of this round. They run at the same time. */
   duels: { n: number; at: [number, number]; duel: Duel }[]
+  /** What a match was started with. A tournament has the plain rules. */
+  options?: unknown
 }
 const acrossSchema = z.object({
   n: z.int(),
@@ -134,7 +136,7 @@ export function duelOf<Duel>({ duels }: Pick<CupState<Duel>, 'duels'>, seat: num
 }
 
 interface CupSettings<Duel, Options> {
-  /** The rules for each of its duels. */
+  /** The rules for each duel of a tournament. A match keeps those of its table. */
   plain: Options
   /** Which cup these players want, or null for a plain game. */
   cupFor: (options: Options, seats: number) => CupKind | null
@@ -152,6 +154,7 @@ export function withCups<Duel extends DuelState, Action extends { type: string }
     ...base,
     rng: z.int(),
     duels: z.array(z.object({ n: z.int(), at: pairSchema, duel: rules.stateSchema })),
+    options: rules.optionsSchema.optional(),
   })
   const viewSchema: z.ZodType<CupView<View>> = z.object({
     ...base,
@@ -164,18 +167,19 @@ export function withCups<Duel extends DuelState, Action extends { type: string }
 
   function begin(state: Cup) {
     state.ready = []
+    const options = rules.optionsSchema.safeParse(state.options).data ?? plain
     state.duels = nextUp(state).map(({ n, at }) => {
       // In a match they take turns in going first.
       const last = state.cup === 'match' ? state.duels[0]?.at : undefined
       const [seats, rng] = last ? [last.toReversed(), state.rng] : shuffle(at, state.rng)
-      const duel = rules.create(rng, 2, plain)
+      const duel = rules.create(rng, 2, options)
       state.rng = duel.rng
       // The first of the two begins.
       return { n, at: [seats[0]!, seats[1]!], duel }
     })
   }
 
-  function create(seed: number, cup: CupKind): Cup {
+  function create(seed: number, cup: CupKind, options: Options): Cup {
     const [order, rng] = shuffle(range(0, cup === 'match' ? 1 : 3), seed)
     const state: Cup = {
       cup,
@@ -187,6 +191,7 @@ export function withCups<Duel extends DuelState, Action extends { type: string }
       winner: null,
       rng,
       duels: [],
+      options: cup === 'match' ? options : plain,
     }
     begin(state)
     return state
@@ -242,7 +247,7 @@ export function withCups<Duel extends DuelState, Action extends { type: string }
   }
 
   function viewFor(state: Cup, me: number): CupView<View> {
-    const { rng: _rng, duels, ...open } = state
+    const { rng: _rng, duels, options: _options, ...open } = state
     const own = duelOf(state, me)
     return {
       ...open,
@@ -266,7 +271,7 @@ export function withCups<Duel extends DuelState, Action extends { type: string }
     seats: rules.seats,
     create(seed, seats, options) {
       const cup = cupFor(options, seats)
-      return cup ? create(seed, cup) : rules.create(seed, seats, options)
+      return cup ? create(seed, cup, options) : rules.create(seed, seats, options)
     },
     turnOf: (state) => (isCup(state) ? turnOf(state) : rules.turnOf(state)),
     turnsOf: (state) => (isCup(state) ? turnsOf(state) : null),

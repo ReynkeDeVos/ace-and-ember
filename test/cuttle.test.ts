@@ -24,7 +24,7 @@ const player = (hand: Card[], more: Partial<CuttlePlayer> = {}): CuttlePlayer =>
   ...more,
 })
 const table = (players: CuttlePlayer[], more: Partial<CuttleState> = {}): CuttleState => ({
-  ...cuttle.create(1, players.length, {}),
+  ...cuttle.create(1, players.length, { jokers: false }),
   deck: [card(10, 'clubs'), card(9, 'clubs'), card(8, 'clubs')],
   players,
   ...more,
@@ -36,9 +36,14 @@ test(
   'random games of two, three and four end, keep every card and every secret',
   { timeout: 40_000 },
   () => {
-    for (const seats of [2, 3, 4])
+    for (const [seats, jokers] of [
+      [2, false],
+      [2, true],
+      [3, false],
+      [4, false],
+    ] as const)
       for (let seed = 1; seed <= 25; seed++)
-        playOut(cuttle, { seed, seats, options: {} }, (s) => {
+        playOut(cuttle, { seed, seats, options: { jokers } }, (s) => {
           const field = s.players.flatMap((p) => [
             ...p.hand,
             ...[...p.points, ...p.royals].flatMap((x) =>
@@ -50,7 +55,7 @@ test(
           const flying = s.step === 'counter' || s.step === 'nine' || s.step === 'three'
           const pending = s.pending && flying ? [s.pending.card, ...s.pending.twos] : []
           const all = [...s.deck, ...shown, ...field, ...s.scrap, ...pending]
-          expectComplete(ids(all), seats === 2 ? 52 : 54)
+          expectComplete(ids(all), seats === 2 && !jokers ? 52 : 54)
           const told = JSON.stringify([s.events, s.shown])
           const glasses = s.players[0]!.royals.some((x) => x.card.rank === 8)
           const open = glasses || (seats === 2 && s.deck.length === 0)
@@ -166,15 +171,33 @@ test('Four, Five, Seven and Nine', () => {
   expect(s.deck[0]?.id).toBe('hearts-10')
 })
 
-test('three passes in a row end the game without a winner', () => {
-  const start = table([player([card(13, 'clubs')]), player([card(13, 'hearts')])], { deck: [] })
-  const done = act(start, { type: 'draw' }, { type: 'draw' }, { type: 'draw' })
-  expect(done).toMatchObject({ phase: 'over', winner: null })
-  expect(cuttle.outcomeFor(done, 1)).toBe('draw')
-})
-
 const steal = (cardId: string, targetId: string) =>
   ({ type: 'steal', cardId, targetId, seat: 0 }) as const
+
+test.each([2, 3, 4])('with %i players the third pass in a row is the last one', (seats) => {
+  let state = table(
+    Array.from({ length: seats }, () => player([card(2, 'clubs')])),
+    { deck: [] },
+  )
+  state = act(state, { type: 'draw' }, { type: 'draw' })
+  expect(state.phase).toBe('playing')
+  state = act(state, { type: 'draw' })
+  expect(state).toMatchObject({ phase: 'over', winner: null })
+  expect(cuttle.outcomeFor(state, 1)).toBe('draw')
+})
+
+const jokersIn = ({ deck, players }: CuttleState) =>
+  [...deck, ...players.flatMap(({ hand }) => hand)].filter(({ rank }) => rank === 0)
+
+test('two players can play with Jokers, and everything else stays as it is for two', () => {
+  expect(jokersIn(cuttle.create(1, 2, { jokers: false }))).toHaveLength(0)
+  const start = cuttle.create(1, 2, { jokers: true })
+  expect(jokersIn(start)).toHaveLength(2)
+  expect(start.players.map(({ hand }) => hand.length)).toEqual([5, 6])
+  const thief = table([player([joker(1)]), player([], { royals: [place(card(13, 'hearts'), 1)] })])
+  const stolen = act(thief, { type: 'steal', cardId: joker(1).id, targetId: 'hearts-13', seat: 0 })
+  expect(stolen.players[0]!.royals.map((x) => x.card.id)).toEqual(['hearts-13'])
+})
 
 test('Cutthroat: a Joker steals a royal, and points through the Jack on top of them', () => {
   const kings = player([], { royals: [place(card(13, 'hearts'), 1)] })

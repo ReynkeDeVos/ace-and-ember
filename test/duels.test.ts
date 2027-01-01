@@ -65,10 +65,10 @@ const eager: typeof duels = {
 
 test('random duels end, keep every card and every secret', { timeout: 40_000 }, () => {
   for (const rival of ['hero', 'nemesis'] as const)
-    for (let seed = 1; seed <= 6; seed++)
+    for (let seed = 1; seed <= 8; seed++)
       playOut(
         eager,
-        { seed, seats: 2, options: { rival, start: ([0, 2, 5] as const)[seed % 3]! } },
+        { seed, seats: 2, options: { rival, start: ([0, 2, 5, 8] as const)[seed % 4]! } },
         (s) => {
           for (const fighter of s.players) expectComplete(every(fighter), 52)
           const view = duels.viewFor(s, 0)
@@ -321,6 +321,7 @@ test('a harder Nemesis begins with court cards and levels', () => {
     [0, 0],
     [2, 1],
     [5, 2],
+    [8, 3],
   ] as const) {
     const s = duels.create(9, 2, { rival: 'nemesis', start: begin })
     expect(s.players[1].level).toBe(level)

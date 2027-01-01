@@ -19,6 +19,9 @@ import { outcome, type DuelRules } from './duel'
 /** The most cards that may be left at the end of a turn. */
 export const handLimit = (seats: number) => (seats === 2 ? 8 : 7)
 
+/** So many passes in a row end the game in a draw, whatever the number of players. */
+const PASSES = 3
+
 /** A card on the table with the Jacks and Jokers that stole it. Each one names its new holder. */
 const placeSchema = z.object({
   card: cardSchema,
@@ -200,9 +203,18 @@ const aimedAt = (place: CuttlePlace, targetId: string | null) =>
   place.card.id === targetId ? place.card : topOf(place)
 const allPlaces = (player: Field) => [...player.royals, ...player.points]
 
-function create(seed: number, seats: number): CuttleState {
+const optionsSchema = z.object({
+  /** Two players decide whether the Jokers join. With more players they always do. */
+  jokers: z.boolean().default(false),
+})
+
+function create(
+  seed: number,
+  seats: number,
+  { jokers }: z.infer<typeof optionsSchema>,
+): CuttleState {
   const cards = cardsOf(range(1, 13))
-  const [deck, rng] = shuffle(seats === 2 ? cards : [...cards, joker(1), joker(2)], seed)
+  const [deck, rng] = shuffle(seats > 2 || jokers ? [...cards, joker(1), joker(2)] : cards, seed)
   return {
     v: 1,
     seats,
@@ -290,7 +302,7 @@ function endTurn(state: CuttleState) {
     state.step = 'limit'
     return
   }
-  if (state.passes >= Math.max(3, state.seats)) state.phase = 'over'
+  if (state.passes >= PASSES) state.phase = 'over'
   state.turn = (state.turn + 1) % state.seats
 }
 
@@ -757,11 +769,16 @@ function viewFor(state: CuttleState, me: number): CuttleView {
   }
 }
 
-export const cuttle: DuelRules<CuttleState, CuttleAction, CuttleView> = {
+export const cuttle: DuelRules<
+  CuttleState,
+  CuttleAction,
+  CuttleView,
+  z.infer<typeof optionsSchema>
+> = {
   stateSchema: cuttleSchema,
   actionSchema: cuttleActionSchema,
   viewSchema: cuttleViewSchema,
-  optionsSchema: z.object({}),
+  optionsSchema,
   seats: [2, 3, 4],
   create,
   turnOf,

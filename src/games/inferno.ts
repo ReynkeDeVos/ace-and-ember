@@ -134,7 +134,12 @@ const infernoActionSchema = z.discriminatedUnion('type', [
   /** Adds no card, or leaves the Jester to the others. */
   z.object({ type: z.literal('pass') }),
   /** The card that a mage adds to the attack. */
-  z.object({ type: z.literal('choose'), cardId: z.string().max(20) }),
+  z.object({
+    type: z.literal('choose'),
+    cardId: z.string().max(20),
+    /** Which of the others comes to lie on top of the discard pile. */
+    topId: z.string().max(20).optional(),
+  }),
   z.object({ type: z.literal('yield') }),
   /** In the order they are discarded. The enemy takes the last one. */
   z.object({ type: z.literal('suffer'), cardIds }),
@@ -325,7 +330,19 @@ function paymentBlocked(
       )
 }
 
-export function createInferno(seed: number, players = 1): InfernoState {
+/** The suits of the helpers 2, 3, 4, 5 and 6, each suit once. */
+export const helperSuits = z
+  .array(z.enum(FIVE_SUITS))
+  .length(FIVE_SUITS.length)
+  .refine((suits) => new Set(suits).size === suits.length)
+export type HelperSuits = z.infer<typeof helperSuits>
+
+/** Who plays alone may choose the helpers. Otherwise chance does. */
+export function createInferno(
+  seed: number,
+  players = 1,
+  chosen: HelperSuits | null = null,
+): InfernoState {
   let rng = seed
   const mixed = <T>(items: readonly T[]) => {
     const [result, next] = shuffle(items, rng)
@@ -336,7 +353,8 @@ export function createInferno(seed: number, players = 1): InfernoState {
     mixed(deckOf([rank], OTHERS)).concat(card(rank, 'stars')),
   )
   // Alone, a 2, 3, 4, 5 and 6 of five different suits lie beside the table.
-  const helpers = players === 1 ? mixed(FIVE_SUITS).map((suit, i) => card(i + 2, suit)) : []
+  const helpers =
+    players === 1 ? (chosen ?? mixed(FIVE_SUITS)).map((suit, i) => card(i + 2, suit)) : []
   const tavern = mixed([
     ...deckOf(range(1, 10)).filter(({ id }) => !helpers.some((helper) => helper.id === id)),
     ...(players === 1 ? [] : [joker(1)]),
@@ -528,6 +546,13 @@ function claim(state: InfernoState, player: number) {
   state.events.push({ type: 'claimed', player })
 }
 
+/**
+ * What a mage leaves, in the order it is discarded. The weakest card comes to lie on top, so the enemy
+ * gains as little as possible from it, unless the player wants another one there.
+ */
+export const othersOf = (seen: readonly InfernoCard[], chosen: InfernoCard) =>
+  seen.filter((other) => other !== chosen).toSorted((a, b) => valueOf(b) - valueOf(a))
+
 /** What is new since the last look. Whoever passes only lets the move before it go on. */
 export function newsOf(
   before: Pick<InfernoView, 'events'> | null | undefined,
@@ -673,10 +698,11 @@ export function playInferno(
       if (phase !== 'choose' || !state.forming) return notNow()
       const chosen = withoutJester(state.seen).find(({ id }) => id === action.cardId)
       if (!chosen) return refuse(t('Choose one of these cards.', 'Wähle eine von diesen Karten.'))
-      // The weakest card comes to lie on top, so the enemy gains as little as possible from it.
-      const rest = state.seen
-        .filter((other) => other !== chosen)
-        .toSorted((a, b) => valueOf(b) - valueOf(a))
+      const rest = othersOf(state.seen, chosen)
+      const top = rest.find(({ id }) => id === action.topId)
+      if (action.topId !== undefined && !top)
+        return refuse(t('Choose one of these cards.', 'Wähle eine von diesen Karten.'))
+      if (top) rest.push(...rest.splice(rest.indexOf(top), 1))
       state.discard = [...state.discard, ...rest]
       state.seen = []
       const play = { ...state.forming, cards: [...state.forming.cards, chosen] }

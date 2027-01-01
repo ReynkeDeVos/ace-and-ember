@@ -52,7 +52,7 @@ export const lesson = () =>
         ],
       },
       start: () => ({
-        ...cuttle.create(1, 2, {}),
+        ...cuttle.create(1, 2, { jokers: false }),
         turn: 1,
         players: [mine, mia].map((hand) => ({ hand, points: [], royals: [] })),
         deck: [...next, ...without(deck, mine, mia, next)],
@@ -470,14 +470,14 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Three passes in a row end the game in a draw. With four players it takes four passes.',
-            'Nach dreimal Passen in Folge endet die Partie unentschieden. Zu viert müsst ihr dafür viermal hintereinander passen.',
+            'Three passes in a row end the game in a draw, however many players there are.',
+            'Nach dreimal Passen in Folge endet die Partie unentschieden, egal wie viele mitspielen.',
           ),
         },
         {
           say: t(
-            'With three or four players two Jokers join. A Joker steals a card that stays, as a Jack steals points. You keep up to seven cards.',
-            'Zu dritt oder viert kommen zwei Joker dazu. Ein Joker stiehlt eine Karte, die liegen bleibt, so wie ein Bube Punkte. Behalten darfst du bis zu sieben Karten.',
+            'With three or four players, or if two agree, two Jokers join. A Joker steals a card that stays. From three players on you keep up to seven cards.',
+            'Zu dritt und viert, auf Wunsch auch zu zweit, kommen zwei Joker dazu. Ein Joker stiehlt eine bleibende Karte. Ab drei Personen behältst du höchstens sieben Karten.',
           ),
         },
         {

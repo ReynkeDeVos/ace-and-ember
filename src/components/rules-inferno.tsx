@@ -109,8 +109,8 @@ export function InfernoRules() {
       <Part title={t('Playing alone', 'Allein spielen')}>
         <p>
           {t(
-            'You hold up to 8 cards. Five helpers from 2 to 6 lie beside the table. Each can join one attack with cards of its number from your hand, up to 12 together.',
-            'Du hast bis zu 8 Karten. Fünf Helfer von 2 bis 6 liegen neben dem Tisch. Jeder kann sich einmal einem Angriff mit Handkarten seiner Zahl anschließen, zusammen höchstens 12.',
+            'You hold up to 8 cards. Five helpers from 2 to 6 lie beside the table, each of another suit. Before your first move you can choose them yourself. Each can join one attack with cards of its number from your hand, up to 12 together.',
+            'Du hast bis zu 8 Karten. Fünf Helfer von 2 bis 6 liegen neben dem Tisch, jeder aus einer anderen Farbe. Vor deinem ersten Zug kannst du sie selbst aussuchen. Jeder kann sich einmal einem Angriff mit Handkarten seiner Zahl anschließen, zusammen höchstens 12.',
           )}
         </p>
         <p>
