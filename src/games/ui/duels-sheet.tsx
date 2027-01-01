@@ -30,7 +30,7 @@ import { cardsText } from './table-parts'
 
 export const NEED = spoken((): Record<Need, { short: string; long: string }> => ({
   suit: { short: t('Suit', 'Farbe'), long: t('cards of one suit', 'Karten einer Farbe') },
-  rank: { short: t('Number', 'Zahl'), long: t('cards of one number', 'Karten einer Zahl') },
+  rank: { short: t('Number', 'Zahl'), long: t('cards of the same rank', 'Karten derselben Zahl') },
   run: { short: t('In a row', 'Folge'), long: t('cards in a row', 'Karten in Folge') },
   house: {
     short: t('Full house', 'Full House'),
@@ -38,7 +38,11 @@ export const NEED = spoken((): Record<Need, { short: string; long: string }> => 
   },
 }))
 const EFFECTS = spoken((): { key: keyof Effect; Icon: LucideIcon; label: string }[] => [
-  { key: 'spoil', Icon: Hand, label: t('the other one loses cards', 'der Gegner verliert Karten') },
+  {
+    key: 'spoil',
+    Icon: Hand,
+    label: t('the other side loses cards', 'die Gegenseite verliert Karten'),
+  },
   { key: 'heal', Icon: HeartPulse, label: t('heals', 'heilt') },
   { key: 'draw', Icon: Layers, label: t('draws', 'zieht') },
   { key: 'again', Icon: RotateCw, label: t('more actions', 'mehr Aktionen') },
@@ -66,7 +70,7 @@ export const effectText = ({ spoil, heal, draw, again, damage }: Effect) =>
     spoil &&
       t(
         `they lose ${spoil} ${spoil === 1 ? 'card' : 'cards'}`,
-        `Gegner verliert ${cardsText(spoil)}`,
+        `Gegenseite verliert ${cardsText(spoil)}`,
       ),
     heal && t(`heal ${heal}`, `${heal} heilen`),
     draw && t(`draw ${draw}`, `${draw} ziehen`),
@@ -79,8 +83,8 @@ export const effectText = ({ spoil, heal, draw, again, damage }: Effect) =>
 export function wardText({ by, each }: Ward) {
   const cards = {
     alike: t('Cards of one suit', 'Karten einer Farbe'),
-    pair: t('Two or more cards of one number', 'Zwei oder mehr Karten einer Zahl'),
-    run: t('Two or more cards in a row', 'Zwei oder mehr Karten in Folge'),
+    pair: t('Two or more cards of the same rank', 'Mindestens zwei Karten derselben Zahl'),
+    run: t('At least two cards in a row', 'Mindestens zwei Karten in Folge'),
     high: t('Cards from 10 to King', 'Karten von 10 bis König'),
     any: t('Any cards', 'Beliebige Karten'),
     clubs: suitName('clubs'),
@@ -94,7 +98,7 @@ export function wardText({ by, each }: Ward) {
 function giftText(gift: Gift, abilityName: (slot: number) => string) {
   switch (gift.type) {
     case 'guard':
-      return t(`Defending stops ${gift.n} more.`, `Abwehren stoppt ${gift.n} mehr.`)
+      return t(`Block ${gift.n} more damage.`, `Wehre ${gift.n} Schaden mehr ab.`)
     case 'power':
       return t(
         `${abilityName(gift.slot)} hits ${gift.n} harder.`,
@@ -143,7 +147,7 @@ export function HeroSheet({ fighter }: { fighter: SheetFighter }) {
       }))
     : sheet.levels.map(({ gift, sum }) => ({
         gift,
-        cost: t(`Cards for ${sum}`, `Karten für ${sum}`),
+        cost: t(`Card total ${sum}`, `Kartensumme ${sum}`),
       }))
   const savings = savingsOf(fighter)
   const nameAt = (slot: number) => abilityOf(fighter, slot).name
