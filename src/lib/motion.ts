@@ -158,7 +158,13 @@ const pilePlaces = () =>
     }),
   )
 /** The cards of a list in the page, such as `data-kept`. */
-const listed = (list: string | undefined) => list?.split(' ') ?? []
+const listed = (list: string | undefined) => (list ? list.split(' ') : [])
+/** The same list for the page. Its order tells nobody how the cards lie. */
+export const listOf = (cards: readonly { id: string }[]) =>
+  cards
+    .map(({ id }) => id)
+    .toSorted((a, b) => a.localeCompare(b))
+    .join(' ')
 /** Cards that lie aside for a moment, because something else is shown in their place. */
 const keptCards = () =>
   [...document.querySelectorAll<HTMLElement>('[data-kept]')].flatMap((place) =>
@@ -187,7 +193,11 @@ export function withCardMotion(
   else delete dataset['beat']
 
   // All cards of a new table come from the deck, also those that lay on the old one.
-  const old = deals ? travellers().map((card) => [card, nameOf(card)] as const) : []
+  let old = deals ? travellers().map((card) => [card, nameOf(card)] as const) : []
+  const nameOld = () => {
+    for (const [card, name] of old) card.style.setProperty('view-transition-name', name)
+    old = []
+  }
   /** How every card lay, and the pile it goes to if it leaves the table. */
   const lain = new Map(
     (deals ? [] : travellers()).map((card) => [
@@ -224,6 +234,7 @@ export function withCardMotion(
   /** The next movement has begun, or the table is gone. */
   let stopped = false
   const settle = () => {
+    nameOld()
     for (const { card, kinds } of drawn) card.style.setProperty('view-transition-class', kinds)
     for (const { card, name } of twins) card.style.setProperty('view-transition-name', name)
     drawn = []
@@ -235,8 +246,14 @@ export function withCardMotion(
     letTap()
     settle()
   }
+  const stop = () => {
+    cut = null
+    tidy?.()
+    release()
+    transition.skipTransition()
+  }
   const transition = document.startViewTransition(() => {
-    for (const [card, name] of old) card.style.setProperty('view-transition-name', name)
+    nameOld()
     replaces = deals
     try {
       flushSync(change)
@@ -247,12 +264,8 @@ export function withCardMotion(
       replaces = false
     }
     if (stopped) return
-    cut = () => {
-      cut = null
-      tidy?.()
-      release()
-      transition.skipTransition()
-    }
+    // The change itself may have put something else in its place.
+    cut = stop
     // A board with a place for the deck shuffles it there, see useDeal.
     if (deals && !shuffled && !theDeck() && (newCards().length > 0 || lyingThings().length > 0)) {
       playShuffle()
@@ -293,6 +306,7 @@ export function withCardMotion(
       dataset['dealing'] = ''
     }
   })
+  cut = stop
   transition.ready
     .then(() => {
       const cards = drawn.map(({ card }) => card)
@@ -441,9 +455,9 @@ const SLIDE = 'cubic-bezier(0.3, 0.7, 0.3, 1)'
 /** They leave in a way of their own, see styles.css. */
 const OWN_WAY = /monster|potion|royal|still/
 /**
- * Cards that leave the table slide to the discard pile, or to the one named in `data-to`. A discard
- * pile can name its cards in `data-cards`, then only these go there. Without such a list, a hand only
- * takes a card when it holds more than before. What has no pile to go to is pushed off the table.
+ * Cards that leave the table slide to the discard pile, or to the one named in `data-to`. A pile can
+ * name its cards in `data-cards`, then these go there and no others. Without any such list, a hand
+ * only takes a card when it holds more than before. What has no pile to go to is pushed off the table.
  */
 function clear(
   leaving: Map<string, { box: DOMRect; kinds: string; data: Marks }>,
@@ -459,17 +473,23 @@ function clear(
     pace: number
   },
 ) {
-  const list = document.querySelector<HTMLElement>('[data-cards]')?.dataset['cards']
-  const thrown = list === undefined ? null : new Set(listed(list))
+  const lists = new Map(
+    [...document.querySelectorAll<HTMLElement>('[data-cards]')].map(({ dataset }) => [
+      dataset['pile'] ?? '',
+      new Set(listed(dataset['cards'])),
+    ]),
+  )
   for (const [name, { box, kinds, data }] of leaving) {
     const gain = gains.get(data['to'] ?? '')
-    const isThrown = thrown
-      ? thrown.has(data['card'] ?? name.slice('card-'.length))
-      : gain !== undefined && gain <= 0
-    const goesTo = isThrown ? undefined : data['to']
+    const id = data['card'] ?? name.slice('card-'.length)
+    const home = [...lists].find(([, cards]) => cards.has(id))?.[0]
+    const isThrown = lists.size > 0 ? home === 'discard' : gain !== undefined && gain <= 0
+    const goesTo = isThrown
+      ? undefined
+      : (home ?? (lists.has(data['to'] ?? '') ? undefined : data['to']))
     if (goesTo !== undefined && gain) gains.set(goesTo, gain - 1)
     if (goesTo === undefined && beat !== 'avoid' && OWN_WAY.test(kinds)) continue
-    const isLost = thrown !== null && !isThrown && goesTo === undefined
+    const isLost = lists.size > 0 && !isThrown && goesTo === undefined
     const left = box.x + box.width / 2 < window.innerWidth / 2
     const pile =
       (isLost ? null : piles.get(goesTo ?? (beat === 'avoid' ? '' : 'discard'))) ??
@@ -508,6 +528,8 @@ function drawUnseen(gains: Map<string, number>, pace: number, delay: number) {
     for (let i = 0; i < count; i++) {
       const card = back.cloneNode(true)
       if (!(card instanceof HTMLElement)) break
+      // Nobody draws from a card that flies.
+      delete card.dataset['back']
       Object.assign(card.style, {
         position: 'fixed',
         inset: `${from.y}px auto auto ${from.x}px`,

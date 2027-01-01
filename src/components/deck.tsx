@@ -1,6 +1,7 @@
 import { cn } from 'cn'
 
 import type { GameId } from '#/games/catalog'
+import { listOf } from '#/lib/motion'
 
 import { CardBack } from './card-face'
 
@@ -44,18 +45,22 @@ export function Deck({
 export function Pile({
   game,
   name = '',
+  cards,
   empty,
   className,
 }: {
   game: GameId
   /** For a table with more than one pile. */
   name?: string
+  /** Everybody may know what lies here, then a card that leaves the table only comes here if it is one of them. */
+  cards?: readonly { id: string }[]
   empty: boolean
   className?: string
 }) {
   return (
     <span
       data-pile={name}
+      data-cards={cards && listOf(cards)}
       aria-hidden="true"
       style={name ? undefined : place('deck')}
       className={cn('relative block shrink-0', empty && 'opacity-30', className)}

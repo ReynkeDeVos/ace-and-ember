@@ -513,6 +513,10 @@
   animation: none;
   opacity: 0;
 }
+/* One that leaves the table in that moment is seen as it goes. */
+::view-transition-old(.turned):only-child {
+  opacity: 1;
+}
 /* The deck waits until the last card is dealt, then it moves to its place beside the number. */
 ::view-transition-group(.deck) {
   animation-duration: var(--beat);
@@ -528,6 +532,7 @@
 }
 ::view-transition-old(.deck):only-child {
   animation: fade var(--beat) linear var(--dealing, 0s) reverse both;
+  opacity: 1;
 }
 ::view-transition-new(.deck):only-child {
   opacity: 1;

@@ -26,7 +26,7 @@ import { cardName, newSeed, suitName, type Card } from '#/games/cards'
 import { captureCues } from '#/games/cues'
 import { captureTale } from '#/games/tales'
 import { t } from '#/lib/language'
-import { travels } from '#/lib/motion'
+import { listOf, travels } from '#/lib/motion'
 import { useRounds } from '#/lib/use-rounds'
 
 import { SoloEnding, SoloFrame, useSolo, type SoloRules } from './solo'
@@ -79,6 +79,8 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
             <Pile
               game="capture"
               name="enemies"
+              // An enemy that is given up does not come back.
+              cards={state.enemies}
               empty={state.enemies.length === 0}
               className="h-9 w-6.5"
             />
@@ -212,7 +214,7 @@ function Piles({ state, dealt }: { state: CaptureState; dealt: boolean }) {
           <span
             data-pile="discard"
             // Everything else that leaves the hand is lost for good.
-            data-cards={[...state.discard, ...state.deck].map(({ id }) => id).join(' ')}
+            data-cards={listOf([...state.discard, ...state.deck])}
             className="h-full w-11.5 shrink-0 rounded-card bg-black/25 short:w-9"
           >
             {top && (

@@ -24,7 +24,7 @@ import {
 } from '#/games/cuttle'
 import { useCoach } from '#/lib/coach'
 import { spoken, t } from '#/lib/language'
-import { travels } from '#/lib/motion'
+import { listOf, travels } from '#/lib/motion'
 
 import { does, tut, you, namesOf, Waiting, type BoardProps } from './table-parts'
 
@@ -449,6 +449,7 @@ function Realm({
   const goal = goalFor(player, view.seats)
   const points = pointsOf(player)
   const foe = areFoes(view.seats, view.me, seat)
+  const isShown = ({ id }: Card) => view.shown.some((card) => card.id === id)
   const open = seat !== view.me && player.hand
   /** Two enemies share the width. */
   const small = foe && view.seats > 2
@@ -532,8 +533,8 @@ function Realm({
               >
                 <span
                   // Cards that a Four has turned up already lie below.
-                  data-card={view.shown.length > 0 ? undefined : card.id}
-                  style={view.shown.length > 0 ? undefined : travels(card.id)}
+                  data-card={isShown(card) ? undefined : card.id}
+                  style={isShown(card) ? undefined : travels(card.id)}
                   className="block aspect-[5/7] h-full"
                 >
                   <CardFace card={card} game="cuttle" />
@@ -690,15 +691,17 @@ function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => 
       </Drawer>
       <span
         data-pile="discard"
-        data-cards={scrap.map(({ id }) => id).join(' ')}
+        data-cards={listOf(scrap)}
         className="h-14 w-10 shrink-0 rounded-card bg-black/25 short:h-11 short:w-8"
       >
         {top && (
           <span
             key={top.id}
             data-to={`seat-${view.turn}`}
-            // A Three spreads the whole pile out below, with this card in it.
-            style={view.step === 'three' ? undefined : travels(top.id, 'still')}
+            // Whoever plays a Three sees the whole pile spread out below, with this card in it.
+            style={
+              view.step === 'three' && view.turn === view.me ? undefined : travels(top.id, 'still')
+            }
             className="block size-full"
           >
             <CardFace card={top} game="cuttle" />
