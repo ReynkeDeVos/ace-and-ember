@@ -977,7 +977,11 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
           ))}
           {forts.length > 0 && (
             <span
-              aria-label={t(`${forts.length} forts`, `${forts.length} Festungen`)}
+              aria-label={
+                forts.length === 1
+                  ? t('1 fort', '1 Festung')
+                  : t(`${forts.length} forts`, `${forts.length} Festungen`)
+              }
               className="flex items-center gap-0.5"
             >
               {forts.map(({ uid, card }) => {
@@ -1011,16 +1015,10 @@ function Extras({ view, nameOf }: { view: Duel52View; nameOf: (seat: number) => 
               {hero && (
                 <p className="mt-1">
                   <strong>
-                    {t(
-                      <>
-                        Hero, {ROLES()[hero.card.rank]?.name} (
-                        {isWarrior(hero.card.rank) ? 'warrior' : 'mage'}):
-                      </>,
-                      <>
-                        {ROLES()[hero.card.rank]?.name} als Held (
-                        {isWarrior(hero.card.rank) ? 'Krieger' : 'Magier'}):
-                      </>,
-                    )}
+                    {ROLES()[hero.card.rank]?.name}{' '}
+                    {isWarrior(hero.card.rank)
+                      ? t('(warrior hero):', '(Heldenkarte, Kampf):')
+                      : t('(mage hero):', '(Heldenkarte, Magie):')}
                   </strong>{' '}
                   {HERO_POWERS()[hero.card.rank]}
                 </p>
