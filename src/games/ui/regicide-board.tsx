@@ -219,7 +219,7 @@ function Enemy({
   return (
     <section
       aria-label={t('Enemy', 'Gegner')}
-      className="flex h-46 shrink-0 gap-4 px-4 short:h-38 wide:h-56"
+      className="flex h-46 shrink-0 gap-4 px-4 max-[420px]:gap-2 short:h-38 wide:h-56"
     >
       <RoyalCard
         game="regicide"
@@ -239,9 +239,11 @@ function Enemy({
         }}
         className="flex min-w-0 flex-1 flex-col justify-between py-0.5"
       >
-        <h2 className="text-3xl short:text-2xl">{cardName(enemy)}</h2>
+        <h2 className="text-3xl leading-tight max-[420px]:text-xl short:min-[421px]:text-2xl">
+          {cardName(enemy)}
+        </h2>
         <div>
-          <p className="mb-1 flex items-baseline justify-between gap-2 text-lg">
+          <p className="mb-1 flex items-baseline justify-between gap-1 text-lg max-[420px]:text-base">
             <span className="relative whitespace-nowrap">
               <Change value={health} good="down" className="-top-3 left-full ml-2" />
               <strong className="font-display text-3xl leading-none font-normal lining-nums tabular-nums">
@@ -254,7 +256,7 @@ function Enemy({
                 {left > 0
                   ? t(`${left} after this`, `danach ${left}`)
                   : left === 0
-                    ? t('Exact kill', 'Genau getroffen')
+                    ? t('Joins you', 'Kommt mit')
                     : t('Falls', 'Fällt')}
               </span>
             )}
@@ -266,18 +268,18 @@ function Enemy({
             preview={preview?.damage ?? 0}
           />
         </div>
-        <p className="flex items-center gap-2 text-lg">
-          <Swords className="size-5 text-light" aria-hidden="true" />
+        <p className="flex items-center gap-2 text-lg leading-tight whitespace-nowrap max-[420px]:gap-1 max-[420px]:text-base">
+          <Swords className="size-5 shrink-0 text-light max-[420px]:size-4" aria-hidden="true" />
           <span>
             {t('Hits for', 'Trifft für')}{' '}
-            <strong className="text-xl lining-nums tabular-nums">{hit}</strong>
+            <strong className="text-xl leading-none lining-nums tabular-nums">{hit}</strong>
             {hitAfter !== hit && <After value={hitAfter} />}
           </span>
           <span className="relative">
             <Change value={shieldOf(view)} good="up" className="-top-2 left-full ml-1.5" />
             {shield > 0 && (
               <span className="flex items-center gap-1 text-glow-spades">
-                <Shield className="size-5" aria-hidden="true" /> {shield}
+                <Shield className="size-5 max-[420px]:size-4" aria-hidden="true" /> {shield}
                 <span className="sr-only">{t('blocked', 'abgewehrt')}</span>
               </span>
             )}
@@ -285,7 +287,7 @@ function Enemy({
         </p>
         <p
           className={cn(
-            'flex items-center gap-2 text-base short:text-sm',
+            'flex items-center gap-2 text-base leading-tight max-[420px]:gap-1 short:text-sm',
             // This is why the chosen card does not do what it does elsewhere.
             preview?.blocked.includes(suit) && 'font-extrabold text-light',
           )}
@@ -300,8 +302,8 @@ function Enemy({
           {...view}
           all={ROYALS}
           description={t(
-            'Bright cards can still come: first the Jacks, then the Queens, then the Kings. Nobody knows in which order the suits come.',
-            'Helle Karten können noch kommen: erst die Buben, dann die Damen, dann die Könige. In welcher Reihenfolge die Farben kommen, weiß niemand.',
+            'The bright cards are still in play. Jacks come first, then Queens, then Kings. Suits come in random order.',
+            'Die hellen Karten sind noch im Spiel. Erst kommen die Buben, dann die Damen, dann die Könige. Die Reihenfolge der Farben ist zufällig.',
           )}
         />
       </div>
@@ -331,8 +333,8 @@ function Played({
         className="flex h-full min-w-0 flex-1 gap-0.5"
       >
         {cards.length === 0 && (
-          <p className="self-center text-base text-paper-dim">
-            {t('Nothing played yet', 'Noch nichts gespielt')}
+          <p className="self-center text-base leading-tight text-paper-dim">
+            {t('No cards played', 'Nichts gespielt')}
           </p>
         )}
         {cards.map((card) => (
@@ -385,8 +387,8 @@ function Played({
         <DrawerContent
           title={t('The piles', 'Die Stapel')}
           description={t(
-            `More royals in the castle: ${view.castleCount}. Cards left to draw: ${view.tavernCount}.`,
-            `Adlige im Schloss: ${view.castleCount}. Karten zum Ziehen: ${view.tavernCount}.`,
+            `${view.castleCount} in the castle, ${view.tavernCount} in the tavern.`,
+            `${view.castleCount} im Schloss, ${view.tavernCount} in der Taverne.`,
           )}
           footer={<BackToTable />}
         >
@@ -433,6 +435,7 @@ function Moves({
   const news = describe(useTurn(view), nameOf)
   const cardIds = chosen.map((card) => card.id)
 
+  const refill = cardsText(Math.min(maxHand(1), view.tavernCount))
   const jester = solo && (
     <ConfirmButton
       label={t(
@@ -441,8 +444,8 @@ function Moves({
       )}
       title={t('Use a Jester?', 'Einen Narren einsetzen?')}
       description={t(
-        'You discard your whole hand and draw 8 new cards. Without a Jester you win gold, with one silver, with two bronze.',
-        'Du legst deine ganze Hand ab und ziehst 8 neue Karten. Ohne Narren gewinnst du Gold, mit einem Silber, mit zweien Bronze.',
+        `Discard your hand and draw ${refill}. Win without a Jester for gold, with one for silver or with two for bronze.`,
+        `Du legst deine Hand ab und ziehst ${refill}. Bei einem Sieg ohne Narren bekommst du Gold, mit einem Silber und mit zwei Bronze.`,
       )}
       confirm={t('Use it', 'Einsetzen')}
       disabled={view.jestersUsed >= SOLO_JESTERS}
@@ -524,12 +527,12 @@ function Moves({
           notice ??
           (sumOf(view.hand) < need
             ? t(
-                `You cannot pay ${need}. Only a Jester saves you.`,
-                `Du kannst ${need} nicht bezahlen. Nur ein Narr rettet dich.`,
+                `Your hand is worth less than ${need}. Only a Jester can help.`,
+                `Deine Hand zählt weniger als ${need}. Nur ein Narr kann helfen.`,
               )
             : t(
-                `The ${cardName(view.enemy)} hits for ${need}. Choose cards to discard.`,
-                `${cardName(view.enemy)} trifft für ${need}. Wähle Karten zum Ablegen.`,
+                `Discard cards worth at least ${need} to survive the hit.`,
+                `Lege für den Treffer Karten im Wert von mindestens ${need} ab.`,
               ))
         }
       >

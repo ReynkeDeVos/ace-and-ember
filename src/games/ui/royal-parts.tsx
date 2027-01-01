@@ -150,10 +150,10 @@ export function Castle({
   const next = others.length > 0 ? others : same
   return (
     <Drawer>
-      <DrawerTrigger className="relative text-left text-sm whitespace-nowrap after:absolute after:inset-x-0 after:-top-4 after:-bottom-2 sm:text-base">
+      <DrawerTrigger className="-mt-4 -mb-2 flex min-h-11 shrink-0 items-center self-start text-left text-sm whitespace-nowrap sm:text-base">
         <span className="flex items-center gap-1 sm:gap-1.5">
           <span className="underline decoration-paper/50 underline-offset-3">
-            {next[0] ? nextName(next[0]) : t('The last royal', 'Der letzte Adlige')}
+            {next[0] ? nextName(next[0]) : t('Last in the castle', 'Letzte Karte im Schloss')}
             {next.length > 1 && '?'}
           </span>
           {next.map(
