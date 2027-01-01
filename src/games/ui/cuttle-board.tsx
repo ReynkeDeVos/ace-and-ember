@@ -91,6 +91,14 @@ export function CuttleBoard({
   const source =
     view.step === 'three' ? sorted(returnable(view)) : view.shown.length > 0 ? view.shown : null
   const pool = source && mine ? source : (me.hand ?? [])
+  /** Where these cards come from, and where those go that nobody takes or scraps. */
+  const origin = !(source && mine)
+    ? undefined
+    : view.step === 'three'
+      ? 'discard'
+      : view.step === 'four'
+        ? `seat-${view.pending?.seat ?? view.me}`
+        : ''
   const chosen = pool.filter((card) => ids.includes(card.id))
   const [card] = chosen
   const own = asks ? [] : moves.filter((move) => card && cardIdOf(move) === card.id)
@@ -174,6 +182,8 @@ export function CuttleBoard({
           </p>
         )}
         <div
+          // Your own hand waits while you choose from other cards.
+          data-kept={source && mine ? me.hand?.map(({ id }) => id).join(' ') : undefined}
           style={{
             gridTemplateColumns: `repeat(${Math.max(4, Math.ceil(pool.length / (pool.length > 14 ? 4 : 2)))}, minmax(0, 1fr))`,
           }}
@@ -192,6 +202,8 @@ export function CuttleBoard({
               dim={mine && !asks && !moves.some((move) => cardIdOf(move) === c.id)}
               label={nameOfCard(c)}
               disabled={!mine}
+              from={origin}
+              to={origin}
               onClick={() => choose(c)}
               className="card-place"
             />
@@ -447,6 +459,12 @@ function Realm({
         type="button"
         data-pile={seatId}
         data-holds={seat === view.me || player.hand ? undefined : player.handCount}
+        // What a Three brings back was never in the deck.
+        data-draws={
+          view.events.some(({ type, seat: who }) => type === 'recover' && who === seat)
+            ? 'discard'
+            : undefined
+        }
         data-voice={name}
         disabled={!aims.has(seatId)}
         aria-pressed={aim === seatId}
@@ -568,8 +586,8 @@ function Place({
       <span
         data-card={place.card.id}
         data-from={from}
-        // Whatever is not scrapped goes back to the hand of its owner.
-        data-to={`seat-${place.owner}`}
+        // Only a Nine lifts a card from the table without scrapping it. It goes onto the deck.
+        data-to=""
         style={travels(place.card.id, 'monster')}
         className="block size-full"
       >
@@ -583,6 +601,7 @@ function Place({
         <span
           data-card={thief.card.id}
           data-from={from}
+          data-to=""
           style={travels(thief.card.id, 'monster')}
           className="absolute top-1/2 left-1/3 aspect-[5/7] h-3/5"
         >
@@ -625,6 +644,8 @@ function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => 
               key={card.id}
               data-card={card.id}
               data-from={`seat-${i === 0 ? view.turn : pending.by}`}
+              // With a Nine, a partner sends it back to the hand.
+              data-to={`seat-${view.turn}`}
               style={{ ...travels(card.id, 'played'), rotate: `${i * 9 - 4}deg` }}
               className={cn(
                 'aspect-[5/7] h-full rounded-card shadow-lift outline-3 outline-light',
@@ -669,11 +690,13 @@ function Middle({ view, nameOf }: { view: CuttleView; nameOf: (seat: number) => 
       </Drawer>
       <span
         data-pile="discard"
+        data-cards={scrap.map(({ id }) => id).join(' ')}
         className="h-14 w-10 shrink-0 rounded-card bg-black/25 short:h-11 short:w-8"
       >
         {top && (
           <span
             key={top.id}
+            data-to={`seat-${view.turn}`}
             // A Three spreads the whole pile out below, with this card in it.
             style={view.step === 'three' ? undefined : travels(top.id, 'still')}
             className="block size-full"

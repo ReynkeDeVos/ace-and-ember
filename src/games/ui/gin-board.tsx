@@ -112,7 +112,8 @@ export function GinBoard({
                   key={view.top.id}
                   data-card={view.top.id}
                   data-from={`seat-${view.pair.find((seat) => seat !== view.turn) ?? ''}`}
-                  data-to={`seat-${view.turn}`}
+                  // Somebody else takes it. In your own hand it is seen anyway.
+                  data-to={view.turn === view.me ? undefined : `seat-${view.turn}`}
                   style={travels(view.top.id, 'still')}
                   className="absolute inset-0"
                 >

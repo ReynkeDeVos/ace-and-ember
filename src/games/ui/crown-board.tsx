@@ -27,7 +27,7 @@ import {
 import { isCalm } from '#/lib/beat'
 import { useCoach } from '#/lib/coach'
 import { spoken, t } from '#/lib/language'
-import { travels, withCardMotion } from '#/lib/motion'
+import { changeWaits, travels, withCardMotion } from '#/lib/motion'
 import { useReplayed } from '#/lib/replay'
 
 import { cardsText, does, tut, you, namesOf, Waiting, type BoardProps } from './table-parts'
@@ -121,6 +121,7 @@ export function CrownBoard({
         active={!result && view.turn === foe}
         jester={view.jester === foe}
         cards={theirs.handCount}
+        holds={showsReport ? 0 : theirs.handCount}
         corruption={theirs.corruption}
       />
       <div
@@ -256,7 +257,7 @@ export function CrownBoard({
       {result ??
         (showsReport ? (
           <ActionPanel hint={notice ?? verdict(view, nameOf)}>
-            <Button onClick={() => withCardMotion(() => setRead(view.round))}>
+            <Button onClick={() => !changeWaits() && withCardMotion(() => setRead(view.round))}>
               {t('Go on', 'Weiter')}
             </Button>
           </ActionPanel>
@@ -303,6 +304,7 @@ function Royal({
   active,
   jester,
   cards,
+  holds,
   corruption,
 }: {
   side: Pick<CrownView['theirs'], 'suit' | 'royal' | 'damage' | 'weapons' | 'armor' | 'corrupt'>
@@ -313,6 +315,8 @@ function Royal({
   active: boolean
   jester: boolean
   cards: number
+  /** What the others see of these cards. Both new hands are dealt once the report was read. */
+  holds?: number
   corruption: number
 }) {
   const card = royalCard(side)
@@ -330,7 +334,7 @@ function Royal({
         <p
           data-voice={name}
           data-pile={`seat-${seat}`}
-          data-holds={foe ? cards : undefined}
+          data-holds={holds}
           className={cn(
             'flex justify-between gap-2 rounded-sm px-2 py-0.5',
             active ? 'bg-paper text-ink' : 'bg-panel',
@@ -371,7 +375,7 @@ function Royal({
                 )}
           </span>
         </p>
-        <div className="flex gap-4">
+        <div data-pile={`gear-${seat}`} className="flex gap-4">
           <Gear Icon={Sword} stack={side.weapons} what={t('weapons', 'Waffen')} />
           <Gear Icon={Shield} stack={side.armor} what={t('armour', 'Rüstung')} />
         </div>
@@ -406,6 +410,8 @@ function Backs({ count, zone, id, seat }: { count: number; zone: Zone; id: strin
             key={i}
             data-card={`${id}-${i}`}
             data-from={`seat-${seat}`}
+            // When corruption breaks out, they take these cards up.
+            data-to={zone === 'corruption' ? `gear-${seat}` : undefined}
             data-closed=""
             style={travels(`${id}-${i}`)}
             className={cn('aspect-[5/7] h-full', i > 0 && '-ml-4')}
@@ -509,6 +515,8 @@ function Report({ view, nameOf }: { view: CrownView; nameOf: (seat: number) => s
         title={t(`${nameOf(foe)} against you`, `${nameOf(foe)} gegen dich`)}
         attacker={report[foe]}
         defender={report[view.me]}
+        seats={[foe, view.me]}
+        keeps={[...view.theirs.weapons, ...view.mine.armor]}
         bad
         closed="attack"
       />
@@ -516,6 +524,8 @@ function Report({ view, nameOf }: { view: CrownView; nameOf: (seat: number) => s
         title={t(`You against ${nameOf(foe)}`, `Du gegen ${nameOf(foe)}`)}
         attacker={report[view.me]}
         defender={report[foe]}
+        seats={[view.me, foe]}
+        keeps={[...view.mine.weapons, ...view.theirs.armor]}
         closed="defense"
       />
     </div>
@@ -526,12 +536,18 @@ function Clash({
   title,
   attacker,
   defender,
+  seats,
+  keeps,
   bad = false,
   closed,
 }: {
   title: string
   attacker: CrownReport
   defender: CrownReport
+  /** Of the attacker and of the defender. */
+  seats: readonly [number, number]
+  /** Weapons and armour that stay with them. */
+  keeps: readonly Card[]
   bad?: boolean
   /** Where the cards of the other side lay face down. */
   closed: 'attack' | 'defense'
@@ -560,6 +576,8 @@ function Clash({
         <Force
           Icon={Sword}
           value={attacker.strength}
+          seat={seats[0]}
+          keeps={keeps}
           placed={attacker.placed.attack}
           lay={closed === 'attack' ? 'foe-attack' : undefined}
           cards={[...attacker.weapons, ...attacker.placed.attack.filter((c) => c.suit !== 'clubs')]}
@@ -568,6 +586,8 @@ function Clash({
         <Force
           Icon={Shield}
           value={defender.block}
+          seat={seats[1]}
+          keeps={keeps}
           placed={defender.placed.defense}
           lay={closed === 'defense' ? 'foe-defense' : undefined}
           cards={[...defender.armor, ...defender.placed.defense.filter((c) => c.suit !== 'spades')]}
@@ -588,12 +608,16 @@ function Clash({
 function Force({
   Icon,
   value,
+  seat,
+  keeps,
   placed,
   lay,
   cards,
 }: {
   Icon: typeof Sword
   value: number
+  seat: number
+  keeps: readonly Card[]
   /** The place they come from, if it was the other side that placed them. */
   lay?: string | undefined
   /** These lay face down until now. The others were open already. */
@@ -607,21 +631,27 @@ function Force({
         {value}
       </strong>
       <span className="flex min-w-0 flex-wrap gap-0.5 short:flex-nowrap">
-        {cards.map((card) => (
-          <span
-            key={card.id}
-            role="img"
-            aria-label={cardName(card)}
-            data-card={card.id}
-            data-twin={lay && `${lay}-${placed.findIndex(({ id }) => id === card.id)}`}
-            style={travels(card.id, ...(placed.some(({ id }) => id === card.id) ? ['turned'] : []))}
-            className="h-12 w-8 min-w-0 short:h-9 short:w-6"
-          >
-            <TurnedCard game="crown" turns={!isCalm() && placed.some(({ id }) => id === card.id)}>
-              <CardFace card={card} game="crown" />
-            </TurnedCard>
-          </span>
-        ))}
+        {cards.map((card) => {
+          const nth = placed.findIndex(({ id }) => id === card.id)
+          return (
+            <span
+              key={card.id}
+              role="img"
+              aria-label={cardName(card)}
+              data-card={card.id}
+              data-twin={lay && nth >= 0 ? `${lay}-${nth}` : undefined}
+              // The last card was turned over before it could lie. The others were equipped already.
+              data-from={`${nth >= 0 ? 'seat' : 'gear'}-${seat}`}
+              data-to={keeps.some(({ id }) => id === card.id) ? `gear-${seat}` : undefined}
+              style={travels(card.id, ...(nth >= 0 ? ['turned'] : []))}
+              className="h-12 w-8 min-w-0 short:h-9 short:w-6"
+            >
+              <TurnedCard game="crown" turns={!isCalm() && nth >= 0}>
+                <CardFace card={card} game="crown" />
+              </TurnedCard>
+            </span>
+          )
+        })}
       </span>
     </div>
   )

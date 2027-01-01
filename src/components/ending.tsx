@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { beatLength, isCalm } from '#/lib/beat'
 import { useCoach } from '#/lib/coach'
 import { t } from '#/lib/language'
-import { withCardMotion } from '#/lib/motion'
+import { changeWaits, withCardMotion } from '#/lib/motion'
 import { hushMusic, wakeMusic } from '#/lib/music'
 import { useProfile } from '#/lib/profile'
 import { useReplayed, type Scene } from '#/lib/replay'
@@ -164,7 +164,7 @@ export function Ending({
                   <Button
                     variant="bare"
                     className="mt-3 w-full"
-                    onClick={() => withCardMotion(() => setShows('away'))}
+                    onClick={() => !changeWaits() && withCardMotion(() => setShows('away'))}
                   >
                     <History />
                     {t('See the table and the last moves', 'Spielfeld und letzte Züge ansehen')}
@@ -224,7 +224,9 @@ function LookBack({
   // A board can change all of its parts on the way back, and the finger on the key stays where it is.
   const [onTheWay] = useState(back > 0)
   useEffect(() => (onTheWay ? further : done).current?.focus({ preventScroll: true }), [onTheWay])
-  const go = (moves: number) => () => withCardMotion(() => goBack(moves))
+  const go = (moves: number) => () => {
+    if (!changeWaits()) withCardMotion(() => goBack(moves))
+  }
   return (
     <ActionPanel
       hint={

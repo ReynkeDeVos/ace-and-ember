@@ -476,12 +476,17 @@
   animation-duration: var(--beat);
   animation-timing-function: var(--ease-paper);
 }
-/* Paper does not glow: the new picture covers the old one, instead of both adding their light. */
-::view-transition-old(.card):not(:only-child) {
-  animation: none;
+/*
+ * Paper does not glow: the new picture covers the old one, instead of both adding their light.
+ * Chrome never matches :not(:only-child) here, so what comes or goes alone is styled further below.
+ */
+::view-transition-old(.card) {
+  animation: covered 250ms step-end both;
+  mix-blend-mode: normal;
 }
-::view-transition-new(.card):not(:only-child) {
+::view-transition-new(.card) {
   animation: fade 250ms linear both;
+  mix-blend-mode: normal;
 }
 /* Cards fly from a pile and to a pile, see motion.ts. Where none is known they only fade. */
 ::view-transition-new(.card):only-child {
@@ -499,12 +504,12 @@
   animation: none;
 }
 /* A card that is turned over at its place shows its back by itself, see TurnedCard. */
-::view-transition-new(.turned):not(:only-child),
+::view-transition-new(.turned),
 ::view-transition-new(.turned):only-child {
   animation: none;
   opacity: 1;
 }
-::view-transition-old(.turned):not(:only-child) {
+::view-transition-old(.turned) {
   animation: none;
   opacity: 0;
 }
@@ -528,7 +533,7 @@
   opacity: 1;
 }
 /* A new game brings the whole deck back at once, so the shuffle can be seen. */
-::view-transition-old(.whole):not(:only-child) {
+::view-transition-old(.whole) {
   opacity: 0;
 }
 ::view-transition-new(.whole) {
@@ -602,6 +607,12 @@
 }
 ::view-transition-old(.potion):only-child {
   animation: drink var(--beat) ease-in both;
+}
+/* The old picture is gone as soon as nothing of it should be seen any more. */
+@keyframes covered {
+  to {
+    opacity: 0;
+  }
 }
 @keyframes riffle {
   18%,

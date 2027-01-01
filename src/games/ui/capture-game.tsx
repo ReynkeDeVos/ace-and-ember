@@ -132,6 +132,7 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
                   game="capture"
                   foe
                   from="enemies"
+                  to="enemies"
                   chosen={card.id === enemyId}
                   label={t(
                     `${cardName(card)}${place === 0 ? ', in front' : ''}`,
@@ -210,6 +211,8 @@ function Piles({ state, dealt }: { state: CaptureState; dealt: boolean }) {
           </span>
           <span
             data-pile="discard"
+            // Everything else that leaves the hand is lost for good.
+            data-cards={[...state.discard, ...state.deck].map(({ id }) => id).join(' ')}
             className="h-full w-11.5 shrink-0 rounded-card bg-black/25 short:w-9"
           >
             {top && (

@@ -234,6 +234,8 @@ export function InfernoBoard(props: InfernoProps) {
 
       <div
         data-looks={looks ? '' : undefined}
+        // Your hand waits while you choose from the cards that a mage has found.
+        data-kept={looks ? view.hand.map(({ id }) => id).join(' ') : undefined}
         className={cn(
           'relative grid min-h-0 flex-1 card-row gap-2 px-3 pt-4 pb-3 [--fit:8.5rem]',
           'content-center',

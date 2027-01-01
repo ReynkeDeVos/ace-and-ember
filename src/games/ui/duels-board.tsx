@@ -358,6 +358,8 @@ function Arena({
         seat={view.me}
       />
       <div
+        // Your hand waits while you choose what a bomb hits.
+        data-kept={targets.length > 0 ? hand.map(({ id }) => id).join(' ') : undefined}
         style={{ gridTemplateColumns: `repeat(${Math.max(5, hand.length)}, minmax(0, 1fr))` }}
         className={cn(
           'grid h-30 shrink-0 card-row gap-1.5 px-3 pt-2.5 pb-2 [--fit:6.5rem] short:h-22 wide:h-40 tight:wide:h-28',
