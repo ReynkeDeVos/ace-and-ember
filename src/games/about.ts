@@ -305,7 +305,7 @@ export const ABOUT: Record<GameId, () => About> = {
     links: {
       bgg: bgg('boardgame/484436/treasure-in-spades'),
       rules: {},
-      video: {},
+      video: { en: youtube('HX8vRg5mfiA') },
     },
   }),
   capture: () => ({
