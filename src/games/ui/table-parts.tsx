@@ -1,6 +1,7 @@
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
 
+import { SeatGlow } from '#/components/change'
 import { Ending, type Score } from '#/components/ending'
 import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
@@ -44,6 +45,7 @@ export function Players({
   me,
   turn,
   holds,
+  hit,
   className,
   children,
 }: {
@@ -52,6 +54,8 @@ export function Players({
   turn: number | null
   /** How many cards each seat holds. New ones are seen on their way to the others. */
   holds?: readonly number[]
+  /** Who is hit, and for how much until it is paid. Without a number the hit was stopped. */
+  hit?: { seat: number; n?: number } | null
   className?: string
   /** The line below the name. */
   children: (seat: number) => ReactNode
@@ -74,6 +78,12 @@ export function Players({
         >
           <span className="block truncate font-extrabold">{i === me ? you() : seat.name}</span>
           <span className="block truncate">{seat.online ? children(i) : 'Offline'}</span>
+          {hit?.seat === i &&
+            (hit.n === undefined ? (
+              <SeatGlow key="stopped" stopped className="animate-held" />
+            ) : (
+              <SeatGlow key="owed" n={hit.n} className="animate-owed" />
+            ))}
         </li>
       ))}
     </ul>

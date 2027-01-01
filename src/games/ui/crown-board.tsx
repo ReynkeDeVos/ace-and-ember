@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 
 import { CardButton } from '#/components/card-button'
 import { CardBack, CardFace, TurnedCard } from '#/components/card-face'
-import { HitFlash } from '#/components/change'
+import { HitFlash, SeatGlow } from '#/components/change'
 import { Pile } from '#/components/deck'
 import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
@@ -384,10 +384,11 @@ function Royal({
           data-pile={`seat-${seat}`}
           data-holds={holds}
           className={cn(
-            'flex justify-between gap-2 rounded-sm px-2 py-0.5',
+            'relative flex justify-between gap-2 rounded-sm px-2 py-0.5',
             active ? 'bg-paper text-ink' : 'bg-panel',
           )}
         >
+          {side.damage > 0 && <SeatGlow key={`${side.royal} ${side.damage}`} />}
           <strong className="truncate">{name}</strong>
           <span className="shrink-0">
             {online ? `${cardsText(cards)}${jester ? t(', Jester', ', Narr') : ''}` : 'Offline'}

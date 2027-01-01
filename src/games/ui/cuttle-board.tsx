@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 
 import { CardButton } from '#/components/card-button'
 import { CardFace } from '#/components/card-face'
+import { SeatGlow, useChange } from '#/components/change'
 import { Pile } from '#/components/deck'
 import { ActionPanel, BackToTable } from '#/components/game-frame'
 import { SuitShape } from '#/components/suit-shape'
@@ -533,6 +534,7 @@ function Realm({
   const seatId = `seat-${seat}`
   const goal = goalFor(player, view.seats)
   const points = pointsOf(player)
+  const change = useChange(points)
   const foe = areFoes(view.seats, view.me, seat)
   /** It lies in the middle or below for the moment. */
   const isShown = ({ id }: Card) => view.shown.some((card) => card.id === id)
@@ -557,12 +559,13 @@ function Realm({
         aria-pressed={aim === seatId}
         onClick={() => onAim(seatId)}
         className={cn(
-          'flex shrink-0 items-center gap-2 rounded-sm px-2 py-1 text-left text-base leading-5',
+          'relative flex shrink-0 items-center gap-2 rounded-sm px-2 py-1 text-left text-base leading-5',
           active ? 'bg-paper text-ink' : foe ? 'bg-panel' : 'bg-mid',
           aims.has(seatId) && 'min-h-[44px] animate-beckon outline-3 outline-danger',
           aim === seatId && 'outline-4 outline-light',
         )}
       >
+        {change.by < 0 && <SeatGlow key={change.times} />}
         <strong className="min-w-0 truncate">{name}</strong>
         {!online && <span>Offline</span>}
         {player.royals.some((place) => place.card.rank === 8) && (

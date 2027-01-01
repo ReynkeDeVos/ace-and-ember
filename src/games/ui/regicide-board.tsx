@@ -37,7 +37,7 @@ import { capital, t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { useDeal } from '#/lib/use-deal'
 
-import { After, Castle, PassOn, recovers, RoyalCard, sorted } from './royal-parts'
+import { After, Castle, hitOn, PassOn, recovers, RoyalCard, sorted } from './royal-parts'
 import { cardsText, namesOf, Players, tut, type BoardProps } from './table-parts'
 
 type RegicideProps = Omit<BoardProps<RegicideView, RegicideAction>, 'moves'> & {
@@ -120,6 +120,7 @@ export function RegicideBoard(props: RegicideProps) {
           me={view.me}
           turn={view.turn}
           holds={view.handCounts}
+          hit={hitOn(view, incomingDamage(view))}
           className="mt-2 px-4 pb-0"
         >
           {(seat) =>

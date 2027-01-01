@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import { Shield, Swords } from 'lucide-react'
 import { useState } from 'react'
 
 /** By how much a number changed last. `times` counts the changes, so it can restart an animation. */
@@ -33,6 +34,47 @@ export function Change({
     >
       {by > 0 ? '+' : '−'}
       {Math.abs(by)}
+    </span>
+  )
+}
+
+/**
+ * The seat of whoever is hit lights up in red, or in blue with a shield when the hit was stopped.
+ * It lies in a `relative` seat and says with its number how much it was. Needs a new key for every hit.
+ */
+export function SeatGlow({
+  n,
+  stopped = false,
+  className = 'animate-struck',
+}: {
+  n?: number
+  stopped?: boolean
+  className?: string
+}) {
+  const Icon = stopped ? Shield : Swords
+  return (
+    <span
+      aria-hidden="true"
+      data-glow={stopped ? 'stopped' : 'hit'}
+      className={cn(
+        'pointer-events-none absolute inset-0 z-10 rounded-[inherit] outline-2',
+        stopped
+          ? 'shadow-[0_0_0.6rem_var(--color-glow-spades)] outline-glow-spades'
+          : 'shadow-[0_0_0.6rem_var(--color-danger)] outline-danger',
+        className,
+      )}
+    >
+      {(stopped || n !== undefined) && (
+        <span
+          className={cn(
+            'absolute -top-2.5 right-1 flex h-5 items-center gap-0.5 rounded-sm px-1 text-base leading-none font-extrabold lining-nums',
+            stopped ? 'bg-glow-spades text-ink' : 'bg-danger text-light',
+          )}
+        >
+          <Icon className="size-4" />
+          {n}
+        </span>
+      )}
     </span>
   )
 }
