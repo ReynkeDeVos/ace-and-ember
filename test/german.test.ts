@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from 'vitest'
 
 import { cardName, card, rankLabel } from '#/games/cards'
 import { GAMES } from '#/games/catalog'
+import { recovers } from '#/games/ui/royal-parts'
 import { LESSONS } from '#/lessons'
 import { wordsOf } from '#/lessons/lesson'
 import { languageOf, setLanguageSource, spoken, t } from '#/lib/language'
@@ -39,4 +40,10 @@ test('the language is what somebody chose, or what the browser asks for', () => 
   expect(ask({ 'accept-language': 'fr,de;q=0.5' })).toBe('en')
   expect(ask({ 'accept-language': 'de', cookie: 'a=1; language=en' })).toBe('en')
   expect(ask({ cookie: 'language=xx' })).toBe('en')
+})
+
+test('the hint for hearts stays short in German', () => {
+  expect(recovers(6, 8)).toBe('bis zu 6 Karten zurückholen')
+  expect(recovers(6, 1)).toBe('bis zu 6 Karten zurückholen (nur 1 da)')
+  expect(recovers(1, 0)).toBe('eine Karte zurückholen (keine da)')
 })

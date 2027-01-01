@@ -47,7 +47,7 @@ import { travels } from '#/lib/motion'
 import { useDeal } from '#/lib/use-deal'
 
 import { TopChoice } from './inferno-choices'
-import { After, Castle, PassOn, RoyalCard, sorted } from './royal-parts'
+import { After, Castle, PassOn, recovers, RoyalCard, sorted } from './royal-parts'
 import { does, cardsText, namesOf, Players, tut, type BoardProps } from './table-parts'
 
 type InfernoProps = Omit<BoardProps<InfernoView, InfernoAction>, 'moves'> & {
@@ -811,7 +811,7 @@ function Moves({
         <Button disabled>{t('The others are thinking', 'Die anderen überlegen')}</Button>,
       )
     return panel(
-      preview ? effects(preview) : who,
+      preview ? effects(preview, view) : who,
       <>
         {/* A Jester that nobody else wants stays with whoever played it. */}
         {(view.turn !== view.me || view.waiting.length > 1) && (
@@ -838,7 +838,7 @@ function Moves({
     const added = chosen.length > 0 && blocked === null
     return panel(
       added && preview
-        ? effects(preview)
+        ? effects(preview, view)
         : blocked ||
             t(
               `${attacker} attacks with ${formed}. Do you add a card?`,
@@ -887,7 +887,7 @@ function Moves({
                 ? 'Noch ein Magier: Du nimmst die nächste Karte dazu.'
                 : `Noch ein Magier: Du siehst dir weitere ${preview.look} Karten an.`,
             )
-          : `${effects(preview)}${top && fate === 'fed' ? t(` The enemy takes the ${nameOfCard(top)}.`, ` Der Gegner bekommt ${givenName(top)}.`) : ''}`
+          : `${effects(preview, view)}${top && fate === 'fed' ? t(` The enemy takes the ${nameOfCard(top)}.`, ` Der Gegner bekommt ${givenName(top)}.`) : ''}`
         : blocked ||
             t(
               'Add one card to the attack. Discard the rest.',
@@ -995,7 +995,7 @@ function Moves({
           'Einer von euch nimmt ihn und greift sofort an. Dagegen ist kein Gegner immun.',
         )
       : ready && preview
-        ? effects(preview)
+        ? effects(preview, view)
         : blocked || idle,
     <>
       {chosen.length === 0 && setup}
@@ -1039,7 +1039,12 @@ function fateOfRest(
   return look === 0 && incomingDamage(after) === 0 ? 'fed' : 'later'
 }
 
-function effects({ damage, look, draw, heal, shield, blocked, value }: AttackPreview): string {
+export function effects(
+  { damage, look, draw, heal, shield, blocked, value }: AttackPreview,
+  { discard, seen }: Pick<InfernoView, 'discard' | 'seen'>,
+): string {
+  // The cards that a mage leaves are discarded first, so hearts can recover them too.
+  const there = look > 0 ? null : discard.length + Math.max(0, seen.length - 1)
   const parts = [
     look > 0 &&
       t(
@@ -1049,11 +1054,7 @@ function effects({ damage, look, draw, heal, shield, blocked, value }: AttackPre
           : `sieh dir die obersten ${look} Karten an und nimm eine dazu`,
       ),
     damage > value && t('double damage', 'doppelter Schaden'),
-    heal > 0 &&
-      t(
-        heal === 1 ? 'recover a card' : `recover up to ${heal} cards`,
-        heal === 1 ? 'eine Karte zurückholen' : `bis zu ${heal} Karten zurückholen`,
-      ),
+    heal > 0 && recovers(heal, there),
     draw > 0 && t(`draw up to ${draw}`, `bis zu ${draw} ziehen`),
     shield > 0 && t(`block ${shield}`, `${shield} abwehren`),
     blocked.length > 0 &&

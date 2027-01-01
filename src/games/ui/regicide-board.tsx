@@ -37,7 +37,7 @@ import { capital, t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { useDeal } from '#/lib/use-deal'
 
-import { After, Castle, PassOn, RoyalCard, sorted } from './royal-parts'
+import { After, Castle, PassOn, recovers, RoyalCard, sorted } from './royal-parts'
 import { cardsText, namesOf, Players, tut, type BoardProps } from './table-parts'
 
 type RegicideProps = Omit<BoardProps<RegicideView, RegicideAction>, 'moves'> & {
@@ -567,7 +567,7 @@ function Moves({
               'Bricht die Immunität des Gegners. Du bestimmst, wer als Nächstes dran ist.',
             )
           : preview
-            ? effects(preview)
+            ? effects(preview, view)
             : chosen.length > 0
               ? blocked
               : idle)
@@ -597,14 +597,13 @@ function Moves({
   )
 }
 
-function effects({ damage, draw, heal, shield, blocked, value }: AttackPreview): string {
+export function effects(
+  { damage, draw, heal, shield, blocked, value }: AttackPreview,
+  { discard }: Pick<RegicideView, 'discard'>,
+): string {
   const parts = [
     damage > value && t('double damage', 'doppelter Schaden'),
-    heal > 0 &&
-      t(
-        heal === 1 ? 'recover a card' : `recover up to ${heal} cards`,
-        heal === 1 ? 'eine Karte zurückholen' : `bis zu ${heal} Karten zurückholen`,
-      ),
+    heal > 0 && recovers(heal, discard.length),
     draw > 0 && t(`draw up to ${draw}`, `bis zu ${draw} ziehen`),
     shield > 0 && t(`block ${shield}`, `${shield} abwehren`),
     ...blocked.map((suit) =>

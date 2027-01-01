@@ -17,6 +17,7 @@ import {
   type RegicideAction,
   type RegicideState,
 } from '#/games/regicide'
+import { effects } from '#/games/ui/regicide-board'
 
 import { reload } from './playout'
 
@@ -310,4 +311,14 @@ test('the preview of the piles is what an attack leaves behind', () => {
         discard: after.discard.length,
       })
     }
+})
+
+test('the hint says how many cards hearts can recover when fewer lie there', () => {
+  const thrown = [2, 3, 4, 5, 6, 7].map((rank) => card(rank, 'clubs'))
+  const board = { enemy: card(11, 'diamonds'), played: [], immunityCancelled: false }
+  const hint = (count: number) =>
+    effects(previewAttack(board, [card(6, 'hearts')]), { discard: thrown.slice(0, count) })
+  expect(hint(6)).toBe('Recover up to 6 cards.')
+  expect(hint(1)).toBe('Recover up to 6 cards (only 1 there).')
+  expect(hint(0)).toBe('Recover up to 6 cards (none there).')
 })
