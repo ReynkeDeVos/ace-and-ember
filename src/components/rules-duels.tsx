@@ -727,10 +727,7 @@ export function CollapsiRules() {
     <>
       <Part title={t('Goal', 'Ziel')}>
         <p>
-          {t(
-            'Be the last one who can still move.',
-            'Gewinne, indem du den letzten möglichen Zug machst.',
-          )}
+          {t('Be the last one who can still move.', 'Du gewinnst, wenn nur du noch ziehen kannst.')}
         </p>
       </Part>
       <Part title={t('Your turn', 'Dein Zug')}>
