@@ -1106,8 +1106,8 @@ export function describe(events: InfernoEvent[], nameOf: (player: number) => str
           return events.some(({ type }) => type === 'attack')
             ? ''
             : t(
-                `${does(who, 'look')} at ${cardsText(event.count)} from the discard pile.`,
-                `${tut(who, 'siehst dir', 'sieht sich')} ${cardsText(event.count)} vom Ablagestapel an.`,
+                `${does(who, 'look')} at ${cardsText(event.count)} from the tavern.`,
+                `${tut(who, 'siehst dir', 'sieht sich')} ${cardsText(event.count)} aus der Taverne an.`,
               )
         case 'attack': {
           const extra = gainsOf(event)

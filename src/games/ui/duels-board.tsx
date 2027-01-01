@@ -63,7 +63,14 @@ export function DuelsBoard(props: BoardProps<DuelsView, DuelsAction>) {
   return props.view.step === 'pick' ? <HeroChoice {...props} /> : <Arena {...props} />
 }
 
-function HeroChoice({ view, moves, seats, notice, onAction }: BoardProps<DuelsView, DuelsAction>) {
+function HeroChoice({
+  view,
+  moves,
+  seats,
+  notice,
+  onAction,
+  result,
+}: BoardProps<DuelsView, DuelsAction>) {
   const [seen, setSeen] = useState<HeroId | null>(null)
   const nameOf = namesOf(seats, view.me)
   const open = new Set(moves.flatMap((move) => (move.type === 'pick' ? [move.hero] : [])))
@@ -118,7 +125,9 @@ function HeroChoice({ view, moves, seats, notice, onAction }: BoardProps<DuelsVi
           )
         })}
       </div>
-      {moves.length === 0 ? (
+      {result ? (
+        result
+      ) : moves.length === 0 ? (
         <Waiting
           hint={notice ?? t('Both of you choose a hero.', 'Ihr wählt beide einen Helden.')}
           who={nameOf(view.turn)}

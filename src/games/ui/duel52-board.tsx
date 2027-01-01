@@ -45,7 +45,16 @@ import {
 import { capital, spoken, t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 
-import { cardsText, does, tut, namesOf, Players, Waiting, type BoardProps } from './table-parts'
+import {
+  cardsText,
+  does,
+  tut,
+  you,
+  namesOf,
+  Players,
+  Waiting,
+  type BoardProps,
+} from './table-parts'
 
 /** One sign for each power, so an open card can be read at a glance. */
 const POWER_ICON: Record<number, LucideIcon> = {
@@ -1019,12 +1028,40 @@ function hasLooked(view: Duel52View) {
 }
 
 /** What happened last, in one or two short sentences. */
-export function newsOf(view: Duel52View, nameOf: (seat: number) => string) {
+export function newsOf(
+  view: Duel52View,
+  nameOf: (seat: number) => string,
+  before?: Duel52View | null,
+) {
   const lines = view.events.map((event) => sentence(view, event, nameOf)).filter(Boolean)
-  return (
-    lines.slice(-3).join(' ') ||
-    t(`${does(nameOf(view.turn), 'begin')}.`, `${tut(nameOf(view.turn), 'beginnst', 'beginnt')}.`)
-  )
+  // A Herald turns over cards one by one, but they are one piece of news.
+  return [...new Set(lines)].slice(-3).join(' ') || quietNews(view, nameOf, before)
+}
+/** What changed without an event of its own. */
+function quietNews(
+  view: Duel52View,
+  nameOf: (seat: number) => string,
+  before: Duel52View | null | undefined,
+) {
+  if (before) {
+    const who = nameOf(before.turn)
+    if (view.phase === 'over')
+      return t('Nobody can do anything any more.', 'Niemand kann noch etwas tun.')
+    if (view.bet !== before.bet) return t('The bet is placed.', 'Die Wette steht.')
+    if (view.banners.flat().length > before.banners.flat().length)
+      return t(`${does(who, 'choose')} a banner.`, `${tut(who, 'wählst', 'wählt')} ein Banner.`)
+    if ((view.handCounts[before.turn] ?? 0) < (before.handCounts[before.turn] ?? 0))
+      return t(`${does(who, 'discard')} a card.`, `${tut(who, 'wirfst', 'wirft')} eine Karte ab.`)
+    if (view.turn !== before.turn)
+      return t(`${does(who, 'end')} the turn.`, `${tut(who, 'beendest', 'beendet')} den Zug.`)
+    return before.prompts.at(-1)?.type === 'move'
+      ? t(`${does(who, 'move')} nobody.`, `${tut(who, 'bewegst', 'bewegt')} niemanden.`)
+      : t(`${does(who, 'go')} on.`, `${tut(who, 'machst', 'macht')} weiter.`)
+  }
+  const who = nameOf(view.turn)
+  return view.turns === 0
+    ? t(`${does(who, 'begin')}.`, `${tut(who, 'beginnst', 'beginnt')}.`)
+    : t(`It is the turn of ${who === you() ? 'you' : who}.`, `${tut(who, 'bist', 'ist')} dran.`)
 }
 function sentence(view: Duel52View, event: Duel52Event, nameOf: (seat: number) => string) {
   const who = nameOf(event.seat)

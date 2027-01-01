@@ -7,6 +7,7 @@ import { SUIT_INK, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
 import { rankLabel } from '#/games/cards'
 import {
+  hasWalked,
   DIRECTIONS,
   reach,
   stepsOf,
@@ -18,7 +19,7 @@ import {
 import { beatLength, isCalm } from '#/lib/beat'
 import { spoken, t } from '#/lib/language'
 
-import { does, tut, namesOf, Players, Waiting, type BoardProps } from './table-parts'
+import { does, tut, you, namesOf, Players, Waiting, type BoardProps } from './table-parts'
 
 const ARROW = { up: ArrowUp, down: ArrowDown, left: ArrowLeft, right: ArrowRight }
 const DIRECTIONS_DE = {
@@ -370,19 +371,37 @@ function Pawn({
   )
 }
 
-export function newsOf(view: CollapsiView, nameOf: (seat: number) => string) {
-  const last = view.out.at(-1)
-  if (last !== undefined)
-    return t(
-      `${does(nameOf(last), 'fall')} out of the round.`,
-      `${tut(nameOf(last), 'scheidest', 'scheidet')} aus der Runde aus.`,
+export function newsOf(
+  view: CollapsiView,
+  nameOf: (seat: number) => string,
+  before?: CollapsiView | null,
+) {
+  const sameRound = before?.round === view.round
+  const lines: string[] = []
+  if (view.path && !(sameRound && !hasWalked(before, view))) {
+    const steps = view.path.tiles.length - 1
+    lines.push(
+      t(
+        `${does(nameOf(view.path.seat), 'walk')} ${steps} ${steps === 1 ? 'step' : 'steps'}.`,
+        `${tut(nameOf(view.path.seat), 'gehst', 'geht')} ${steps} ${steps === 1 ? 'Schritt' : 'Schritte'}.`,
+      ),
     )
-  if (!view.path) return t('The stones are laid.', 'Die Steine liegen.')
-  const steps = view.path.tiles.length - 1
-  return t(
-    `${does(nameOf(view.path.seat), 'walk')} ${steps} ${steps === 1 ? 'step' : 'steps'}.`,
-    `${tut(nameOf(view.path.seat), 'gehst', 'geht')} ${steps} ${steps === 1 ? 'Schritt' : 'Schritte'}.`,
-  )
+  } else if (sameRound && view.pawns.join() !== before.pawns.join())
+    lines.push(
+      t(
+        `${does(nameOf(before.turn), 'choose')} a stone to start on.`,
+        `${tut(nameOf(before.turn), 'wählst', 'wählt')} einen Stein zum Starten.`,
+      ),
+    )
+  // Without the table before it, only the last one to fall is news.
+  for (const seat of view.out.slice(sameRound ? before.out.length : -1))
+    lines.push(
+      t(
+        `${nameOf(seat)} ${nameOf(seat) === you() ? 'have' : 'has'} nowhere left to go.`,
+        `${tut(nameOf(seat), 'kommst', 'kommt')} nicht mehr weiter.`,
+      ),
+    )
+  return lines.join(' ') || t('The stones are laid.', 'Die Steine liegen.')
 }
 
 function RoundOver({

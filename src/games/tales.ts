@@ -4,7 +4,7 @@ import type { CaptureAction, CaptureState } from './capture'
 import { cardName, type Card } from './cards'
 import type { DeadAction, DeadState } from './dead'
 import type { EmissaryAction, EmissaryState } from './emissary'
-import { landingOf, type LoopAction, type LoopState } from './loop'
+import type { LoopAction, LoopState } from './loop'
 import type { ScoundrelAction, ScoundrelState } from './scoundrel'
 import type { TreasureAction, TreasureState } from './treasure'
 
@@ -43,7 +43,14 @@ export function captureTale(state: CaptureState, action: CaptureAction): string 
     : t(`You sent ${enemy} back for ${cards}.`, `${enemy} zurückgeschickt für: ${cards}.`)
 }
 
-export function deadTale(state: DeadState, action: DeadAction): string {
+export function deadTale(state: DeadState, action: DeadAction, after: DeadState): string {
+  const drawn =
+    after.step === 'play' && after.drawn
+      ? t(` Drawn: ${nameOf(after.drawn)}.`, ` Gezogen: ${nameOf(after.drawn)}.`)
+      : ''
+  return `${deadMove(state, action)}${drawn}`
+}
+function deadMove(state: DeadState, action: DeadAction): string {
   switch (action.type) {
     case 'reveal':
       return t('You turned over a zombie.', 'Du hast einen Zombie aufgedeckt.')
@@ -108,7 +115,7 @@ export function loopTale(state: LoopState, action: LoopAction): string {
     case 'look':
       return t('You looked around.', 'Du hast dich umgesehen.')
     case 'explore': {
-      const steps = landingOf(state, action.from)
+      const steps = state.temple[action.from]?.card.rank ?? 0
       return t(
         `You walked ${steps} ${steps === 1 ? 'room' : 'rooms'} on.`,
         `Du bist ${steps} ${steps === 1 ? 'Raum' : 'Räume'} weitergegangen.`,

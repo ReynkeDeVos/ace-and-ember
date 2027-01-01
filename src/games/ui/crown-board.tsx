@@ -9,6 +9,7 @@ import { ActionPanel } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { cardName, suitName, type Card } from '#/games/cards'
 import {
+  crownViewSchema,
   growStack,
   keepOf,
   royalCard,
@@ -26,6 +27,7 @@ import { isCalm } from '#/lib/beat'
 import { useCoach } from '#/lib/coach'
 import { spoken, t } from '#/lib/language'
 import { travels, withCardMotion } from '#/lib/motion'
+import { useReplayed } from '#/lib/replay'
 
 import { cardsText, does, tut, you, namesOf, Waiting, type BoardProps } from './table-parts'
 
@@ -98,7 +100,14 @@ export function CrownBoard({
   const foe = view.me === 0 ? 1 : 0
   const chosen = mine.hand.find((card) => card.id === chosenId) ?? null
   const active = moves.length > 0 && !result
-  const showsReport = !!view.report && (read !== view.round || !!result)
+  // The report of a round stays in the table until the next one. Looking back, it belongs to the
+  // moment in which both sides turned over their cards.
+  const before = crownViewSchema.safeParse(useReplayed()?.before).data
+  const showsReport =
+    !!view.report &&
+    (result
+      ? view.phase === 'over' || (!!before && before.round !== view.round)
+      : read !== view.round)
 
   return (
     <>
@@ -399,7 +408,41 @@ function Stack({ cards, fresh }: { cards: (Card | null)[]; fresh: number }) {
   )
 }
 
-export function verdict(view: CrownView, nameOf: (seat: number) => string) {
+const placedIn = (side: CrownView['mine'] | CrownView['theirs'], zone: Zone) => {
+  const cards = zone === 'corruption' ? side.corruption : side.placed[zone]
+  return typeof cards === 'number' ? cards : cards.length
+}
+/** What led from one table to the next. */
+export function newsOf(
+  before: CrownView | undefined,
+  view: CrownView,
+  nameOf: (seat: number) => string,
+) {
+  if (view.report && (view.phase === 'over' || (before && before.round !== view.round)))
+    return verdict(view, nameOf)
+  if (!before) return t('The cards are on the table.', 'Die Karten liegen bereit.')
+  const own = before.turn === view.me
+  const zone = ZONES.find((each) =>
+    own
+      ? placedIn(view.mine, each) > placedIn(before.mine, each)
+      : placedIn(view.theirs, each) > placedIn(before.theirs, each),
+  )
+  const placed = own && before.mine.hand.find(({ id }) => !view.mine.hand.some((c) => c.id === id))
+  const where = zone ? ZONE()[zone].name : ''
+  const who = nameOf(before.turn)
+  return placed
+    ? t(
+        `${who} place the ${cardName(placed)}: ${where}.`,
+        `${who} legst ${cardName(placed)}: ${where}.`,
+      )
+    : t(
+        `${does(who, 'place')} a closed card: ${where}.`,
+        `${who} legt eine Karte verdeckt: ${where}.`,
+      )
+}
+
+/** Who lost what in the round that has just been fought. */
+function verdict(view: CrownView, nameOf: (seat: number) => string) {
   const report = view.report!
   const lines = ([0, 1] as const).flatMap((side) => {
     const { lost, fallen } = report[side]

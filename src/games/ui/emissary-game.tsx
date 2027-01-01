@@ -77,7 +77,7 @@ export function EmissaryGame() {
 }
 
 function Journey({ onRestart }: { onRestart: () => void }) {
-  const { state, final, last, dealt, end, act, replay } = useSolo('emissary', RULES)
+  const { state, final, dealt, end, act, replay } = useSolo('emissary', RULES)
   const [ids, setIds] = useState<string[]>([])
   const [place, setPlace] = useState<number | null>(null)
   const coached = useCoach() !== null
@@ -85,6 +85,11 @@ function Journey({ onRestart }: { onRestart: () => void }) {
   const [helper, setHelper] = useState<Helper | null>(null)
   const chosen = state.hand.filter((card) => ids.includes(card.id))
   const { topic } = state
+  /** The last move was an answer, so its debate is worth a look. */
+  const answered =
+    state.last !== null &&
+    replay.before !== null &&
+    JSON.stringify(replay.before.last) !== JSON.stringify(state.last)
   const trump = trumpOf(state)
   const swaps = helper !== null && suitOf(state, helper) === 'spades'
   const canSwap = state.rulers.some((_, i) => i !== state.at && !state.won.includes(i))
@@ -158,10 +163,11 @@ function Journey({ onRestart }: { onRestart: () => void }) {
         })}
       </ol>
 
-      <Court state={state} place={place} answered={last?.action.type === 'answer'} dealt={dealt} />
+      <Court state={state} place={place} answered={answered} dealt={dealt} />
 
       <Advisors
         state={state}
+        over={!!end}
         helper={helper}
         onChoose={(from) => {
           setHelper(
@@ -362,10 +368,12 @@ function Court({
 
 function Advisors({
   state,
+  over,
   helper,
   onChoose,
 }: {
   state: EmissaryState
+  over: boolean
   helper: Helper | null
   onChoose: (helper: Helper) => void
 }) {
@@ -386,7 +394,7 @@ function Advisors({
             size="small"
             variant={chosen ? 'glow' : 'quiet'}
             aria-pressed={chosen}
-            disabled={tired || !!helpBlocked(state) || state.phase !== 'playing'}
+            disabled={tired || !!helpBlocked(state) || over}
             aria-label={t(
               `${suitName(suit)} advisor: ${HELP()[suit].long}`,
               `Berater ${suitName(suit)}: ${HELP()[suit].long}`,

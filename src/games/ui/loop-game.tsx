@@ -265,7 +265,11 @@ function Raid({ onRestart }: { onRestart: () => void }) {
               onWalk={() => play({ type: 'explore', from: place })}
             />
           ))}
-          <Notes state={shown} onReturn={(cardId) => play({ type: 'return', cardId })} />
+          <Notes
+            state={shown}
+            over={over}
+            onReturn={(cardId) => play({ type: 'return', cardId })}
+          />
         </div>
 
         <RoomsAhead
@@ -604,7 +608,15 @@ function SmallRoom({ room: { card, open } }: { room: TempleRoom }) {
   )
 }
 
-function Notes({ state, onReturn }: { state: LoopState; onReturn: (cardId: string) => void }) {
+function Notes({
+  state,
+  over,
+  onReturn,
+}: {
+  state: LoopState
+  over: boolean
+  onReturn: (cardId: string) => void
+}) {
   return (
     <div className="flex min-h-0 w-24 flex-col">
       <p className="mb-1 text-base leading-5">{t('Notes', 'Notizen')}</p>
@@ -616,7 +628,7 @@ function Notes({ state, onReturn }: { state: LoopState; onReturn: (cardId: strin
               key={card.id}
               type="button"
               data-note={place}
-              disabled={state.phase !== 'playing'}
+              disabled={over}
               aria-label={t(
                 `Put the ${cardName(card)} back on top`,
                 `${cardName(card)} wieder nach oben legen`,

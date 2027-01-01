@@ -12,24 +12,36 @@ test.each(GAMES)(
   'every move of %s with %i players can be told afterwards',
   (game, players, options) => {
     const rules = TABLES[game]
+    const tales: string[] = []
     let before: unknown = null
-    let told = 0
+    const look = (state: object) => {
+      const view = rules.viewFor(state, 0)
+      if (before !== null && looksSame(before, view)) return
+      const tale = tableTale(game, before, view, (seat) => NAMES[seat]!)
+      expect(tale, JSON.stringify(view)).toMatch(/\w.*[.!?]$/)
+      tales.push(tale!)
+      before = view
+    }
     const random = dice(3)
-    run(
-      [game, players, options],
-      11,
-      (state) => think(game, state, 'easy', { random, most: 20 }),
-      400,
-      (state) => {
-        const view = rules.viewFor(state, 0)
-        if (before !== null && !looksSame(before, view)) {
-          const tale = tableTale(game, before, view, (seat) => NAMES[seat]!)
-          expect(tale, JSON.stringify(view)).toMatch(/\w.*[.!?]$/)
-          told += 1
-        }
-        before = view
-      },
+    look(
+      run(
+        [game, players, options],
+        11,
+        (state) => think(game, state, 'easy', { random, most: 20 }),
+        400,
+        look,
+      ),
     )
-    expect(told).toBeGreaterThan(2)
+    expect(tales.length).toBeGreaterThan(3)
+    // In Duel 52 the same thing really happens several times in a turn.
+    if (game !== 'duel52')
+      expect(
+        tales.filter((tale, i) => tale === tales[i - 1]),
+        'nothing is told twice',
+      ).toEqual([])
+    // Cups, matches and Gin begin more than once.
+    const beginsAgain = 'match' in options || 'cup' in options || game === 'gin' || game === 'duels'
+    if (!beginsAgain)
+      expect(tales.slice(1), 'only the start is told as one').not.toContain(tales[0])
   },
 )

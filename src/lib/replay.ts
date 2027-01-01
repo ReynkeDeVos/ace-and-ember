@@ -14,8 +14,19 @@ export interface Replay<T> {
   most: number
   /** What led to the table that is shown. */
   note: string | null
+  /** What led to the table as it stands. */
+  last: string | null
+  /** The table one move before the one that is shown. */
+  before: T | null
   goBack: (moves: number) => void
+  scene: Scene
+  setScene: (scene: Scene) => void
 }
+/**
+ * The last scene: not there yet, open, put away to look at the table, or open again. It is kept
+ * here, because a board can change all of its parts while somebody looks back.
+ */
+export type Scene = 'none' | 'open' | 'away' | 'again'
 
 /**
  * Remembers how a table stood after each move, so the last moves can be looked at once it is over.
@@ -29,6 +40,7 @@ export function useReplay<T>(
 ): Replay<T> {
   const [seen, setSeen] = useState(() => [{ now, note: tell(null, now) }])
   const [back, goBack] = useState(0)
+  const [scene, setScene] = useState<Scene>('none')
   const last = seen.at(-1)!
   let all = seen
   if (last.now !== now && !isSame(last.now, now)) {
@@ -42,7 +54,11 @@ export function useReplay<T>(
     back,
     most: all.length - 1,
     note: at.note,
+    last: all.at(-1)!.note,
+    before: all.at(-2 - back)?.now ?? null,
     goBack,
+    scene,
+    setScene,
   }
 }
 

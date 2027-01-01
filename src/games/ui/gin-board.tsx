@@ -326,9 +326,20 @@ function Moves({
 }
 
 /** What has just happened, for whoever did not do it. */
-export function newsOf(view: GinView, nameOf: (seat: number) => string): string {
-  if (view.step === 'scored') return resultText(view, nameOf)
+export function newsOf(
+  view: GinView,
+  nameOf: (seat: number) => string,
+  before?: GinView | null,
+): string {
+  if (view.step === 'scored' || view.phase === 'over') return resultText(view, nameOf)
   const top = view.top && cardName(view.top)
+  if (before && view.step !== 'discard') {
+    const who = nameOf(before.turn)
+    if (before.step === 'discard')
+      return t(`${does(who, 'discard')} the ${top}.`, `${tut(who, 'legst', 'legt')} ${top} ab.`)
+    if (before.step === 'offer')
+      return t(`${does(who, 'leave')} the ${top}.`, `${tut(who, 'willst', 'will')} ${top} nicht.`)
+  }
   /** Everybody saw which open card was taken. */
   const taken = cardsOf(range(1, 13)).find(({ id }) => id === view.taken)
   return view.step === 'discard'
