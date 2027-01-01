@@ -216,7 +216,6 @@ export const lesson = () =>
             'Du gräbst darunter weiter und findest noch mehr.',
           ),
           auto: [...both(4, 1), ...both(4, 2), dig(4, 3)],
-          fast: true,
         },
         {
           say: t(
@@ -254,7 +253,6 @@ export const lesson = () =>
             clear(6, 3),
             ...both(7, 3),
           ],
-          fast: true,
         },
         {
           say: t(
