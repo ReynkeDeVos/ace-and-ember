@@ -52,8 +52,8 @@ const credited = () => [
   {
     name: 'Cuttle',
     by: t(
-      'unknown players of the 1970s, with the rules of cuttle.cards',
-      'unbekannten Spielern der 1970er, mit den Regeln von cuttle.cards',
+      'Unknown players in the 1970s. Rules from cuttle.cards',
+      'Unbekannt, aus den 1970er-Jahren. Regeln von cuttle.cards',
     ),
     url: 'https://www.cuttle.cards/rules',
   },
@@ -109,7 +109,8 @@ const credited = () => [
 ]
 /** A track can play in several games. */
 const RECORDINGS = [...new Set(Object.values(TRACKS).flat()), ...SOUND_SOURCES]
-const link = 'font-bold underline decoration-paper/50 underline-offset-4'
+const link =
+  'inline-flex min-h-11 min-w-11 items-center font-bold underline decoration-paper/50 underline-offset-4 hover:decoration-current'
 
 function Credits() {
   return (
@@ -124,7 +125,7 @@ function Credits() {
       <h1 className="mt-2 text-5xl">{t('Credits and data', 'Quellen und Daten')}</h1>
 
       <h2 className="mt-8 text-3xl">{t('The games', 'Die Spiele')}</h2>
-      <ul className="mt-3 space-y-3 text-lg">
+      <ul className="mt-2 space-y-3 text-lg">
         {credited().map((game) => (
           <li key={game.name}>
             {game.url ? (
@@ -133,15 +134,15 @@ function Credits() {
               </a>
             ) : (
               <strong>{game.name}</strong>
-            )}{' '}
-            {t('is by', 'ist von')} {game.by}.
+            )}
+            <p>{game.by}.</p>
           </li>
         ))}
       </ul>
       <p className="mt-3 text-lg">
         {t(
           'Ace & Ember is a private fan project and is not connected to the authors or publishers.',
-          'Ace & Ember ist ein privates Fanprojekt und steht in keiner Verbindung zu den Autoren oder Verlagen.',
+          'Ace & Ember ist ein privates Fanprojekt und steht in keiner Verbindung zu den Menschen oder Verlagen hinter den Spielen.',
         )}
       </p>
 
@@ -152,7 +153,7 @@ function Credits() {
           'Beneath the Ash wurde mit OpenAI Sound für diese Seite erstellt. Alle anderen Aufnahmen sind gemeinfrei (CC0).',
         )}
       </p>
-      <ul className="mt-3 space-y-2 text-lg">
+      <ul className="mt-2 text-lg">
         {RECORDINGS.map((track) => (
           <li key={track.source}>
             <a href={track.source} className={link}>
@@ -175,19 +176,18 @@ function Credits() {
       <p className="mt-3 text-lg">
         {t(
           <>
-            The site is free software under the GPL, version 3 or later. You find the{' '}
+            The site is free software under the GPL, version 3 or later.
+            <br />
             <a href="https://github.com/ReynkeDeVos/ace-and-ember" className={link}>
-              source code on GitHub
+              Source code on GitHub
             </a>
-            .
           </>,
           <>
-            Die Seite ist freie Software unter der GPL, Version 3 oder neuer. Den Quellcode findest
-            du{' '}
+            Die Seite ist freie Software unter der GPL, Version 3 oder neuer.
+            <br />
             <a href="https://github.com/ReynkeDeVos/ace-and-ember" className={link}>
-              auf GitHub
+              Quellcode auf GitHub
             </a>
-            .
           </>,
         )}
       </p>

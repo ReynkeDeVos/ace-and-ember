@@ -8,6 +8,7 @@ import { changeLanguage, language, LANGUAGES } from '#/lib/language'
 export function LanguageSwitch() {
   const router = useRouter()
   const other = language() === 'de' ? 'en' : 'de'
+  const label = other === 'en' ? 'Switch to English' : 'Auf Deutsch umschalten'
   function change() {
     changeLanguage(other)
     // Lessons that were loaded ahead and the title of the page are still in the old language.
@@ -19,7 +20,8 @@ export function LanguageSwitch() {
       variant="bare"
       size="small"
       lang={other}
-      aria-label={{ en: 'Switch to English', de: 'Auf Deutsch umschalten' }[other]}
+      aria-label={label}
+      title={label}
       onClick={change}
     >
       <span className="flex rounded-sm bg-ground/80 p-0.5" aria-hidden="true">

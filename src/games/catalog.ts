@@ -109,7 +109,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
     get line() {
       return t(
         'Four cards to a room. Face three, or run.',
-        'Vier Karten pro Raum. Stell dich dreien, oder flieh.',
+        'Vier Karten pro Raum. Stell dich dreien oder flieh.',
       )
     },
     players: [1],
@@ -238,7 +238,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
     get line() {
       return t(
         'The tile you leave falls. Be the last to step.',
-        'Der Stein, den du verlässt, fällt. Geh als Letzter.',
+        'Der Stein, den du verlässt, fällt. Mach den letzten Zug.',
       )
     },
     players: [2, 3, 4],
@@ -253,8 +253,8 @@ export function friendsFor(game: TableGame) {
   const least = seats[0] ?? 2
   const most = seats.at(-1) ?? least
   return least === most
-    ? t(`${most} players`, `${most} Spieler`)
-    : t(`${least} to ${most} players`, `${least} bis ${most} Spieler`)
+    ? t(`${most} players`, `${most} Personen`)
+    : t(`${least} to ${most} players`, `${least} bis ${most} Personen`)
 }
 
 /** Every number of players that at least one game is made for. */

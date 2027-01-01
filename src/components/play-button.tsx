@@ -34,14 +34,14 @@ function wayText(way: Way, game: GameId): [name: string, line: string] {
     return [t('Solo', 'Allein'), t('Just you and the cards.', 'Nur du und die Karten.')]
   if (way === 'friends')
     return [
-      t('With friends', 'Mit Freunden'),
-      t('Everyone on their own phone.', 'Jeder auf dem eigenen Handy.'),
+      t('Play together', 'Zusammen spielen'),
+      t('Open or join a table.', 'Tisch öffnen oder beitreten.'),
     ]
   return [
     sideOf(game) === 'team'
       ? t('With the computer', 'Mit dem Computer')
       : t('Against the computer', 'Gegen den Computer'),
-    t('Right away, on this device.', 'Sofort, auf diesem Gerät.'),
+    t('On this device.', 'Auf diesem Gerät.'),
   ]
 }
 
@@ -112,7 +112,7 @@ export function PlayButton({
         title={GAME_INFO[game].name}
         description={
           ways.length === 1
-            ? t('Go on or start over?', 'Weiterspielen oder neu beginnen?')
+            ? t('Continue or start over?', 'Weiterspielen oder neu anfangen?')
             : t('How do you want to play?', 'Wie möchtest du spielen?')
         }
         footer={<DrawerClose render={<Button variant="quiet">{t('Close', 'Schließen')}</Button>} />}
@@ -132,7 +132,7 @@ export function PlayButton({
                         variant: way === open ? 'primary' : 'quiet',
                         size: 'large',
                       }),
-                      'w-full justify-start gap-4 text-left',
+                      'w-full justify-start gap-2 px-3 text-left sm:gap-4 sm:px-5',
                     )}
                   >
                     <Icon className="size-7" aria-hidden="true" />
@@ -171,7 +171,7 @@ function NewGame({ way, game }: { way: Way; game: GameId }) {
         type="button"
         className={cn(
           buttonVariants({ variant: 'quiet', size: 'large' }),
-          'w-full justify-start gap-4 text-left',
+          'w-full justify-start gap-2 px-3 text-left sm:gap-4 sm:px-5',
         )}
         onClick={() => {
           if (way === 'solo' && isSolo(game)) {
@@ -190,8 +190,8 @@ function NewGame({ way, game }: { way: Way; game: GameId }) {
             : t(`New game ${inside(title)}`, `Neues Spiel ${inside(title)}`)}
           <span className="block text-base leading-snug font-medium">
             {t(
-              'The running one is lost and does not count for your record.',
-              'Das laufende ist verloren und zählt nicht für deine Rekorde.',
+              'This erases your current game. It won’t count toward your record.',
+              'Dein aktuelles Spiel wird gelöscht und zählt nicht für deine Rekorde.',
             )}
           </span>
         </span>

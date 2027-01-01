@@ -23,7 +23,8 @@ export function MusicButton() {
       size="icon"
       data-music=""
       aria-pressed={on}
-      aria-label={
+      aria-label={t('Music', 'Musik')}
+      title={
         on ? t('Turn music off', 'Musik ausschalten') : t('Turn music on', 'Musik einschalten')
       }
       onClick={toggleMusic}
@@ -43,8 +44,8 @@ export function MusicSettings({ scene }: { scene: Scene }) {
         {on ? <Music /> : <MusicOff />}
         {on
           ? t(
-              `Playing: ${track?.title ?? TRACKS[scene][0]?.title}`,
-              `Es läuft: ${track?.title ?? TRACKS[scene][0]?.title}`,
+              `Turn music off: ${track?.title ?? TRACKS[scene][0]?.title}`,
+              `Musik aus: ${track?.title ?? TRACKS[scene][0]?.title}`,
             )
           : t('Turn music on', 'Musik einschalten')}
       </Button>
@@ -68,8 +69,8 @@ export function SoundSettings() {
     <Button variant="quiet" onClick={toggleSounds}>
       {on ? <Volume2 /> : <VolumeX />}
       {on
-        ? t('Turn card sounds off', 'Kartengeräusche ausschalten')
-        : t('Turn card sounds on', 'Kartengeräusche einschalten')}
+        ? t('Turn card sounds off', 'Kartentöne ausschalten')
+        : t('Turn card sounds on', 'Kartentöne einschalten')}
     </Button>
   )
 }

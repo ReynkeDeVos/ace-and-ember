@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
-import { ABOUT } from '#/games/about'
+import { ABOUT, type About } from '#/games/about'
 import { GAME_INFO, levelName, playersOf, sideName, sideOf, type GameId } from '#/games/catalog'
 import { t } from '#/lib/language'
 
@@ -12,6 +12,7 @@ import { Part } from './rules-parts'
 /** The info button of a game: what it is, for somebody who has never heard of it. */
 export function AboutGame({ game, size }: { game: GameId; size: 'default' | 'stage' }) {
   const { name, level, minutes } = GAME_INFO[game]
+  const { what, kind, deck, like, how, links } = ABOUT[game]()
   return (
     <Drawer>
       <DrawerTrigger
@@ -28,32 +29,32 @@ export function AboutGame({ game, size }: { game: GameId; size: 'default' | 'sta
       <DrawerContent
         game={game}
         title={name}
-        description={ABOUT[game]().what}
+        description={what}
         footer={<DrawerClose render={<Button variant="quiet">{t('Close', 'Schließen')}</Button>} />}
       >
         <Facts
           facts={[
-            [t('Type', 'Art'), ABOUT[game]().kind],
+            [t('Type', 'Art'), kind],
             [
-              t('Players', 'Spieler'),
+              t('Players', 'Personen'),
               sideOf(game)
                 ? `${playersOf(game)}, ${sideName(game).toLowerCase()}`
                 : playersOf(game),
             ],
             [t('Time', 'Dauer'), t(`about ${minutes} minutes`, `etwa ${minutes} Minuten`)],
-            [t('Difficulty', 'Niveau'), levelName(level)],
-            [t('Cards', 'Karten'), ABOUT[game]().deck],
-            [t('Reminds of', 'Erinnert an'), ABOUT[game]().like],
+            [t('Difficulty', 'Anspruch'), levelName(level)],
+            [t('Cards', 'Karten'), deck],
+            [t('Similar to', 'Ähnlich wie'), like],
           ]}
         />
         <Part title={t('How it plays', 'So spielt es sich')}>
           <ul className="list-disc space-y-1.5 pl-5 marker:text-light">
-            {ABOUT[game]().how.map((line) => (
+            {how.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
         </Part>
-        <Links game={game} />
+        <Links {...links} />
       </DrawerContent>
     </Drawer>
   )
@@ -73,12 +74,11 @@ function Facts({ facts }: { facts: [name: string, value: string][] }) {
 }
 
 /** Both languages, whatever the site speaks. */
-function Links({ game }: { game: GameId }) {
-  const { bgg, rules, video } = ABOUT[game]().links
+function Links({ bgg, rules, video }: About['links']) {
   return (
     <Part title={t('Read and watch more', 'Mehr dazu')}>
       <ul className="-my-1">
-        <LinkRow name={t('Page about the game', 'Seite zum Spiel')}>
+        <LinkRow name={t('Game', 'Spiel')}>
           <Out href={bgg}>BoardGameGeek</Out>
         </LinkRow>
         <Both name={t('Rules', 'Regeln')} links={rules} />
@@ -87,15 +87,7 @@ function Links({ game }: { game: GameId }) {
       {/* Every game has both in German, or neither. */}
       {!rules.de && (
         <p className="text-base text-paper-dim">
-          {rules.en
-            ? t(
-                'We know of no rules or video in German. “Learn” teaches you the whole game in German too.',
-                'Regeln und Videos auf Deutsch kennen wir leider nicht. Unter „Lernen“ zeigen wir dir das ganze Spiel auf Deutsch.',
-              )
-            : t(
-                'We know of no video in German. “Learn” teaches you the whole game in German too.',
-                'Ein Video auf Deutsch kennen wir leider nicht. Unter „Lernen“ zeigen wir dir das ganze Spiel auf Deutsch.',
-              )}
+          {t('The lesson is also available in German.', 'Die Lektion gibt es auch auf Deutsch.')}
         </p>
       )}
     </Part>
@@ -146,7 +138,7 @@ function Out({
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="flex min-h-11 items-center gap-1.5 font-bold underline decoration-paper/50 underline-offset-4"
+      className="flex min-h-11 items-center gap-1.5 font-bold underline decoration-paper/50 underline-offset-4 hover:decoration-current"
     >
       {about && <span className="sr-only">{about}: </span>}
       <span lang={lang}>{children}</span>

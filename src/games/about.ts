@@ -2,7 +2,7 @@ import { t } from '#/lib/language'
 
 import type { GameId } from './catalog'
 
-interface About {
+export interface About {
   /** What kind of game it is. */
   kind: string
   deck: string
@@ -30,8 +30,8 @@ export const ABOUT: Record<GameId, () => About> = {
     kind: t('Cooperative battle', 'Kooperatives Kampfspiel'),
     deck: t('52 cards and up to 2 Jokers', '52 Karten und bis zu 2 Joker'),
     what: t(
-      'Twelve royals have turned evil: the Jacks, then the Queens, then the Kings. You fight them one after the other. Either all of you win, or all of you lose.',
-      'Zwölf Adlige sind böse geworden: erst die Buben, dann die Damen, dann die Könige. Ihr bekämpft einen nach dem anderen. Entweder gewinnt ihr alle, oder ihr verliert alle.',
+      'Fight twelve corrupted royals in order: Jacks, Queens, then Kings. You win or lose together.',
+      'Besiege zwölf verdorbene Adlige der Reihe nach: erst die Buben, dann die Damen, dann die Könige. Ihr gewinnt oder verliert gemeinsam.',
     ),
     how: [
       t(
@@ -285,10 +285,10 @@ export const ABOUT: Record<GameId, () => About> = {
   }),
   duels: () => ({
     kind: t('Duel of heroes', 'Heldenduell'),
-    deck: t('Two decks of 52 cards, one for each', 'Zwei Decks mit 52 Karten, eins für jeden'),
+    deck: t('Two decks of 52 cards, one for each', 'Ein Deck mit 52 Karten pro Seite'),
     what: t(
       'Two heroes meet in the arena. Your deck is your health: every hit costs you cards, and whoever runs out loses.',
-      'Zwei Helden treffen sich in der Arena. Dein Deck ist dein Leben: Jeder Treffer kostet dich Karten, und wem sie ausgehen, der verliert.',
+      'Zwei Helden treffen sich in der Arena. Dein Deck ist dein Leben: Jeder Treffer kostet dich Karten, und ohne Karten verlierst du.',
     ),
     how: [
       t(

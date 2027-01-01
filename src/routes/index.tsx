@@ -168,7 +168,7 @@ function Home() {
       className="bg-ground sm:grid sm:grid-cols-2 min-[75rem]:grid-cols-3 min-[112rem]:grid-cols-4 min-[180rem]:grid-cols-6"
     >
       <header className="absolute inset-x-0 top-0 z-10 mx-auto flex max-w-lg flex-wrap items-center justify-between pt-safe pr-2 pl-5 sm:max-w-240 sm:gap-x-6">
-        <h1 className="pt-1 text-3xl">Ace & Ember</h1>
+        <h1 className="pt-1 text-3xl text-shadow-ground text-shadow-sm">Ace & Ember</h1>
         <div className="flex items-center sm:order-last">
           <LanguageSwitch />
           <MusicButton />
@@ -190,7 +190,7 @@ function Home() {
       >
         <Link
           to="/credits"
-          className="flex min-h-12 items-center text-lg underline decoration-paper/50 underline-offset-4"
+          className="flex min-h-12 items-center text-lg underline decoration-paper/50 underline-offset-4 hover:decoration-current"
         >
           {t('Credits and data', 'Quellen und Daten')}
         </Link>
@@ -210,7 +210,7 @@ function PlayerFilter({
   return (
     <div
       role="group"
-      aria-label={t('Number of players', 'Zahl der Spieler')}
+      aria-label={t('Number of players', 'Personenzahl')}
       className="-ml-2 flex items-center rounded-md bg-ground/80 pl-2"
     >
       <Users className="mr-1 size-5" aria-hidden="true" />
@@ -246,7 +246,9 @@ function Stage({
 }) {
   const info = GAME_INFO[game]
   const Side = SIDES[sideOf(game) ?? 'alone']
-  const waiting = useComputerRuns(game) ? t('Your game is waiting.', 'Dein Spiel wartet.') : null
+  const waiting = useComputerRuns(game)
+    ? t('Game with the computer in progress', 'Laufendes Spiel mit dem Computer')
+    : null
   const solo = profile?.saves[game] ? statusOf(game, profile) : null
   const running = { ...(solo && { solo }), ...(waiting && { computer: waiting }) }
   const status = solo ?? waiting ?? (profile && statusOf(game, profile))
@@ -257,7 +259,7 @@ function Stage({
       aria-label={info.name}
       className={cn(
         'relative isolate overflow-x-clip bg-ground',
-        front ? 'col-span-full' : '-mt-3.5 pt-5',
+        front ? 'col-span-full' : '-mt-3.5 grid items-end pt-5',
       )}
     >
       {/* Wide screens show the backdrop of the table beside the stage. Phones never load it. */}
@@ -278,10 +280,10 @@ function Stage({
       )}
       <div
         className={cn(
-          'relative mx-auto max-w-lg',
+          'relative mx-auto w-full max-w-lg',
           front
             ? 'sm:flex sm:min-h-108 sm:max-w-240 sm:items-end'
-            : 'flex aspect-video items-center',
+            : 'flex aspect-video items-center sm:items-end',
         )}
       >
         <img
@@ -303,9 +305,18 @@ function Stage({
             front ? 'pb-7 sm:w-3/5 sm:pt-24 sm:pb-10 md:w-1/2' : 'pt-4 pb-6',
           )}
         >
-          <h2 className={front ? 'text-6xl' : 'max-w-[48%] text-4xl'}>{info.name}</h2>
+          <h2
+            className={
+              front ? 'text-6xl' : 'max-w-[48%] text-[clamp(2rem,10vw,2.25rem)] leading-[1.11]'
+            }
+          >
+            {info.name}
+          </h2>
           <p
-            className={cn('mt-1 text-lg leading-snug', front ? 'min-h-6' : 'max-w-[46%] min-h-12')}
+            className={cn(
+              'mt-1 text-lg leading-snug text-pretty',
+              front ? 'min-h-6' : 'max-w-[46%] min-h-12',
+            )}
           >
             {status ?? info.line}
           </p>
@@ -330,7 +341,7 @@ function Stage({
             {sideOf(game) && (
               <>
                 <Users className="ml-2 size-4.5" aria-hidden="true" /> {playersOf(game)}{' '}
-                <span className="sr-only">{t('players', 'Spieler')}</span>
+                <span className="sr-only">{t('players', 'Personen')}</span>
               </>
             )}
           </p>
@@ -338,6 +349,7 @@ function Stage({
             <PlayButton game={game} count={count} running={running} size={size} />
             <Link
               to="/learn/$game"
+              aria-label={t(`Learn ${info.name}`, `${info.name} lernen`)}
               params={{ game }}
               className={buttonVariants({ variant: 'quiet', size })}
             >
