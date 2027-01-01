@@ -29,7 +29,7 @@ import {
   type InfernoCard,
   type InfernoState,
 } from '#/games/inferno'
-import { previewPiles } from '#/games/ui/inferno-board'
+import { effects, previewPiles } from '#/games/ui/inferno-board'
 import { withSuit } from '#/games/ui/inferno-choices'
 
 const suitOf = (name: string) =>
@@ -477,4 +477,22 @@ test('the piles end up as the preview of an attack says', () => {
     }
   }
   expect(Math.min(checked.stands, checked.falls)).toBeGreaterThan(20)
+})
+
+test('the hint counts the cards that a mage leaves among those hearts can recover', () => {
+  const start = table({
+    enemy: one('S13'),
+    hands: [cards('M3 C9')],
+    tavern: cards('H9 C4 C5 C6'),
+    discard: cards('D2'),
+  })
+  // What the mage finds decides the rest, so nothing is counted yet.
+  const before = viewFor(start, 0)
+  expect(effects(previewAttack(before, cards('M3')), before)).not.toMatch(/there/)
+  const looks = attack(start, 'M3')
+  const view = viewFor(looks, 0)
+  const preview = { ...previewAttack(view, cards('M3 H9')), look: 0 }
+  expect(effects(preview, view)).toMatch(/^Recover up to 12 cards \(only 3 there\)/)
+  const after = play(looks, { type: 'choose', cardId: 'hearts-9' })
+  expect(after.events).toContainEqual(expect.objectContaining({ type: 'attack', healed: 3 }))
 })

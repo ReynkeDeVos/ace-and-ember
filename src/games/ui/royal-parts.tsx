@@ -18,6 +18,16 @@ export const sorted = <C extends AnyCard>(cards: readonly C[]) =>
     (a, b) => a.rank - b.rank || (a.suit && b.suit ? ORDER[a.suit] - ORDER[b.suit] : 0),
   )
 
+/** What hearts bring back, and how many cards there are when they are fewer. Null when not yet sure. */
+export function recovers(heal: number, there: number | null) {
+  const text = t(
+    heal === 1 ? 'recover a card' : `recover up to ${heal} cards`,
+    heal === 1 ? 'eine Karte zurückholen' : `bis zu ${heal} Karten zurückholen`,
+  )
+  if (there === null || there >= heal) return text
+  return `${text} ${there === 0 ? t('(none there)', '(keine da)') : t(`(only ${there} there)`, `(nur ${there} da)`)}`
+}
+
 /** A cut of light over the card, and scraps of paper in the colours of the attack. */
 function Blow({ suits, damage }: { suits: AnySuit[]; damage: number }) {
   const shards = Math.min(5 + Math.floor(damage / 3), 14)
