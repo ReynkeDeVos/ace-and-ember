@@ -399,7 +399,7 @@ function Stack({ cards, fresh }: { cards: (Card | null)[]; fresh: number }) {
   )
 }
 
-function verdict(view: CrownView, nameOf: (seat: number) => string) {
+export function verdict(view: CrownView, nameOf: (seat: number) => string) {
   const report = view.report!
   const lines = ([0, 1] as const).flatMap((side) => {
     const { lost, fallen } = report[side]

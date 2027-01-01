@@ -1,11 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import { cn } from 'cn'
+import { ArrowLeft, ArrowRight, History } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { beatLength, isCalm } from '#/lib/beat'
 import { useCoach } from '#/lib/coach'
 import { t } from '#/lib/language'
+import { withCardMotion } from '#/lib/motion'
 import { hushMusic, wakeMusic } from '#/lib/music'
+import { useProfile } from '#/lib/profile'
+import { useReplayed } from '#/lib/replay'
 import { playCues } from '#/lib/sound'
 
 import { ActionPanel } from './game-frame'
@@ -37,7 +41,10 @@ export function Ending({
   actions: ReactNode
 }) {
   const coach = useCoach()
+  const replay = useReplayed()
   const [open, setOpen] = useState(false)
+  /** The curtain is up again, and the last moves can be looked at. */
+  const [looks, setLooks] = useState(false)
   const scene = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
@@ -57,18 +64,31 @@ export function Ending({
     }
   }, [won])
   useEffect(() => {
-    if (!open) return
+    if (!open || looks) return
     // A modal, so nothing behind the curtain can be reached.
     scene.current?.showModal()
     heading.current?.focus({ preventScroll: true })
-  }, [open])
+  }, [open, looks])
 
   return (
     <>
-      <ActionPanel hint={last}>
-        <span className="min-h-12" />
-      </ActionPanel>
-      {open && (
+      {looks && replay ? (
+        <LookBack
+          replay={replay}
+          last={last}
+          onDone={() =>
+            withCardMotion(() => {
+              replay.goBack(0)
+              setLooks(false)
+            })
+          }
+        />
+      ) : (
+        <ActionPanel hint={last}>
+          <span className="min-h-12" />
+        </ActionPanel>
+      )}
+      {open && !looks && (
         <dialog
           ref={scene}
           aria-labelledby="ending"
@@ -122,8 +142,28 @@ export function Ending({
               </h2>
               <div className="animate-after">
                 {/* In a lesson the coach has the last word, and the lesson goes on from here. */}
-                <div className="mt-3 text-xl">{coach?.next ? <p>{coach.say}</p> : children}</div>
-                <div className="mt-6 grid auto-cols-fr grid-flow-col gap-3 pb-2">
+                <div className="mt-3 text-xl">
+                  {coach?.next ? (
+                    <p>{coach.say}</p>
+                  ) : (
+                    <>
+                      <p className="font-bold">{last}</p>
+                      {children}
+                      {replay?.counts && <Tally />}
+                    </>
+                  )}
+                </div>
+                {!coach?.next && replay && (
+                  <Button
+                    variant="bare"
+                    className="mt-3 w-full"
+                    onClick={() => withCardMotion(() => setLooks(true))}
+                  >
+                    <History />
+                    {t('See the table and the last moves', 'Spielfeld und letzte Züge ansehen')}
+                  </Button>
+                )}
+                <div className="mt-4 grid auto-cols-fr grid-flow-col gap-3 pb-2">
                   {coach?.next ? (
                     <Button size="large" disabled={!coach.next.ready} onClick={coach.next.go}>
                       {coach.next.label}
@@ -144,6 +184,75 @@ export function Ending({
         </dialog>
       )}
     </>
+  )
+}
+
+/** How often this game was won so far. The first game says nothing new. */
+function Tally() {
+  const game = useReplayed()?.game
+  const record = useProfile()?.records[game ?? 'regicide']
+  if (!game || !record || record.played < 2) return null
+  return (
+    <p className="text-lg text-paper-dim">
+      {t(
+        `Won ${record.won} of ${record.played} games so far.`,
+        `Bisher ${record.won} von ${record.played} Spielen gewonnen.`,
+      )}
+    </p>
+  )
+}
+
+/** Goes through the last moves, on the table itself. */
+function LookBack({
+  replay: { back, most, note, goBack },
+  last,
+  onDone,
+}: {
+  replay: NonNullable<ReturnType<typeof useReplayed>>
+  last: ReactNode
+  onDone: () => void
+}) {
+  const done = useRef<HTMLButtonElement>(null)
+  useEffect(() => done.current?.focus({ preventScroll: true }), [])
+  const go = (moves: number) => () => withCardMotion(() => goBack(moves))
+  return (
+    <ActionPanel
+      hint={
+        <>
+          <span className="block text-base text-paper-dim">
+            {back === 0
+              ? t('The end', 'Das Ende')
+              : t(
+                  `${back} ${back === 1 ? 'move' : 'moves'} before the end`,
+                  `${back} ${back === 1 ? 'Zug' : 'Züge'} vor dem Ende`,
+                )}
+          </span>
+          {note ?? (back === 0 ? last : null)}
+        </>
+      }
+    >
+      <Button
+        variant="quiet"
+        size="icon"
+        aria-label={t('One move back', 'Einen Zug zurück')}
+        disabled={back >= most}
+        onClick={go(back + 1)}
+      >
+        <ArrowLeft />
+      </Button>
+      <Button
+        variant="quiet"
+        size="icon"
+        aria-label={t('One move on', 'Einen Zug vor')}
+        disabled={back === 0}
+        onClick={go(back - 1)}
+      >
+        <ArrowRight />
+      </Button>
+      <Button ref={done} onClick={onDone}>
+        {t('Done', 'Fertig')}
+      </Button>
+    </ActionPanel>
   )
 }
 

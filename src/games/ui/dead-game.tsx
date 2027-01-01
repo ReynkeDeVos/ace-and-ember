@@ -23,6 +23,7 @@ import {
   type DeadAction,
   type DeadState,
 } from '#/games/dead'
+import { deadTale } from '#/games/tales'
 import { useCoach } from '#/lib/coach'
 import { t } from '#/lib/language'
 import { travels } from '#/lib/motion'
@@ -40,6 +41,7 @@ const RULES: SoloRules<DeadState, DeadAction> = {
       ? null
       : { won: state.phase === 'won', score: state.phase === 'won' ? state.deck.length : null },
   cues: deadCues,
+  tell: deadTale,
 }
 
 /** Where each zombie stands in the field of five by five. The cabin fills the middle. */
@@ -61,7 +63,7 @@ export function DeadGame() {
 }
 
 function Night({ onRestart }: { onRestart: () => void }) {
-  const { state, dealt, end, act } = useSolo('dead', RULES)
+  const { state, final, dealt, end, act, replay } = useSolo('dead', RULES)
   const [pile, setPile] = useState<number | null>(null)
   const [zombie, setZombie] = useState<number | null>(null)
   const fitting = state.step === 'play' && state.drawn ? pilesFor(state, state.drawn) : []
@@ -78,7 +80,7 @@ function Night({ onRestart }: { onRestart: () => void }) {
   }
 
   return (
-    <SoloFrame game="dead" what="night" over={!!end} onRestart={onRestart}>
+    <SoloFrame game="dead" what="night" over={!!end} replay={replay} onRestart={onRestart}>
       <div className="relative grid min-h-0 flex-1 grid-cols-5 grid-rows-5 gap-1.5 px-3 pb-2">
         <p className="flex flex-col items-center justify-center text-center text-sm leading-tight">
           {dealt && (
@@ -179,7 +181,7 @@ function Night({ onRestart }: { onRestart: () => void }) {
       </div>
 
       {end ? (
-        <DeadEnding state={state} won={end.won} onRestart={onRestart} />
+        <DeadEnding state={final} won={end.won} onRestart={onRestart} />
       ) : (
         <div inert={!dealt} className="contents">
           <Moves

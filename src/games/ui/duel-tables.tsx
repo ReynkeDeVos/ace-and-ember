@@ -30,6 +30,8 @@ import { does, tut, DuelEnding, namesOf, type BoardProps, type SeatInfo } from '
 /** A board as the table page sees it. It reads the view and the moves with the schemas of its game. */
 export interface DuelTableProps {
   view: unknown
+  /** How the game ended, when `view` shows an earlier move of it. */
+  final?: unknown
   moves: unknown[]
   seats: SeatInfo[]
   notice?: string | null
@@ -59,7 +61,7 @@ function duelTable<View extends { me: number }, Action>({
   Board: (props: BoardProps<View, Action>) => ReactNode
   End: (props: EndProps<View>) => ReactNode
 }) {
-  return function DuelTable({ actions, alone = false, ...props }: DuelTableProps) {
+  return function DuelTable({ actions, alone = false, final, ...props }: DuelTableProps) {
     const view = viewSchema.safeParse(props.view).data
     const moves = actionSchema.array().safeParse(props.moves).data
     if (!view || !moves)
@@ -71,7 +73,8 @@ function duelTable<View extends { me: number }, Action>({
           )}
         </p>
       )
-    const ended = outcomeOf(view, alone)
+    const end = (final === undefined ? null : viewSchema.safeParse(final).data) ?? view
+    const ended = outcomeOf(end, alone)
     return (
       <Board
         {...props}
@@ -80,7 +83,7 @@ function duelTable<View extends { me: number }, Action>({
         result={
           ended && (
             <End
-              view={view}
+              view={end}
               outcome={ended}
               nameOf={namesOf(props.seats, view.me)}
               actions={actions}

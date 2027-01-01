@@ -45,7 +45,7 @@ import { travels } from '#/lib/motion'
 import { useDeal } from '#/lib/use-deal'
 
 import { After, Castle, PassOn, RoyalCard, sorted } from './royal-parts'
-import { cardsText, namesOf, Players, tut, type BoardProps } from './table-parts'
+import { does, cardsText, namesOf, Players, tut, type BoardProps } from './table-parts'
 
 type InfernoProps = Omit<BoardProps<InfernoView, InfernoAction>, 'moves'>
 
@@ -1083,18 +1083,32 @@ function useTurn({ events, phase, turn }: InfernoView) {
   return next.events
 }
 
-function describe(events: InfernoEvent[], nameOf: (player: number) => string): string {
+export function describe(events: InfernoEvent[], nameOf: (player: number) => string): string {
   if (events.length === 0)
     return t('The first royal steps out of the fire.', 'Der erste Adlige tritt aus dem Feuer.')
   return events
     .map((event) => {
       const who = nameOf(event.player)
       switch (event.type) {
-        // What came of it is told by the attack.
         case 'formed':
-        case 'looked':
+          // What came of it is told by the attack.
+          return events.some(({ type }) => type === 'attack')
+            ? ''
+            : t(
+                `${does(who, 'begin')} an attack with ${cardsText(event.cards.length)}.`,
+                `${tut(who, 'beginnst', 'beginnt')} einen Angriff mit ${cardsText(event.cards.length)}.`,
+              )
         case 'joined':
-          return ''
+          return events.some(({ type }) => type === 'attack')
+            ? ''
+            : t(`${does(who, 'join')} the attack.`, `${tut(who, 'machst', 'macht')} mit.`)
+        case 'looked':
+          return events.some(({ type }) => type === 'attack')
+            ? ''
+            : t(
+                `${does(who, 'look')} at ${cardsText(event.count)} from the discard pile.`,
+                `${tut(who, 'siehst dir', 'sieht sich')} ${cardsText(event.count)} vom Ablagestapel an.`,
+              )
         case 'attack': {
           const extra = gainsOf(event)
           return t(

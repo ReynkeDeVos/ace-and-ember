@@ -9,6 +9,7 @@ import { useRounds } from '#/lib/use-rounds'
 
 import { DUEL_TABLES } from './duel-tables'
 import { SoloFrame, useSolo, type SoloRules } from './solo'
+import { tableTale } from './table-tale'
 
 /** Alone you play both sides after a bet. The board never turns around, side 1 stays at the bottom. */
 const RULES: SoloRules<Duel52State, Duel52Action> = {
@@ -20,6 +21,8 @@ const RULES: SoloRules<Duel52State, Duel52Action> = {
     return outcome && { won: outcome === 'won', score: null }
   },
   cues: (_, __, after) => duel52Cues(after),
+  tell: (before, _, after) =>
+    tableTale('duel52', duel52.viewFor(before, 0), duel52.viewFor(after, 0), String),
 }
 const Table = DUEL_TABLES.duel52
 
@@ -29,20 +32,21 @@ export function Duel52Game() {
 }
 
 function Battle({ onRestart }: { onRestart: () => void }) {
-  const { state, dealt, end, refusal, act } = useSolo('duel52', RULES)
+  const { state, final, dealt, end, refusal, act, replay } = useSolo('duel52', RULES)
   if (!dealt)
     return (
-      <SoloFrame game="duel52" what="battle" over={false} onRestart={onRestart}>
+      <SoloFrame game="duel52" what="battle" over={false} replay={replay} onRestart={onRestart}>
         <div className="relative min-h-0 flex-1">
           <Deck game="duel52" />
         </div>
       </SoloFrame>
     )
   return (
-    <SoloFrame game="duel52" what="battle" over={!!end} onRestart={onRestart}>
+    <SoloFrame game="duel52" what="battle" over={!!end} replay={replay} onRestart={onRestart}>
       <Table
         view={duel52.viewFor(state, 0)}
-        moves={duel52.movesOf(state)}
+        final={duel52.viewFor(final, 0)}
+        moves={end ? [] : duel52.movesOf(state)}
         seats={[]}
         notice={refusal}
         onAction={(action) => act(duel52.actionSchema.parse(action))}

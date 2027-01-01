@@ -25,6 +25,7 @@ import {
   type EmissaryState,
   type Helper,
 } from '#/games/emissary'
+import { emissaryTale } from '#/games/tales'
 import { useCoach } from '#/lib/coach'
 import { spoken, t } from '#/lib/language'
 import { travels } from '#/lib/motion'
@@ -39,6 +40,7 @@ const RULES: SoloRules<EmissaryState, EmissaryAction> = {
   endOf: (state) =>
     state.phase === 'playing' ? null : { won: state.phase === 'won', score: scoreOf(state) },
   cues: emissaryCues,
+  tell: emissaryTale,
 }
 
 const HELP = spoken((): Record<Suit, { short: string; long: string }> => ({
@@ -75,7 +77,7 @@ export function EmissaryGame() {
 }
 
 function Journey({ onRestart }: { onRestart: () => void }) {
-  const { state, last, dealt, end, act } = useSolo('emissary', RULES)
+  const { state, final, last, dealt, end, act, replay } = useSolo('emissary', RULES)
   const [ids, setIds] = useState<string[]>([])
   const [place, setPlace] = useState<number | null>(null)
   const coached = useCoach() !== null
@@ -103,7 +105,7 @@ function Journey({ onRestart }: { onRestart: () => void }) {
   }
 
   return (
-    <SoloFrame game="emissary" what="journey" over={!!end} onRestart={onRestart}>
+    <SoloFrame game="emissary" what="journey" over={!!end} replay={replay} onRestart={onRestart}>
       <ol
         aria-label={t('Kingdoms', 'Königreiche')}
         className="grid h-21 shrink-0 card-row grid-cols-8 gap-1.5 px-3 [--fit:4.5rem] wide:h-29 wide:gap-3 tight:wide:h-24"
@@ -212,7 +214,7 @@ function Journey({ onRestart }: { onRestart: () => void }) {
       </div>
 
       {end ? (
-        <EmissaryEnding state={state} won={end.won} onRestart={onRestart} />
+        <EmissaryEnding state={final} won={end.won} onRestart={onRestart} />
       ) : (
         <div inert={!dealt} className="contents">
           <Moves state={state} chosen={chosen} place={place} helper={helper} play={play} />

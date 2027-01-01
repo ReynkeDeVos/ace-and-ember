@@ -23,6 +23,7 @@ import {
   type ScoundrelAction,
   type ScoundrelState,
 } from '#/games/scoundrel'
+import { scoundrelTale } from '#/games/tales'
 import { capital, t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { useProfile } from '#/lib/profile'
@@ -42,17 +43,18 @@ const RULES: SoloRules<ScoundrelState, ScoundrelAction> = {
     dungeon.length === 40 && discarded === 0 && taken === 0 && !avoidedLast,
   endOf: ({ phase, score }) => (phase === 'playing' ? null : { won: phase === 'won', score }),
   cues: scoundrelCues,
+  tell: scoundrelTale,
 }
 
 function Run({ onRestart }: { onRestart: () => void }) {
-  const { state, dealt, act } = useSolo('scoundrel', RULES)
+  const { state, final, dealt, act, replay } = useSolo('scoundrel', RULES)
   /** The last monster that was faced. It stands in the light when the run ends. */
   const [foe, setFoe] = useState<Card | null>(null)
   const [chosenId, setChosenId] = useState<string | null>(null)
   const best = useProfile()?.records.scoundrel.best ?? null
   const chosen = state.room.find((card) => card?.id === chosenId) ?? null
-  const over = state.phase !== 'playing'
-  const hero = state.phase === 'won' ? (state.weapon?.card ?? foe) : foe
+  const over = final.phase !== 'playing'
+  const hero = final.phase === 'won' ? (final.weapon?.card ?? foe) : foe
 
   function touch(card: Card) {
     if (isPlainGain(state, card)) play({ type: 'take', cardId: card.id, barehanded: false })
@@ -66,7 +68,7 @@ function Run({ onRestart }: { onRestart: () => void }) {
   }
 
   return (
-    <SoloFrame game="scoundrel" what="run" over={over} onRestart={onRestart}>
+    <SoloFrame game="scoundrel" what="run" over={over} replay={replay} onRestart={onRestart}>
       <Health state={state} chosen={chosen} dealt={dealt} />
 
       <div className="relative grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 px-4 wide:grid-cols-4 wide:grid-rows-1 wide:gap-4 wide:py-2">
@@ -100,14 +102,14 @@ function Run({ onRestart }: { onRestart: () => void }) {
         <SoloEnding
           what="run"
           onRestart={onRestart}
-          won={state.phase === 'won'}
+          won={final.phase === 'won'}
           title={
-            state.phase === 'won'
+            final.phase === 'won'
               ? t('You made it out', 'Du hast es geschafft')
               : t('The dungeon wins', 'Der Dungeon gewinnt')
           }
           last={
-            state.phase === 'won'
+            final.phase === 'won'
               ? t('The dungeon is empty.', 'Der Dungeon ist leer.')
               : t(
                   `The ${foe ? scoundrelWord(foe) : 'dungeon'} strikes you down.`,
@@ -116,16 +118,16 @@ function Run({ onRestart }: { onRestart: () => void }) {
           }
           hero={
             hero && (
-              <Hero won={state.phase === 'won'}>
+              <Hero won={final.phase === 'won'}>
                 <CardFace card={hero} game="scoundrel" className="shadow-lift" />
               </Hero>
             )
           }
         >
           <p>
-            {t('Score', 'Punkte:')} <strong className="text-2xl">{state.score}</strong>
+            {t('Score', 'Punkte:')} <strong className="text-2xl">{final.score}</strong>
             {best !== null &&
-              (best === state.score
+              (best === final.score
                 ? t(', your best so far', ', dein bisheriger Rekord')
                 : t(`, your best is ${best}`, `, dein Rekord ist ${best}`))}
           </p>

@@ -24,6 +24,7 @@ import {
 } from '#/games/capture'
 import { cardName, newSeed, suitName, type Card } from '#/games/cards'
 import { captureCues } from '#/games/cues'
+import { captureTale } from '#/games/tales'
 import { t } from '#/lib/language'
 import { travels } from '#/lib/motion'
 import { useRounds } from '#/lib/use-rounds'
@@ -38,6 +39,7 @@ const RULES: SoloRules<CaptureState, CaptureAction> = {
   endOf: (state) =>
     state.phase === 'playing' ? null : { won: state.phase === 'won', score: royalsWon(state) },
   cues: captureCues,
+  tell: captureTale,
 }
 
 const nameOf = (card: Card) => (isJoker(card) ? 'Joker' : cardName(card))
@@ -48,7 +50,7 @@ export function CaptureGame() {
 }
 
 function Hunt({ onRestart }: { onRestart: () => void }) {
-  const { state, last, dealt, end, act } = useSolo('capture', RULES)
+  const { state, final, last, dealt, end, act, replay } = useSolo('capture', RULES)
   const [ids, setIds] = useState<string[]>([])
   const [enemyId, setEnemyId] = useState<string | null>(null)
   const chosen = state.hand.filter((card) => ids.includes(card.id))
@@ -70,7 +72,7 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
   const fits = (card: Card) => throwing || !enemy || isJoker(card) || card.suit === enemy.suit
 
   return (
-    <SoloFrame game="capture" what="hunt" over={!!end} onRestart={onRestart}>
+    <SoloFrame game="capture" what="hunt" over={!!end} replay={replay} onRestart={onRestart}>
       <div className="flex shrink-0 items-center justify-between px-4 pb-2 text-base">
         <span className="flex items-center gap-2">
           {dealt ? (
@@ -167,7 +169,7 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
       </div>
 
       {end ? (
-        <CaptureEnding state={state} won={end.won} last={last} onRestart={onRestart} />
+        <CaptureEnding state={final} won={end.won} last={last} onRestart={onRestart} />
       ) : (
         <div inert={!dealt} className="contents">
           <Moves state={state} chosen={chosen} enemy={enemy} play={play} />

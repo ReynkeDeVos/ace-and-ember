@@ -10,6 +10,7 @@ import { useCoach, useCoachMoves } from '#/lib/coach'
 import { t } from '#/lib/language'
 import { changeWaits, withCardMotion, type Beat } from '#/lib/motion'
 import { recordResult, saveGame, useSavedGame, type Saves } from '#/lib/profile'
+import { ReplayContext, useReplay, type Replay } from '#/lib/replay'
 import { playCues } from '#/lib/sound'
 import { useDeal } from '#/lib/use-deal'
 
@@ -23,6 +24,8 @@ export interface SoloRules<S, A> {
   /** Null while the game runs. */
   endOf: (state: S) => { won: boolean; score: number | null } | null
   cues: (before: S, action: A, after: S) => Cue[]
+  /** The move in a few words, for whoever looks at it again. */
+  tell: (before: S, action: A, after: S) => string | null
 }
 
 /** Everything a game for one player shares: saving, dealing, sounds, motion and the record. */
@@ -36,6 +39,9 @@ export function useSolo<G extends SoloGame, A extends object>(
   const [refusal, setRefusal] = useState<string | null>(null)
   const dealt = useDeal(rules.isFresh(state))
   const end = rules.endOf(state)
+  const replay = useReplay(state, (before) =>
+    before && last ? rules.tell(last.before, last.action, state) : null,
+  )
 
   /** Plays a move and tells whether the rules allowed it. */
   function act(action: A, beat?: Beat): boolean {
@@ -68,7 +74,7 @@ export function useSolo<G extends SoloGame, A extends object>(
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     act(action as A)
   })
-  return { state, last, dealt, end, refusal, act }
+  return { state: replay.shown, final: state, last, dealt, end, refusal, act, replay }
 }
 
 /** The table of a game for one, with the way to start over in its menu. */
@@ -77,12 +83,14 @@ export function SoloFrame({
   /** What one game is called, such as a run or a dig. */
   what,
   over,
+  replay,
   onRestart,
   children,
 }: {
   game: SoloGame
   what: string
   over: boolean
+  replay: Replay<unknown>
   onRestart: () => void
   children: ReactNode
 }) {
@@ -104,7 +112,7 @@ export function SoloFrame({
         )
       }
     >
-      {children}
+      <ReplayContext value={{ ...replay, game, counts: true }}>{children}</ReplayContext>
     </GameFrame>
   )
 }

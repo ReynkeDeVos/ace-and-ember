@@ -234,8 +234,6 @@ function Moves({
   nameOf: (seat: number) => string
 }) {
   const top = view.top && cardName(view.top)
-  /** Everybody saw which open card was taken. */
-  const taken = cardsOf(range(1, 13)).find(({ id }) => id === view.taken)
   const rival = nameOf(view.pair.find((seat) => seat !== view.turn) ?? view.turn)
   if (view.step === 'scored')
     return (
@@ -248,30 +246,7 @@ function Moves({
       </ActionPanel>
     )
   if (moves.length === 0)
-    return (
-      <Waiting
-        hint={
-          notice ??
-          (view.step === 'discard'
-            ? taken
-              ? t(
-                  `${does(nameOf(view.turn), 'take')} the ${cardName(taken)}.`,
-                  `${tut(nameOf(view.turn), 'nimmst', 'nimmt')} ${cardName(taken)}.`,
-                )
-              : t(
-                  `${does(nameOf(view.turn), 'draw')} a card.`,
-                  `${tut(nameOf(view.turn), 'ziehst', 'zieht')} eine Karte.`,
-                )
-            : view.step === 'offer'
-              ? t(
-                  `${does(nameOf(view.turn), 'look')} at the ${top}.`,
-                  `${tut(nameOf(view.turn), 'überlegst', 'überlegt')}: ${top}?`,
-                )
-              : t(`The ${top} lies open.`, `${top} liegt offen.`))
-        }
-        who={nameOf(view.turn)}
-      />
-    )
+    return <Waiting hint={notice ?? newsOf(view, nameOf)} who={nameOf(view.turn)} />
   switch (view.step) {
     case 'offer':
       return (
@@ -348,6 +323,30 @@ function Moves({
       )
     }
   }
+}
+
+/** What has just happened, for whoever did not do it. */
+export function newsOf(view: GinView, nameOf: (seat: number) => string): string {
+  if (view.step === 'scored') return resultText(view, nameOf)
+  const top = view.top && cardName(view.top)
+  /** Everybody saw which open card was taken. */
+  const taken = cardsOf(range(1, 13)).find(({ id }) => id === view.taken)
+  return view.step === 'discard'
+    ? taken
+      ? t(
+          `${does(nameOf(view.turn), 'take')} the ${cardName(taken)}.`,
+          `${tut(nameOf(view.turn), 'nimmst', 'nimmt')} ${cardName(taken)}.`,
+        )
+      : t(
+          `${does(nameOf(view.turn), 'draw')} a card.`,
+          `${tut(nameOf(view.turn), 'ziehst', 'zieht')} eine Karte.`,
+        )
+    : view.step === 'offer'
+      ? t(
+          `${does(nameOf(view.turn), 'look')} at the ${top}.`,
+          `${tut(nameOf(view.turn), 'überlegst', 'überlegt')}: ${top}?`,
+        )
+      : t(`The ${top} lies open.`, `${top} liegt offen.`)
 }
 
 export function resultText({ result }: GinView, nameOf: (seat: number) => string) {

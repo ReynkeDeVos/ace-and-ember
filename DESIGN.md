@@ -431,7 +431,9 @@ The Jester stands on a paper card on top of the action panel and says at most th
 
 ### Last scene
 
-The end of a game is a scene of its own (`Ending`), so it never feels like one more move. The last blow lands first while the panel names it. Then a defeat closes the light around the middle until the stage is black (`--night`), and the card that brought it steps out of the dark in a red glow. The music dips. A victory floods the stage with the light of the game, and paper sparks rise. Headline, one or two sentences and the next game follow. The next game lifts this scene like a curtain and the new deck lies below.
+The end of a game is a scene of its own (`Ending`), so it never feels like one more move. The last blow lands first while the panel names it. Then a defeat closes the light around the middle until the stage is black (`--night`), and the card that brought it steps out of the dark in a red glow. The music dips. A victory floods the stage with the light of the game, and paper sparks rise. Headline, the last move in bold, one or two sentences, from the second game on the record so far, and the next game follow. The next game lifts this scene like a curtain and the new deck lies below.
+
+A quiet button lifts the curtain for a look back. The table lies there as it ended, and two arrows go through the last moves, each with the sentence that told it. The cards move like they did in the game. _Done_ lets the curtain fall again. A lesson has no look back, because it goes on by itself.
 
 ### Drawer
 

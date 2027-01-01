@@ -839,7 +839,7 @@ function Count({ Icon, n, label }: { Icon: typeof Heart; n: number | string; lab
 }
 
 /** What has just happened, in one or two short sentences. */
-function newsOf(view: DuelsView, nameOf: (seat: number) => string): string {
+export function newsOf(view: DuelsView, nameOf: (seat: number) => string): string {
   const { events, mine, theirs, me } = view
   const lines = events.flatMap(({ type, seat, n, slot, cards }): string[] => {
     const name = nameOf(seat)
@@ -900,5 +900,43 @@ function newsOf(view: DuelsView, nameOf: (seat: number) => string): string {
         return []
     }
   })
-  return lines.slice(-2).join(' ')
+  return (lines.length > 0 ? lines : events.flatMap(quietNews(view, nameOf))).slice(-2).join(' ')
 }
+
+/** What is only worth a word when nothing else happened. */
+const quietNews =
+  ({ mine, theirs, me }: DuelsView, nameOf: (seat: number) => string) =>
+  ({ type, seat, n, slot }: DuelsView['events'][number]): string[] => {
+    const name = nameOf(seat)
+    const sheet = seat === me ? mine : theirs
+    switch (type) {
+      case 'add':
+        return slot === null || !sheet.hero
+          ? []
+          : [
+              t(
+                `${does(name, 'add')} ${cardsText(n)} to ${abilityOf(sheet, slot).name}.`,
+                `${tut(name, 'legst', 'legt')} ${cardsText(n)} an ${abilityOf(sheet, slot).name}.`,
+              ),
+            ]
+      case 'heal':
+      case 'mend':
+        return [
+          t(
+            `${does(name, 'heal')} ${cardsText(n)}.`,
+            `${tut(name, 'heilst', 'heilt')} ${cardsText(n)}.`,
+          ),
+        ]
+      case 'draw':
+        return [
+          t(
+            `${does(name, 'draw')} ${cardsText(n)}.`,
+            `${tut(name, 'ziehst', 'zieht')} ${cardsText(n)}.`,
+          ),
+        ]
+      case 'pick':
+        return [t(`${does(name, 'choose')} a hero.`, `${tut(name, 'wählst', 'wählt')} eine Figur.`)]
+      default:
+        return []
+    }
+  }

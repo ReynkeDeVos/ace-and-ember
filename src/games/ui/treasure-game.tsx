@@ -12,6 +12,7 @@ import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { cardName, newSeed, type Card } from '#/games/cards'
 import { treasureCues } from '#/games/cues'
+import { treasureTale } from '#/games/tales'
 import {
   COLS,
   createTreasure,
@@ -50,6 +51,7 @@ const RULES: SoloRules<TreasureState, TreasureAction> = {
   endOf: (state) =>
     state.phase === 'playing' ? null : { won: state.phase === 'won', score: scoreOf(state) },
   cues: treasureCues,
+  tell: treasureTale,
 }
 
 const ARROW = { up: ArrowUp, down: ArrowDown, left: ArrowLeft, right: ArrowRight }
@@ -105,7 +107,7 @@ export function TreasureGame() {
 }
 
 function Dig({ onRestart }: { onRestart: () => void }) {
-  const { state, dealt, end, act } = useSolo('treasure', RULES)
+  const { state, final, dealt, end, act, replay } = useSolo('treasure', RULES)
   const [chosen, setChosen] = useState<number | null>(null)
   const [turn, setTurn] = useState(0)
   const options = chosen === null ? null : optionsFor(state, chosen)
@@ -126,7 +128,7 @@ function Dig({ onRestart }: { onRestart: () => void }) {
   }
 
   return (
-    <SoloFrame game="treasure" what="dig" over={!!end} onRestart={onRestart}>
+    <SoloFrame game="treasure" what="dig" over={!!end} replay={replay} onRestart={onRestart}>
       <Purse state={state} over={!!end} play={play} />
       <div
         aria-hidden="true"
@@ -184,7 +186,7 @@ function Dig({ onRestart }: { onRestart: () => void }) {
       </div>
 
       {end ? (
-        <TreasureEnding state={state} won={end.won} onRestart={onRestart} />
+        <TreasureEnding state={final} won={end.won} onRestart={onRestart} />
       ) : (
         <div inert={!dealt} className="contents">
           <Moves

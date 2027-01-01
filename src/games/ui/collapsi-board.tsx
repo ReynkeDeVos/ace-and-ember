@@ -370,7 +370,7 @@ function Pawn({
   )
 }
 
-function newsOf(view: CollapsiView, nameOf: (seat: number) => string) {
+export function newsOf(view: CollapsiView, nameOf: (seat: number) => string) {
   const last = view.out.at(-1)
   if (last !== undefined)
     return t(

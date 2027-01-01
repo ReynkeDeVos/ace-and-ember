@@ -72,8 +72,11 @@ export function RegicideBoard(props: RegicideProps) {
   // A choice only counts for the hand and the question it was made for.
   const moment = `${suffering} ${view.hand.map((card) => card.id).join()}`
   const [choice, setChoice] = useState<{ moment: string; ids: string[] }>({ moment, ids: [] })
+  const over = view.phase === 'won' || view.phase === 'lost'
   const chosen =
-    choice.moment === moment ? view.hand.filter((card) => choice.ids.includes(card.id)) : []
+    choice.moment === moment && !over
+      ? view.hand.filter((card) => choice.ids.includes(card.id))
+      : []
   const blocked = suffering ? null : playBlocked(chosen)
   const preview =
     !suffering && chosen.length > 0 && chosen[0]?.rank !== 0 && !blocked
@@ -655,7 +658,7 @@ function useTurn({ events, phase, turn }: RegicideView) {
   return next.events
 }
 
-function describe(events: RegicideEvent[], nameOf: (player: number) => string): string {
+export function describe(events: RegicideEvent[], nameOf: (player: number) => string): string {
   if (events.length === 0)
     return t('The first royal blocks the way.', 'Der erste Adlige versperrt den Weg.')
   return events
