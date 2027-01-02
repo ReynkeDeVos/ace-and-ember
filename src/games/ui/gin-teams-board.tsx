@@ -53,7 +53,7 @@ export function GinTeamsBoard({
       onAction={onAction}
       head={
         <>
-          <ul className="flex shrink-0 gap-2 px-3 pb-1.5">
+          <ul className="flex shrink-0 gap-2 px-3 pb-1.5 mat:px-0 mat:wide:flex-col-reverse">
             {[teamOf(me), 1 - teamOf(me)].map((team) => {
               const place = at.findIndex((seat) => teamOf(seat) === team)
               const plays = !done && hand.turn === place
@@ -92,7 +92,7 @@ export function GinTeamsBoard({
           </ul>
           <p
             data-across=""
-            className="flex min-h-9 shrink-0 items-center gap-2 px-3 pb-1.5 text-base leading-tight"
+            className="flex min-h-9 shrink-0 items-center gap-2 px-3 pb-1.5 text-base leading-tight mat:px-0 mat:pb-0"
           >
             {across.top && !across.result && (
               <span className="h-7.5 w-5.5 shrink-0" aria-hidden="true">
