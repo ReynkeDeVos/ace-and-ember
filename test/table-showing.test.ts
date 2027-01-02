@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import type { TableGame } from '#/games/catalog'
 import { timeToShow } from '#/games/follow'
 import { createRegicide, playRegicide, viewFor } from '#/games/regicide'
 import type { TableState } from '#/games/table-protocol'
