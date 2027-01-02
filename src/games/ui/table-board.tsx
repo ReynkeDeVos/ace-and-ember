@@ -10,7 +10,7 @@ import { defeatedCount, ENEMIES, regicideViewSchema, type Signal } from '#/games
 import { t } from '#/lib/language'
 import { ReplayContext, useReplay } from '#/lib/replay'
 
-import { DUEL_TABLES, type DuelTableProps } from './duel-tables'
+import { DUEL_TABLES, OldPage, type DuelTableProps } from './duel-tables'
 import { InfernoBoard, lastWords as lastOfInferno } from './inferno-board'
 import { lastWords, RegicideBoard } from './regicide-board'
 import { royalsBeaten } from './royal-parts'
@@ -74,7 +74,7 @@ function RegicideTable({
 }: DuelTableProps & { onSignal?: (signal: Signal) => void }) {
   const view = regicideViewSchema.safeParse(seen).data
   const end = regicideViewSchema.safeParse(final).data
-  if (!view || !end) return null
+  if (!view || !end) return <OldPage />
   return (
     <RegicideBoard
       {...props}
@@ -94,7 +94,7 @@ function RegicideTable({
 function InfernoTable({ view: seen, final, moves: _moves, actions, ...props }: DuelTableProps) {
   const view = inferno.infernoViewSchema.safeParse(seen).data
   const end = inferno.infernoViewSchema.safeParse(final).data
-  if (!view || !end) return null
+  if (!view || !end) return <OldPage />
   return (
     <InfernoBoard
       {...props}

@@ -375,6 +375,7 @@ function Played({
   return (
     <div className="mt-2 flex h-11 shrink-0 items-center gap-3 px-4">
       <div
+        role="group"
         aria-label={t('Played against this enemy', 'Gegen diesen Gegner gespielt')}
         className="flex h-full min-w-0 flex-1 gap-0.5"
       >

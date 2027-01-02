@@ -708,7 +708,10 @@ function TempleRing({
     <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-2">
       <Drawer>
         <DrawerTrigger
-          aria-label={t('See every room of the temple', 'Alle Räume des Tempels ansehen')}
+          aria-label={t(
+            `See every room of the temple. Loot: ${state.loot.length}, jewels: ${jewelsIn(state)} of 4`,
+            `Alle Räume des Tempels ansehen. Beute: ${state.loot.length}, Juwelen: ${jewelsIn(state)} von 4`,
+          )}
           className="@container-size relative aspect-square h-full max-h-72 wide:h-auto wide:max-h-full wide:w-full wide:max-w-104"
         >
           <svg
@@ -805,10 +808,7 @@ function TempleRing({
               {state.loot.length}
             </span>
             <span className="text-[8.5cqmin] leading-tight">{t('loot', 'Beute')}</span>
-            <span
-              className="mt-[2cqmin] flex gap-[2cqmin]"
-              aria-label={t(`${jewelsIn(state)} of 4 jewels`, `${jewelsIn(state)} von 4 Juwelen`)}
-            >
+            <span className="mt-[2cqmin] flex gap-[2cqmin]">
               {SUITS.map((suit) => {
                 const owned = state.loot.some((card) => card.rank === 1 && card.suit === suit)
                 return (

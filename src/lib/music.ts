@@ -129,8 +129,10 @@ export function toggleMusic() {
   if (music !== getProfile().music) updateProfile({ music })
   // The button answers at once, also while a slow network still loads the track.
   setBlocked(false)
-  if (music) start()
-  else {
+  if (music) {
+    endHush()
+    start()
+  } else {
     tries += 1
     player().pause()
   }
@@ -138,6 +140,7 @@ export function toggleMusic() {
 
 export function nextTrack() {
   index += 1
+  endHush()
   start()
 }
 
@@ -160,11 +163,16 @@ export function hushMusic() {
   }, 70)
 }
 
-export function wakeMusic() {
-  if (!hushed) return
+/** Whoever presses a button wants to hear something, also after a defeat. */
+function endHush() {
   hushed = false
   clearInterval(fade)
   if (audio) audio.volume = VOLUME
+}
+
+export function wakeMusic() {
+  if (!hushed) return
+  endHush()
   resume()
 }
 

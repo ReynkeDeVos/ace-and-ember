@@ -164,6 +164,7 @@ export function CrownBoard({
             corruption={theirs.corruption}
           />
           <div
+            role="group"
             aria-label={t(`${nameOf(foe)} placed`, `${nameOf(foe)} hat gelegt`)}
             className="grid shrink-0 grid-cols-4 gap-2 px-3 py-2 short:py-1"
           >
@@ -705,8 +706,7 @@ function RoyalPost({
         style={travels(card.id, 'royal')}
       >
         <span key={side.damage} className={cn('block h-full', side.damage > 0 && 'animate-recoil')}>
-          {/* Dark paper means the other side, as in Regicide. */}
-          <CardFace card={card} game={foe ? 'regicide' : 'crown'} className="shadow-lift" />
+          <CardFace card={card} game="crown" foe={foe} className="shadow-lift" />
         </span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
