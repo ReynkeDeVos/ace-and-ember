@@ -91,6 +91,9 @@ export function CollapsiBoard({
     const seat = view.pawns.indexOf(i)
     return view.step !== 'move' || rests || seat < 0 || seat === view.me ? null : seat
   }
+  /** Whether a pawn stays there. Whoever is out leaves the board. */
+  const standsOn = (i: number) =>
+    view.pawns.some((on, seat) => on === i && !view.out.includes(seat))
   /** Only a line that slides afterwards needs a second answer. Everything else plays at once. */
   function touch(i: number) {
     const seat = rivalOn(i)
@@ -116,7 +119,10 @@ export function CollapsiBoard({
   const crowded = seats.length > 3
 
   /** Of the round, or of the whole game once that is over, also while somebody looks back. */
-  const winner = champion ?? view.scores.findIndex((_, seat) => !view.out.includes(seat))
+  const standing = view.scores.findIndex((_, seat) => !view.out.includes(seat))
+  const winner = champion ?? standing
+  /** Whose seat stays lit once the round or the game is over. An earlier move lights nobody. */
+  const lit = view.winner ?? (view.step === 'scored' ? standing : null)
   const pointsOf = (seat: number) =>
     t(`${view.scores[seat]} of ${TARGET} points`, `${view.scores[seat]} von ${TARGET} Punkten`)
 
@@ -177,12 +183,12 @@ export function CollapsiBoard({
   /** The front paper of somebody at this device. */
   function sheet(seat: number) {
     const won = seat === winner
-    const lit = rests ? won : seat === facing
+    const shines = rests ? won : seat === facing
     return (
       <TurnSheet
         // Side by side there is only one sheet. Each turn lays a new one on top.
         key={seat}
-        lit={lit}
+        lit={shines}
         across={across ? (seat === 1 ? 'far' : 'near') : null}
         picture={pawnArt(seat)}
         name={nameOf(seat)}
@@ -195,32 +201,37 @@ export function CollapsiBoard({
               ? won
                 ? t('Round won', 'Runde gewonnen')
                 : t('Round lost', 'Runde verloren')
-              : lit && across
+              : shines && across
                 ? t('Your turn', 'Du bist dran')
                 : t(`${nameOf(facing)}’s turn`, `${nameOf(facing)} ist dran`)
         }
         hint={
-          lit && !rests
+          shines && !rests
             ? (notice ?? watching ?? (mine ? task : null))
             : view.options.match && view.seats === 2
               ? pointsOf(seat)
               : null
         }
       >
-        {lit && slides}
+        {shines && slides}
       </TurnSheet>
     )
   }
 
   function score(seat: number) {
     const points = view.scores[seat]
+    if (view.winner !== null && !view.options.match)
+      return seat === view.winner
+        ? t('Winner', 'Gewonnen')
+        : view.seats === 2
+          ? t('Lost', 'Verloren')
+          : t(`Place ${placeOf(view, seat)}`, `Platz ${placeOf(view, seat)}`)
     if (view.out.includes(seat) && !(view.options.match && view.step === 'scored'))
       return t('Out', 'Raus')
     if (!view.options.match) {
       if (!seating) return PAWNS()[seat]
-      // The pawn is the name here already.
-      if (rests) return seat === winner ? t('Winner', 'Gewonnen') : t('Lost', 'Verloren')
-      return seat === facing ? t('Is up', 'Ist dran') : t('Waits', 'Wartet')
+      // The pawn is the name here already. Looking back, it is the turn of that time.
+      return seat === (rests ? view.turn : facing) ? t('Is up', 'Ist dran') : t('Waits', 'Wartet')
     }
     const gain = view.step === 'scored' ? ` (+${view.gained[seat]})` : ''
     // Three or four play a fixed number of rounds and have no goal.
@@ -239,7 +250,7 @@ export function CollapsiBoard({
         <Players
           seats={seats}
           me={me}
-          turn={rests ? null : seating ? facing : view.turn}
+          turn={rests ? lit : seating ? facing : view.turn}
           className={cn(crowded && 'gap-1 px-1 *:px-1')}
         >
           {(seat) => (
@@ -322,14 +333,22 @@ export function CollapsiBoard({
                   >
                     {/* Only the number and the pawns count here, so picture and suit stay in the background.
                       The pawn takes the place of the picture. */}
-                    {!view.pawns.includes(i) && (
-                      <img
-                        src={`/art/collapsi/stone-${stone.card.rank}.webp`}
-                        alt=""
-                        draggable={false}
-                        className="absolute bottom-[4%] left-[17%] w-[66%] opacity-60 saturate-75"
-                      />
-                    )}
+                    <img
+                      src={`/art/collapsi/stone-${stone.card.rank}.webp`}
+                      alt=""
+                      draggable={false}
+                      style={{
+                        // It comes back when the pawn of whoever is out has gone.
+                        transitionDelay:
+                          view.pawns.includes(i) && !standsOn(i)
+                            ? `${leaveTime(view)}ms`
+                            : undefined,
+                      }}
+                      className={cn(
+                        'absolute bottom-[4%] left-[17%] w-[66%] saturate-75 transition-opacity duration-500',
+                        standsOn(i) ? 'opacity-0' : 'opacity-60',
+                      )}
+                    />
                     <span className="absolute top-[4%] left-[9%] font-display text-[clamp(1.25rem,60cqmin,2.6rem)] leading-none">
                       {stone.card.rank === 11 ? rankLabel(stone.card) : stone.card.rank}
                       {/* The start stone counts one step. */}
@@ -376,22 +395,17 @@ export function CollapsiBoard({
               wait={walkTime(view.path)}
             />
           )}
-          {view.pawns.map((stone, seat) => {
-            const under = stone === null ? undefined : view.tiles[stone]
-            return (
-              under && (
-                <Pawn
-                  // A pawn belongs to its seat for the whole game.
-                  // oxlint-disable-next-line react/no-array-index-key
-                  key={seat}
-                  view={view}
-                  seat={seat}
-                  turned={turned}
-                  style={place(under)}
-                />
-              )
-            )
-          })}
+          {view.pawns.map((_, seat) => (
+            <Pawn
+              // A pawn belongs to its seat. In the next round it stands on other stones.
+              // oxlint-disable-next-line react/no-array-index-key
+              key={`${view.round}-${seat}`}
+              view={view}
+              seat={seat}
+              turned={turned}
+              place={place}
+            />
+          ))}
         </div>
       </div>
       {result ??
@@ -463,6 +477,13 @@ const SLIDE_TIME = 500
 /** How long a pawn walks, from stone to stone. */
 const walkTime = (path: NonNullable<CollapsiView['path']>) => (path.tiles.length - 1) * beatLength()
 
+/** How long the whole last move takes: the walk, and the line that slides after it. */
+const moveTime = ({ path, options }: CollapsiView) =>
+  path && !isCalm() ? walkTime(path) + (options.shift ? 250 + SLIDE_TIME : 0) : 0
+
+/** A pawn without a way out stands long enough to see why, and only then leaves the board. */
+const leaveTime = (view: CollapsiView) => (isCalm() ? 0 : moveTime(view) + 600)
+
 /** A line slides only after the pawn has arrived, so the stones stay where they are until then. */
 function useWalkFirst(view: CollapsiView): [shown: CollapsiView, walking: boolean] {
   const [shown, setShown] = useState({ view, tiles: view.tiles })
@@ -513,9 +534,8 @@ function useFacing(view: CollapsiView, target: number): number {
   const [facing, setFacing] = useState({ seat: target, round: view.round })
   // A new round is laid for whoever begins it.
   if (facing.round !== view.round) setFacing({ seat: target, round: view.round })
-  const { path, options } = view
   useEffect(() => {
-    const walk = path ? walkTime(path) + (options.shift ? 250 + SLIDE_TIME : 0) : 0
+    const walk = moveTime(view)
     const timer = setTimeout(
       () => setFacing((old) => (old.seat === target ? old : { ...old, seat: target })),
       isCalm() ? 0 : walk + 150,
@@ -575,19 +595,29 @@ function Trail({ stones, size, wait }: { stones: Tile[]; size: number; wait: num
   )
 }
 
-/** Walks the way of its last move stone by stone. Over the edge it comes back on the other side. */
+/**
+ * Walks the way of its last move stone by stone. Over the edge it comes back on the other side.
+ * Whoever is out leaves the board, so at the end only the winner stands there.
+ */
 function Pawn({
   view,
   seat,
   turned,
-  style,
+  place,
 }: {
   view: CollapsiView
   seat: number
   /** The table faces the other side of the device. */
   turned: boolean
-  style: Record<'left' | 'top' | 'width' | 'height', string>
+  place: (stone: Tile) => Record<'left' | 'top' | 'width' | 'height', string>
 }) {
+  const stands = view.pawns[seat] ?? null
+  const gone = view.out.includes(seat)
+  // The game takes a pawn away at once. It still has to leave from the stone where it stood.
+  const [last, setLast] = useState(stands)
+  if (stands !== null && stands !== last) setLast(stands)
+  const at = stands ?? (gone ? last : null)
+  const under = at === null ? undefined : view.tiles[at]
   const pawn = useRef<HTMLSpanElement>(null)
   const walked = useRef(JSON.stringify(view.path))
   useLayoutEffect(() => {
@@ -631,11 +661,12 @@ function Pawn({
     // With a line that slides, it rides along again.
     walk.onfinish = () => element.style.removeProperty('transition-property')
   }, [view, seat])
+  if (!under) return null
   return (
     <span
       ref={pawn}
-      data-stands=""
-      style={style}
+      data-stands={gone ? undefined : ''}
+      style={place(under)}
       // It stands to the right, so the number of its stone stays readable, and above the glow of a hint.
       className="pointer-events-none absolute z-30 transition-[left,top,width,height] duration-500 ease-paper"
     >
@@ -647,9 +678,11 @@ function Pawn({
       >
         <img
           src={pawnArt(seat)}
-          alt={PAWNS()[seat]}
+          alt={gone ? '' : PAWNS()[seat]}
+          style={{ transitionDelay: gone ? `${leaveTime(view)}ms` : undefined }}
           className={cn(
-            'h-[72%] object-contain drop-shadow-lg',
+            'h-[72%] object-contain drop-shadow-lg transition-[scale,opacity,translate] duration-500',
+            gone && 'translate-y-4 scale-50 opacity-0',
             view.turn === seat && view.step === 'move' && 'animate-bob',
           )}
         />
@@ -657,6 +690,10 @@ function Pawn({
     </span>
   )
 }
+
+/** The first one to fall is the last. */
+export const placeOf = ({ out, seats }: Pick<CollapsiView, 'out' | 'seats'>, seat: number) =>
+  out.includes(seat) ? seats - out.indexOf(seat) : 1
 
 export function newsOf(
   view: CollapsiView,
@@ -680,12 +717,21 @@ export function newsOf(
         `${tut(nameOf(before.turn), 'wählst', 'wählt')} einen Stein zum Starten.`,
       ),
     )
-  // Without the table before it, only the last one to fall is news.
-  for (const seat of view.out.slice(sameRound ? before.out.length : -1))
+  // Whoever fell with an earlier move is no news any more.
+  for (const seat of view.out.slice(
+    sameRound ? before.out.length : Math.max(0, view.out.length - view.fell),
+  ))
     lines.push(
       t(
         `${nameOf(seat)} ${nameOf(seat) === you() ? 'have' : 'has'} nowhere left to go.`,
         `${tut(nameOf(seat), 'kommst', 'kommt')} nicht mehr weiter.`,
+      ),
+    )
+  if (view.winner !== null && view.seats > 2)
+    lines.push(
+      t(
+        `${does(nameOf(view.winner), 'win')}.`,
+        `${tut(nameOf(view.winner), 'gewinnst', 'gewinnt')}.`,
       ),
     )
   return lines.join(' ') || t('The stones are laid.', 'Die Steine liegen.')

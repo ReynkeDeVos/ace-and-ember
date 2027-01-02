@@ -85,6 +85,8 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     /** Milliseconds until everybody hears it. */
     wait: z.number().default(0),
   }),
+  /** The table plays a game that this phone has to enter a password for first. */
+  z.object({ type: z.literal('locked'), gameId: z.enum(TABLE_GAMES) }),
   /** This phone cannot sit here. The client stops reconnecting. */
   z.object({ type: z.literal('closed'), reason: z.string() }),
 ])

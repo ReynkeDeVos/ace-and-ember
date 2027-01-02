@@ -6,11 +6,13 @@ import { z } from 'zod'
 import { GameFrame } from '#/components/game-frame'
 import { NameField } from '#/components/name-field'
 import { PaperEdge } from '#/components/paper-edge'
+import { PasswordGate } from '#/components/password'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { friendsFor, isOpenGame, isTableGame, isTeam, type TableGame } from '#/games/catalog'
 import { CODE_LENGTH, codeSchema, noTablesToday } from '#/games/table-protocol'
 import { t } from '#/lib/language'
+import { lock } from '#/lib/lock'
 import { getProfile, profileReady, updateProfile } from '#/lib/profile'
 
 export const Route = createFileRoute('/together')({
@@ -25,8 +27,16 @@ export const Route = createFileRoute('/together')({
 })
 
 function Together() {
-  const navigate = useNavigate()
   const { game = 'regicide' } = Route.useSearch()
+  return (
+    <PasswordGate game={game}>
+      <TogetherGame game={game} />
+    </PasswordGate>
+  )
+}
+
+function TogetherGame({ game }: { game: TableGame }) {
+  const navigate = useNavigate()
   const [name, setName] = useState(() => getProfile().name)
   const [code, setCode] = useState('')
   const [error, setError] = useState<'name' | 'code' | 'open' | 'full' | null>(null)
@@ -54,6 +64,10 @@ function Together() {
       if (response.status === 429) {
         setError('full')
         setBusy(false)
+        return
+      }
+      if (response.status === 403) {
+        lock()
         return
       }
       const table = z.object({ code: z.string() }).parse(await response.json())

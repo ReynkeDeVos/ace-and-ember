@@ -57,6 +57,8 @@ const base = {
   pawns: z.array(z.int().nullable()),
   /** Who could not move, first to last. */
   out: z.array(z.int()),
+  /** How many of them fell with the last move. Tables from before this was counted say one. */
+  fell: z.int().default(1),
   /** Who began this round. */
   first: z.int(),
   turn: z.int(),
@@ -162,6 +164,7 @@ function deal(state: CollapsiState) {
   }))
   state.pawns = state.scores.map(() => null)
   state.out = []
+  state.fell = 0
   state.path = null
   state.turn = state.first
   state.ready = state.scores.map(() => false)
@@ -189,6 +192,7 @@ function create(seed: number, seats: number, options: CollapsiOptions, first = 0
     tiles: [],
     pawns: [],
     out: [],
+    fell: 0,
     first,
     turn: first,
     step: 'move',
@@ -207,9 +211,11 @@ function create(seed: number, seats: number, options: CollapsiOptions, first = 0
 
 /** Whoever cannot move is out. The last one who can still stand wins the round. */
 function settle(state: CollapsiState) {
+  state.fell = 0
   while (state.out.length < state.seats - 1) {
     if (reach(state, state.turn).size > 0) return
     state.out.push(state.turn)
+    state.fell++
     if (state.out.length < state.seats - 1) state.pawns[state.turn] = null
     pass(state)
   }

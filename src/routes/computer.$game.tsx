@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { GameFrame } from '#/components/game-frame'
 import { PaperEdge } from '#/components/paper-edge'
+import { PasswordGate } from '#/components/password'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { newSeed } from '#/games/cards'
 import { GAME_INFO, isTableGame, isTeam, type TableGame } from '#/games/catalog'
@@ -41,7 +42,11 @@ export const Route = createFileRoute('/computer/$game')({
 
 function Computer() {
   const { game } = Route.useLoaderData()
-  return <ComputerGame key={game} game={game} />
+  return (
+    <PasswordGate game={game}>
+      <ComputerGame key={game} game={game} />
+    </PasswordGate>
+  )
 }
 
 function ComputerGame({ game }: { game: TableGame }) {
