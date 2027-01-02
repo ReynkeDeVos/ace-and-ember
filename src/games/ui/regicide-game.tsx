@@ -1,8 +1,5 @@
-import { CardFace } from '#/components/card-face'
-import { Ending, ToAllGames } from '#/components/ending'
-import { Button } from '#/components/ui/button'
-import { medals } from '#/games/best-score'
-import { cardName, newSeed } from '#/games/cards'
+import { scoreOf } from '#/games/best-score'
+import { newSeed } from '#/games/cards'
 import { regicideCues } from '#/games/cues'
 import {
   createRegicide,
@@ -12,7 +9,6 @@ import {
   royalJoins,
   viewFor,
   type RegicideAction,
-  type RegicideView,
 } from '#/games/regicide'
 import { t } from '#/lib/language'
 import { changeWaits, withCardMotion } from '#/lib/motion'
@@ -22,14 +18,10 @@ import { playCues } from '#/lib/sound'
 import { useRounds } from '#/lib/use-rounds'
 
 import { lastWords, RegicideBoard } from './regicide-board'
-import { royalsBeaten } from './royal-parts'
+import { RoyalEnding, royalsBeaten } from './royal-parts'
 import { SoloFrame } from './solo'
 import { you } from './table-parts'
 import { looksSame, tableTale } from './table-tale'
-
-/** One number per game, so records compare: enemies defeated, and 12 to 14 for a medal. */
-const scoreOf = (view: RegicideView) =>
-  defeatedCount(view) + (view.phase === 'won' ? 2 - view.jestersUsed : 0)
 
 export function RegicideGame() {
   const [round, restart] = useRounds('regicide')
@@ -54,7 +46,8 @@ function Game({ onRestart }: { onRestart: () => void }) {
     playCues(regicideCues(next))
     const ended = next.phase === 'won' || next.phase === 'lost'
     saveGame('regicide', ended ? null : next)
-    if (ended) recordResult('regicide', next.phase === 'won', scoreOf(viewFor(next, 0)))
+    if (ended)
+      recordResult('regicide', next.phase === 'won', scoreOf(next, defeatedCount(viewFor(next, 0))))
     withCardMotion(() => setState(next), { beat: royalJoins(next.events) ? 'exact' : undefined })
   }
 
@@ -66,37 +59,17 @@ function Game({ onRestart }: { onRestart: () => void }) {
         onAction={play}
         result={
           over && (
-            <Ending
-              won={view.phase === 'won'}
-              title={
-                view.phase === 'won'
-                  ? (medals()[view.jestersUsed] ?? t('Victory', 'Sieg'))
-                  : t('You have fallen', 'Du bist gefallen')
-              }
+            <RoyalEnding
+              game="regicide"
+              view={view}
+              beaten={royalsBeaten(defeatedCount(view), ENEMIES)}
               last={lastWords(view)}
-              scores={[royalsBeaten(defeatedCount(view), ENEMIES)]}
-              hero={<CardFace card={view.enemy} game="regicide" className="shadow-lift" />}
-              actions={
-                <>
-                  <ToAllGames />
-                  <Button size="large" onClick={onRestart}>
-                    {t('Play again', 'Noch einmal')}
-                  </Button>
-                </>
-              }
-            >
-              <p>
-                {view.phase === 'won'
-                  ? t(
-                      'The last King is defeated and the realm is free.',
-                      'Der letzte König ist besiegt und das Reich ist frei.',
-                    )
-                  : t(
-                      `The ${cardName(view.enemy)} was too strong.`,
-                      `${cardName(view.enemy)} war zu stark.`,
-                    )}
-              </p>
-            </Ending>
+              wonText={t(
+                'The last King is defeated and the realm is free.',
+                'Der letzte König ist besiegt und das Reich ist frei.',
+              )}
+              onRestart={onRestart}
+            />
           )
         }
       />

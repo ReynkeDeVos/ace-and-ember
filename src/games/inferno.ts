@@ -13,7 +13,13 @@ import {
   type MoveResult,
 } from './cards'
 import type { DuelRules } from './duel'
-import { valueOf } from './regicide'
+import {
+  drawCards,
+  healFromDiscard,
+  playBlocked as comboBlocked,
+  setHand,
+  valueOf,
+} from './regicide'
 
 /**
  * Regicide: Inferno. Five guilds against fifteen royals. Stars are mages, who take cards straight out
@@ -231,30 +237,7 @@ export const fullStrength = ({ enemy, zone }: Pick<Board, 'enemy' | 'zone'>) =>
 export const incomingDamage = (board: Board) => Math.max(0, fullStrength(board) - shieldOf(board))
 
 /** Why these cards cannot be played together, or null when they can. */
-export function playBlocked(cards: readonly InfernoCard[]): string | null {
-  if (cards.length === 0) return t('Choose a card to play.', 'Wähle eine Karte zum Spielen.')
-  if (cards.length === 1) return null
-  if (cards.some(({ rank }) => rank === 0))
-    return t('The Jester is always played alone.', 'Der Narr wird immer allein gespielt.')
-  if (cards.some(({ rank }) => rank === 1))
-    return cards.length === 2
-      ? null
-      : t(
-          'An animal companion joins exactly one other card.',
-          'Ein Tiergefährte begleitet genau eine andere Karte.',
-        )
-  if (cards.some(({ rank }) => rank !== cards[0]?.rank))
-    return t(
-      'A combo needs cards of the same number.',
-      'Eine Kombo braucht Karten mit derselben Zahl.',
-    )
-  if (sumOf(cards) > MOST_TOGETHER)
-    return t(
-      `A combo may add up to ${MOST_TOGETHER} at most.`,
-      `Eine Kombo darf zusammen höchstens ${MOST_TOGETHER} ergeben.`,
-    )
-  return null
-}
+export const playBlocked = (cards: readonly InfernoCard[]) => comboBlocked(cards, MOST_TOGETHER)
 
 const withoutJester = (cards: readonly InfernoCard[]) => cards.filter(({ rank }) => rank !== 0)
 /** Whether these cards can be added to an attack that lies on the table. Animals never can. */
@@ -386,9 +369,6 @@ export function createInferno(
   }
 }
 
-function setHand(state: InfernoState, player: number, hand: InfernoCard[]) {
-  state.hands = state.hands.map((old, i) => (i === player ? hand : old))
-}
 /** In the order of the ids. Null when the player does not hold them all. */
 function takeFromHand(
   state: InfernoState,
@@ -404,35 +384,6 @@ function takeFromHand(
     hand.filter(({ id }) => !ids.includes(id)),
   )
   return cards
-}
-
-/** One card each around the table, until enough are drawn or nobody has room. */
-function drawCards(state: InfernoState, amount: number): number {
-  const limit = maxHand(state.hands.length)
-  const hands = state.hands.map((hand) => [...hand])
-  const tavern = [...state.tavern]
-  let drawn = 0
-  let player = state.turn
-  while (drawn < amount && tavern.length > 0 && hands.some((hand) => hand.length < limit)) {
-    const hand = hands[player]
-    if (hand && hand.length < limit) {
-      hand.push(tavern.shift()!)
-      drawn++
-    }
-    player = (player + 1) % hands.length
-  }
-  state.hands = hands
-  state.tavern = tavern
-  return drawn
-}
-
-function healFromDiscard(state: InfernoState, amount: number): number {
-  const [shuffled, rng] = shuffle(state.discard, state.rng)
-  const healed = shuffled.slice(0, amount)
-  state.rng = rng
-  state.tavern = [...state.tavern, ...healed]
-  state.discard = shuffled.slice(amount)
-  return healed.length
 }
 
 function startTurn(state: InfernoState, player: number) {
@@ -496,7 +447,7 @@ function strike(state: InfernoState, play: Play) {
   const { heal, draw, damage, shield } = previewAttack(state, play.cards, play.as)
   // Hearts always resolve before diamonds, so healed cards can be drawn at once.
   const healed = heal ? healFromDiscard(state, heal) : 0
-  const drawn = draw ? drawCards(state, draw) : 0
+  const drawn = draw ? drawCards(state, draw, maxHand(state.hands.length)) : 0
   state.damage += damage
   state.played = [...state.played, play]
   state.events.push({ type: 'attack', ...play, damage, healed, drawn, shield })

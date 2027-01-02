@@ -117,7 +117,7 @@ export function viewFor(state: RegicideState, me: number): RegicideView {
 export const valueOf = (card: AnyCard) => (card.rank > 10 ? (card.rank - 9) * 5 : card.rank)
 export const attackOf = (enemy: Card) => (enemy.rank - 9) * 5
 export const healthOf = (enemy: Card) => (enemy.rank - 9) * 10
-export const sumOf = (cards: readonly Card[]) => cards.reduce((sum, c) => sum + valueOf(c), 0)
+export const sumOf = (cards: readonly AnyCard[]) => cards.reduce((sum, c) => sum + valueOf(c), 0)
 export const maxHand = (players: number) => HAND_SIZE[players] ?? 5
 
 type Board = Pick<RegicideState, 'enemy' | 'played' | 'immunityCancelled'>
@@ -137,8 +137,11 @@ export const shieldOf = (board: Board) =>
         .reduce((sum, play) => sum + sumOf(play.cards), 0)
 export const incomingDamage = (board: Board) => Math.max(0, attackOf(board.enemy) - shieldOf(board))
 
-/** Why these cards cannot be played together, or null when they can. */
-export function playBlocked(cards: readonly Card[]): string | null {
+/**
+ * Why these cards cannot be played together, or null when they can. Cards of the same number may add
+ * up to `most`.
+ */
+export function playBlocked(cards: readonly AnyCard[], most = 10): string | null {
   if (cards.length === 0) return t('Choose a card to play.', 'Wähle eine Karte zum Spielen.')
   if (cards.length === 1) return null
   if (cards.some((c) => c.rank === 0))
@@ -155,8 +158,11 @@ export function playBlocked(cards: readonly Card[]): string | null {
       'A combo needs cards of the same number.',
       'Eine Kombo braucht Karten mit derselben Zahl.',
     )
-  if (sumOf(cards) > 10)
-    return t('A combo may add up to 10 at most.', 'Eine Kombo darf zusammen höchstens 10 ergeben.')
+  if (sumOf(cards) > most)
+    return t(
+      `A combo may add up to ${most} at most.`,
+      `Eine Kombo darf zusammen höchstens ${most} ergeben.`,
+    )
   return null
 }
 
@@ -247,7 +253,15 @@ export function createRegicide(seed: number, players = 1): RegicideState {
   }
 }
 
-function setHand(state: RegicideState, player: number, hand: Card[]) {
+/** The part of the table that Inferno has as well. */
+interface RoyalTable<C> {
+  rng: number
+  hands: C[][]
+  tavern: C[]
+  discard: C[]
+  turn: number
+}
+export function setHand<C>(state: Pick<RoyalTable<C>, 'hands'>, player: number, hand: C[]) {
   state.hands = state.hands.map((h, i) => (i === player ? hand : h))
 }
 
@@ -263,8 +277,8 @@ function takeFromHand(state: RegicideState, ids: readonly string[]): Card[] | nu
   return cards
 }
 
-function drawCards(state: RegicideState, amount: number): number {
-  const limit = maxHand(state.hands.length)
+/** One card each around the table, until enough are drawn or nobody has room. */
+export function drawCards<C>(state: RoyalTable<C>, amount: number, limit: number): number {
   const hands = state.hands.map((hand) => [...hand])
   const tavern = [...state.tavern]
   let drawn = 0
@@ -282,7 +296,7 @@ function drawCards(state: RegicideState, amount: number): number {
   return drawn
 }
 
-function healFromDiscard(state: RegicideState, amount: number): number {
+export function healFromDiscard<C>(state: RoyalTable<C>, amount: number): number {
   const [shuffled, rng] = shuffle(state.discard, state.rng)
   const healed = shuffled.slice(0, amount)
   state.rng = rng
@@ -369,7 +383,7 @@ export function playRegicide(
       const preview = previewAttack(state, cards)
       // Hearts always resolve before diamonds, so healed cards can be drawn at once.
       const healed = preview.heal ? healFromDiscard(state, preview.heal) : 0
-      const drawn = preview.draw ? drawCards(state, preview.draw) : 0
+      const drawn = preview.draw ? drawCards(state, preview.draw, maxHand(state.hands.length)) : 0
       state.damage += preview.damage
       state.events.push({
         type: 'attack',
@@ -429,7 +443,7 @@ export function playRegicide(
       state.discard = [...state.discard, ...handOf(state)]
       setHand(state, state.turn, [])
       state.jestersUsed += 1
-      drawCards(state, maxHand(1))
+      drawCards(state, maxHand(1), maxHand(1))
       state.events.push({ type: 'refill', player: state.turn })
       if (state.phase === 'play') startTurn(state, state.turn)
       else startSuffering(state)

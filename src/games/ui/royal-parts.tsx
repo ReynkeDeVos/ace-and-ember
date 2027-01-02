@@ -5,9 +5,12 @@ import type { ReactNode } from 'react'
 import { CardBack, CardFace } from '#/components/card-face'
 import { Change } from '#/components/change'
 import { Pile } from '#/components/deck'
+import { Ending, ToAllGames, type Score } from '#/components/ending'
 import { BackToTable } from '#/components/game-frame'
 import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
+import { Button } from '#/components/ui/button'
 import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
+import { medals } from '#/games/best-score'
 import { cardName, rankLabel, suitName, type AnyCard, type AnySuit } from '#/games/cards'
 import type { GameId } from '#/games/catalog'
 import type { InfernoView } from '#/games/inferno'
@@ -26,11 +29,73 @@ export const sorted = <C extends AnyCard>(cards: readonly C[]) =>
     (a, b) => a.rank - b.rank || (a.suit && b.suit ? ORDER[a.suit] - ORDER[b.suit] : 0),
   )
 
+type RoyalView = RegicideView | InfernoView
+
+/** Who was cut down by the last move. A royal that is hit exactly changes sides instead. */
+export const fallenIn = ({ events, phase }: Pick<RoyalView, 'events' | 'phase'>): AnyCard | null =>
+  events.flatMap((event) =>
+    event.type === 'defeated' && (!event.exact || phase === 'won') ? [event.enemy] : [],
+  )[0] ?? null
+
+/** What an attack brings besides its damage. */
+export const gainsOf = ({ healed, drawn, shield }: Record<'healed' | 'drawn' | 'shield', number>) =>
+  [
+    healed > 0 && t(`recovered ${healed}`, `${healed} zurückgeholt`),
+    drawn > 0 && t(`drew ${drawn}`, `${drawn} gezogen`),
+    shield > 0 && t(`blocked ${shield}`, `${shield} abgewehrt`),
+  ].filter((part) => part !== false)
+
 /** How far everybody came, for the last scene. */
 export const royalsBeaten = (value: number, all: number) => ({
   value,
   label: t(`of ${all} royals defeated`, `von ${all} Adligen besiegt`),
 })
+
+/** The last scene of a game for one. */
+export function RoyalEnding({
+  game,
+  view: { phase, enemy, jestersUsed },
+  beaten,
+  last,
+  wonText,
+  onRestart,
+}: {
+  game: GameId
+  view: Pick<RoyalView, 'phase' | 'enemy' | 'jestersUsed'>
+  beaten: Score
+  last: ReactNode
+  wonText: string
+  onRestart: () => void
+}) {
+  const won = phase === 'won'
+  return (
+    <Ending
+      won={won}
+      title={
+        won
+          ? (medals()[jestersUsed] ?? t('Victory', 'Sieg'))
+          : t('You have fallen', 'Du bist gefallen')
+      }
+      last={last}
+      scores={[beaten]}
+      hero={<CardFace card={enemy} game={game} className="shadow-lift" />}
+      actions={
+        <>
+          <ToAllGames />
+          <Button size="large" onClick={onRestart}>
+            {t('Play again', 'Noch einmal')}
+          </Button>
+        </>
+      }
+    >
+      <p>
+        {won
+          ? wonText
+          : t(`The ${cardName(enemy)} was too strong.`, `${cardName(enemy)} war zu stark.`)}
+      </p>
+    </Ending>
+  )
+}
 
 /** What hearts bring back, and how many cards there are when they are fewer. Null when not yet sure. */
 export function recovers(heal: number, there: number | null) {
@@ -231,6 +296,37 @@ const nextName = ({ rank }: AnyCard) =>
       ? t('Next Queen', 'Nächste Dame')
       : t('Next King', 'Nächster König')
 
+/** The edge of the stage glows red while you have to pay for a hit. */
+export function ThreatEdge() {
+  return (
+    <span
+      data-threat=""
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-20 animate-threat shadow-[inset_0_0_2.25rem_var(--color-danger),inset_0_0_0.6rem_var(--color-danger)] wide:shadow-[inset_0_0_5rem_var(--color-danger),inset_0_0_1rem_var(--color-danger)]"
+    />
+  )
+}
+
+/** The places of the hand where no card lies. */
+export function FreePlaces({ count }: { count: number }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, i) => (
+        <span
+          // oxlint-disable-next-line react/no-array-index-key
+          key={i}
+          data-free=""
+          aria-hidden="true"
+          className="card-place rounded-card border-2 border-dashed border-paper/20"
+        />
+      ))}
+      {count > 0 && (
+        <span className="sr-only">{t(`Room for ${count} more`, `Noch Platz für ${count}`)}</span>
+      )}
+    </>
+  )
+}
+
 /** What a number becomes with the chosen cards. */
 export function After({ value }: { value: number }) {
   return (
@@ -268,7 +364,7 @@ export function PassOn({
 
 /** Whose seat the royal hits, and for how much. Without a number the shield stopped all of it. */
 export function hitOn(
-  { phase, turn, events }: Pick<RegicideView | InfernoView, 'phase' | 'turn' | 'events'>,
+  { phase, turn, events }: Pick<RoyalView, 'phase' | 'turn' | 'events'>,
   damage: number,
 ) {
   const last = events.at(-1)?.type
@@ -513,5 +609,179 @@ export function PilesField({
         {children}
       </Drawer>
     </div>
+  )
+}
+
+/** The same on a phone: a strip of small cards, and both piles beside it. */
+export function PlayedStrip({
+  game,
+  cards,
+  open,
+  nameOf,
+  view,
+  dealt,
+  next,
+  children,
+}: {
+  game: GameId
+  cards: readonly AnyCard[]
+  /** They do not count yet, so they stand out. */
+  open?: readonly AnyCard[]
+  nameOf: (card: AnyCard) => string
+  view: Pick<RoyalView, 'events' | 'tavernCount' | 'discard'>
+  dealt: boolean
+  /** What both piles become with the chosen cards. Null where that is not sure yet. */
+  next: { tavern: number; discard: number | null } | null
+  /** The drawer with everything that lies there. */
+  children: ReactNode
+}) {
+  const all = open ? [...cards, ...open] : cards
+  const blow = view.events.find((event) => event.type === 'attack')
+  return (
+    <div className="mt-2 flex h-11 shrink-0 items-center gap-3 px-4">
+      <div
+        role="group"
+        aria-label={t('Played against this enemy', 'Gegen diesen Gegner gespielt')}
+        className="flex h-full min-w-0 flex-1 gap-0.5"
+      >
+        {all.length === 0 && (
+          <p className="self-center text-base leading-tight text-paper-dim">
+            {t('No cards played', 'Nichts gespielt')}
+          </p>
+        )}
+        {all.map((card) => (
+          <span
+            key={card.id}
+            role="img"
+            aria-label={nameOf(card)}
+            style={travels(card.id, 'played')}
+            className={cn(
+              'h-full w-8 shrink rounded-card',
+              // Mages and friends bring more cards into one attack.
+              game === 'inferno' ? 'min-w-4' : 'min-w-5',
+              open?.includes(card) && 'outline-2 outline-light',
+            )}
+          >
+            <CardFace card={card} game={game} />
+          </span>
+        ))}
+      </div>
+      <Drawer>
+        <DrawerTrigger className="min-h-11 shrink-0 text-right text-base leading-tight">
+          <span className="grid grid-cols-[auto_auto] items-center gap-x-2.5">
+            <span className="relative row-span-2 h-10 w-7">
+              {dealt && <Pile game={game} empty={view.tavernCount === 0} className="size-full" />}
+              {blow && blow.healed > 0 && (
+                <PassOn
+                  key={`back ${JSON.stringify(view.events)}`}
+                  game={game}
+                  count={blow.healed}
+                  suit="hearts"
+                  from="6rem 2rem"
+                  to="0 0"
+                />
+              )}
+            </span>
+            <span className="relative block">
+              <Change value={view.tavernCount} className="-top-2 right-full mr-1" />
+              <strong className="lining-nums tabular-nums">{view.tavernCount}</strong>
+              {next && next.tavern !== view.tavernCount && <After value={next.tavern} />}{' '}
+              {t('in the tavern', 'in der Taverne')}
+            </span>
+            <span
+              data-pile="discard"
+              className="relative block underline decoration-paper/50 underline-offset-3"
+            >
+              <Change value={view.discard.length} className="-top-1 right-full mr-1" />
+              <strong className="lining-nums tabular-nums">{view.discard.length}</strong>
+              {next?.discard != null && next.discard !== view.discard.length && (
+                <After value={next.discard} />
+              )}{' '}
+              {t('discarded', 'abgelegt')}
+            </span>
+          </span>
+        </DrawerTrigger>
+        {children}
+      </Drawer>
+    </div>
+  )
+}
+
+/** The drawer of the discard pile. */
+export function PilesDrawer({
+  game,
+  view: { castleCount, tavernCount, discard },
+  nameOf,
+  top,
+  children,
+}: Pick<Parameters<typeof PileList>[0], 'game' | 'nameOf' | 'top'> & {
+  view: Pick<RoyalView, 'castleCount' | 'tavernCount' | 'discard'>
+  /** More piles of this game. */
+  children?: ReactNode
+}) {
+  return (
+    <DrawerContent
+      title={t('The piles', 'Die Stapel')}
+      description={t(
+        `${castleCount} in the castle, ${tavernCount} in the tavern.`,
+        `${castleCount} im Schloss, ${tavernCount} in der Taverne.`,
+      )}
+      footer={<BackToTable />}
+    >
+      <PileList
+        game={game}
+        title={t('Discarded', 'Abgelegt')}
+        empty={t(
+          'Nothing yet. Hearts bring cards back from here.',
+          'Noch nichts. Herz holt Karten von hier zurück.',
+        )}
+        cards={discard}
+        nameOf={nameOf}
+        top={top}
+      />
+      {children}
+    </DrawerContent>
+  )
+}
+
+export function PileList({
+  game,
+  title,
+  empty,
+  cards,
+  nameOf,
+  top = false,
+}: {
+  game: GameId
+  title: string
+  empty: string
+  cards: readonly AnyCard[]
+  nameOf: (card: AnyCard) => string
+  /** Says which card lies on top, because the enemy takes that one. */
+  top?: boolean | undefined
+}) {
+  const first = cards.at(-1)
+  return (
+    <>
+      <h3 className="mt-5 text-2xl">{title}</h3>
+      {first ? (
+        <>
+          {top && (
+            <p className="text-lg">
+              {t(`On top: ${nameOf(first)}`, `Oben liegt: ${nameOf(first)}`)}
+            </p>
+          )}
+          <ul className="mt-2 grid grid-cols-6 gap-2">
+            {sorted(cards).map((card) => (
+              <li key={card.id} aria-label={nameOf(card)} className="aspect-[5/7]">
+                <CardFace card={card} game={game} />
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="mt-1 text-lg">{empty}</p>
+      )}
+    </>
   )
 }
