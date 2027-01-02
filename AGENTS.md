@@ -13,15 +13,17 @@ Only what the code does not say by itself. `PRODUCT.md` holds what each game doe
 - **Rules are plain functions** of state and action. Phone, server, computer players and lessons share them. Chance comes from the seed in the state, so every game can be repeated.
 - **Two languages, side by side:** `t(english, german)`, inside `spoken` where it is not in a function. The server speaks both at once.
 - **The free plan of Cloudflare** counts stored rows. A move at a shared table writes one.
-- **The start page** loads no board and no rules. They come once it stands.
+- **The start page** waits for no board and no rule text. What the boards share comes once it stands.
 - **52 Duels** is sold. Its sheets, heroes and wording stay out of this public repository, and so does every password.
 
 ## A new game
 
-The type check finds most places once the name stands in `src/games/catalog.ts`. These it does not find:
+The type check finds most places once the name stands in `src/games/catalog.ts`. These it does not find, and most tests pass over them in silence:
 
 - `src/games/follow.ts` and `src/games/ui/spotlight.tsx`: cards that others play from a hidden hand, shown large, with a sentence. Forgotten, they stay unseen or get the words of Cuttle.
+- `src/games/ui/lesson-player.tsx`: `SOLO`. Forgotten, the lesson of a game for one breaks when it is opened.
 - `src/games/ui/table-setup.tsx`: its options. `src/lessons/topics.ts`: lessons beyond the first.
+- `src/routes/index.tsx`: `statusOf`, what the start page says of a running game. `src/games/catalog.ts`: `valueFor`, the number printed on a card.
 - `src/styles.css`: its five colours and its beat under `data-game`. `src/lib/mat.ts`: if it gets a play mat.
-- `test/bot-games.ts`, `test/chatter.test.ts`, `test/company.test.ts`: its name in the lists, or the computer plays it unchecked.
+- `test/`: its name in the lists of `bot-games.ts`, `bots-knowledge.test.ts` (nobody sees a hidden card), `chatter.test.ts`, `company.test.ts` and `values.test.ts`.
 - `README.md`, `PRODUCT.md`, `DESIGN.md`.

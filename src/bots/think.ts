@@ -48,6 +48,7 @@ export function think(
   {
     seat,
     until = Infinity,
+    // oxlint-disable-next-line no-restricted-properties
     random = Math.random,
     most = MOST[level],
   }: {

@@ -40,12 +40,15 @@ export function chooseRemark(
   now: number,
 ): { remark: number; line: number } | null {
   const most = Math.max(0, ...remarks.map(({ weight }) => weight))
+  // Small talk changes nothing in the game, so it may be different every time.
+  // oxlint-disable-next-line no-restricted-properties
   if (most === 0 || now - talked.at < QUIET[most]! || Math.random() > CHANCE[most]!) return null
   const fresh = remarks.flatMap(({ weight, lines }, remark) =>
     weight < most
       ? []
       : lines.flatMap((text, line) => (talked.lines.includes(text) ? [] : [{ remark, line }])),
   )
+  // oxlint-disable-next-line no-restricted-properties
   return fresh[Math.floor(Math.random() * fresh.length)] ?? null
 }
 
