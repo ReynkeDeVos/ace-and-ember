@@ -658,6 +658,7 @@ function Piles({ view, dealt, choice }: { view: InfernoView; dealt: boolean; cho
       dealt={dealt}
       tavern={view.tavernCount}
       discard={view.discard}
+      fallen={fallenIn(view)}
       next={previewPiles(view, choice)}
       back={
         blow && blow.healed > 0 ? { key: JSON.stringify(view.events), count: blow.healed } : null
@@ -773,7 +774,7 @@ function Helpers({
       dim={playing && !choice.fits(card)}
       disabled={disabled || !playing}
       onClick={() => choice.toggle(card)}
-      className={mat ? 'card-place max-w-20 min-w-[44px]' : 'h-full w-11 min-w-[44px]'}
+      className={mat ? 'aspect-[5/7] h-full min-w-[44px] shrink' : 'h-full w-11 min-w-[44px]'}
     />
   ))
   if (mat)
@@ -840,7 +841,7 @@ function JesterButton({
         disabled={disabled}
         aria-label={t('Attack with a Jester', 'Mit einem Narren angreifen')}
         data-jester="any"
-        className="h-full w-11 shrink-0 max-[460px]:w-[44px] mat:card-place mat:max-w-20 mat:min-w-[44px] mat:shrink"
+        className="h-full w-11 shrink-0 max-[460px]:w-[44px] mat:aspect-[5/7] mat:w-auto mat:min-w-[44px] mat:shrink"
       >
         <CardFace card={joker()} game="inferno" />
       </DrawerTrigger>

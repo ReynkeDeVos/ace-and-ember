@@ -184,7 +184,7 @@ export function CuttleBoard({
             'grid min-h-0 flex-1 gap-3 px-3',
             mat === 'wide'
               ? 'grid-cols-[minmax(0,1fr)_20rem] grid-rows-2'
-              : 'grid-rows-[minmax(0,1fr)_11.5rem_minmax(0,1fr)]',
+              : 'grid-rows-[minmax(0,1fr)_minmax(0,0.85fr)_minmax(0,1fr)]',
           )}
         >
           <div className={cn('grid min-h-0 gap-3', foes.length > 1 && 'grid-cols-2')}>
@@ -224,7 +224,7 @@ export function CuttleBoard({
           'flex min-h-0 flex-col px-3 pt-2 short:pt-1',
           foes.length > 1 ? 'flex-4' : 'flex-5 wide:flex-4',
           source && mine && 'short:flex-6',
-          'mat:h-[min(14rem,27dvh)] mat:flex-none',
+          'mat:h-[min(14rem,27dvh)] mat:flex-none tall:h-[min(14rem,23dvh)]',
         )}
       >
         {source && mine && (
@@ -575,6 +575,7 @@ function Realm({
   const open = seat !== view.me && player.hand
   /** Two enemies share the width. */
   const small = foe && view.seats > 2
+  const shares = small || view.seats === 4
   const cards = [...player.points, ...player.royals]
   const placed = (place: CuttlePlace) => (
     <Place
@@ -590,12 +591,15 @@ function Realm({
   const hand = open && (
     <ul
       aria-label={t(`${name} holds`, `${name}: Handkarten`)}
+      style={{
+        '--each': fitting(player.handCount, '5.5rem'),
+      }}
       className={cn(
         'ml-auto flex min-w-0 pl-3 mat:ml-0 mat:min-h-0 mat:flex-1 mat:pl-0',
         // Every suit stays in sight, in two rows or, where more of you share the mat, as flat cards.
         view.seats === 2
-          ? 'mat:flex-wrap mat:content-start mat:gap-1'
-          : 'mat:grid mat:auto-rows-[minmax(0,1.75rem)] mat:grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] mat:gap-1',
+          ? 'mat:@container-size mat:flex-wrap mat:content-start mat:gap-1'
+          : 'mat:grid mat:auto-rows-[minmax(0,1.75rem)] mat:grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] mat:gap-1',
       )}
     >
       {sorted(player.hand ?? []).map((card) => (
@@ -605,7 +609,7 @@ function Realm({
           className={cn(
             'aspect-[5/7] h-full max-h-14 min-w-3 shrink self-end last:shrink-0 mat:max-h-32',
             view.seats === 2
-              ? 'mat:h-[calc(50%-0.125rem)] mat:shrink-0'
+              ? 'mat:h-auto mat:max-h-none mat:w-(--each) mat:shrink-0'
               : 'mat:aspect-auto mat:min-w-0 mat:self-stretch',
           )}
         >
@@ -673,18 +677,22 @@ function Realm({
         <div
           className={cn(
             'grid min-h-0 flex-1 gap-2',
-            open ? 'grid-cols-3' : 'grid-cols-[minmax(0,3fr)_minmax(0,2fr)]',
+            open
+              ? shares
+                ? 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)]'
+                : 'grid-cols-3'
+              : 'grid-cols-[minmax(0,3fr)_minmax(0,2fr)]',
           )}
         >
           <Field title={t('Points', 'Punkte')}>
-            <PlacesRow count={player.points.length}>{player.points.map(placed)}</PlacesRow>
+            <PlacesRow places={player.points}>{player.points.map(placed)}</PlacesRow>
           </Field>
           <Field
             title={
               view.seats > 2 ? t('Lasting', 'Bleibend') : t('Lasting cards', 'Bleibende Karten')
             }
           >
-            <PlacesRow count={player.royals.length}>{player.royals.map(placed)}</PlacesRow>
+            <PlacesRow places={player.royals}>{player.royals.map(placed)}</PlacesRow>
           </Field>
           {open && (
             <Field title={view.seats > 2 ? t('Hand', 'Hand') : t('Open hand', 'Offene Hand')}>
@@ -716,10 +724,30 @@ function Realm({
   )
 }
 
-/** Places side by side on the play mat. With many of them the row moves sideways. */
-const PlacesRow = ({ count, children }: { count: number; children: ReactNode }) => (
+const widest = (count: number, rows: number) => {
+  const across = Math.max(1, Math.ceil(count / rows))
+  return `min((100cqh - ${rows - 1} * 0.25rem) / ${rows} * 5 / 7, (100cqw - ${across - 1} * 0.25rem - 1px) / ${across})`
+}
+
+/** The widest card of which so many fit, in one row or in two. */
+const fitting = (count: number, most: string) =>
+  `min(${most}, max(${widest(count, 1)}, ${widest(count, 2)}))`
+
+/** Places side by side on the play mat. */
+const PlacesRow = ({
+  places,
+  children,
+}: {
+  places: readonly CuttlePlace[]
+  children: ReactNode
+}) => (
   <div
-    className={cn('flex min-h-0 flex-1 items-end gap-2', count > 4 && '-m-1 overflow-x-auto p-1')}
+    style={{ '--each': fitting(places.length, '8.5rem') }}
+    className={cn(
+      '@container-size -m-1 flex min-h-0 flex-1 flex-wrap content-end gap-1 overflow-y-auto p-1',
+      // A thief sticks out below.
+      places.some(({ thieves }) => thieves.length > 0) && 'pb-3',
+    )}
   >
     {children}
   </div>
@@ -778,7 +806,7 @@ function Place({
   return (
     <span
       className={cn(
-        'relative h-full max-h-28 shrink mat:max-h-48',
+        'relative h-full max-h-28 shrink mat:h-[calc(var(--each)*1.4)] mat:max-h-full mat:shrink-0',
         both ? 'flex min-w-[92px] items-end gap-1' : 'block aspect-[5/7] min-w-8',
         !both && aims.has(target) && 'min-w-[44px]',
       )}

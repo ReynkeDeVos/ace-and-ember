@@ -432,6 +432,7 @@ export function PilesField({
   dealt,
   tavern,
   discard,
+  fallen,
   next,
   back,
   children,
@@ -440,6 +441,8 @@ export function PilesField({
   dealt: boolean
   tavern: number
   discard: readonly AnyCard[]
+  /** Who was just cut down. It lies here once its two halves are gone. */
+  fallen: AnyCard | null
   /** What both become with the chosen cards. Null where that is not sure yet. */
   next: { tavern: number; discard: number | null } | null | undefined
   /** How many cards hearts have just brought back. The key starts it again. */
@@ -485,8 +488,8 @@ export function PilesField({
               {top && (
                 <span
                   key={top.id}
-                  style={travels(top.id, 'played')}
-                  className="absolute -inset-0.5"
+                  style={top.id === fallen?.id ? undefined : travels(top.id, 'still')}
+                  className={cn('absolute -inset-0.5', top.id === fallen?.id && 'animate-after')}
                 >
                   <CardFace card={top} game={game} />
                 </span>

@@ -210,7 +210,7 @@ export function ActionPanel({
         </p>
         <div
           className={cn(
-            'mt-1 grid auto-cols-fr grid-flow-col gap-3 mat:wide:mt-0 mat:wide:auto-cols-[minmax(13rem,auto)]',
+            'mt-1 grid auto-cols-fr grid-flow-col gap-3 mat:wide:mt-0 mat:wide:auto-cols-[minmax(13rem,auto)] mat:wide:has-[>:nth-child(4)]:auto-cols-[8.5rem]',
             aside && (coach ? 'pl-21 tight:pl-15' : 'pl-28'),
           )}
         >

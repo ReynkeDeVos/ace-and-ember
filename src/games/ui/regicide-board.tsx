@@ -455,6 +455,7 @@ function Piles({
       dealt={dealt}
       tavern={view.tavernCount}
       discard={view.discard}
+      fallen={fallenIn(view)}
       next={preview && previewPiles(view, chosen, preview)}
       back={
         blow && blow.healed > 0 ? { key: JSON.stringify(view.events), count: blow.healed } : null

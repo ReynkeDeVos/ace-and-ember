@@ -616,7 +616,7 @@ function Piles({ view }: { view: Duel52View }) {
           className={cn(place, 'rounded-card border-2 border-dashed border-paper/20')}
         >
           {top && (
-            <span key={top.id} style={travels(top.id, 'played')} className="absolute -inset-0.5">
+            <span key={top.id} style={travels(top.id, 'still')} className="absolute -inset-0.5">
               <CardFace card={top} game="duel52" />
             </span>
           )}

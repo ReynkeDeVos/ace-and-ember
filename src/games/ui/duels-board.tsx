@@ -24,6 +24,7 @@ import {
   type DuelsEvent,
   type DuelsFighter,
   type DuelsView,
+  mostAt,
 } from '#/games/duels'
 import { HERO_IDS, HEROES, NEMESIS_SUITS, type HeroId } from '#/games/duels-heroes'
 import { useCoach } from '#/lib/coach'
@@ -277,7 +278,7 @@ function Arena({
             mat === 'wide'
               ? 'flex-[2.7] grid-cols-[17.5rem_repeat(4,minmax(0,1fr))] grid-rows-[minmax(0,1fr)_minmax(0,1.05fr)]'
               : cn(
-                  'gap-y-2 grid-cols-2 grid-rows-[auto_repeat(4,minmax(0,1fr))_auto]',
+                  'gap-y-2 grid-cols-2 grid-rows-[auto_repeat(4,minmax(min-content,1fr))_auto]',
                   coached ? 'flex-[6]' : 'flex-[4.6]',
                 ),
           )}
@@ -896,7 +897,10 @@ function AbilityField({
         <span
           className={cn(
             'min-w-0 content-start gap-1 text-base leading-[1.1] wide:shrink-0 tall:flex-1 tall:gap-0.5',
-            tight ? 'flex flex-wrap gap-x-3! wide:flex-col' : 'grid',
+            tight
+              ? 'flex flex-wrap gap-x-3! wide:flex-col'
+              : // A lower tablet has no room for a line each either.
+                'grid [@media(max-height:1060px)]:tall:flex [@media(max-height:1060px)]:tall:flex-wrap [@media(max-height:1060px)]:tall:gap-x-3',
           )}
         >
           {steps.map(({ at }) => (
@@ -910,7 +914,7 @@ function AbilityField({
               )}
             >
               <span className="grid h-[1.15em] min-w-[1.15em] shrink-0 place-content-center rounded-xs font-extrabold lining-nums outline-1 outline-current/50">
-                {at}
+                {fighter.nemesis && at === mostAt(fighter, slot) ? `${at}+` : at}
               </span>
               <span>{effectText(effectAt(fighter, slot, at) ?? {})}</span>
             </span>

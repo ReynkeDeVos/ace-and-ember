@@ -13,10 +13,10 @@ const MATS: ReadonlySet<GameId> = new Set([
 ])
 export const hasMat = (game: GameId) => MATS.has(game)
 
-/** The same as `wide` and `tall` in styles.css. */
+/** The same as the variants `mat` and `tall` in styles.css. */
 const QUERIES = {
-  wide: '(min-width: 900px) and (min-height: 600px) and (min-aspect-ratio: 5 / 4)',
-  tall: '(min-width: 700px) and (min-height: 900px) and (max-aspect-ratio: 1249 / 1000)',
+  wide: '(min-width: 1000px) and (min-height: 640px) and (min-aspect-ratio: 5 / 4)',
+  tall: '(min-width: 740px) and (min-height: 900px) and (aspect-ratio < 5 / 4)',
 }
 export type Mat = keyof typeof QUERIES
 

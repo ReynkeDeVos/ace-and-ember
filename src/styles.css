@@ -110,7 +110,7 @@
 }
 /* A play mat takes the whole screen, and the piles lie closer to the royal. */
 :root:has([data-mat]) {
-  @variant wide {
+  @media (min-width: 1000px) and (min-height: 640px) and (min-aspect-ratio: 5 / 4) {
     --stage: 84rem;
     --to-tavern: 26rem;
     --to-tavern-down: 0rem;
@@ -366,12 +366,12 @@
 /* A desktop, or a tablet on its side: the table spreads out instead of standing upright. */
 @custom-variant wide (@media (min-width: 900px) and (min-height: 600px) and (min-aspect-ratio: 5 / 4));
 
-/* A tablet held upright. Keep `wide` and `tall` the same as in lib/mat.ts. */
-@custom-variant tall (@media (min-width: 700px) and (min-height: 900px) and (max-aspect-ratio: 1249 / 1000));
-/* Either of them, in a game with a play mat. */
+/* A tablet held upright. */
+@custom-variant tall (@media (min-width: 740px) and (min-height: 900px) and (aspect-ratio < 5 / 4));
+/* A game with a play mat: upright, or across where `wide` has room for it. Keep both the same as in lib/mat.ts. */
 @custom-variant mat {
-  @media (min-width: 900px) and (min-height: 600px) and (min-aspect-ratio: 5 / 4),
-    (min-width: 700px) and (min-height: 900px) and (max-aspect-ratio: 1249 / 1000) {
+  @media (min-width: 1000px) and (min-height: 640px) and (min-aspect-ratio: 5 / 4),
+    (min-width: 740px) and (min-height: 900px) and (aspect-ratio < 5 / 4) {
     &:where([data-mat] *) {
       @slot;
     }

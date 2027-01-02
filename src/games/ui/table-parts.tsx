@@ -68,6 +68,8 @@ export function Players({
   /** The line below the name. */
   children: (seat: number) => ReactNode
 }) {
+  // Alone you play both sides, and the first one lies below.
+  const own = Math.max(me, 0)
   return (
     <ul
       className={cn(
@@ -82,7 +84,7 @@ export function Players({
           // oxlint-disable-next-line react/no-array-index-key
           key={i}
           aria-current={turn === i}
-          style={stacked ? { order: (i - me - 1 + seats.length) % seats.length } : undefined}
+          style={stacked ? { order: (i - own - 1 + seats.length) % seats.length } : undefined}
           data-pile={`seat-${i}`}
           data-holds={i === me ? undefined : holds?.[i]}
           data-voice={seat.name}
