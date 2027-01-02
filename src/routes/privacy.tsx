@@ -57,6 +57,10 @@ function Privacy() {
           {t(
             'The storage of your browser holds your games, your records, the lessons you have finished, your settings, your table name and a random number that keeps your seat at a table.',
             'Im Speicher deines Browsers liegen deine Spiele, deine Rekorde, deine geschafften Lektionen, deine Einstellungen, dein Name am Tisch und eine Zufallszahl, die dir deinen Platz am Tisch freihält.',
+          )}{' '}
+          {t(
+            'It also holds a copy of the site with its pictures and sounds, so you can play without a connection.',
+            'Dazu kommt eine Kopie der Seite mit Bildern und Geräuschen, damit du auch ohne Verbindung spielen kannst.',
           )}
         </p>
         <p>{t('There are up to four cookies:', 'Dazu kommen bis zu vier Cookies:')}</p>

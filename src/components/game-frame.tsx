@@ -17,6 +17,7 @@ import { t } from '#/lib/language'
 import { hasMat } from '#/lib/mat'
 import { isShuffling, leaveTable, watchShuffling } from '#/lib/motion'
 import { setScene } from '#/lib/music'
+import { keepGame } from '#/lib/offline'
 
 /** The stage around a table: fills the phone once and never scrolls. */
 export function GameFrame({
@@ -43,6 +44,7 @@ export function GameFrame({
       delete document.documentElement.dataset['game']
     }
   }, [game])
+  useEffect(() => keepGame(game), [game])
   useLayoutEffect(() => leaveTable, [])
 
   return (

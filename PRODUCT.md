@@ -49,6 +49,7 @@ Mostly portrait phone screens and touch input, sometimes a tablet, a Full HD or 
 - The start page marks every game with a difficulty (easy, medium, hard) and a length in minutes. Both are estimates.
 - Unfinished games are saved on the phone only. Best scores, name and settings are also kept in a cookie. No login.
 - The site stays within Cloudflare's free plan. When its share for the day is used up, only shared tables pause and say so; games against the computer go on.
+- After one visit with a connection every game starts without one: alone, against the computer, on one device, and the lessons. Pictures of a game are kept once it has been opened. Shared tables need a connection and say so, and music is not kept. A new version of the site arrives at the next visit with a connection, never in the middle of a game.
 - Every game has its own background music that can be switched on and off.
 - Music and motion keep the pace of the game: Regicide is slow and leaves room to think, Scoundrel is brisk, Loot the Loop is very fast, and every other game has its own beat. Motion shows what a move caused and never blocks the next touch.
 - The whole site speaks English and German: pages, rules, lessons and what a table says. A switch on the start page changes it at once, without a pause in the music, and before that the browser decides. Both texts stand next to each other in the code, as `t(english, german)`, inside `spoken` where they are not in a function. Names of games stay as they are. Cards show A, B, D, K in German.

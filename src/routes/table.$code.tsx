@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Bot, Share2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { NameField } from '#/components/name-field'
@@ -87,8 +87,18 @@ function Introduce() {
   )
 }
 
+function watchConnection(listener: () => void) {
+  window.addEventListener('online', listener)
+  window.addEventListener('offline', listener)
+  return () => {
+    window.removeEventListener('online', listener)
+    window.removeEventListener('offline', listener)
+  }
+}
+
 function Table({ code, name }: { code: string; name: string }) {
   const { state, locked, spot, onSkip, online, said, refusal, closed, send } = useTable(code, name)
+  const connected = useSyncExternalStore(watchConnection, () => navigator.onLine)
 
   if (closed)
     return <NoTable title={t('Can’t join this table', 'Beitritt nicht möglich')} reason={closed} />
@@ -96,7 +106,14 @@ function Table({ code, name }: { code: string; name: string }) {
     const connecting = (
       <NoTable
         title={t(`Table ${code}`, `Tisch ${code}`)}
-        reason={t('Connecting…', 'Verbindung wird aufgebaut…')}
+        reason={
+          connected
+            ? t('Connecting…', 'Verbindung wird aufgebaut…')
+            : t(
+                'You are offline, and a shared table needs a connection. It opens by itself once you have one.',
+                'Du bist offline, und ein gemeinsamer Tisch braucht eine Verbindung. Sobald du eine hast, geht er von selbst auf.',
+              )
+        }
       />
     )
     return locked ? <PasswordGate game={locked}>{connecting}</PasswordGate> : connecting

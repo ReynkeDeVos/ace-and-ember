@@ -3,6 +3,7 @@ import { Fragment, useEffect, type ReactNode } from 'react'
 
 import { CHOOSE_LANGUAGE, t, useLanguage } from '#/lib/language'
 import { startMusic } from '#/lib/music'
+import { startOffline } from '#/lib/offline'
 import { startProfileSync } from '#/lib/profile'
 import { startSound } from '#/lib/sound'
 
@@ -41,10 +42,12 @@ function Shell({ children }: { children: ReactNode }) {
     const stopSync = startProfileSync()
     const stopMusic = startMusic()
     const stopSound = startSound()
+    const stopOffline = startOffline()
     return () => {
       stopSync()
       stopMusic()
       stopSound()
+      stopOffline()
     }
   }, [])
   return (

@@ -6,6 +6,8 @@ import { redact } from '@tanstack/redact/vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 
+import { offlineCopy } from './src/offline/build.ts'
+
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_IMPRINT_')
   const isMissing = ['NAME', 'ADDRESS', 'EMAIL'].some((key) => !env[`VITE_IMPRINT_${key}`])
@@ -27,6 +29,9 @@ export default defineConfig(({ command, mode }) => {
       react(),
       babel({ presets: [reactCompilerPreset()] }),
       redact(),
+      // If the copy on the phones ever does harm: build and deploy once with false. It removes the copy
+      // and itself from every phone at the next visit.
+      offlineCopy(true),
     ],
   }
 })

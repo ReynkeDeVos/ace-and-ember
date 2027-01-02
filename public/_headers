@@ -12,3 +12,7 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
 /sfx/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+
+# It decides which version the phones keep, so a browser asks for it every time.
+/sw.js
+  Cache-Control: no-cache

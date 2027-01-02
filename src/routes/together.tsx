@@ -147,8 +147,8 @@ function TogetherGame({ game }: { game: TableGame }) {
                 {error === 'full' && noTablesToday()}
                 {error === 'open' &&
                   t(
-                    'No connection. Please try again.',
-                    'Keine Verbindung. Versuch es noch einmal.',
+                    'No connection. A shared table needs one.',
+                    'Ohne Verbindung geht kein gemeinsamer Tisch.',
                   )}
               </p>
             </div>
