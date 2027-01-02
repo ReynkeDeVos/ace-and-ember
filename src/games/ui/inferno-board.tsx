@@ -930,7 +930,7 @@ function Moves({
     if (!question)
       return panel(
         t(
-          `${attacker} attacks with ${formed}. The others may add the same number.`,
+          `${does(attacker, 'attack')} with ${formed}. The others may add the same number.`,
           `${tut(attacker, 'greifst', 'greift')} mit ${formed} an. Die anderen dürfen dieselbe Zahl dazulegen.`,
         ),
         <Button disabled>{t('The others are thinking', 'Die anderen überlegen')}</Button>,

@@ -55,6 +55,16 @@ interface EndProps<View> {
   actions: ReactNode
 }
 
+/** For a page that was open while a new version came out, and does not know the form of the game. */
+export const OldPage = () => (
+  <p className="m-auto px-8 text-xl">
+    {t(
+      'There is a newer version. Load the page again.',
+      'Es gibt eine neuere Version. Lade die Seite neu.',
+    )}
+  </p>
+)
+
 function duelTable<View extends { me: number }, Action>({
   viewSchema,
   actionSchema,
@@ -71,15 +81,7 @@ function duelTable<View extends { me: number }, Action>({
   return function DuelTable({ actions, alone = false, final, ...props }: DuelTableProps) {
     const view = viewSchema.safeParse(props.view).data
     const moves = actionSchema.array().safeParse(props.moves).data
-    if (!view || !moves)
-      return (
-        <p className="m-auto px-8 text-xl">
-          {t(
-            'There is a newer version. Load the page again.',
-            'Es gibt eine neuere Version. Lade die Seite neu.',
-          )}
-        </p>
-      )
+    if (!view || !moves) return <OldPage />
     const end = (final === undefined ? null : viewSchema.safeParse(final).data) ?? view
     const ended = outcomeOf(end, alone)
     return (

@@ -982,8 +982,8 @@ function UnitCard({
       disabled={disabled}
       aria-pressed={pressed}
       aria-label={t(
-        `${open && role ? role.name : card ? `Closed ${role?.name}` : 'Closed card'}, ${health - damage} of ${health} health${unit.frozen ? ', frozen' : ''}${asleep ? ', asleep' : ''}`,
-        `${open && role ? role.name : card ? `Verdeckt: ${role?.name}` : 'Verdeckte Karte'}, ${health - damage} von ${health} Leben${unit.frozen ? ', eingefroren' : ''}${asleep ? ', schläft' : ''}`,
+        `${open && role ? role.name : card ? `Closed ${role?.name}` : 'Closed card'}, ${health - damage} of ${health} health${unit.frozen ? ', frozen' : ''}${asleep ? ', asleep' : ''}${unit.rushed ? ', cannot turn over yet' : ''}${unit.pair === null ? '' : ', paired'}`,
+        `${open && role ? role.name : card ? `Verdeckt: ${role?.name}` : 'Verdeckte Karte'}, ${health - damage} von ${health} Leben${unit.frozen ? ', eingefroren' : ''}${asleep ? ', schläft' : ''}${unit.rushed ? ', noch nicht aufdeckbar' : ''}${unit.pair === null ? '' : ', im Paar'}`,
       )}
       onClick={onTouch}
       className={cn(

@@ -229,20 +229,16 @@ function CoachSays({ coach: { say, nudged } }: { coach: Coach }) {
         alt=""
         className="absolute bottom-0 left-1 h-22 w-12 object-cover object-bottom"
       />
-      <p
-        key={nudged}
-        aria-live="polite"
-        className={cn(
-          'text-lg leading-tight font-bold tight:text-base',
-          nudged > 0 && 'animate-shake',
-        )}
-      >
-        {say}
-        {nudged > 0 && (
-          <span className="block text-base font-medium">
-            {t('Not that yet. Follow the glow.', 'Noch nicht. Folge dem Leuchten.')}
-          </span>
-        )}
+      {/* It stays, because a screen reader does not read a new one. Only what is in it shakes again. */}
+      <p aria-live="polite" className="text-lg leading-tight font-bold tight:text-base">
+        <span key={nudged} className={cn('block', nudged > 0 && 'animate-shake')}>
+          {say}
+          {nudged > 0 && (
+            <span className="block text-base font-medium">
+              {t('Not that yet. Follow the glow.', 'Noch nicht. Folge dem Leuchten.')}
+            </span>
+          )}
+        </span>
       </p>
     </div>
   )

@@ -571,11 +571,14 @@ export function resultText({ result }: GinView, nameOf: (seat: number) => string
         `Undercut! ${winner} ${result.points} points.`,
         `Unterboten! ${winner} ${result.points} Punkte.`,
       )
-    default:
+    default: {
+      // Gin and an undercut always bring more than one.
+      const one = result.points === 1
       return t(
-        `${does(knocker, 'knock')}. ${winner} ${result.points} points.`,
-        `${tut(knocker, 'klopfst', 'klopft')}. ${winner} ${result.points} Punkte.`,
+        `${does(knocker, 'knock')}. ${winner} ${result.points} ${one ? 'point' : 'points'}.`,
+        `${tut(knocker, 'klopfst', 'klopft')}. ${winner} ${result.points} ${one ? 'Punkt' : 'Punkte'}.`,
       )
+    }
   }
 }
 
