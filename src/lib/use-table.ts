@@ -1,153 +1,65 @@
 import { useEffect, useRef, useState } from 'react'
 
-import type { TableGame } from '#/games/catalog'
-import { shownOf, timeToShow } from '#/games/follow'
-import {
-  noTablesToday,
-  serverMessageSchema,
-  type ClientMessage,
-  type ServerMessage,
-  type Said,
-  type TableState,
-} from '#/games/table-protocol'
-import { isAcross, isExactKill, isOver, TABLES } from '#/games/tables'
-import type { Spot } from '#/games/ui/spotlight'
+import { noTablesToday, serverMessageSchema, type ClientMessage } from '#/games/table-protocol'
 
 import { lock, useUnlocked } from './lock'
 import { whenDealt, withCardMotion } from './motion'
 import { getProfile } from './profile'
+import { createShowing, type Page, type Seen } from './table-showing'
 
-export interface TableConnection {
-  state: TableState | null
-  /** The game of the table, while this phone still has to enter its password. */
-  locked: TableGame | null
-  online: boolean
-  /** The cards that somebody else plays, before their move takes effect. */
-  spot: Spot | null
-  /** Does not look at them any longer. */
+export interface TableConnection extends Seen {
+  /** Does not look at the cards of somebody else any longer. */
   onSkip: () => void
-  /** What the computer players said last. A new list each time. */
-  said: Said[] | null
-  /** The last refused move. */
-  refusal: string | null
   /** Set when this phone cannot sit at the table at all. */
   closed: string | null
   send: (message: ClientMessage) => void
 }
 
 const HEARTBEAT = 20_000
+const PAGE: Page = {
+  now: () => performance.now(),
+  wait: (time) => new Promise((resolve) => setTimeout(resolve, time)),
+  isVisible: () => document.visibilityState === 'visible',
+  whenDealt,
+  withCardMotion,
+}
 
 /** Keeps one socket to the table open, also after the phone was locked. */
 export function useTable(code: string, name: string): TableConnection {
-  const [state, setState] = useState<TableState | null>(null)
-  const [locked, setLocked] = useState<TableGame | null>(null)
+  const [state, setState] = useState<Seen['state']>(null)
+  const [locked, setLocked] = useState<Seen['locked']>(null)
   /** The server looks at the password only when a socket opens, so a right one needs a new socket. */
   const unlocked = useUnlocked()
   const [online, setOnline] = useState(false)
-  const [said, setSaid] = useState<Said[] | null>(null)
+  const [said, setSaid] = useState<Seen['said']>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [closed, setClosed] = useState<string | null>(null)
   const socket = useRef<WebSocket | null>(null)
-  const [spot, setSpot] = useState<Spot | null>(null)
+  const [spot, setSpot] = useState<Seen['spot']>(null)
   const skip = useRef(() => {})
-  /** Nobody waits for the answer to their own move. */
   const acted = useRef(false)
 
   useEffect(() => {
     let done = false
     let failures = 0
     let answered = true
-    let latest: TableState | null = null
     let retry: ReturnType<typeof setTimeout> | undefined
-    let queue = Promise.resolve()
-    /** Somebody ended the game here, and what was still to be shown of it is dropped. */
-    let ended = 0
-    /** Counts the games, so words from one never come up in the next. */
-    let round = 0
-    let over = false
-    /** Ends the time that a move is given. */
-    let hurry = () => {}
-    const pause = (time: number) =>
-      new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, time)
-        hurry = () => {
-          clearTimeout(timer)
-          resolve()
-        }
-      })
-
-    /** The next move of somebody else waits until everybody has their cards. */
-    async function show(
-      message: Exclude<ServerMessage, { type: 'closed' | 'said' }>,
-      ws: WebSocket,
-      came: number,
-    ) {
-      // After the phone was locked there is a new socket, and it brings the whole table at once.
-      const isStale = () =>
-        done || socket.current !== ws || (message.type === 'state' && message.rev < ended)
-      const own = acted.current
-      if (!own) await whenDealt()
-      if (isStale()) return
-      if (message.type === 'refused') {
-        acted.current = false
-        setRefusal(message.reason)
-      } else if (message.type === 'locked') {
-        latest = null
-        setState(null)
-        setLocked(message.gameId)
-        lock()
-      } else {
-        acted.current = false
-        setLocked(null)
-        setOnline(true)
-        // What was said in the last game is not said again in the next one.
-        if (!message.game) setSaid(null)
-        const across =
-          latest !== null && latest.rev !== message.rev && isAcross(latest.game, message.game)
-        const early = came + message.wait - performance.now()
-        if (!across && early > 0 && document.visibilityState === 'visible') {
-          await pause(early)
-        }
-        if (isStale()) return
-        if (!across) setRefusal(null)
-        // Coming to a running table is not a move.
-        const moved = latest !== null && latest.rev !== message.rev && !across
-        const old = moved ? latest?.game : null
-        // "Play again" deals a new game over the one that has ended.
-        const begins = moved && !!message.game && (!old || (isOver(old) && !isOver(message.game)))
-        const seen = latest?.rev ?? 0
-        latest = message
-        // Whoever moved knows the cards, and after a lost connection more than one move may be missing.
-        const shown =
-          old &&
-          !begins &&
-          !own &&
-          message.rev === seen + 1 &&
-          document.visibilityState === 'visible'
-            ? shownOf(message.gameId, old, message.game)
-            : null
-        if (shown) {
-          withCardMotion(() => setSpot({ shown, before: old, after: message.game }))
-          const looked = pause(timeToShow(shown))
-          skip.current = hurry
-          await looked
-          if (isStale()) return setSpot(null)
-        }
-        const change = () => {
-          setSpot(null)
-          setState(message)
-        }
-        // Only a move has cards to show. A friend's signal must not cut off a running animation.
-        if (moved)
-          withCardMotion(change, {
-            beat: isExactKill(message.gameId, old, message.game) ? 'exact' : undefined,
-            cues:
-              old && message.game && !begins ? TABLES[message.gameId].cues(old, message.game) : [],
-            deals: begins,
-          })
-        else change()
-      }
-    }
+    const showing = createShowing(
+      {
+        state: setState,
+        locked(game) {
+          setLocked(game)
+          if (game) lock()
+        },
+        online: setOnline,
+        spot: setSpot,
+        said: setSaid,
+        refusal: setRefusal,
+      },
+      PAGE,
+      acted,
+    )
+    skip.current = showing.skip
 
     function connect() {
       clearTimeout(retry)
@@ -156,7 +68,7 @@ export function useTable(code: string, name: string): TableConnection {
       const ws = new WebSocket(url)
       socket.current = ws
       // What the old socket still had to show is dropped.
-      hurry()
+      showing.drop()
       answered = true
       ws.addEventListener('open', () => {
         failures = 0
@@ -164,41 +76,12 @@ export function useTable(code: string, name: string): TableConnection {
         ws.send(JSON.stringify(join))
       })
       ws.addEventListener('message', (event) => {
-        if (socket.current !== ws) return
+        if (done || socket.current !== ws) return
         answered = true
         if (event.data === 'pong') return
         const message = serverMessageSchema.safeParse(JSON.parse(String(event.data))).data
-        const came = performance.now()
-        if (message?.type === 'closed') {
-          done = true
-          setClosed(message.reason)
-        } else if (message?.type === 'said') {
-          const spokenIn = round
-          // Words hold up no move.
-          void Promise.all([queue, new Promise((resolve) => setTimeout(resolve, message.wait))])
-            .then(whenDealt)
-            .then(
-              () =>
-                !done &&
-                socket.current === ws &&
-                spokenIn === round &&
-                latest?.game &&
-                !isOver(latest.game) &&
-                setSaid(message.said),
-            )
-        } else if (message) {
-          if (message.type === 'state') {
-            if (!message.game) {
-              ended = message.rev
-              hurry()
-            }
-            const overNow = !!message.game && isOver(message.game)
-            if (!message.game || (over && !overNow)) round += 1
-            over = overNow
-          }
-          // One broken message must not stop the ones after it.
-          queue = queue.then(() => show(message, ws, came)).catch(reportError)
-        }
+        if (message?.type === 'closed') close(message.reason)
+        else if (message) showing.take(message)
       })
       ws.addEventListener('close', () => {
         if (socket.current !== ws) return
@@ -214,9 +97,14 @@ export function useTable(code: string, name: string): TableConnection {
     async function askWhy() {
       const response = await fetch('/api/tables').catch(() => null)
       if (response?.status !== 429 || done) return
-      done = true
       clearTimeout(retry)
-      setClosed(noTablesToday())
+      close(noTablesToday())
+    }
+
+    function close(reason: string) {
+      done = true
+      showing.drop()
+      setClosed(reason)
     }
 
     function reconnect() {
@@ -243,6 +131,7 @@ export function useTable(code: string, name: string): TableConnection {
 
     return () => {
       done = true
+      showing.drop()
       clearTimeout(retry)
       clearInterval(heartbeat)
       document.removeEventListener('visibilitychange', onWake)
