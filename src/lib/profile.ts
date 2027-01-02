@@ -16,6 +16,7 @@ import { loopSchema } from '#/games/loop'
 import { regicideSchema } from '#/games/regicide'
 import { scoundrelSchema } from '#/games/scoundrel'
 import { treasureSchema } from '#/games/treasure'
+import { topicsOf, type TopicId } from '#/lessons/topics'
 
 import { useCoach } from './coach'
 
@@ -79,6 +80,8 @@ const profileSchema = z.object({
   sounds: z.boolean().catch(true),
   saves: savesSchema,
   records: z.object(forAll(() => recordSchema.catch(noRecord))),
+  /** The lessons that were played to their end, each as `lessonKey`. */
+  lessons: z.array(z.string()).catch([]),
   /** Treasure, in Spades: dig for the Captain's Skull as well. */
   skull: z.boolean().catch(false),
   /** Dead Center: fewer Jokers make a harder game. */
@@ -123,6 +126,7 @@ export const createProfile = (): Profile => ({
   sounds: true,
   saves: forAll(() => null),
   records: forAll(() => noRecord),
+  lessons: [],
   skull: false,
   jokers: 2,
   helpers: null,
@@ -207,6 +211,22 @@ export function recordResult(game: GameId, won: boolean, score: number | null) {
   })
 }
 
+const lessonKey = (game: GameId, topic: TopicId) => `${game}/${topic}`
+
+export function finishLesson(game: GameId, topic: TopicId) {
+  const { lessons } = freshProfile()
+  const key = lessonKey(game, topic)
+  if (!lessons.includes(key)) updateProfile({ lessons: [...lessons, key] })
+}
+
+/** The lessons of a game that were played to their end. */
+export function useFinishedLessons(game: GameId): TopicId[] {
+  const lessons = useProfile()?.lessons ?? []
+  return topicsOf(game)
+    .map(({ id }) => id)
+    .filter((id) => lessons.includes(lessonKey(game, id)))
+}
+
 const add = (a: GameRecord, b: GameRecord): GameRecord => ({
   played: a.played + b.played,
   won: a.won + b.won,
@@ -231,6 +251,7 @@ export function merge(stored: Profile, local: Profile): Profile {
     // A game that was started here is newer than the one in the vault.
     saves: { ...stored.saves, ...started(local.saves) },
     records: forAll((game) => add(stored.records[game], local.records[game])),
+    lessons: [...new Set([...stored.lessons, ...local.lessons])],
   }
 }
 

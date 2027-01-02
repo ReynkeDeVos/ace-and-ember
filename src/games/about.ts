@@ -554,7 +554,10 @@ export const ABOUT: Record<GameId, () => About> = {
       video: { en: youtube('6vYEHdjlw3g') },
       more: [
         {
-          name: t('Video: sliding stones', 'Video: rutschende Steine'),
+          name: t(
+            'Video on the “Sliding stones” variant',
+            'Erklärvideo zur Variante „Rutschende Steine“',
+          ),
           en: youtube('Qu0ENQbLTjQ'),
         },
       ],

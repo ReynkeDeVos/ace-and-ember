@@ -165,8 +165,9 @@ function Both({ name, links: { en, de } }: { name: string; links: { en?: string;
 
 function LinkRow({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <li className="flex gap-x-4">
-      <span className="shrink-0 grow py-2">{name}</span>
+    <li className="flex items-baseline gap-x-4 wrap-normal">
+      {/* A long name wraps before the links do. */}
+      <span className="shrink-99 grow py-2 leading-snug text-pretty">{name}</span>
       <span className="flex flex-wrap justify-end gap-x-4">{children}</span>
     </li>
   )

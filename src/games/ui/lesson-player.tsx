@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { cn } from 'cn'
 import { GraduationCap } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 
@@ -17,7 +18,7 @@ import { isCalm } from '#/lib/beat'
 import { CoachContext, useCoach, useCoachMoves } from '#/lib/coach'
 import { t } from '#/lib/language'
 import { changeWaits, playShuffle, SHUFFLE_TIME, sweepTable, withCardMotion } from '#/lib/motion'
-import { savesOf } from '#/lib/profile'
+import { finishLesson, savesOf, useFinishedLessons } from '#/lib/profile'
 
 import { CaptureGame } from './capture-game'
 import { DeadGame } from './dead-game'
@@ -104,6 +105,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   async function open(next: number) {
     if (changeWaits()) return
     if (next >= chapters.length) {
+      finishLesson(game, lesson.topic)
       withCardMotion(() => goTo(next, 0))
       return
     }
@@ -338,6 +340,8 @@ const nameOf = ({ game, topic }: Lesson) =>
 
 function Graduation({ lesson, onRepeat }: { lesson: Lesson; onRepeat: () => void }) {
   const { game, topic } = lesson
+  const count = topicsOf(game).length
+  const finished = useFinishedLessons(game).length
   return (
     <GameFrame game={game}>
       <Ending
@@ -349,48 +353,66 @@ function Graduation({ lesson, onRepeat }: { lesson: Lesson; onRepeat: () => void
           topic === 'base' ? GAME_INFO[game].name : `${GAME_INFO[game].name}: ${nameOf(lesson)}`
         }
         actions={
-          topic === 'nemesis' ? (
-            <Link
-              to="/computer/$game"
-              params={{ game }}
-              search={{ rival: 'nemesis' }}
-              className={buttonVariants({ size: 'large' })}
-            >
-              {t('Fight the Nemesis', 'Gegen die Nemesis')}
-            </Link>
-          ) : (
-            <>
-              {isSolo(game) && (
-                <Link to={`/${game}`} className={buttonVariants({ size: 'large' })}>
-                  {isTableGame(game) ? t('Play solo', 'Allein spielen') : t('Play', 'Spielen')}
-                </Link>
-              )}
-              {isTableGame(game) && (
-                <Link
-                  to="/together"
-                  search={{ game }}
-                  className={buttonVariants({
-                    variant: isSolo(game) ? 'accent' : 'primary',
-                    size: 'large',
-                  })}
-                >
-                  {t('Play together', 'Zusammen spielen')}
-                </Link>
-              )}
-            </>
-          )
+          <div
+            className={cn(
+              'contents',
+              // Three in a row are too narrow for a phone.
+              isSolo(game) &&
+                isTableGame(game) &&
+                'max-sm:col-span-full max-sm:grid max-sm:grid-cols-2 max-sm:gap-3 max-sm:px-0! max-sm:*:px-2 max-sm:*:last:col-span-2',
+            )}
+          >
+            {topic === 'nemesis' ? (
+              <Link
+                to="/computer/$game"
+                params={{ game }}
+                search={{ rival: 'nemesis' }}
+                className={buttonVariants({ size: 'large' })}
+              >
+                {t('Fight the Nemesis', 'Gegen die Nemesis')}
+              </Link>
+            ) : (
+              <>
+                {isSolo(game) && (
+                  <Link to={`/${game}`} className={buttonVariants({ size: 'large' })}>
+                    {isTableGame(game) ? t('Play solo', 'Allein spielen') : t('Play', 'Spielen')}
+                  </Link>
+                )}
+                {isTableGame(game) && (
+                  <Link
+                    to="/together"
+                    search={{ game }}
+                    className={buttonVariants({
+                      variant: isSolo(game) ? 'accent' : 'primary',
+                      size: 'large',
+                    })}
+                  >
+                    {t('Play together', 'Zusammen spielen')}
+                  </Link>
+                )}
+              </>
+            )}
+            {count > 1 && (
+              <LearnButton game={game} now={topic} variant="quiet" size="large">
+                {t('Other lessons', 'Andere Lektionen')}
+              </LearnButton>
+            )}
+          </div>
         }
       >
-        <p className="mt-3 flex flex-wrap justify-center gap-2">
-          {topicsOf(game).length > 1 && (
-            <LearnButton game={game} now={topic} variant="bare">
-              {t('Other lessons', 'Andere Lektionen')}
-            </LearnButton>
-          )}
-          <Button variant="bare" onClick={onRepeat}>
-            {t('Repeat lesson', 'Lektion wiederholen')}
-          </Button>
-        </p>
+        {count > 1 && (
+          <p>
+            {finished === count
+              ? t('You have finished every lesson!', 'Damit hast du alle Lektionen geschafft!')
+              : t(
+                  `${finished} of ${count} lessons complete`,
+                  `${finished} von ${count} Lektionen geschafft`,
+                )}
+          </p>
+        )}
+        <Button variant="bare" className="mt-3" onClick={onRepeat}>
+          {t('Repeat lesson', 'Lektion wiederholen')}
+        </Button>
       </Ending>
     </GameFrame>
   )
