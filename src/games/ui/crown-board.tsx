@@ -192,6 +192,7 @@ export function CrownBoard({
                 const stack =
                   zone === 'attack' ? mine.weapons : zone === 'defense' ? mine.armor : []
                 const cards = zone === 'corruption' ? mine.corruption : mine.placed[zone]
+                const counts = countOf(mine, zone)
                 return (
                   <button
                     key={zone}
@@ -229,25 +230,17 @@ export function CrownBoard({
                     <span
                       className={cn('text-sm leading-tight', chosen && active && 'short:hidden')}
                     >
-                      {zone === 'attack'
-                        ? t(
-                            `Counts ${zoneValue(growStackSafe(mine.weapons, mine.placed.attack, 'clubs'), mine.placed.attack)}`,
-                            `Zählt ${zoneValue(growStackSafe(mine.weapons, mine.placed.attack, 'clubs'), mine.placed.attack)}`,
-                          )
-                        : zone === 'defense'
+                      {counts !== null
+                        ? t(`Counts ${counts}`, `Zählt ${counts}`)
+                        : zone === 'corruption'
                           ? t(
-                              `Counts ${zoneValue(growStackSafe(mine.armor, mine.placed.defense, 'spades'), mine.placed.defense)}`,
-                              `Zählt ${zoneValue(growStackSafe(mine.armor, mine.placed.defense, 'spades'), mine.placed.defense)}`,
+                              `${mine.corruption.length} of ${vitalityOf(mine)}`,
+                              `${mine.corruption.length} von ${vitalityOf(mine)}`,
                             )
-                          : zone === 'corruption'
-                            ? t(
-                                `${mine.corruption.length} of ${vitalityOf(mine)}`,
-                                `${mine.corruption.length} von ${vitalityOf(mine)}`,
-                              )
-                            : t(
-                                `${mine.placed.spell.length} cast`,
-                                `${mine.placed.spell.length} gewirkt`,
-                              )}
+                          : t(
+                              `${mine.placed.spell.length} cast`,
+                              `${mine.placed.spell.length} gewirkt`,
+                            )}
                     </span>
                   </button>
                 )
@@ -612,12 +605,7 @@ function MyZone({
 }) {
   const gear = zone === 'attack' ? side.weapons : zone === 'defense' ? side.armor : []
   const placed = zone === 'corruption' ? side.corruption : side.placed[zone]
-  const counts =
-    zone === 'attack'
-      ? zoneValue(growStackSafe(side.weapons, side.placed.attack, 'clubs'), side.placed.attack)
-      : zone === 'defense'
-        ? zoneValue(growStackSafe(side.armor, side.placed.defense, 'spades'), side.placed.defense)
-        : null
+  const counts = countOf(side, zone)
   return (
     <button
       type="button"
@@ -663,54 +651,87 @@ function MyZone({
   )
 }
 
-/** A royal in the middle of its zones, with its name above and its health below. */
-function RoyalPost({
-  side,
+interface RoyalProps {
+  side: Pick<CrownView['theirs'], 'suit' | 'royal' | 'damage' | 'weapons' | 'armor' | 'corrupt'>
+  /** Names the last blow if it hurt. The damage does not tell, because the next royal comes unhurt. */
+  hit: string | null
+  seat: number
+  name: string
+  online: boolean
+  foe?: boolean
+  active: boolean
+  jester: boolean
+  cards: number
+  /** What the others see of these cards. Both new hands are dealt once the report was read. */
+  holds?: number
+}
+
+/** The line with the name, which lights up when its royal is hit. */
+function RoyalName({
   hit,
   seat,
   name,
   online,
-  foe = false,
   active,
   jester,
   cards,
   holds,
   className,
-}: Omit<Parameters<typeof Royal>[0], 'corruption'> & { className: string }) {
+}: Omit<RoyalProps, 'side' | 'foe'> & { className: string }) {
+  return (
+    <p
+      data-voice={name}
+      data-pile={`seat-${seat}`}
+      data-holds={holds}
+      className={cn(
+        'relative flex justify-between gap-2 rounded-sm px-2',
+        active ? 'bg-paper text-ink' : 'bg-panel',
+        className,
+      )}
+    >
+      {hit && <SeatGlow key={hit} />}
+      <strong className="truncate">{name}</strong>
+      <span className="shrink-0">
+        {online ? `${cardsText(cards)}${jester ? t(', Jester', ', Narr') : ''}` : 'Offline'}
+      </span>
+    </p>
+  )
+}
+
+/** The card of a royal. It reels from a hit. */
+function RoyalFace({
+  side,
+  foe = false,
+  ...place
+}: Pick<RoyalProps, 'side' | 'foe'> & { className: string; 'data-pile'?: string }) {
   const card = royalCard(side)
-  const health = VITALITY[side.royal] ?? 3
+  return (
+    <span {...place} style={travels(card.id, 'royal')}>
+      <span key={side.damage} className={cn('block h-full', side.damage > 0 && 'animate-recoil')}>
+        <CardFace card={card} game="crown" foe={foe} className="shadow-lift" />
+      </span>
+    </span>
+  )
+}
+
+/** A royal in the middle of its zones, with its name above and its health below. */
+function RoyalPost({ className, ...props }: RoyalProps & { className: string }) {
+  const { side, hit, seat, name, foe } = props
   return (
     <section
       aria-label={name}
       className={cn('flex min-h-0 min-w-0 flex-col items-center gap-1.5', className)}
     >
       {hit && !foe && <HitFlash key={hit} />}
-      <p
-        data-voice={name}
-        data-pile={`seat-${seat}`}
-        data-holds={holds}
-        className={cn(
-          'relative flex w-full shrink-0 justify-between gap-2 rounded-sm px-2 py-1 text-base leading-tight',
-          active ? 'bg-paper text-ink' : 'bg-panel',
-        )}
-      >
-        {hit && <SeatGlow key={hit} />}
-        <strong className="truncate">{name}</strong>
-        <span className="shrink-0">
-          {online ? `${cardsText(cards)}${jester ? t(', Jester', ', Narr') : ''}` : 'Offline'}
-        </span>
-      </p>
-      <span
+      <RoyalName {...props} className="w-full shrink-0 py-1 text-base leading-tight" />
+      <RoyalFace
+        side={side}
+        foe={foe}
         data-pile={`gear-${seat}`}
         className="aspect-[5/7] min-h-0 max-w-full flex-1"
-        style={travels(card.id, 'royal')}
-      >
-        <span key={side.damage} className={cn('block h-full', side.damage > 0 && 'animate-recoil')}>
-          <CardFace card={card} game="crown" foe={foe} className="shadow-lift" />
-        </span>
-      </span>
+      />
       <span className="flex shrink-0 items-center gap-2">
-        <Hearts health={health} damage={side.damage} />
+        <Hearts health={VITALITY[side.royal] ?? 3} damage={side.damage} />
         {side.corrupt && <strong className="text-base">{t('Corrupt!', 'Verdorben!')}</strong>}
       </span>
     </section>
@@ -742,65 +763,30 @@ function Hearts({ health, damage }: { health: number; damage: number }) {
   )
 }
 
+/** What an attack or a defence counts with the cards that were placed there. */
+function countOf({ weapons, armor, placed }: CrownView['mine'], zone: Zone): number | null {
+  if (zone === 'attack')
+    return zoneValue(growStackSafe(weapons, placed.attack, 'clubs'), placed.attack)
+  if (zone === 'defense')
+    return zoneValue(growStackSafe(armor, placed.defense, 'spades'), placed.defense)
+  return null
+}
+
 /** The stack as it will be once the placed cards of its suit join it. */
 function growStackSafe(stack: readonly Card[], placed: readonly Card[], suit: Card['suit']) {
   const added = placed.filter((card) => card.suit === suit)
   return added.length === 0 ? [...stack] : growStack(stack, added)
 }
 
-function Royal({
-  side,
-  hit,
-  seat,
-  name,
-  online,
-  foe = false,
-  active,
-  jester,
-  cards,
-  holds,
-  corruption,
-}: {
-  side: Pick<CrownView['theirs'], 'suit' | 'royal' | 'damage' | 'weapons' | 'armor' | 'corrupt'>
-  /** Names the last blow if it hurt. The damage does not tell, because the next royal comes unhurt. */
-  hit: string | null
-  seat: number
-  name: string
-  online: boolean
-  foe?: boolean
-  active: boolean
-  jester: boolean
-  cards: number
-  /** What the others see of these cards. Both new hands are dealt once the report was read. */
-  holds?: number
-  corruption: number
-}) {
-  const card = royalCard(side)
+function Royal({ corruption, ...props }: RoyalProps & { corruption: number }) {
+  const { side, hit, seat, name, foe } = props
   const health = VITALITY[side.royal] ?? 3
   return (
     <section aria-label={name} className="flex h-26 shrink-0 gap-3 px-3 short:h-18 tight:wide:h-20">
       {hit && !foe && <HitFlash key={hit} />}
-      <span className="aspect-[5/7] h-full" style={travels(card.id, 'royal')}>
-        <span key={side.damage} className={cn('block h-full', side.damage > 0 && 'animate-recoil')}>
-          <CardFace card={card} game="crown" foe={foe} className="shadow-lift" />
-        </span>
-      </span>
+      <RoyalFace side={side} foe={foe} className="aspect-[5/7] h-full" />
       <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5 text-base leading-tight">
-        <p
-          data-voice={name}
-          data-pile={`seat-${seat}`}
-          data-holds={holds}
-          className={cn(
-            'relative flex justify-between gap-2 rounded-sm px-2 py-0.5',
-            active ? 'bg-paper text-ink' : 'bg-panel',
-          )}
-        >
-          {hit && <SeatGlow key={hit} />}
-          <strong className="truncate">{name}</strong>
-          <span className="shrink-0">
-            {online ? `${cardsText(cards)}${jester ? t(', Jester', ', Narr') : ''}` : 'Offline'}
-          </span>
-        </p>
+        <RoyalName {...props} className="py-0.5" />
         <p className="flex">
           <Hearts health={health} damage={side.damage} />
           <span className="ml-auto pl-1 text-sm">
