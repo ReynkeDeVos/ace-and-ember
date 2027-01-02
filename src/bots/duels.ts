@@ -2,11 +2,14 @@ import { copyOf, range } from '#/games/cards'
 import { duels, effectAt, mostAt, totalOf, type DuelsAction, type DuelsState } from '#/games/duels'
 import { HEROES } from '#/games/duels-heroes'
 
+import type { Level } from './levels'
 import { anySeed, mix, shuffled } from './mix'
 import { pick, type Random } from './search'
 
 /** Tables it imagines, and moves it thinks through to the end of its turn. */
 const WORLDS = 5
+/** How far off a guess about the table may be. */
+const BLUR: Record<Level, number> = { beginner: 0.3, easy: 0.08, strong: 0.001 }
 const SHORTLIST = 10
 
 /** The cards that still stand between a fighter and the end, and what they have built. */
@@ -78,7 +81,8 @@ const value = (state: DuelsState | null, seat: number, move: DuelsAction) =>
  * A turn has more than a hundred ways to begin, too many to play on at random. So it looks at
  * what each of them leaves on the table, and thinks the best ones through to the end of the turn.
  */
-export function duelsMove(state: DuelsState, careful: boolean, random: Random): DuelsAction | null {
+export function duelsMove(state: DuelsState, level: Level, random: Random): DuelsAction | null {
+  const careful = level === 'strong'
   const seat = duels.turnOf(state)
   const moves = seat === null ? [] : ideas(state, seat)
   if (seat === null || moves.length <= 1) return moves[0] ?? null
@@ -90,10 +94,8 @@ export function duelsMove(state: DuelsState, careful: boolean, random: Random): 
   const ranked = moves
     .map((move) => ({
       move,
-      // A beginner misjudges the table a little.
-      worth:
-        mean((world) => value(after(world, seat, move), seat, move)) +
-        random() * (careful ? 0.001 : 0.08),
+      // Without much practice one misjudges the table a little, or a lot.
+      worth: mean((world) => value(after(world, seat, move), seat, move)) + random() * BLUR[level],
     }))
     .toSorted((a, b) => b.worth - a.worth)
   if (!careful || state.step !== 'act') return ranked[0]!.move

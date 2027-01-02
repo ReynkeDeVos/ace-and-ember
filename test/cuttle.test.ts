@@ -8,7 +8,7 @@ import {
   type CuttlePlayer,
   type CuttleState,
 } from '#/games/cuttle'
-import { newsOf } from '#/games/ui/cuttle-board'
+import { helps, newsOf } from '#/games/ui/cuttle-board'
 
 import { expectComplete, expectSecret, ids, mustPlay, playOut } from './playout'
 
@@ -310,4 +310,11 @@ test('a Three from a Seven cannot count on the Seven, a Four may aim at an empty
   })
   const casts = cuttle.movesOf(shown).filter((move) => move.type === 'oneOff')
   expect(casts).toEqual([{ type: 'oneOff', cardId: 'hearts-4', seat: 1 }])
+})
+
+test('the hint for a card that a Nine may answer says whom it helps', () => {
+  for (const rank of [8, 12, 13]) {
+    expect(helps(rank, 'Mia')).toContain('Mia')
+  }
+  expect(helps(13, 'Mia')).toBe('Lowers Mia’s goal.')
 })

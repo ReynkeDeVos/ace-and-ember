@@ -31,7 +31,7 @@ test.each(GAMES)('every picture of %s exists', (game) => {
         expect(!path || existsSync(`public${path}`), `${card.id}: ${path}`).toBe(true)
 })
 
-test.each(GAMES)('%s has a picture for winning, one for losing and one for a draw', (game) => {
-  for (const scene of ['won', 'lost', 'stage-tall'])
+test.each(GAMES)('%s has a picture for winning, losing, a draw and the end of a lesson', (game) => {
+  for (const scene of ['won', 'lost', 'stage-tall', 'learned'])
     expect(existsSync(`public/art/${game}/${scene}.webp`), scene).toBe(true)
 })

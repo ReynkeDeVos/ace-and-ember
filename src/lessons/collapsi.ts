@@ -2,7 +2,7 @@ import { collapsi, SIMPLE, type CollapsiAction, type CollapsiState } from '#/gam
 import { t } from '#/lib/language'
 
 import { deal } from './cards'
-import { askVariants, teach } from './lesson'
+import { FOUR, teach } from './lesson'
 
 const stone = (row: number, column: number) =>
   `[aria-label$="${t(`row ${row}, column ${column}`, `Reihe ${row}, Spalte ${column}`)}"]`
@@ -129,8 +129,8 @@ export const lesson = () =>
       steps: [
         {
           say: t(
-            'Each of you has moved three times. That leaves six gaps, one for each move. Look for ways to cut off Mia’s path.',
-            'Ihr seid je dreimal gezogen. Das macht sechs Lücken, eine pro Zug. Schau jetzt, wo du Mia den Weg abschneiden kannst.',
+            'Each of you has moved three times. That leaves six gaps. Tap Mia’s Owl any time to see where she could go, and cut off her path.',
+            'Ihr seid je dreimal gezogen. Das macht sechs Lücken. Tippe auf Mias Eule, dann siehst du, wohin sie gehen könnte. Schneide ihr den Weg ab!',
           ),
         },
         {
@@ -180,7 +180,7 @@ export const lesson = () =>
     },
     {
       title: t('Variants', 'Varianten'),
-      ask: askVariants(),
+      topic: 'variants',
       scene: t(
         'I’ll lay out a new board. It has two variants at once: a free start and sliding stones.',
         'Ich lege ein neues Brett aus. Darauf gelten gleich zwei Varianten: freier Start und rutschende Steine.',
@@ -244,23 +244,90 @@ export const lesson = () =>
     },
     {
       title: t('With three or four', 'Zu dritt oder viert'),
-      names: ['You', 'Mia', 'Ben', 'Kim'],
+      topic: 'group',
+      names: FOUR,
       scene: t(
-        'Last, let me show you the big board for three or four players.',
-        'Zum Schluss zeige ich dir noch das große Brett für drei oder vier Personen.',
+        'I’ll lay out the big board for you, Mia, Ben and Kim. You have all made five moves already, so we join in where it gets exciting.',
+        'Ich lege das große Brett für dich, Mia, Ben und Kim aus. Ihr seid alle schon fünfmal gezogen, so steigen wir ein, wo es spannend wird.',
       ),
-      start: () => collapsi.create(1, 4, { ...SIMPLE, match: true }),
+      start: () => {
+        const board = collapsi.create(1, 4, { ...SIMPLE, match: true })
+        const fallen = new Set([
+          0, 1, 2, 7, 10, 11, 12, 13, 16, 19, 20, 21, 22, 24, 26, 28, 29, 30, 31, 35,
+        ])
+        const seen = new Set<string>()
+        return {
+          ...board,
+          pawns: [5, 8, 15, 17],
+          tiles: deal(
+            'D2 D3 D4 C2 C1 H4 H1 H11 S2 D1 S4 C1 H3 S3 C4 D2 S1 H1 S4 C2 C11 C3 D11 C3 S3 C4 H2 H3 D4 S2 D1 H2 S1 D3 H4 S11',
+          ).map((card, i) => {
+            // Two decks, so most cards are there twice.
+            const twin = seen.has(card.id)
+            seen.add(card.id)
+            return {
+              card: twin ? { ...card, id: `${card.id}-b` } : card,
+              row: Math.floor(i / 6),
+              col: i % 6,
+              down: fallen.has(i),
+            }
+          }),
+        }
+      },
       steps: [
         {
           say: t(
-            'It has six rows of six stones: aces through 4s from two decks and four Jacks. Two players can choose it too.',
-            'Es hat sechs mal sechs Steine: alle Asse bis Vieren aus zwei Decks und vier Buben. Auch zu zweit könnt ihr es wählen.',
+            'This board has six rows of six: aces through 4s from two decks and four Jacks. You are the Fox, Mia is the Owl, Ben the Frog and Kim the Hedgehog.',
+            'Hier liegen sechs mal sechs Steine: Asse bis Vieren aus zwei Decks und vier Buben. Du bist der Fuchs, Mia ist die Eule, Ben der Frosch und Kim der Igel.',
+          ),
+          look: [stone(1, 6), stone(2, 3), stone(3, 4), stone(3, 6)],
+        },
+        {
+          say: t(
+            'Whoever gets stuck drops out, and the last one wins. Mia’s only way ends on the 2 in the top row. Four steps take you there too, so tap that 2.',
+            'Wer feststeckt, scheidet aus. Wer übrig bleibt, gewinnt. Mias einziger Weg endet auf der 2 in der ersten Reihe. Mit vier Schritten bist du auch dort: Tippe sie an.',
+          ),
+          do: move(3),
+          look: [stone(1, 4)],
+        },
+        {
+          say: t(
+            'Mia has nowhere to go and is the first to drop out. In a match that scores 0. Her Owl leaves the board, but her stone stays.',
+            'Mia kommt nicht mehr weiter und scheidet als Erste aus. In einer Partie gibt das 0 Punkte. Ihre Eule verlässt das Brett, aber ihr Stein bleibt liegen.',
+          ),
+          look: [stone(2, 3)],
+        },
+        {
+          say: [
+            t(
+              'Ben walked two steps, to the 2 that Mia had stood on.',
+              'Ben ist zwei Schritte gegangen, auf die 2, auf der Mia stand.',
+            ),
+            t(
+              'Kim could only take one step down, to the 3.',
+              'Kim konnte nur einen Schritt nach unten gehen, auf die 3.',
+            ),
+          ],
+          auto: [move(8), move(23)],
+        },
+        {
+          say: t(
+            'Ben’s only way leads to your stone, and that falls as soon as you leave it. Go up twice, over the edge, to the 3 in the fifth row.',
+            'Bens einziger Weg führt zu deinem Stein, und der fällt weg, sobald du gehst. Geh zweimal nach oben, über den Rand, zur 3 in der fünften Reihe.',
+          ),
+          do: move(27),
+          look: [stone(5, 4)],
+        },
+        {
+          say: t(
+            'Now Ben is stuck and scores 1. There are only gaps within three steps of Kim, so Kim is out next and scores 2. You are the last one left and score 3.',
+            'Jetzt steckt Ben fest und bekommt 1 Punkt. Auch Kim kommt keine drei Schritte weit, scheidet als Nächstes aus und bekommt 2. Du bleibst übrig und bekommst 3.',
           ),
         },
         {
           say: t(
-            'Whoever gets stuck drops out, and the last one wins. In a match the first out scores 0, the next 1, and so on. Everyone starts one round and the highest total wins.',
-            'Wer feststeckt, scheidet aus. In einer Partie gibt es dafür zuerst 0 Punkte, dann 1, dann 2 und so weiter. Alle fangen einmal an, und die höchste Summe gewinnt.',
+            'To be fair, everybody begins one round of a match. The highest total wins, and a tie means one more round. Two players may choose the big board as well.',
+            'Damit es gerecht ist, fängt in einer Partie jede Person einmal an. Die höchste Summe gewinnt, bei Gleichstand folgt noch eine Runde. Das große Brett geht auch zu zweit.',
           ),
         },
       ],

@@ -5,6 +5,12 @@ import type { GameId } from './catalog'
 export interface About {
   /** What kind of game it is. */
   kind: string
+  /** Who invented it. */
+  by: string
+  /** A year, or the day when the rules name it. */
+  published: string
+  /** Which edition of the rules is played here, where they have a number. */
+  version?: string
   deck: string
   /** What it is about, for somebody who has never heard of it. */
   what: string
@@ -13,21 +19,40 @@ export interface About {
   like: string
   links: {
     bgg: string
-    /** Not every game has rules or a video in both languages. */
+    /** The page of its author. */
+    site?: string
+    /** Where its makers sell it, and what they are called. */
+    shop?: { name: string; url: string }
+    /**
+     * Not every game has rules or a video in both languages. A booklet that its author offers only
+     * behind an account lies in `public/rules`, made small.
+     */
     rules: { en?: string; de?: string }
     video: { en?: string; de?: string }
+    /** Anything else worth a look, and what it is called. */
+    more?: { name: string; en?: string; de?: string }
   }
 }
 
+/** They sell all games of the Regicide family. Single products there change their address. */
+const BADGERS = {
+  name: 'Badgers from Mars',
+  url: 'https://badgersfrommars.com/collections/all-products',
+}
 const bgg = (path: string) => `https://boardgamegeek.com/${path}`
 const youtube = (id: string) => `https://www.youtube.com/watch?v=${id}`
-/** The free booklet with three of these games. */
-const ISALUDO = bgg('filepage/301674/isaludo-collection')
+/** The free booklet with three of these games, opened at the page where one begins. */
+const isaludo = (page: number) => `/rules/isaludo.pdf#page=${page}`
 
 /** A function for each game, because the server speaks both languages. */
 export const ABOUT: Record<GameId, () => About> = {
   regicide: () => ({
     kind: t('Cooperative battle', 'Kooperatives Kampfspiel'),
+    by: t(
+      'Paul Abrahams, Luke Badger and Andy Richdale',
+      'Paul Abrahams, Luke Badger und Andy Richdale',
+    ),
+    published: '2020',
     deck: t('52 cards and up to 2 Jokers', '52 Karten und bis zu 2 Joker'),
     what: t(
       'Fight twelve corrupted royals in order: Jacks, Queens, then Kings. You win or lose together.',
@@ -53,15 +78,20 @@ export const ABOUT: Record<GameId, () => About> = {
     ),
     links: {
       bgg: bgg('boardgame/307002/regicide'),
+      shop: BADGERS,
       rules: {
         en: 'https://www.regicidegame.com/site_files/33132/upload_files/RegicideRulesA4.pdf',
-        de: bgg('filepage/227218/regicide-deutsche-ubersetzung-der-regeln-inoffizie'),
       },
       video: { en: youtube('7XoRlKzLobk'), de: youtube('WcuNwmKXj_Q') },
     },
   }),
   inferno: () => ({
     kind: t('Cooperative battle for experts', 'Kooperatives Kampfspiel für Erfahrene'),
+    by: t(
+      'Paul Abrahams, Luke Badger and Andy Richdale',
+      'Paul Abrahams, Luke Badger und Andy Richdale',
+    ),
+    published: '2026',
     deck: t(
       '65 cards in five suits and up to 2 Jokers',
       '65 Karten in fünf Farben und bis zu 2 Joker',
@@ -90,15 +120,18 @@ export const ABOUT: Record<GameId, () => About> = {
     ),
     links: {
       bgg: bgg('boardgame/460927/regicide-inferno'),
-      rules: {},
+      shop: BADGERS,
+      rules: { en: '/rules/regicide-inferno.pdf' },
       video: { en: youtube('iHmgdDg_m64') },
     },
   }),
   scoundrel: () => ({
     kind: t('Dungeon adventure', 'Dungeon-Abenteuer'),
+    by: t('Zach Gage and Kurt Bieg', 'Zach Gage und Kurt Bieg'),
+    published: '2011',
     deck: t(
-      '44 cards: no Jokers, no red royals, no red aces',
-      '44 Karten: ohne Joker, rote Bildkarten und rote Asse',
+      '44 cards: no Jokers, and no aces or court cards in hearts and diamonds',
+      '44 Karten: ohne Joker, ohne Asse und Bildkarten in Herz und Karo',
     ),
     what: t(
       'The deck is a dungeon full of monsters, weapons and potions. You have 20 health and want to come out alive at the other end.',
@@ -130,6 +163,8 @@ export const ABOUT: Record<GameId, () => About> = {
   }),
   loop: () => ({
     kind: t('Memory and risk', 'Merken und Risiko'),
+    by: 'Wilhelm Su',
+    published: '2021',
     deck: t('52 cards and 1 Joker', '52 Karten und 1 Joker'),
     what: t(
       'You are a thief in a temple that is built like a ring. Steal the four jewels and find the exit before you step into a trap.',
@@ -155,12 +190,14 @@ export const ABOUT: Record<GameId, () => About> = {
     ),
     links: {
       bgg: bgg('boardgame/358081/loot-the-loop'),
-      rules: { en: ISALUDO },
+      rules: { en: isaludo(33) },
       video: { en: youtube('IZnZS8XU1GY') },
     },
   }),
   gin: () => ({
     kind: t('Classic rummy game', 'Klassisches Rommé-Spiel'),
+    by: 'Elwood T. Baker',
+    published: '1909',
     deck: t('52 cards, with 4 players two decks', '52 Karten, zu viert zwei Decks'),
     what: t(
       'A classic from 1909. You turn your ten cards into sets and runs, and you want to be done before the other side is.',
@@ -192,6 +229,8 @@ export const ABOUT: Record<GameId, () => About> = {
   }),
   cuttle: () => ({
     kind: t('Card battle', 'Kampfkartenspiel'),
+    by: t('Unknown', 'Unbekannt'),
+    published: t('In the 1970s', 'In den 1970ern'),
     deck: t(
       '52 cards, with 3 or 4 players also 2 Jokers (with 2 players if you like)',
       '52 Karten, zu dritt und zu viert dazu 2 Joker (zu zweit auf Wunsch)',
@@ -223,6 +262,8 @@ export const ABOUT: Record<GameId, () => About> = {
   }),
   duel52: () => ({
     kind: t('Tactical battle for lanes', 'Taktischer Kampf um Bahnen'),
+    by: t('Judd Madden and Nina Riddell', 'Judd Madden und Nina Riddell'),
+    published: '2019',
     deck: t('52 cards', '52 Karten'),
     what: t(
       'Two sides fight for three lanes. Cards come in face down, so the other side cannot tell who is waiting there. Win two lanes and you win the game.',
@@ -248,12 +289,23 @@ export const ABOUT: Record<GameId, () => About> = {
     ),
     links: {
       bgg: bgg('boardgame/291674/duel-52'),
-      rules: { en: 'https://juddmadden.com/duel52/' },
+      site: 'https://juddmadden.com/duel52/',
+      shop: {
+        name: t('Printed decks', 'Gedruckte Decks'),
+        url: 'https://juddmadden.com/duel52/decks.html',
+      },
+      rules: { en: 'https://juddmadden.com/duel52/pdf/duel52-instructions.pdf' },
       video: { en: youtube('ev7b5rEi10Q') },
+      more: {
+        name: t('Overview of the cards', 'Kartenübersicht'),
+        en: 'https://juddmadden.com/duel52/pdf/duel52-quickref.pdf',
+      },
     },
   }),
   crown: () => ({
     kind: t('Duel of bluff and tactics', 'Duell mit Bluff und Taktik'),
+    by: t('Paul Abrahams and Sketchgoblin', 'Paul Abrahams und Sketchgoblin'),
+    published: '2026',
     deck: t('52 cards and 1 Joker', '52 Karten und 1 Joker'),
     what: t(
       'Two royal houses at war. You both lay your cards in secret and turn them over at the same time. Whoever loses the Jack, the Queen and then the King loses the duel.',
@@ -279,12 +331,15 @@ export const ABOUT: Record<GameId, () => About> = {
     ),
     links: {
       bgg: bgg('boardgame/460930/regicide-crown-duels'),
-      rules: { en: bgg('filepage/317525/crown-duels-a4-rulebook') },
+      shop: BADGERS,
+      rules: { en: '/rules/crown-duels.pdf' },
       video: { en: youtube('xWimWhtPvIU') },
     },
   }),
   duels: () => ({
     kind: t('Duel of heroes', 'Heldenduell'),
+    by: t('Matthew Dunstan and Rory Muldoon', 'Matthew Dunstan und Rory Muldoon'),
+    published: '2025',
     deck: t('Two decks of 52 cards, one for each', 'Ein Deck mit 52 Karten pro Seite'),
     what: t(
       'Two heroes meet in the arena. Your deck is your health: every hit costs you cards, and whoever runs out loses.',
@@ -310,12 +365,20 @@ export const ABOUT: Record<GameId, () => About> = {
     ),
     links: {
       bgg: bgg('boardgame/457611/52-duels'),
-      rules: { en: 'https://www.postmarkgames.com/52-duels' },
+      // Its rules come with what they sell.
+      shop: { name: 'Postmark Games', url: 'https://www.postmarkgames.com/52-duels' },
+      rules: {},
       video: { en: youtube('ciIa0usT7wM') },
+      more: {
+        name: t('Questions and answers', 'Fragen und Antworten'),
+        en: bgg('thread/3631580/official-52-duels-faq'),
+      },
     },
   }),
   treasure: () => ({
     kind: t('Digging puzzle', 'Grabungs-Knobelei'),
+    by: 'D. Teuber',
+    published: '2026',
     deck: t('52 cards and 2 Jokers', '52 Karten und 2 Joker'),
     what: t(
       'Thirteen jewels lie buried under the earth. You have thirteen spades to dig them all out, and you have to find your way back up.',
@@ -338,12 +401,14 @@ export const ABOUT: Record<GameId, () => About> = {
     like: t('Minesweeper, with a shovel and a way home.', 'Minesweeper, mit Schaufel und Heimweg.'),
     links: {
       bgg: bgg('boardgame/484436/treasure-in-spades'),
-      rules: {},
+      rules: { en: '/rules/treasure-in-spades.pdf' },
       video: { en: youtube('HX8vRg5mfiA') },
     },
   }),
   capture: () => ({
     kind: t('Deck building', 'Deckbau'),
+    by: 'Lucas Gentry',
+    published: '2018',
     deck: t('52 cards and 2 Jokers', '52 Karten und 2 Joker'),
     what: t(
       'You begin with the weakest cards and catch stronger ones. Every beast you catch then fights for you. No noble may get away.',
@@ -366,12 +431,14 @@ export const ABOUT: Record<GameId, () => About> = {
     like: t('Dominion and other deck builders.', 'Dominion und andere Deckbauspiele.'),
     links: {
       bgg: bgg('boardgame/264566/card-capture'),
-      rules: { en: bgg('boardgame/264566/card-capture/files') },
+      rules: { en: '/rules/card-capture.pdf' },
       video: { en: youtube('uj-YpWIxK9Y') },
     },
   }),
   emissary: () => ({
     kind: t('Trick taking', 'Stichspiel'),
+    by: 'Wilhelm Su',
+    published: '2021',
     deck: t('52 cards', '52 Karten'),
     what: t(
       'You travel to eight courts and debate with their rulers. Each of them wants you to win an exact number of debates: not one more and not one less.',
@@ -397,12 +464,14 @@ export const ABOUT: Record<GameId, () => About> = {
     ),
     links: {
       bgg: bgg('boardgame/358078/the-emissary'),
-      rules: { en: ISALUDO },
+      rules: { en: isaludo(48) },
       video: { en: youtube('rt9G6ZpTL10') },
     },
   }),
   dead: () => ({
     kind: t('Puzzle and defence', 'Knobeln und Verteidigen'),
+    by: 'Wilhelm Su',
+    published: '2021',
     deck: t('52 cards and up to 2 Jokers', '52 Karten und bis zu 2 Joker'),
     what: t(
       'Your cabin is surrounded by twelve zombies. Shoot them all before your cards run out.',
@@ -428,12 +497,15 @@ export const ABOUT: Record<GameId, () => About> = {
     ),
     links: {
       bgg: bgg('boardgame/385582/dead-center'),
-      rules: { en: ISALUDO },
+      rules: { en: isaludo(20) },
       video: { en: youtube('D67MZHNRJ9Y') },
     },
   }),
   collapsi: () => ({
     kind: t('Abstract game of moves', 'Abstraktes Laufspiel'),
+    by: 'Mark S. Ball',
+    published: t('June 7, 2025', '7. Juni 2025'),
+    version: t('Version 1.3.1, July 9, 2025', 'Version 1.3.1 vom 9. Juli 2025'),
     deck: t(
       '16 cards, on the big board 36 from two decks',
       '16 Karten, auf dem großen Brett 36 aus zwei Decks',
@@ -459,8 +531,13 @@ export const ABOUT: Record<GameId, () => About> = {
     like: t('Hey, That’s My Fish!', 'Packeis am Pol.'),
     links: {
       bgg: bgg('boardgame/447899/collapsi'),
-      rules: { en: 'https://riffleshuffleandroll.itch.io/collapsi' },
+      site: 'https://riffleshuffleandroll.itch.io/collapsi',
+      rules: { en: '/rules/collapsi.pdf' },
       video: { en: youtube('6vYEHdjlw3g') },
+      more: {
+        name: t('Video: sliding stones', 'Video: rutschende Steine'),
+        en: youtube('Qu0ENQbLTjQ'),
+      },
     },
   }),
 }

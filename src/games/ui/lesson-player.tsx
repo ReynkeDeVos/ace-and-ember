@@ -1,14 +1,18 @@
 import { Link } from '@tanstack/react-router'
+import { GraduationCap } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { Deck } from '#/components/deck'
 import { Ending } from '#/components/ending'
 import { ActionPanel, GameFrame } from '#/components/game-frame'
+import { LearnButton } from '#/components/learn-button'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { DrawerClose } from '#/components/ui/drawer'
 import { GAME_INFO, isSolo, isTableGame, isTeam, sideOf, type GameId } from '#/games/catalog'
+import { TABLES } from '#/games/tables'
 import { cardsIn, sameMove, wordsOf, type Lesson } from '#/lessons/lesson'
 import { tableAt } from '#/lessons/play'
+import { topicOf, topicsOf } from '#/lessons/topics'
 import { isCalm } from '#/lib/beat'
 import { CoachContext, useCoach, useCoachMoves } from '#/lib/coach'
 import { t } from '#/lib/language'
@@ -71,15 +75,13 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const [nudged, setNudged] = useState(0)
   /** How many moves have played by themselves in a step. */
   const [moved, setMoved] = useState(0)
-  /** The coach asks whether the next part is wanted at all. */
-  const [asks, setAsks] = useState(false)
   const chapter = chapters[part]
   const step = chapter?.steps[at]
   const auto = step?.auto?.[moved]
   const kit = about === null ? undefined : chapter?.kit
   const told = kit?.steps[about ?? 0]
-  /** Said over the empty table between two games. */
-  const scene = clear && !chapter?.kit && table.number > 0 ? chapter?.scene : undefined
+  /** Said over the empty table, before a game without words about its cards. */
+  const scene = clear && !chapter?.kit ? chapter?.scene : undefined
   const waits = scene !== undefined && !heard
 
   useEffect(() => {
@@ -97,7 +99,6 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     setPlace([next, first])
     setNudged(0)
     setMoved(0)
-    setAsks(false)
   }
   /** Clears the table and lays the one that a part begins with. */
   async function open(next: number) {
@@ -122,10 +123,6 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       return
     }
     const next = chapters[part + 1]
-    if (next?.ask && !asks) {
-      setAsks(true)
-      return
-    }
     // The same game goes on, so nothing on the table changes.
     if (next && !next.start) goTo(part + 1, 0)
     else void open(part + 1)
@@ -149,18 +146,16 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
 
   if (!chapter || !step) return <Graduation lesson={lesson} onRepeat={repeat} />
   /** Somebody else plays, and the words tell what they did. Alone, the coach first says what to watch. */
-  const reports = !!step.auto && sideOf(game) === 'rivals'
-  const glowing = asks
-    ? []
-    : told
-      ? (told.lit ?? []).map((group) => `[data-kit="${group}"]`)
-      : [
-          // What others aim at is not given away before they play.
-          ...(reports && moved === 0 ? [] : (step.look ?? [])),
-          // The place in the ground where the coach digs next.
-          ...(auto && 'cell' in auto ? [`[data-cell="${String(auto.cell)}"]`] : []),
-          ...(step.do && !step.onlyLook ? cardsIn(step.do).map((id) => `[data-card="${id}"]`) : []),
-        ]
+  const reports = !!step.auto && (sideOf(game) === 'rivals' || chapter.names !== undefined)
+  const glowing = told
+    ? (told.lit ?? []).map((group) => `[data-kit="${group}"]`)
+    : [
+        // What others aim at is not given away before they play.
+        ...(reports && moved === 0 ? [] : (step.look ?? [])),
+        // The place in the ground where the coach digs next.
+        ...(auto && 'cell' in auto ? [`[data-cell="${String(auto.cell)}"]`] : []),
+        ...(step.do && !step.onlyLook ? cardsIn(step.do).map((id) => `[data-card="${id}"]`) : []),
+      ]
   /** The step before, unless this table was only just laid. */
   const earlier =
     at > 0
@@ -168,16 +163,14 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       : table.part === part
         ? undefined
         : chapters[part - 1]?.steps.at(-1)
-  const words = asks
-    ? (chapters[part + 1]?.ask ?? '')
-    : !reports
-      ? wordsOf(step)
-      : moved > 0
-        ? wordsOf(step, moved)
-        : // Nothing has happened yet, so the last words stay.
-          earlier
-          ? wordsOf(earlier)
-          : t('We go on from here.', 'Hier geht es weiter.')
+  const words = !reports
+    ? wordsOf(step)
+    : moved > 0
+      ? wordsOf(step, moved)
+      : // Nothing has happened yet, so the last words stay.
+        earlier
+        ? wordsOf(earlier)
+        : t('We go on from here.', 'Hier geht es weiter.')
   const read = ([step.say].flat()[reports ? moved - 1 : 0]?.length ?? 0) * READ
   const pause = reports
     ? moved > 0
@@ -188,7 +181,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     : // The text comes first, then each move can be followed on its own.
       Math.max(moved === 0 ? Math.min(read, MOST_READ) : 0, step.fast ? 750 : 1100)
   const lastStep = at === chapter.steps.length - 1
-  const continues = chapters[part + 1]?.start === undefined || chapters[part + 1]?.ask !== undefined
+  const continues = chapters[part + 1]?.start === undefined
   const Solo = SOLO[game]
   return (
     <CoachContext
@@ -219,22 +212,23 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         next:
           clear || !step.do
             ? {
-                label: asks
-                  ? t('Yes, show me', 'Ja, zeigen')
-                  : clear
-                    ? t('Go on', 'Weiter')
-                    : part === chapters.length - 1 && lastStep
-                      ? t('Finish', 'Fertig')
-                      : lastStep && !continues
-                        ? t('Next table', 'Nächster Tisch')
-                        : t('Go on', 'Weiter'),
+                label: clear
+                  ? t('Go on', 'Weiter')
+                  : part === chapters.length - 1 && lastStep
+                    ? t('Finish', 'Fertig')
+                    : lastStep && !continues
+                      ? t('Next table', 'Nächster Tisch')
+                      : t('Go on', 'Weiter'),
                 ready: !!told || waits || (!clear && !auto),
                 go: told ? () => void tellOn() : waits ? () => setHeard(true) : forward,
-                skip: asks ? () => void open(chapters.length) : undefined,
               }
             : null,
-        retells: reports && moved > 0 && !asks,
-        title: told ? nameOf(lesson) : `${part + 1}. ${chapter.title}`,
+        retells: reports && moved > 0,
+        title: told
+          ? nameOf(lesson)
+          : chapters.length > 1
+            ? `${part + 1}. ${chapter.title}`
+            : chapter.title,
         progress: told
           ? ((about ?? 0) + 1) / kit.steps.length
           : clear && table.number === 0
@@ -272,7 +266,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
 }
 
 function Parts({
-  lesson: { chapters },
+  lesson: { game, topic, chapters },
   now,
   onOpen,
 }: {
@@ -282,6 +276,12 @@ function Parts({
 }) {
   return (
     <>
+      {topicsOf(game).length > 1 && (
+        <LearnButton game={game} now={topic} variant="quiet">
+          <GraduationCap />
+          {t('Other lessons', 'Andere Lektionen')}
+        </LearnButton>
+      )}
       <h3 className="mt-2 text-2xl">{t('Chapters', 'Kapitel')}</h3>
       <ol className="grid gap-2">
         {chapters.map(({ title }, i) => (
@@ -311,17 +311,20 @@ function Parts({
 function LessonTable({ game, start, names }: { game: GameId; start: object; names: string[] }) {
   const coach = useCoach()!
   if (!isTableGame(game)) throw new Error(`${game} has no table`)
-  const { turn, play, board } = useLocalTable(game, start, 0, names, coach.stack)
+  const { state, turn, play, board } = useLocalTable(game, start, 0, names, coach.stack)
   useCoachMoves((action) => play(action, coach.played))
+  /** While the coach waits for a move, it is yours. Alone you also play the other side. */
+  const mover = coach.next ? 0 : turn
 
   return (
     <GameFrame game={game}>
       <TableBoard
         {...board}
+        moves={mover === null ? [] : TABLES[game].movesFor(state, mover)}
         actions={null}
         onSignal={() => {}}
         onAction={(action) => {
-          if (changeWaits() || turn !== 0 || typeof action !== 'object' || !action) return
+          if (changeWaits() || turn !== mover || typeof action !== 'object' || !action) return
           if (coach.allows(action)) play(action, coach.played)
         }}
       />
@@ -329,27 +332,23 @@ function LessonTable({ game, start, names }: { game: GameId; start: object; name
   )
 }
 
-const nameOf = ({ game, about }: Lesson) =>
-  about === 'nemesis' ? t('The Nemesis', 'Die Nemesis') : GAME_INFO[game].name
+const nameOf = ({ game, topic }: Lesson) =>
+  topic === 'base' ? GAME_INFO[game].name : (topicOf(game, topic)?.title ?? '')
 
 function Graduation({ lesson, onRepeat }: { lesson: Lesson; onRepeat: () => void }) {
-  const { game, about } = lesson
+  const { game, topic } = lesson
   return (
     <GameFrame game={game}>
       <Ending
         won
+        learned
         game={game}
         title={t('Lesson complete', 'Lektion geschafft')}
-        last={nameOf(lesson)}
-        hero={
-          <img
-            src="/art/regicide/crew/jester.webp"
-            alt=""
-            className="size-full rounded-card bg-paper object-contain p-1 shadow-lift"
-          />
+        last={
+          topic === 'base' ? GAME_INFO[game].name : `${GAME_INFO[game].name}: ${nameOf(lesson)}`
         }
         actions={
-          about === 'nemesis' ? (
+          topic === 'nemesis' ? (
             <Link
               to="/computer/$game"
               params={{ game }}
@@ -382,14 +381,10 @@ function Graduation({ lesson, onRepeat }: { lesson: Lesson; onRepeat: () => void
         }
       >
         <p className="mt-3 flex flex-wrap justify-center gap-2">
-          {game === 'duels' && !about && (
-            <Link
-              to="/learn/$game"
-              params={{ game: 'nemesis' }}
-              className={buttonVariants({ variant: 'bare' })}
-            >
-              {t('How the Nemesis works', 'So funktioniert die Nemesis')}
-            </Link>
+          {topicsOf(game).length > 1 && (
+            <LearnButton game={game} now={topic} variant="bare">
+              {t('Other lessons', 'Andere Lektionen')}
+            </LearnButton>
           )}
           <Button variant="bare" onClick={onRepeat}>
             {t('Repeat lesson', 'Lektion wiederholen')}

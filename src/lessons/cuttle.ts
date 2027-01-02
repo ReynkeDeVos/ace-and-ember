@@ -3,7 +3,7 @@ import { cuttle, type CuttleAction, type CuttleState } from '#/games/cuttle'
 import { t } from '#/lib/language'
 
 import { deal, without } from './cards'
-import { askVariants, teach } from './lesson'
+import { FOUR, teach, THREE } from './lesson'
 
 const lets = { type: 'counter', cardId: null } as const
 const on = (id: string) => `[data-card="${id}"]`
@@ -12,6 +12,20 @@ const deck = cardsOf(range(1, 13))
 const mine = deal('S10 D9 C1 D2 C3 H3')
 const mia = deal('C9 H10 S8 C4 H5')
 const next = deal('S13 D5 C12 S7 D4 D8 S4 H12 D12 H2 H8 H9 D10 D6 D11 C2 H13 C7')
+
+/** A table with Jokers. The hands lie in the order of seats, and the deck begins with `top`. */
+function table(hands: string, top: string): CuttleState {
+  const players = hands.split(' | ').map((hand) => ({ hand: deal(hand), points: [], royals: [] }))
+  const first = deal(top)
+  return {
+    ...cuttle.create(1, players.length, { jokers: true }),
+    players,
+    deck: [
+      ...first,
+      ...without([...deck, ...deal('J K')], first, ...players.map(({ hand }) => hand)),
+    ],
+  }
+}
 
 export const lesson = () =>
   teach<CuttleState, CuttleAction>('cuttle', [
@@ -533,36 +547,318 @@ export const lesson = () =>
     },
     {
       title: t('Variants', 'Varianten'),
-      ask: askVariants(),
+      topic: 'variants',
+      scene: t(
+        'You know the base game already. Now I’ll shuffle in two Jokers and deal for you and your opponent Mia.',
+        'Das Basisspiel kennst du schon. Jetzt mische ich zwei Joker dazu und teile für dich und deine Gegnerin Mia aus.',
+      ),
+      start: () => table('D9 J C2 H5 C3 | S13 K H8 H3 C12 D12', 'S7'),
       steps: [
         {
           say: t(
-            'With three or four players, or if two agree, two Jokers join. A Joker steals a card that stays. From three players on you keep up to seven cards.',
-            'Zu dritt und viert, auf Wunsch auch zu zweit, kommen zwei Joker dazu. Ein Joker stiehlt eine bleibende Karte. Ab drei Personen behältst du höchstens sieben Karten.',
+            'With two players, you agree on Jokers before the game. You already hold one. It steals cards that stay, so royals and glasses.',
+            'Zu zweit entscheidet ihr vor dem Spiel, ob Joker dabei sind. Einen hast du schon. Er stiehlt bleibende Karten, also Adlige und Brillen.',
+          ),
+          look: [on('joker-1')],
+        },
+        {
+          say: t(
+            'There is nothing for the Joker to steal yet. Play the 9 of Diamonds for points. With a King, you would then be only 5 short.',
+            'Noch gibt es nichts, was der Joker stehlen kann. Spiel die Karo-9 für Punkte. Mit einem König würden dir danach nur noch 5 fehlen.',
+          ),
+          do: { type: 'points', cardId: 'diamonds-9' },
+        },
+        {
+          say: t(
+            'Mia played the King of Spades. That lowers Mia’s goal from 21 to 14.',
+            'Mia hat den Pik-König gespielt. Damit sinkt Mias Ziel von 21 auf 14.',
+          ),
+          auto: [{ type: 'royal', cardId: 'spades-13' }],
+        },
+        {
+          say: t(
+            'Steal the King with your Joker. Your goal drops to 14 and Mia is back to 21. Don’t wait, because a Queen would protect him.',
+            'Stiehl den König mit deinem Joker. Dann sinkt dein Ziel auf 14 und Mia braucht wieder 21. Warte nicht, denn eine Dame würde ihn schützen.',
+          ),
+          do: { type: 'steal', cardId: 'joker-1', targetId: 'spades-13', seat: 0 },
+          look: [on('spades-13')],
+        },
+        {
+          say: t(
+            'Mia had the second Joker and stole the King right back. Now Mia needs 14 points and you need 21 again.',
+            'Mia hatte den zweiten Joker und hat den König gleich zurückgestohlen. Jetzt braucht Mia 14 Punkte und du wieder 21.',
+          ),
+          auto: [{ type: 'steal', cardId: 'joker-2', targetId: 'joker-1', seat: 1 }],
+        },
+        {
+          say: t(
+            'Aim your 2 of Clubs at the top Joker only. Then the King comes back to you. If you aimed at the King himself, he would be gone for good.',
+            'Ziel mit der Kreuz-2 nur auf den oberen Joker. Dann kommt der König zurück zu dir. Zielst du auf den König selbst, ist er ganz weg.',
+          ),
+          do: { type: 'oneOff', cardId: 'clubs-2', targetId: 'joker-2' },
+        },
+        {
+          say: t(
+            ['Mia let the Two through, so the King is yours again.', 'Then Mia drew a card.'],
+            [
+              'Mia hat die Zwei durchgelassen. Der König liegt wieder bei dir.',
+              'Danach hat Mia eine Karte gezogen.',
+            ],
+          ),
+          auto: [lets, { type: 'draw' }],
+        },
+        {
+          say: t(
+            'With the King, your goal is 14. You have 9 points, so play the 5 of Hearts.',
+            'Mit dem König ist dein Ziel 14. Du hast 9 Punkte, also spiel die Herz-5.',
+          ),
+          do: { type: 'points', cardId: 'hearts-5' },
+        },
+        {
+          say: t(
+            '9 + 5 = 14, you win! Without the stolen King you would still be 7 points short.',
+            '9 + 5 = 14, du hast gewonnen! Ohne den gestohlenen König würden dir noch 7 Punkte fehlen.',
           ),
         },
         {
           say: t(
-            'Three players fight for themselves. Their goal is 14, and with Kings 9, 5 and 0.',
-            'Zu dritt spielt ihr alle gegeneinander. Das Ziel ist 14, und mit Königen 9, 5 und 0.',
+            'In a match this would be your first win. You take turns going first and play until one of you has won twice. Draws don’t count.',
+            'In einer Partie wäre das dein erster Sieg. Ihr beginnt abwechselnd und spielt, bis jemand zweimal gewonnen hat. Ein Unentschieden zählt nicht.',
+          ),
+        },
+      ],
+    },
+    {
+      title: t('Three players', 'Zu dritt'),
+      topic: 'group',
+      names: THREE,
+      scene: t(
+        'I’ll set the table for three. Mia and Ben play against you, but also against each other. Each of you has already drawn twice.',
+        'Ich decke den Tisch für drei. Mia und Ben spielen gegen dich, aber auch gegeneinander. Ihr habt alle schon zweimal gezogen.',
+      ),
+      start: () =>
+        table('J D2 H5 C3 D8 D7 C4 | C10 H7 D6 S11 C5 D3 C12 | D10 S13 D12 C8 S1 H3 C1', 'H13 S7'),
+      steps: [
+        {
+          say: t(
+            'Two others now move between your turns, and both can get in your way. That’s why 14 points are enough with three players, instead of 21.',
+            'Zwischen deinen Zügen sind jetzt zwei andere dran und können dich stören. Darum reichen zu dritt 14 Punkte statt 21.',
           ),
         },
         {
           say: t(
-            'With four players, partners sit opposite and win together. One partner must reach their own goal. You can give a stolen card to a partner.',
-            'Zu viert sitzt ihr als Team gegenüber und gewinnt zusammen. Dafür muss eine Person ihr eigenes Ziel erreichen. Gestohlene Karten könnt ihr einander geben.',
+            'Kings lower the goal here too, but you have none in your hand. Draw a card and hope for one.',
+            'Könige senken das Ziel auch hier, aber auf deiner Hand ist keiner. Zieh eine Karte. Vielleicht kommt ja einer.',
+          ),
+          do: { type: 'draw' },
+        },
+        {
+          say: t(
+            'The King of Hearts! But from three players on, you keep only seven cards. Discard the 3 of Clubs, as the scrap pile is still empty.',
+            'Der Herz-König! Ab drei Personen behältst du aber nur sieben Karten. Wirf die Kreuz-3 ab. Auf der Ablage gibt es noch nichts zu holen.',
+          ),
+          do: { type: 'choose', cardIds: ['clubs-3'] },
+        },
+        {
+          say: t(
+            [
+              'Mia played a 10 for points and was only 4 short.',
+              'Ben scuttled it with the 10 of Diamonds. With three, it’s everyone for themselves.',
+            ],
+            [
+              'Mia hat eine 10 für Punkte gespielt. Da fehlten nur noch 4.',
+              'Ben hat sie mit der Karo-10 versenkt. Zu dritt spielen alle gegen alle.',
+            ],
+          ),
+          auto: [
+            { type: 'points', cardId: 'clubs-10' },
+            { type: 'scuttle', cardId: 'diamonds-10', targetId: 'clubs-10' },
+          ],
+        },
+        {
+          say: t(
+            'Play your King of Hearts. One King lowers your goal from 14 to 9, two lower it to 5. With three you win even with 0 points.',
+            'Spiel deinen Herz-König. Ein König senkt dein Ziel von 14 auf 9, zwei senken es auf 5. Mit dreien gewinnst du sogar bei 0 Punkten.',
+          ),
+          do: { type: 'royal', cardId: 'hearts-13' },
+        },
+        {
+          say: t(
+            [
+              'Mia played a 7 for points and is halfway to 14.',
+              'Ben played the King of Spades and now needs only 9 points too.',
+            ],
+            [
+              'Mia hat eine 7 für Punkte gespielt. Das ist die Hälfte von 14.',
+              'Ben hat den Pik-König gespielt und braucht jetzt auch nur noch 9 Punkte.',
+            ],
+          ),
+          auto: [
+            { type: 'points', cardId: 'hearts-7' },
+            { type: 'royal', cardId: 'spades-13' },
+          ],
+        },
+        {
+          say: t(
+            'From three players on, two Jokers always join. They steal cards that stay. Take Ben’s King. With two Kings you need just 5 points.',
+            'Ab drei Personen sind immer zwei Joker dabei. Sie stehlen bleibende Karten. Hol dir Bens König. Mit zweien reichen dir 5 Punkte.',
+          ),
+          do: { type: 'steal', cardId: 'joker-1', targetId: 'spades-13', seat: 0 },
+          look: [on('spades-13')],
+        },
+        {
+          say: t(
+            [
+              'Mia cast a Six. It would scrap both of your Kings.',
+              'Ben let it through, because your Kings are a threat to Ben too.',
+            ],
+            [
+              'Mia hat eine Sechs gespielt. Sie würde deine zwei Könige vernichten.',
+              'Ben lässt das zu, denn deine Könige stören auch Ben.',
+            ],
+          ),
+          auto: [{ type: 'oneOff', cardId: 'diamonds-6' }, lets],
+        },
+        {
+          say: t(
+            'With three players nobody defends your cards for you. Stop the Six with your 2 of Diamonds.',
+            'Zu dritt verteidigt niemand deine Karten für dich. Stoppe die Sechs mit deiner Karo-2.',
+          ),
+          do: { type: 'counter', cardId: 'diamonds-2' },
+          look: ['[data-spot="counter"]'],
+          onlyLook: true,
+        },
+        {
+          say: t(
+            [
+              'Mia had no answer to your Two.',
+              'Neither did Ben, so your Kings stay.',
+              'Then Ben drew a card.',
+            ],
+            [
+              'Mia hat nicht auf deine Zwei geantwortet.',
+              'Ben auch nicht, also bleiben deine Könige liegen.',
+              'Dann hat Ben eine Karte gezogen.',
+            ],
+          ),
+          auto: [lets, lets, { type: 'draw' }],
+        },
+        {
+          say: t(
+            'Your two Kings have lowered your goal to 5. One card is enough. Play the 5 of Hearts.',
+            'Deine zwei Könige haben dein Ziel auf 5 gesenkt. Eine einzige Karte reicht. Spiel die Herz-5.',
+          ),
+          do: { type: 'points', cardId: 'hearts-5' },
+        },
+        {
+          say: t(
+            'You win with 5 points! Mia had 7, but without a King Mia needed 14.',
+            'Du gewinnst mit 5 Punkten! Mia hatte zwar 7, brauchte ohne König aber 14.',
+          ),
+        },
+      ],
+    },
+    {
+      title: t('Four players', 'Zu viert'),
+      topic: 'group',
+      names: FOUR,
+      scene: t(
+        'I’ll set the table for four. Your partner Ben sits opposite you. Mia and Kim are the team against you.',
+        'Ich decke den Tisch für vier. Dein Partner Ben sitzt dir gegenüber. Mia und Kim spielen als Team gegen euch.',
+      ),
+      start: () => ({
+        ...table('C9 H4 C3 H6 D8 | D9 C12 D3 C7 H2 | C10 S6 D12 H3 C5 | D4 D2 S3 C6 H12', 'H11 S7'),
+        turn: 1,
+      }),
+      steps: [
+        {
+          say: t(
+            'You win together as soon as you or Ben reach your own goal. It’s 21 again, and your points are not added together.',
+            'Ihr gewinnt zusammen, sobald du oder Ben das eigene Ziel erreicht. Es ist wieder 21, und eure Punkte werden nicht zusammengezählt.',
           ),
         },
         {
           say: t(
-            'At a table of four, a Nine can also answer a card that stays and send it straight back to its owner’s hand.',
-            'Zu viert kann eine Neun auch auf eine Karte antworten, die liegen bleibt, und sie sofort auf die Hand zurückschicken.',
+            ['Mia went first and played a 9.', 'Ben played a 10.', 'Kim played a 4.'],
+            [
+              'Mia hat angefangen und eine 9 gespielt.',
+              'Ben hat eine 10 gespielt.',
+              'Kim hat eine 4 gespielt.',
+            ],
+          ),
+          auto: [
+            { type: 'points', cardId: 'diamonds-9' },
+            { type: 'points', cardId: 'clubs-10' },
+            { type: 'points', cardId: 'diamonds-4' },
+          ],
+        },
+        {
+          say: t(
+            'Only one of you has to reach 21, and Ben already has 10. So let Ben collect the points while you help. Draw a card.',
+            'Nur eine Person von euch muss 21 erreichen, und Ben hat schon 10. Also sammelt Ben die Punkte und du hilfst dabei. Zieh eine Karte.',
+          ),
+          do: { type: 'draw' },
+        },
+        {
+          say: t(
+            [
+              'You drew a Jack. Mia played a Queen, who would protect Mia’s 9 from him.',
+              'Ben let her through.',
+            ],
+            [
+              'Du hast einen Buben gezogen. Mia hat eine Dame gespielt, die Mias 9 vor ihm schützen würde.',
+              'Ben hat sie zugelassen.',
+            ],
+          ),
+          auto: [{ type: 'royal', cardId: 'clubs-12' }, lets],
+        },
+        {
+          say: t(
+            'With four, a Nine can answer a card that stays. Send the Queen back to Mia’s hand with your 9 of Clubs. You move again before Mia can replay her.',
+            'Zu viert schickt eine Neun eine bleibende Karte sofort zurück. Nimm die Kreuz-9 gegen die Dame. Du bist vor Mia wieder dran.',
+          ),
+          do: { type: 'counter', cardId: 'clubs-9' },
+          look: ['[data-spot="counter"]'],
+          onlyLook: true,
+        },
+        {
+          say: t(
+            [
+              'The Queen is back in Mia’s hand. Ben added a 6 and now has 10 + 6 = 16 points.',
+              'Kim drew a card.',
+            ],
+            [
+              'Die Dame ist zurück auf Mias Hand. Ben hat eine 6 gespielt und hat jetzt 10 + 6 = 16 Punkte.',
+              'Kim hat eine Karte gezogen.',
+            ],
+          ),
+          auto: [{ type: 'points', cardId: 'spades-6' }, { type: 'draw' }],
+        },
+        {
+          say: t(
+            'What a Jack or Joker steals, you may give to your partner. Put your Jack on Mia’s 9 and choose “Give it to Ben”. Ben is only 5 points short.',
+            'Was Bube oder Joker stehlen, darfst du im Team verschenken. Leg deinen Buben auf Mias 9 und tippe auf „Für Ben“. Ben fehlen nur noch 5 Punkte.',
+          ),
+          do: { type: 'steal', cardId: 'hearts-11', targetId: 'diamonds-9', seat: 2 },
+          look: [on('diamonds-9')],
+        },
+        {
+          say: t(
+            ['Mia let the Jack through.', 'So did Kim. Ben now has 16 + 9 = 25 points.'],
+            ['Mia hat den Buben zugelassen.', 'Kim auch. Ben hat jetzt 16 + 9 = 25 Punkte.'],
+          ),
+          auto: [lets, lets],
+        },
+        {
+          say: t(
+            'Ben has passed 21, so you both win! If you had kept the 9, you would have just 9 points and the game would go on.',
+            'Ben hat die 21 geschafft, also gewinnt ihr beide! Hättest du die 9 behalten, hättest du nur 9 Punkte und das Spiel ginge weiter.',
           ),
         },
         {
           say: t(
-            'There are tournaments too. Two can play on until one of them has won twice, and four can play a cup of duels for two.',
-            'Turniere gibt es auch. Zu zweit könnt ihr spielen, bis jemand zweimal gewonnen hat, und zu viert einen Pokal aus Duellen zu zweit.',
+            'Four can also play a cup of duels for two. Whoever loses is out, in the long cup only after a second loss.',
+            'Zu viert könnt ihr auch einen Pokal aus Duellen zu zweit spielen. Wer verliert, ist raus, im langen Pokal erst beim zweiten Mal.',
           ),
         },
       ],

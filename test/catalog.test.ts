@@ -1,3 +1,5 @@
+import { statSync } from 'node:fs'
+
 import { expect, test } from 'vitest'
 
 import { ABOUT } from '#/games/about'
@@ -35,8 +37,15 @@ test.each(GAMES)('the info about %s is short and has whole links', (game) => {
     for (const line of how) expect(line.length, line).toBeLessThan(115)
   }
   const { links } = ABOUT[game]()
-  for (const url of [links.bgg, ...Object.values(links.rules), ...Object.values(links.video)])
-    expect(URL.canParse(url)).toBe(true)
-  // The info says that both are missing in German, or neither.
-  expect(!links.rules.de).toBe(!links.video.de)
+  for (const url of [
+    links.bgg,
+    links.shop?.url ?? links.bgg,
+    links.site ?? links.bgg,
+    ...Object.values(links.rules),
+    ...Object.values(links.video),
+    links.more?.en ?? links.bgg,
+  ])
+    // A booklet of our own is small enough for a phone on the road.
+    if (url.startsWith('/')) expect(statSync(`public${url.split('#')[0]}`).size).toBeLessThan(2e6)
+    else expect(URL.canParse(url), url).toBe(true)
 })

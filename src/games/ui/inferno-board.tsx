@@ -209,8 +209,9 @@ export function InfernoBoard(props: InfernoProps) {
           {(seat) =>
             view.phase === 'claim' && view.handCounts[seat]
               ? view.waiting.includes(seat)
-                ? t('Thinking', 'Überlegt')
-                : t('Rather not', 'Lieber nicht')
+                ? // Four seats leave room for one short word on a small screen.
+                  t('Hmm …', 'Hm …')
+                : t('No', 'Nein')
               : cardsText(view.handCounts[seat])
           }
         </Players>
@@ -304,7 +305,7 @@ export function InfernoBoard(props: InfernoProps) {
       </div>
 
       {result || (
-        <div inert={!dealt} className="contents">
+        <div inert={!dealt} className="contents until-dealt">
           {/* A second tap on the button that started the game must not play a move. */}
           <Moves {...props} choice={choice} />
         </div>
@@ -820,7 +821,7 @@ function Moves({
             {t('Rather not me', 'Lieber nicht ich')}
           </Button>
         )}
-        <Button onClick={() => onAction({ type: 'claim' })}>
+        <Button data-move="claim" onClick={() => onAction({ type: 'claim' })}>
           {t('I take it', 'Ich nehme ihn')}
         </Button>
       </>,

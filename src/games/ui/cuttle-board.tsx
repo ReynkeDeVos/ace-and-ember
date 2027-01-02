@@ -65,6 +65,13 @@ const SPELLS = spoken((): Record<number, string> => ({
   12: t('Protects your other cards.', 'Schützt deine anderen Karten.'),
   13: t('Lowers your goal.', 'Senkt dein Ziel.'),
 }))
+/** What a lasting card of an opponent does for them, while a Nine may still answer it. */
+export const helps = (rank: number, name: string) =>
+  rank === 8
+    ? t(`Lets ${name} see your team’s hands.`, `${name} sieht damit eure Hände.`)
+    : rank === 12
+      ? t(`Protects ${name}’s other cards.`, `Schützt die anderen Karten von ${name}.`)
+      : t(`Lowers ${name}’s goal.`, `Senkt das Ziel von ${name}.`)
 const nameOfCard = (card: Card) => (card.rank === 0 ? 'Joker' : cardName(card))
 const sorted = (cards: readonly Card[]) => cards.toSorted((a, b) => a.rank - b.rank)
 const cardIdOf = (move: CuttleAction) => ('cardId' in move ? move.cardId : null)
@@ -428,7 +435,9 @@ function Answer({
           `It steals the ${nameOfCard(place.card)} for ${to === you() ? 'you' : to}.`,
           `Damit geht ${nameOfCard(place.card)} an ${to === you() ? 'dich' : to}.`,
         )
-      : SPELLS()[pending.card.rank]
+      : view.step === 'nine'
+        ? helps(pending.card.rank, nameOf(view.turn))
+        : SPELLS()[pending.card.rank]
   /** What the spell is aimed at, because that decides whether it is worth an answer. */
   const aim =
     view.step === 'nine'

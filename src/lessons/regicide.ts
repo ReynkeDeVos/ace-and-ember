@@ -3,11 +3,13 @@ import { createRegicide, type RegicideAction, type RegicideState } from '#/games
 import { spoken, t } from '#/lib/language'
 
 import { deal, ids, one, without } from './cards'
-import { askFriends, teach } from './lesson'
+import { tableFor, teach, THREE } from './lesson'
 
 const attack = (cards: string): RegicideAction => ({ type: 'attack', cardIds: ids(cards) })
 const suffer = (cards: string): RegicideAction => ({ type: 'suffer', cardIds: ids(cards) })
 const ENEMY = spoken(() => t('[aria-label="Enemy"]', '[aria-label="Gegner"]'))
+/** Yield, or Me after a Jester. */
+const FIRST_BUTTON = '.auto-cols-fr > button:first-child'
 
 export const lesson = () =>
   teach<RegicideState, RegicideAction>('regicide', [
@@ -288,30 +290,133 @@ export const lesson = () =>
     },
     {
       title: t('With friends', 'Mit Freunden'),
-      ask: askFriends(),
+      topic: 'group',
+      names: THREE,
+      scene: tableFor(3),
+      start: () => {
+        const hands = ['C6 C5 C4 C3 H8 H2', 'S6 H4 S3 H7 D2 H6', 'S2 H5 C10 C9 C7 D8'].map(deal)
+        // The Jack of Hearts comes on top of these. Then Ben draws first, you second and Mia third.
+        const next = deal('J S9 H10 C2 D5 S8 D3')
+        return {
+          ...createRegicide(3, 3),
+          enemy: one('H11'),
+          castle: deal('C11 S11 D11 H12 S12 C12 D12 C13 D13 S13 H13'),
+          hands,
+          tavern: [...next, ...without(cardsOf(range(1, 10)), next, ...hands)],
+        }
+      },
       steps: [
         {
           say: t(
-            'With friends you take turns against one castle. With two, three or four players the hand limit is 7, 6 or 5 each. Keep your cards secret.',
-            'Mit Freunden greift ihr reihum dasselbe Schloss an. Zu zweit habt ihr je 7 Karten, zu dritt 6 und zu viert 5. Haltet eure Karten geheim.',
+            'With three players you each hold up to 6 cards, with two 7 and with four 5. Don’t tell each other what you hold. You win or lose together.',
+            'Zu dritt habt ihr je bis zu 6 Karten, zu zweit 7 und zu viert 5. Verratet euch nicht, was ihr habt. Ihr gewinnt oder verliert zusammen.',
           ),
         },
         {
           say: t(
-            'Diamonds let everyone draw in turn, starting with the attacker. Only the attacker pays for the hit. If anyone can’t pay, everyone loses.',
-            'Bei Karo zieht ihr reihum, zuerst die Person, die angreift. Nur sie bezahlt den Treffer. Kann jemand nicht zahlen, verliert ihr alle.',
+            'You go first. Clubs hit hardest, and the Jack of Hearts doesn’t block them. Play the 6 of Clubs for 2 × 6 = 12 damage.',
+            'Du fängst an. Kreuz trifft am härtesten, und der Herz-Bube blockiert es nicht. Spiel die Kreuz-6 für 2 × 6 = 12 Schaden.',
           ),
+          do: attack('C6'),
         },
         {
           say: t(
-            'In a group you can yield, taking the hit without attacking, unless everyone else yielded on their last turn.',
-            'In der Gruppe kannst du passen. Dann bezahlst du den Treffer, ohne anzugreifen. Haben alle anderen zuletzt gepasst, musst du angreifen.',
+            'He has 8 health left and hits for 10. Only the attacker pays, so that’s you. Discard the 8 and 2 of Hearts. He blocks their power anyway.',
+            'Er hat noch 8 Leben und trifft mit 10. Nur wer angegriffen hat, bezahlt, also du. Wirf Herz-8 und Herz-2 ab. Ihre Kraft blockiert er sowieso.',
           ),
+          do: suffer('H8 H2'),
+        },
+        {
+          say: [
+            t(
+              'Your teammate Mia played the 6 of Spades. The Jack has 2 health left.',
+              'Deine Mitspielerin Mia hat die Pik-6 gespielt. Der Bube hat noch 2 Leben.',
+            ),
+            t(
+              'Her shield protects all of you from him. So she only paid 4.',
+              'Ihr Schild schützt euch alle vor ihm. Darum hat sie nur 4 bezahlt.',
+            ),
+          ],
+          auto: [attack('S6'), suffer('H4')],
+        },
+        {
+          say: [
+            t(
+              'Your teammate Ben beat him exactly with the 2 of Spades and went again.',
+              'Dein Mitspieler Ben hat ihn mit der Pik-2 genau besiegt und war gleich noch mal dran.',
+            ),
+            t(
+              'His 5 of Hearts returned five cards to the tavern.',
+              'Die Herz-5 hat fünf Karten zurückgeholt.',
+            ),
+            t('He paid the Jack of Clubs 10.', 'Dem Kreuz-Buben hat er 10 bezahlt.'),
+          ],
+          auto: [attack('S2'), attack('H5'), suffer('C10')],
         },
         {
           say: t(
-            'With three players one Jester is in the deck, with four there are two. Play one to unblock the enemy’s suit, skip the hit and pick who plays next.',
-            'Zu dritt ist ein Narr im Deck, zu viert sind es zwei. Spielst du einen, wirkt auch die Farbe des Gegners. Sein Schlag fällt aus, und du bestimmst, wer weiterspielt.',
+            'If you attack, you keep 9 at most, but the hit costs 10. If anyone can’t pay, you all lose. In a group you may take the hit without attacking. Tap Yield.',
+            'Greifst du an, bleiben dir höchstens 9 für den Treffer von 10. Kann jemand nicht zahlen, verliert ihr alle. In der Gruppe darfst du auch nur bezahlen. Tippe auf „Passen“.',
+          ),
+          do: { type: 'yield' },
+          look: [FIRST_BUTTON],
+        },
+        {
+          say: t(
+            'Now discard all three: 3 + 4 + 5 = 12. You can’t yield if everyone else yielded on their last turn. Somebody has to keep fighting.',
+            'Wirf jetzt alle drei ab: 3 + 4 + 5 = 12. Haben alle anderen zuletzt gepasst, darfst du nicht auch noch passen. Irgendwer muss ja weiterkämpfen.',
+          ),
+          do: suffer('C3 C4 C5'),
+        },
+        {
+          say: [
+            t(
+              'Mia played the 3 of Spades. The Jack of Clubs has 12 health left.',
+              'Mia hat die Pik-3 gespielt. Der Kreuz-Bube hat noch 12 Leben.',
+            ),
+            t(
+              'Her new shield leaves a hit of 7. She paid it with a 7.',
+              'Mit ihrem neuen Schild trifft er nur noch mit 7. Die hat sie bezahlt.',
+            ),
+          ],
+          auto: [attack('S3'), suffer('H7')],
+        },
+        {
+          say: [
+            t(
+              'Ben played the 8 of Diamonds. You all drew in turn: Ben first, then you, then Mia, until eight cards were dealt.',
+              'Ben hat die Karo-8 gespielt. Ihr habt reihum gezogen: erst Ben, dann du, dann Mia, bis acht Karten verteilt waren.',
+            ),
+            t('Only he paid for the hit.', 'Den Treffer hat nur er bezahlt.'),
+          ],
+          auto: [attack('D8'), suffer('C7')],
+        },
+        {
+          say: t(
+            'The Jack has 4 health left, but he blocks clubs, so your 2 of Clubs deals just 2. Play the Jester. It breaks his block and skips his hit.',
+            'Der Bube hat noch 4 Leben, aber er blockiert Kreuz. Deine Kreuz-2 macht also nur 2 Schaden. Spiel den Narren. Er hebt die Blockade auf, und der Schlag fällt aus.',
+          ),
+          do: attack('J'),
+        },
+        {
+          say: t(
+            'Whoever plays the Jester picks who goes next. It can be anyone, even you. You hold just the right card, so tap Me.',
+            'Wer den Narren spielt, bestimmt, wer weiterspielt. Das darf jede Person sein, auch du selbst. Du hast genau die richtige Karte, also tippe auf „Ich“.',
+          ),
+          do: { type: 'chooseNext', player: 0 },
+          look: [FIRST_BUTTON],
+        },
+        {
+          say: t(
+            'Now clubs count double against the Jack of Clubs too. Play the 2 of Clubs for exactly 4 damage.',
+            'Jetzt zählt Kreuz auch gegen den Kreuz-Buben doppelt. Spiel die Kreuz-2 für genau 4 Schaden.',
+          ),
+          do: attack('C2'),
+        },
+        {
+          say: t(
+            'That’s two Jacks beaten together! With three players this was the only Jester in the deck. With four there are two, with two there are none.',
+            'Zwei Buben habt ihr zusammen besiegt! Zu dritt war das der einzige Narr im Deck. Zu viert sind es zwei, zu zweit gibt es keinen.',
           ),
         },
       ],

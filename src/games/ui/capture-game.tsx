@@ -172,7 +172,7 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
       {end ? (
         <CaptureEnding state={final} won={end.won} last={last} onRestart={onRestart} />
       ) : (
-        <div inert={!dealt} className="contents">
+        <div inert={!dealt} className="contents until-dealt">
           <Moves state={state} chosen={chosen} enemy={enemy} play={play} />
         </div>
       )}

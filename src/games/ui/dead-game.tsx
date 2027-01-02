@@ -191,7 +191,7 @@ function Night({ onRestart }: { onRestart: () => void }) {
       {end ? (
         <DeadEnding state={final} won={end.won} onRestart={onRestart} />
       ) : (
-        <div inert={!dealt} className="contents">
+        <div inert={!dealt} className="contents until-dealt">
           <Moves
             state={state}
             pile={pile}
