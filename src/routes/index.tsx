@@ -9,6 +9,7 @@ import { LearnButton } from '#/components/learn-button'
 import { MusicButton } from '#/components/music-button'
 import { PaperEdge } from '#/components/paper-edge'
 import { PlayButton } from '#/components/play-button'
+import { describeScore } from '#/games/best-score'
 import { ROYALS, royalsWon } from '#/games/capture'
 import { cardName } from '#/games/cards'
 import {
@@ -26,12 +27,10 @@ import {
 } from '#/games/catalog'
 import { killed, ZOMBIES } from '#/games/dead'
 import { KINGDOMS } from '#/games/emissary'
-import { healthOf as infernoHealth } from '#/games/inferno'
+import { ENEMIES as INFERNO_ENEMIES, healthOf as infernoHealth } from '#/games/inferno'
 import { jewelsIn } from '#/games/loop'
-import { healthOf } from '#/games/regicide'
+import { ENEMIES, healthOf } from '#/games/regicide'
 import { DIAMONDS, found } from '#/games/treasure'
-import { describeScore as infernoScore } from '#/games/ui/inferno-game'
-import { describeScore } from '#/games/ui/regicide-game'
 import { t } from '#/lib/language'
 import { lastGame } from '#/lib/last-game'
 import { setScene } from '#/lib/music'
@@ -63,7 +62,10 @@ function statusOf(game: GameId, { saves, records }: Profile): string | null {
       const { best } = records.regicide
       return best === null
         ? null
-        : t(`Best: ${describeScore(best)}`, `Bestes Ergebnis: ${describeScore(best)}`)
+        : t(
+            `Best: ${describeScore(best, ENEMIES)}`,
+            `Bestes Ergebnis: ${describeScore(best, ENEMIES)}`,
+          )
     }
     case 'inferno': {
       const { enemy, damage } = saves.inferno ?? {}
@@ -77,7 +79,10 @@ function statusOf(game: GameId, { saves, records }: Profile): string | null {
       const { best } = records.inferno
       return best === null
         ? null
-        : t(`Best: ${infernoScore(best)}`, `Bestes Ergebnis: ${infernoScore(best)}`)
+        : t(
+            `Best: ${describeScore(best, INFERNO_ENEMIES)}`,
+            `Bestes Ergebnis: ${describeScore(best, INFERNO_ENEMIES)}`,
+          )
     }
     case 'scoundrel': {
       const run = saves.scoundrel

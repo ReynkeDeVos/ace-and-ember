@@ -1,6 +1,7 @@
 import { CardFace } from '#/components/card-face'
 import { Ending, ToAllGames } from '#/components/ending'
 import { Button } from '#/components/ui/button'
+import { medals } from '#/games/best-score'
 import { cardName, newSeed } from '#/games/cards'
 import { regicideCues } from '#/games/cues'
 import {
@@ -26,19 +27,9 @@ import { SoloFrame } from './solo'
 import { you } from './table-parts'
 import { looksSame, tableTale } from './table-tale'
 
-const medals = () => [
-  t('Gold victory', 'Sieg in Gold'),
-  t('Silver victory', 'Sieg in Silber'),
-  t('Bronze victory', 'Sieg in Bronze'),
-]
-
 /** One number per game, so records compare: enemies defeated, and 12 to 14 for a medal. */
 const scoreOf = (view: RegicideView) =>
   defeatedCount(view) + (view.phase === 'won' ? 2 - view.jestersUsed : 0)
-export const describeScore = (score: number) =>
-  score >= ENEMIES
-    ? (medals()[ENEMIES + 2 - score] ?? '')
-    : t(`${score} of ${ENEMIES} royals defeated`, `${score} von ${ENEMIES} Adligen besiegt`)
 
 export function RegicideGame() {
   const [round, restart] = useRounds('regicide')
