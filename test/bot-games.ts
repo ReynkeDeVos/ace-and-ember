@@ -1,7 +1,7 @@
 import { expect } from 'vitest'
 
 import type { Random } from '#/bots/search'
-import type { TableGame } from '#/games/catalog'
+import { isTeam, TABLE_GAMES, type TableGame } from '#/games/catalog'
 import { PLAIN } from '#/games/duel52'
 import { TABLES } from '#/games/tables'
 
@@ -46,6 +46,12 @@ export const GAMES: [game: TableGame, players: number, options: object][] = [
   ['collapsi', 4, BIG],
 ]
 
+/**
+ * How many tables the computer looks at where any sensible game will do. Duel 52 is by far the
+ * slowest and shows just as much with fewer.
+ */
+export const fewFor = (game: TableGame) => (game === 'duel52' ? 6 : 20)
+
 /** Plays a game with one way to move for each seat. Stops after some moves. */
 export function run(
   [game, players, options]: (typeof GAMES)[number],
@@ -68,4 +74,25 @@ export function run(
     if (result.ok) ({ state } = result)
   }
   return state
+}
+
+export const DUELS = TABLE_GAMES.filter((game) => !isTeam(game))
+/**
+ * How many of six games the first way to move wins against the second. They take turns in going
+ * first. It stops as soon as `settled` knows the answer, because the rest could not change it.
+ */
+export function winsOf(
+  game: TableGame,
+  mine: (state: object) => object | null,
+  theirs: (state: object) => object | null,
+  settled: (wins: number, losses: number) => boolean,
+) {
+  const setup = GAMES.find(([name]) => name === game)!
+  let wins = 0
+  for (let round = 0; round < 6 && !settled(wins, round - wins); round++) {
+    const me = round % 2
+    const state = run(setup, round + 20, (now, seat) => (seat === me ? mine : theirs)(now), 4000)
+    if (TABLES[game].hasWon(state, me)) wins += 1
+  }
+  return wins
 }

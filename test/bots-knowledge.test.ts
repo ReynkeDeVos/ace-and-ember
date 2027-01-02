@@ -9,7 +9,7 @@ import type { TableGame } from '#/games/catalog'
 import { cuttleSchema } from '#/games/cuttle'
 import { TABLES } from '#/games/tables'
 
-import { dice, GAMES, run } from './bot-games'
+import { dice, fewFor, GAMES, run } from './bot-games'
 import { cardsOn } from './playout'
 
 describe('the computer knows no more than a player', () => {
@@ -38,7 +38,7 @@ describe('the computer knows no more than a player', () => {
         run(
           setup,
           seed,
-          (state) => think(game, state, 'easy', { random, most: 20 }),
+          (state) => think(game, state, 'easy', { random, most: fewFor(game) }),
           60,
           (state, seat) => {
             const imagined: object = mind.imagine(state, seat, random)
