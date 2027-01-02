@@ -336,7 +336,7 @@ Depth is a stack of paper: picture, ground, card, front layer, drawer. Lower lay
 
 Surfaces are plain rectangles with small corners: 0.5rem for cards, 0.375rem for buttons, inputs and seats, 0.25rem for small rooms, notes and meters. The only full round is the drawer handle.
 
-**The Paper Edge Rule.** A layer that lies in front of another begins with the hand-cut edge: one irregular line of straight cuts, 0.875rem high, stretched over the full width, in the colour of its layer. Between two stages the edge is doubled, mid behind ground, and the rear one is mirrored so the light shows between them. Use `PaperEdge`; never draw a straight border, a wave or a gradient in its place.
+**The Paper Edge Rule.** A layer that lies in front of another begins with the hand-cut edge: one irregular line of straight cuts, 0.875rem high, stretched over the full width, in the colour of its layer. Between two stages the edge is doubled, mid behind ground, so the light shows between them. Both are cut the same on the left and on the right (`even`, `behind`), and the light runs out before the sides. Side by side on a larger screen, where the front edge and the sides take `night`, the stages therefore meet without a step or a seam. Use `PaperEdge`; never draw a straight border, a wave or a gradient in its place.
 
 Suits are one set of filled shapes in a 24-unit box (`SuitShape`). Interface icons are outlined Lucide icons at 1.25 to 1.5rem, and a button with only an icon has a spoken label.
 
