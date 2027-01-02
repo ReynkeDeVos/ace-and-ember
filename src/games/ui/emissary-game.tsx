@@ -65,7 +65,7 @@ const HELP = spoken((): Record<Suit, { short: string; long: string }> => ({
     short: t('Swap ruler', 'Hofwechsel'),
     long: t(
       'Swap this ruler with one you have not visited yet.',
-      'Tausche die Hofkarte gegen eine von einem unbesuchten Hof.',
+      'Tausche diese Hofkarte gegen eine unbesuchte.',
     ),
   },
 }))
