@@ -1,6 +1,7 @@
 import { CardFace } from '#/components/card-face'
 import { Ending, ToAllGames } from '#/components/ending'
 import { Button } from '#/components/ui/button'
+import { medals } from '#/games/best-score'
 import { cardName, newSeed } from '#/games/cards'
 import { infernoCues } from '#/games/cues'
 import {
@@ -28,19 +29,9 @@ import { SoloFrame } from './solo'
 import { you } from './table-parts'
 import { looksSame, tableTale } from './table-tale'
 
-const medals = () => [
-  t('Gold victory', 'Sieg in Gold'),
-  t('Silver victory', 'Sieg in Silber'),
-  t('Bronze victory', 'Sieg in Bronze'),
-]
-
 /** One number per game, so records compare: enemies defeated, and 15 to 17 for a medal. */
 const scoreOf = (view: InfernoView) =>
   defeatedCount(view) + (view.phase === 'won' ? SOLO_JESTERS - view.jestersUsed : 0)
-export const describeScore = (score: number) =>
-  score >= ENEMIES
-    ? (medals()[ENEMIES + SOLO_JESTERS - score] ?? '')
-    : t(`${score} of ${ENEMIES} royals defeated`, `${score} von ${ENEMIES} Adligen besiegt`)
 
 export function InfernoGame() {
   const [round, restart] = useRounds('inferno')

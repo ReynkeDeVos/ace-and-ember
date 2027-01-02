@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import { GameFrame } from '#/components/game-frame'
 import { PaperEdge } from '#/components/paper-edge'
-import { PasswordGate } from '#/components/password'
+import { PasswordGate } from '#/components/password-gate'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { newSeed } from '#/games/cards'
 import { GAME_INFO, isTableGame, isTeam, type TableGame } from '#/games/catalog'
