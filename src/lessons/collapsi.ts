@@ -236,8 +236,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You can also play a match to 16 points. After each round the winner gets 1 point for every stone still standing, and the other player begins the next one.',
-            'Ihr könnt auch eine Partie bis 16 Punkte spielen. Wer eine Runde gewinnt, bekommt 1 Punkt für jeden Stein, der noch steht. Danach fängt die andere Person an.',
+            'You can also play a match to 16 points. After each round the winner gets 1 point for every stone still standing. You take turns going first.',
+            'Ihr könnt auch eine Partie bis 16 Punkte spielen. Wer eine Runde gewinnt, bekommt 1 Punkt für jeden Stein, der noch steht. Ihr fangt abwechselnd an.',
           ),
         },
       ],
