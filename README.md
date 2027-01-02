@@ -23,7 +23,7 @@ Fourteen card games for your phone. Almost all they need is an ordinary deck of 
 - **Gin Rummy**: the classic, for two or three, or for four in teams.
 - **Cuttle**: every card is points or a spell. Also as a tournament.
 - **Duel 52**: three lanes of hidden troops. Also with heroes, or as a tournament.
-- **52 Duels**: six heroes, and your deck is your life.
+- **52 Duels**: six heroes, and your deck is your life. For now you need a password to play it, the lessons are open.
 - **Regicide: Inferno**: Regicide with a fifth suit, fifteen royals and a fire that grows every turn. Alone or together, and harder still.
 - **Regicide: Crown Duels**: two royal houses and a lot of bluffing.
 - **Collapsi**: the tile you leave falls. Over in five minutes. Also on one phone that lies between you.

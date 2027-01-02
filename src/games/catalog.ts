@@ -59,6 +59,9 @@ export type OpenGame = (typeof OPEN_GAMES)[number]
 export const isOpenGame = (game: unknown): game is OpenGame =>
   OPEN_GAMES.some((open) => open === game)
 
+/** Asks for a password before anybody plays it. Its lessons and rules are open to everybody. */
+export const isLocked = (game: GameId) => game === 'duels'
+
 /** Everybody at the table wins or loses together. */
 export const isTeam = (game: GameId) => game === 'regicide' || game === 'inferno'
 

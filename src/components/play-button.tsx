@@ -4,14 +4,16 @@ import {
   Bot,
   ChevronDown,
   ChevronRight,
+  Lock,
   RotateCcw,
   Smartphone,
   User,
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 
+import { PasswordForm, whyLocked } from '#/components/password'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import {
@@ -25,6 +27,7 @@ import {
   type Way,
 } from '#/games/catalog'
 import { t } from '#/lib/language'
+import { useLock } from '#/lib/lock'
 import { endRun } from '#/lib/phone-runs'
 import { saveGame } from '#/lib/profile'
 
@@ -86,12 +89,15 @@ export function PlayButton({
   size: 'default' | 'stage'
 }) {
   const { name } = GAME_INFO[game]
+  const locked = useLock(game)
+  /** The menu stays open once the password was right, also with only one way to play. */
+  const [asked] = useState(locked)
   // Nobody loses sight of a running game because of the filter.
   const fits = waysToPlay(game, count)
   const ways = waysToPlay(game, null).filter((way) => fits.includes(way) || way in running)
   const open = ways.find((way) => way in running)
   const go = open ? t('Continue', 'Weiter') : t('Play', 'Spielen')
-  if (ways.length === 1 && !open)
+  if (ways.length === 1 && !open && !asked)
     return (
       <WayLink
         way={ways[0]!}
@@ -104,7 +110,15 @@ export function PlayButton({
     )
   return (
     <Drawer>
-      {open ? (
+      {locked ? (
+        <DrawerTrigger
+          render={<Button variant="locked" size={size} />}
+          aria-label={t(`Play with a password: ${name}`, `Spielen mit Passwort: ${name}`)}
+        >
+          <Lock aria-hidden="true" />
+          {t('Play', 'Spielen')}
+        </DrawerTrigger>
+      ) : open ? (
         <div className="flex gap-px">
           <WayLink
             way={open}
@@ -134,45 +148,53 @@ export function PlayButton({
         game={game}
         title={GAME_INFO[game].name}
         description={
-          ways.length === 1
-            ? t('Continue or start over?', 'Weiterspielen oder neu anfangen?')
-            : t('How do you want to play?', 'Wie möchtest du spielen?')
+          locked
+            ? whyLocked()
+            : ways.length === 1 && open
+              ? t('Continue or start over?', 'Weiterspielen oder neu anfangen?')
+              : t('How do you want to play?', 'Wie möchtest du spielen?')
         }
         footer={<DrawerClose render={<Button variant="quiet">{t('Close', 'Schließen')}</Button>} />}
       >
-        <ul className="mt-4 grid gap-3">
-          {ways.map((way) => {
-            const Icon = ICONS[way]
-            const [title, line] = wayText(way, game)
-            return (
-              <Fragment key={way}>
-                <li>
-                  <WayLink
-                    way={way}
-                    game={game}
-                    className={cn(
-                      buttonVariants({
-                        variant: way === open ? 'primary' : 'quiet',
-                        size: 'large',
-                      }),
-                      'w-full justify-start gap-2 px-3 text-left sm:gap-4 sm:px-5',
-                    )}
-                  >
-                    <Icon className="size-7" aria-hidden="true" />
-                    <span className="grow">
-                      {running[way] ? t(`Continue: ${title}`, `Weiter: ${inside(title)}`) : title}
-                      <span className="block text-base leading-snug font-medium">
-                        {running[way] ?? line}
+        {locked ? (
+          <div className="mt-4">
+            <PasswordForm />
+          </div>
+        ) : (
+          <ul className="mt-4 grid gap-3">
+            {ways.map((way) => {
+              const Icon = ICONS[way]
+              const [title, line] = wayText(way, game)
+              return (
+                <Fragment key={way}>
+                  <li>
+                    <WayLink
+                      way={way}
+                      game={game}
+                      className={cn(
+                        buttonVariants({
+                          variant: way === open ? 'primary' : 'quiet',
+                          size: 'large',
+                        }),
+                        'w-full justify-start gap-2 px-3 text-left sm:gap-4 sm:px-5',
+                      )}
+                    >
+                      <Icon className="size-7" aria-hidden="true" />
+                      <span className="grow">
+                        {running[way] ? t(`Continue: ${title}`, `Weiter: ${inside(title)}`) : title}
+                        <span className="block text-base leading-snug font-medium">
+                          {running[way] ?? line}
+                        </span>
                       </span>
-                    </span>
-                    <ChevronRight aria-hidden="true" />
-                  </WayLink>
-                </li>
-                {way in running && <NewGame way={way} game={game} />}
-              </Fragment>
-            )
-          })}
-        </ul>
+                      <ChevronRight aria-hidden="true" />
+                    </WayLink>
+                  </li>
+                  {way in running && <NewGame way={way} game={game} />}
+                </Fragment>
+              )
+            })}
+          </ul>
+        )}
       </DrawerContent>
     </Drawer>
   )

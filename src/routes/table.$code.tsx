@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { NameField } from '#/components/name-field'
 import { PaperEdge } from '#/components/paper-edge'
+import { PasswordGate } from '#/components/password'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { friendsFor, GAME_INFO, isTeam } from '#/games/catalog'
 import { codeSchema, type TableState } from '#/games/table-protocol'
@@ -98,18 +99,22 @@ function Table({ code, name }: { code: string; name: string }) {
         reason={t('Connecting…', 'Verbindung wird aufgebaut…')}
       />
     )
-  if (!state.game)
-    return <Lobby code={code} state={state} online={online} refusal={refusal} send={send} />
   return (
-    <Playing
-      state={state}
-      spot={spot}
-      onSkip={onSkip}
-      online={online}
-      said={said}
-      refusal={refusal}
-      send={send}
-    />
+    <PasswordGate game={state.gameId}>
+      {state.game ? (
+        <Playing
+          state={state}
+          spot={spot}
+          onSkip={onSkip}
+          online={online}
+          said={said}
+          refusal={refusal}
+          send={send}
+        />
+      ) : (
+        <Lobby code={code} state={state} online={online} refusal={refusal} send={send} />
+      )}
+    </PasswordGate>
   )
 }
 

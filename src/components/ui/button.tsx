@@ -16,6 +16,8 @@ export const buttonVariants = cva(
         danger: 'bg-danger text-white shadow-paper hover:brightness-110',
         glow: 'bg-light text-ink shadow-paper hover:brightness-110 disabled:bg-black/30 disabled:text-paper disabled:shadow-none disabled:outline-2 disabled:-outline-offset-2 disabled:outline-paper-dim/50',
         cool: 'bg-glow-spades text-ink shadow-paper hover:brightness-110',
+        /** Looks like a disabled button, but tells why when it is tapped. */
+        locked: 'bg-black/30 text-paper-dim hover:text-paper',
         bare: 'text-paper hover:bg-paper/10 disabled:opacity-50',
       },
       size: {

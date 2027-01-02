@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import type { Level } from '#/bots/levels'
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
-import { friendsFor, GAME_INFO, TABLE_GAMES, type TableGame } from '#/games/catalog'
+import { friendsFor, GAME_INFO, isLocked, TABLE_GAMES, type TableGame } from '#/games/catalog'
 import { SIMPLE } from '#/games/collapsi'
 import { PLAIN_CROWN } from '#/games/crown'
 import { PLAIN_CUTTLE } from '#/games/cuttle-cup'
@@ -13,6 +13,7 @@ import { PLAIN_TABLE } from '#/games/duel52-cup'
 import { PLAIN_DUEL } from '#/games/duels'
 import { PLAIN_GIN } from '#/games/gin'
 import { spoken, t } from '#/lib/language'
+import { useLock } from '#/lib/lock'
 
 type Options = Record<string, unknown>
 interface Setting {
@@ -452,6 +453,9 @@ export function TableSetup({
 }) {
   const settings = CHOICES()[game] ?? []
   const choices = settings.filter(({ alone: hidden }) => alone || !hidden)
+  const closed = useLock('duels')
+  /** Alone, the page of the game asks for the password itself. */
+  const needsPassword = (id: TableGame) => !alone && closed && isLocked(id)
   const plain = PLAINS[game] ?? {}
   const open = ({ only }: Setting) => only?.(players, options) ?? true
   /** What the game is played with: the choice, or what the rules set. */
@@ -505,12 +509,19 @@ export function TableSetup({
                       <Button
                         variant={id === game ? 'glow' : 'quiet'}
                         aria-pressed={id === game}
-                        disabled={disabled}
+                        disabled={disabled || needsPassword(id)}
                         onClick={() => id !== game && onChange(id, PLAINS[id] ?? {})}
                       >
                         <span>
                           {GAME_INFO[id].name}
-                          <span className="block text-base font-medium">{friendsFor(id)}</span>
+                          <span className="block text-base font-medium">
+                            {needsPassword(id)
+                              ? t(
+                                  'With a password, from the start page',
+                                  'Mit Passwort, über die Startseite',
+                                )
+                              : friendsFor(id)}
+                          </span>
                         </span>
                       </Button>
                     }

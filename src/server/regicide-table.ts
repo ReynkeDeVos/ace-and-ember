@@ -13,7 +13,7 @@ import type { Level } from '#/bots/levels'
 import { choosingNext, heedSignals, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
 import { newSeed } from '#/games/cards'
-import type { TableGame } from '#/games/catalog'
+import { isLocked, type TableGame } from '#/games/catalog'
 import { chooseRemark, greetings, SIGNALS, type Remark, type Talked } from '#/games/chatter'
 import { DEAL_TIME, shownOf, timeToFollow, timeToShow } from '#/games/follow'
 import { regicideSchema } from '#/games/regicide'
@@ -27,6 +27,7 @@ import { isAcross, TABLES } from '#/games/tables'
 import { LANGUAGES, languageOf, t, type Language } from '#/lib/language'
 
 import { speaking } from './language'
+import { isUnlocked } from './lock'
 import { isUsedUp } from './used-up'
 
 interface Seat {
@@ -82,6 +83,8 @@ const attachmentSchema = z.object({
   /** Null until this phone has joined. */
   token: z.string().nullable(),
   language: z.enum(LANGUAGES).catch('en'),
+  /** Whether this phone knows the password of the locked game. */
+  unlocked: z.boolean().catch(false),
 })
 
 /**
@@ -197,11 +200,12 @@ export class RegicideTable extends DurableObject<Env> {
     for (const move of moves) this.#broadcast(move)
   }
 
-  override fetch(request: Request): Response {
+  override async fetch(request: Request): Promise<Response> {
     const language = languageOf(request.headers)
+    const unlocked = await isUnlocked(request)
     const { 0: client, 1: server } = new WebSocketPair()
     this.ctx.acceptWebSocket(server)
-    attach(server, { token: null, language })
+    attach(server, { token: null, language, unlocked })
     if (!this.#load()) speaking(language, () => this.#turnAway(server, noTable()))
     return new Response(null, { status: 101, webSocket: client })
   }
@@ -300,6 +304,11 @@ export class RegicideTable extends DurableObject<Env> {
       case 'setup':
         if (game)
           return t('End the game before you change it.', 'Beende das Spiel, bevor du es änderst.')
+        if (isLocked(message.game) && !attachmentOf(ws).unlocked)
+          return t(
+            'This game needs a password. Enter it on the start page under “Play”.',
+            'Dieses Spiel braucht ein Passwort. Gib es auf der Startseite unter „Spielen“ ein.',
+          )
         table.gameId = message.game
         table.options = TABLES[message.game].sharedOptions(message.options)
         seatComputers(table, table.seats.filter(({ computer }) => computer).length)
@@ -555,7 +564,11 @@ const numbers = (seats: readonly number[]) =>
 
 type Attachment = z.infer<typeof attachmentSchema>
 const attachmentOf = (ws: WebSocket): Attachment =>
-  attachmentSchema.safeParse(ws.deserializeAttachment()).data ?? { token: null, language: 'en' }
+  attachmentSchema.safeParse(ws.deserializeAttachment()).data ?? {
+    token: null,
+    language: 'en',
+    unlocked: false,
+  }
 const attach = (ws: WebSocket, change: Partial<Attachment>) =>
   ws.serializeAttachment({ ...attachmentOf(ws), ...change })
 const tokenOf = (ws: WebSocket) => attachmentOf(ws).token
