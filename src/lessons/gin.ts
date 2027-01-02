@@ -1,22 +1,43 @@
 import { cardsOf, range } from '#/games/cards'
-import { gin, PLAIN_GIN, type GinAction, type GinState } from '#/games/gin'
+import { dealHand, gin, PLAIN_GIN, type GinAction, type GinState } from '#/games/gin'
+import { ginForAll, type GinTeamsState } from '#/games/gin-teams'
 import { spoken, t } from '#/lib/language'
 
 import { deal, without } from './cards'
-import { askVariants, teach } from './lesson'
+import { FOUR, tableFor, teach, THREE, type Lesson } from './lesson'
 
-/** A new hand: yours, Mia's, the open card and the cards that come next. */
-function hand(mine: string, theirs: string, open: string, next: string) {
-  const [a, b, pile, first] = [deal(mine), deal(theirs), deal(open), deal(next)]
+/** A new hand: the cards of each seat, the open card and the cards that come next. */
+function table(hands: string[], open: string, next: string) {
+  const [cards, pile, first] = [hands.map(deal), deal(open), deal(next)]
   return {
-    cards: [a, b],
+    cards,
     pile,
-    stock: [...first, ...without(cardsOf(range(1, 13)), a, b, pile, first)],
+    stock: [...first, ...without(cardsOf(range(1, 13)), ...cards, pile, first)],
   }
 }
+/** A hand for two: yours first, then Mia's. */
+const hand = (mine: string, theirs: string, open: string, next: string) =>
+  table([mine, theirs], open, next)
+/** One of the two hands that teams play at the same time. */
+const beside = (
+  at: [number, number],
+  dealer: number,
+  hands: [string, string],
+  open: string,
+): GinTeamsState['tables'][number] => ({
+  at,
+  hand: { ...dealHand(1, dealer), ...table(hands, open, '') },
+})
 const OPEN = spoken(() => t('[aria-label^="Open card"]', '[aria-label^="Offene Karte"]'))
+/** The words about the other hand of the teams. */
+const BESIDE = '[data-across] > span:last-child'
 const HIDDEN = spoken(() => t('[aria-label^="Hidden cards"]', '[aria-label^="Verdeckte Karten"]'))
-export const lesson = () =>
+export const lesson = (): Lesson => {
+  const base = forUpToThree()
+  return { ...base, chapters: [...base.chapters, ...forTeams().chapters] }
+}
+
+const forUpToThree = () =>
   teach<GinState, GinAction>('gin', [
     {
       title: t('Sets and runs', 'Sätze und Folgen'),
@@ -318,25 +339,382 @@ export const lesson = () =>
       ],
     },
     {
-      title: t('Variants', 'Varianten'),
-      ask: askVariants(),
+      title: 'Oklahoma',
+      topic: 'oklahoma',
+      scene: tableFor(2),
+      start: () => ({
+        ...gin.create(1, 2, { ...PLAIN_GIN, mode: 'oklahoma' }),
+        dealer: 1,
+        turn: 0,
+        limit: 6,
+        double: true,
+        ...hand(
+          'H4 H5 H6 C9 D9 S9 C2 S3 D4 S12',
+          'D10 D11 D12 C8 D8 S8 H7 D5 S4 C3',
+          'S6',
+          'D1 D2',
+        ),
+      }),
       steps: [
         {
           say: t(
-            'In Oklahoma the first open card sets the knock limit. A 6 of Spades would mean at most 6 deadwood and double points because it’s a spade. The goal is 150.',
-            'Bei Oklahoma bestimmt die erste offene Karte die Grenze fürs Klopfen. Bei Pik-6 wären das 6 Restpunkte und wegen Pik doppelte Rundenpunkte. Ziel sind 150.',
+            'In Oklahoma the first open card decides how much deadwood you may knock with. Here it’s the 6 of Spades, so the limit is 6 instead of the usual 10.',
+            'Bei Oklahoma bestimmt die erste offene Karte, mit wie vielen Restpunkten ihr klopfen dürft. Hier ist es die Pik-6, also höchstens 6 statt wie sonst 10.',
+          ),
+          look: [OPEN()],
+        },
+        {
+          say: t(
+            'That card is a spade, so this hand counts double. Your opponent Mia dealt, so you choose first. The 6 fits none of your cards. Tap Leave it.',
+            'Weil sie Pik ist, zählt die Runde doppelt. Deine Gegnerin Mia hat gegeben, also wählst du zuerst. Die 6 passt nicht zu dir. Tippe auf „Liegen lassen“.',
+          ),
+          do: { type: 'refuse' },
+        },
+        {
+          say: t(
+            'Mia didn’t want the 6 of Spades either. Its limit and the double points still hold until this hand is over.',
+            'Auch Mia wollte die Pik-6 nicht. Ihre Grenze und die doppelten Punkte gelten trotzdem bis zum Ende der Runde.',
+          ),
+          auto: [{ type: 'refuse' }],
+        },
+        {
+          say: t(
+            'You both passed, so draw from the hidden pile. Your loose cards still count 2 + 3 + 4 + 10 = 19, far too much for a limit of 6.',
+            'Ihr habt beide abgelehnt, also zieh vom verdeckten Stapel. Deine losen Karten zählen noch 2 + 3 + 4 + 10 = 19, viel zu viel für die Grenze 6.',
+          ),
+          do: { type: 'draw' },
+          look: [HIDDEN()],
+        },
+        {
+          say: t(
+            'The Ace of Diamonds only counts 1. Discard the Queen of Spades to get down to 10. Normally that’s enough to knock, but here it’s 4 too many.',
+            'Das Karo-Ass zählt nur 1. Wirf die Pik-Dame ab, dann bleiben 10 Restpunkte. Sonst würde das zum Klopfen reichen, hier sind es 4 zu viel.',
+          ),
+          do: { type: 'discard', cardId: 'spades-12' },
+        },
+        {
+          say: t(
+            ['Mia drew a hidden card.', 'Then Mia discarded the 7 of Hearts.'],
+            ['Mia hat verdeckt gezogen.', 'Danach hat Mia die Herz-7 abgeworfen.'],
+          ),
+          auto: [{ type: 'draw' }, { type: 'discard', cardId: 'hearts-7' }],
+        },
+        {
+          say: t(
+            'Take the 7 of Hearts. It makes your heart run longer, so you can throw away one more loose card.',
+            'Nimm die Herz-7. Sie verlängert deine Herz-Folge, und dafür kannst du noch eine lose Karte abwerfen.',
+          ),
+          do: { type: 'take' },
+          look: [OPEN()],
+        },
+        {
+          say: t(
+            'Without the 4 of Diamonds you keep 1 + 2 + 3 = 6, exactly the limit. Select the 4 of Diamonds and knock with 6.',
+            'Ohne die Karo-4 bleiben 1 + 2 + 3 = 6 Restpunkte, genau die Grenze. Wähle die Karo-4 und klopfe mit 6.',
+          ),
+          do: { type: 'knock', cardId: 'diamonds-4' },
+        },
+        {
+          say: t(
+            'Mia’s loose cards count 2 + 3 + 4 + 5 = 14. The difference is 14 − 6 = 8, and the spade doubles it. You score 16 points.',
+            'Mias lose Karten zählen 2 + 3 + 4 + 5 = 14. Der Unterschied ist 14 − 6 = 8, und das Pik verdoppelt ihn. Du bekommst 16 Punkte.',
           ),
         },
         {
           say: t(
-            'With three players the dealer sits out. Whoever loses a hand deals next. With four, partners sit opposite and play two hands at once against the other team.',
-            'Zu dritt setzt aus, wer gibt. Wer die Runde verliert, gibt als Nächstes. Zu viert sitzt ihr als Team gegenüber und spielt gleichzeitig gegen je eine Person des anderen Teams.',
+            'Each hand gets a new limit. An Ace only allows 1, a Jack, Queen or King allows 10. With double points in play, you go to 150 instead of 100.',
+            'Jede Runde bekommt eine neue Grenze. Ein Ass erlaubt nur 1, Bildkarten erlauben 10. Weil manche Runden doppelt zählen, spielt ihr bis 150 statt bis 100.',
+          ),
+        },
+      ],
+    },
+    {
+      title: t('Three players', 'Zu dritt'),
+      topic: 'group',
+      names: THREE,
+      scene: tableFor(3),
+      start: () => ({
+        ...gin.create(1, 3, PLAIN_GIN),
+        dealer: 0,
+        pair: [1, 2],
+        turn: 1,
+        ...table(
+          ['', 'H4 H5 H6 C13 D13 S13 S9 C7 D4 C1', 'D7 D8 S2 S3 S4 C11 H11 S11 C3 H13'],
+          'D9',
+          '',
+        ),
+      }),
+      steps: [
+        {
+          say: t(
+            'With three, two play and the dealer sits out. The draw made you the first dealer, so you watch the other two players, Mia and Ben.',
+            'Zu dritt spielen immer zwei, und wer gibt, setzt aus. Das Los fiel auf dich. Darum schaust du erst deiner Mitspielerin Mia und deinem Mitspieler Ben zu.',
           ),
         },
         {
           say: t(
-            'If both partners win, add their scores. If each team wins once, the higher score earns the difference. Switch opponents each round and play to 125.',
-            'Gewinnt ihr beide, zählt ihr eure Punkte zusammen. Gewinnt jedes Team einmal, bekommt das bessere die Differenz. Ihr wechselt jede Runde das Gegenüber und spielt bis 125.',
+            [
+              'Mia left the open 9 of Diamonds.',
+              'Ben took it to go with the 7 and 8.',
+              'Then Ben knocked right away.',
+            ],
+            [
+              'Mia hat die offene Karo-9 liegen lassen.',
+              'Ben hat sie genommen.',
+              'Danach hat Ben sofort geklopft. Die Karo-9 passt zu Bens 7 und 8.',
+            ],
+          ),
+          auto: [{ type: 'refuse' }, { type: 'take' }, { type: 'knock', cardId: 'hearts-13' }],
+        },
+        {
+          say: t(
+            'Ben scores 21 − 3 = 18 points. Everyone collects their own. Mia lost this hand and therefore deals the next one. Tap Next hand.',
+            'Ben bekommt 21 − 3 = 18 Punkte. Alle sammeln für sich. Mia hat verloren und gibt deshalb als Nächstes. Tippe auf „Nächste Runde“.',
+          ),
+          do: { type: 'next' },
+        },
+        {
+          say: t(
+            [
+              'Mia was ready too.',
+              'So was Ben. Mia has dealt and sits out now. The winner stays in, so you play against Ben.',
+            ],
+            [
+              'Auch Mia war bereit.',
+              'Ben ebenso. Mia hat gegeben und setzt jetzt aus. Wer gewinnt, bleibt dabei, also spielst du gegen Ben.',
+            ],
+          ),
+          auto: [{ type: 'next' }, { type: 'next' }],
+          stack: (state) => ({
+            ...state,
+            ...table(
+              ['H6 H7 C3 D3 S3 C10 C11 S1 D4 D13', '', 'D9 D10 D11 D7 C7 S9 C5 D2 H1 S13'],
+              'H8',
+              'H2 C12',
+            ),
+          }),
+        },
+        {
+          say: t(
+            'Ben had first choice and left the 8 of Hearts. Now you may have it.',
+            'Ben durfte zuerst wählen und hat die Herz-8 liegen lassen. Jetzt kannst du sie haben.',
+          ),
+          auto: [{ type: 'refuse' }],
+        },
+        {
+          say: t(
+            'Take the 8 of Hearts. It turns your 6 and 7 into a run, and those two stop counting as 13 deadwood.',
+            'Nimm die Herz-8. Sie macht aus deiner 6 und 7 eine Folge. Damit zählen die beiden nicht mehr als 13 Restpunkte.',
+          ),
+          do: { type: 'take' },
+          look: [OPEN()],
+        },
+        {
+          say: t(
+            'Discard the King of Diamonds, which fits nothing and counts 10. Keep the 10 and Jack of Clubs, because a 9 or Queen would complete them.',
+            'Wirf den Karo-König ab, denn er passt zu nichts und zählt 10. Kreuz-10 und -Bube behältst du. Eine Kreuz-9 oder -Dame macht daraus eine Folge.',
+          ),
+          do: { type: 'discard', cardId: 'diamonds-13' },
+        },
+        {
+          say: t(
+            ['Ben drew a hidden card.', 'Then Ben discarded the King of Spades.'],
+            ['Ben hat verdeckt gezogen.', 'Danach hat Ben den Pik-König abgeworfen.'],
+          ),
+          auto: [{ type: 'draw' }, { type: 'discard', cardId: 'spades-13' }],
+        },
+        {
+          say: t(
+            'The King of Spades doesn’t help you. Draw from the hidden pile and hope for the 9 or Queen of Clubs.',
+            'Der Pik-König hilft dir nicht. Zieh vom verdeckten Stapel und hoffe auf die Kreuz-9 oder die Kreuz-Dame.',
+          ),
+          do: { type: 'draw' },
+          look: [HIDDEN()],
+        },
+        {
+          say: t(
+            'The Queen of Clubs! That’s your third meld. Select the 4 of Diamonds and knock. Only your ace is left, and it counts 1.',
+            'Die Kreuz-Dame! Das ist deine dritte Kombination. Wähle die Karo-4 und klopfe. Dann bleibt nur dein Ass übrig, und das zählt 1.',
+          ),
+          do: { type: 'knock', cardId: 'diamonds-4' },
+        },
+        {
+          say: t(
+            'Ben’s loose cards count 33, so you score 33 − 1 = 32 points. That puts you ahead of Ben with 18 and Mia with 0.',
+            'Bens lose Karten zählen 33. Du bekommst also 33 − 1 = 32 Punkte und liegst damit vor Ben mit 18 und Mia mit 0.',
+          ),
+        },
+        {
+          say: t(
+            'Ben lost, so Ben deals next and sits out. You stay in and play against Mia. The first of you three to reach 100 points wins.',
+            'Ben hat verloren, gibt also als Nächstes und setzt aus. Du bleibst dabei und spielst gegen Mia. Wer von euch dreien zuerst 100 Punkte hat, gewinnt.',
+          ),
+        },
+      ],
+    },
+  ])
+
+const forTeams = () =>
+  teach<GinState | GinTeamsState, GinAction>('gin', [
+    {
+      title: t('Four players', 'Zu viert'),
+      topic: 'group',
+      names: FOUR,
+      scene: tableFor(4),
+      start: () => ({
+        ...ginForAll.create(1, 4, PLAIN_GIN),
+        // Mia and Kim deal first.
+        first: 1,
+        tables: [
+          beside(
+            [0, 1],
+            1,
+            ['D5 D6 D7 C11 H11 S11 H1 C3 S4 S13', 'H7 H8 H9 S9 C10 C12 D12 C6 S2 D1'],
+            'D8',
+          ),
+          beside(
+            [2, 3],
+            1,
+            ['D2 D3 D4 C4 C5 C6 S10 D9 H3 C2', 'S3 S4 C8 D8 H8 H10 H11 H12 H2 C12'],
+            'S5',
+          ),
+        ],
+      }),
+      steps: [
+        {
+          say: t(
+            'With four you play in teams. Your partner Ben sits opposite you. You play against Mia while Ben plays against Kim. This line shows how their hand is going.',
+            'Zu viert spielt ihr in Teams. Dein Partner Ben sitzt dir gegenüber. Du spielst gegen Mia, Ben gleichzeitig gegen Kim. Diese Zeile zeigt, wie es dort steht.',
+          ),
+          look: [BESIDE],
+        },
+        {
+          say: t(
+            'The other team dealt, so you begin. Take the open 8 of Diamonds. It fits right after your 7.',
+            'Das andere Team hat gegeben, also beginnst du. Nimm die offene Karo-8. Sie passt direkt hinter deine 7.',
+          ),
+          do: { type: 'take' },
+          look: [OPEN()],
+        },
+        {
+          say: t(
+            'Without the King of Spades you keep 1 + 3 + 4 = 8 deadwood. Select it and knock. This early, Mia probably still has a lot left.',
+            'Ohne den Pik-König bleiben dir 1 + 3 + 4 = 8 Restpunkte. Wähle ihn und klopfe. So früh hat Mia wahrscheinlich noch viel übrig.',
+          ),
+          do: { type: 'knock', cardId: 'spades-13' },
+        },
+        {
+          say: t(
+            [
+              'You get 48 − 8 = 40 points. Ben was still playing and left the 5 of Spades.',
+              'Kim took it.',
+              'Then Kim knocked and got 22 points against Ben.',
+            ],
+            [
+              'Du bekommst 48 − 8 = 40 Punkte. Ben spielte noch und hat die Pik-5 liegen lassen.',
+              'Kim hat sie genommen.',
+              'Dann hat Kim geklopft und 22 Punkte gegen Ben geholt.',
+            ],
+          ),
+          auto: [{ type: 'refuse' }, { type: 'take' }, { type: 'knock', cardId: 'clubs-12' }],
+          look: [BESIDE],
+        },
+        {
+          say: t(
+            'Each team won one hand, so only the better team scores, and only the difference. That’s 40 − 22 = 18 for you and Ben. Tap Next hand against Kim.',
+            'Jedes Team hat einmal gewonnen. Dann bekommt nur das bessere die Differenz, also ihr 40 − 22 = 18 Punkte. Tippe auf „Nächste Runde gegen Kim“.',
+          ),
+          do: { type: 'next' },
+        },
+        {
+          say: t(
+            [
+              'Mia was ready.',
+              'Ben too.',
+              'And Kim, so you all have new cards. Opponents switch every round, so now you play Kim and Ben plays Mia.',
+            ],
+            [
+              'Mia war bereit.',
+              'Ben auch.',
+              'Kim ebenso, also habt ihr neue Karten. Die Paarungen wechseln jede Runde. Jetzt spielst du gegen Kim und Ben gegen Mia.',
+            ],
+          ),
+          auto: [{ type: 'next' }, { type: 'next' }, { type: 'next' }],
+          stack: (state) => ({
+            ...state,
+            tables: [
+              beside(
+                [0, 3],
+                0,
+                ['S11 S12 H3 H4 H5 H6 C9 D9 H9 D6', 'D8 H8 C11 C12 D10 D11 S13 C6 D4 C2'],
+                'S8',
+              ),
+              beside(
+                [2, 1],
+                0,
+                ['H7 H8 C1 C2 C3 D12 H12 S12 D4 S13', 'S5 S6 S7 C10 D10 D8 C6 D5 D3 S2'],
+                'H9',
+              ),
+            ],
+          }),
+        },
+        {
+          say: t(
+            [
+              'The teams take turns dealing. This time it was yours, so Kim began and took the 8 of Spades.',
+              'Then Kim discarded the King of Spades.',
+            ],
+            [
+              'Die Teams geben abwechselnd. Diesmal war es eures, also hat Kim begonnen und die Pik-8 genommen.',
+              'Danach hat Kim den Pik-König abgeworfen.',
+            ],
+          ),
+          auto: [{ type: 'take' }, { type: 'discard', cardId: 'spades-13' }],
+        },
+        {
+          say: t(
+            'Take the King of Spades. With your Jack and Queen of Spades it makes your third meld.',
+            'Nimm den Pik-König. Mit deinem Pik-Buben und deiner Pik-Dame ergibt er deine dritte Kombination.',
+          ),
+          do: { type: 'take' },
+          look: [OPEN()],
+          // Now it is the turn of the other hand, which ends before yours.
+          stack: (state) =>
+            'teams' in state ? { ...state, tables: state.tables.toReversed() } : state,
+        },
+        {
+          say: t(
+            [
+              'Meanwhile, Mia left the 9 of Hearts at the other hand.',
+              'Ben took it.',
+              'Then Ben knocked and got 40 points. Your own hand still goes on.',
+            ],
+            [
+              'Nebenan hat Mia inzwischen die Herz-9 liegen lassen.',
+              'Ben hat sie genommen.',
+              'Dann hat Ben geklopft und 40 Punkte geholt. Deine eigene Runde läuft noch.',
+            ],
+          ),
+          auto: [{ type: 'refuse' }, { type: 'take' }, { type: 'knock', cardId: 'spades-13' }],
+          look: [BESIDE],
+        },
+        {
+          say: t(
+            'Only the 6 of Diamonds is left over. Select it and tap Gin! Ben has already won, so your points will be added on top.',
+            'Nur die Karo-6 ist noch übrig. Wähle sie und tippe auf „Gin!“ Ben hat schon gewonnen, also kommen deine Punkte noch dazu.',
+          ),
+          do: { type: 'knock', cardId: 'diamonds-6' },
+        },
+        {
+          say: t(
+            'Kim’s loose cards count 52, and gin adds 20. That’s 72 for you. Both of you won, so your points add up to 40 + 72 = 112.',
+            'Kims lose Karten zählen 52, und für Gin gibt es 20 dazu. Das sind 72 für dich. Ihr habt beide gewonnen, also zählt alles zusammen: 40 + 72 = 112.',
+          ),
+        },
+        {
+          say: t(
+            'With the 18 from before, your team has 130. The first team to reach 125 points wins, so you and Ben have won the match!',
+            'Mit den 18 von vorhin hat euer Team 130 Punkte. Im Team spielt ihr bis 125, also habt ihr die Partie gewonnen, du und Ben!',
           ),
         },
       ],

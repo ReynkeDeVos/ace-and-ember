@@ -4,7 +4,7 @@ import { spoken, t } from '#/lib/language'
 
 import { deal, ids, without } from './cards'
 import { rival } from './duels'
-import { teach, type Lesson } from './lesson'
+import { teach } from './lesson'
 
 const DECK = cardsOf(range(1, 13))
 /** A short duel: she has fewer cards to lose than you. */
@@ -49,10 +49,11 @@ function duel(): DuelsState {
 }
 
 /** How the automaton of the solo rules plays. Whoever opens it knows the duel already. */
-export const lesson = (): Lesson => ({
-  ...teach<DuelsState, DuelsAction>('duels', [
+export const lesson = () =>
+  teach<DuelsState, DuelsAction>('duels', [
     {
       title: t('An automaton', 'Ein Automat'),
+      topic: 'nemesis',
       names: ['You', 'Nemesis'],
       kit: {
         groups: [
@@ -69,8 +70,8 @@ export const lesson = (): Lesson => ({
           },
           {
             say: t(
-              'So you can work out what it will do. This lesson shows you how. If you don’t know 52 Duels yet, take the normal lesson first.',
-              'Darum kannst du ausrechnen, was sie tun wird. Wie das geht, zeigt diese Lektion. Kennst du 52 Duels noch nicht, mach zuerst die normale Lektion.',
+              'So you can work out what it will do. This lesson shows you how. If you don’t know 52 Duels yet, take the lesson about the base game first.',
+              'Darum kannst du ausrechnen, was sie tun wird. Wie das geht, zeigt diese Lektion. Kennst du 52 Duels noch nicht, mach zuerst die Lektion zum Basisspiel.',
             ),
           },
           {
@@ -117,6 +118,7 @@ export const lesson = (): Lesson => ({
     },
     {
       title: t('How it defends', 'So wehrt sie sich'),
+      topic: 'nemesis',
       names: ['You', 'Nemesis'],
       steps: [
         {
@@ -152,6 +154,7 @@ export const lesson = (): Lesson => ({
     },
     {
       title: t('Its turn', 'Ihr Zug'),
+      topic: 'nemesis',
       names: ['You', 'Nemesis'],
       steps: [
         {
@@ -195,6 +198,7 @@ export const lesson = (): Lesson => ({
     },
     {
       title: t('Think ahead', 'Vorausdenken'),
+      topic: 'nemesis',
       names: ['You', 'Nemesis'],
       steps: [
         {
@@ -259,6 +263,7 @@ export const lesson = (): Lesson => ({
     },
     {
       title: t('Levels and the end', 'Stufen und Schluss'),
+      topic: 'nemesis',
       names: ['You', 'Nemesis'],
       steps: [
         {
@@ -296,6 +301,4 @@ export const lesson = (): Lesson => ({
         },
       ],
     },
-  ]),
-  about: 'nemesis',
-})
+  ])

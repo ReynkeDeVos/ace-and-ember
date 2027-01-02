@@ -20,6 +20,8 @@ todos.json
 
 # Local material that is not part of the site
 OverviewResearch/
+# The bought booklets and sheets of 52 Duels
+52-DUELS*
 art-src/*.png
 .impeccable/mocks/
 .impeccable/review/

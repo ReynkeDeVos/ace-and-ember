@@ -1,5 +1,5 @@
-import { ExternalLink } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ExternalLink, FileText } from 'lucide-react'
+import { lazy, Suspense, type ReactNode } from 'react'
 
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
@@ -9,10 +9,13 @@ import { t } from '#/lib/language'
 
 import { Part } from './rules-parts'
 
+// Long, and the start page needs them only for whoever asks.
+const Rules = lazy(async () => ({ default: (await import('#/components/rules')).Rules }))
+
 /** The info button of a game: what it is, for somebody who has never heard of it. */
 export function AboutGame({ game, size }: { game: GameId; size: 'default' | 'stage' }) {
   const { name, level, minutes } = GAME_INFO[game]
-  const { what, kind, deck, like, how, links } = ABOUT[game]()
+  const { what, kind, by, published, version, deck, like, how, links } = ABOUT[game]()
   return (
     <Drawer>
       <DrawerTrigger
@@ -30,11 +33,19 @@ export function AboutGame({ game, size }: { game: GameId; size: 'default' | 'sta
         game={game}
         title={name}
         description={what}
-        footer={<DrawerClose render={<Button variant="quiet">{t('Close', 'Schließen')}</Button>} />}
+        footer={
+          <>
+            <ReadRules game={game} />
+            <DrawerClose render={<Button variant="quiet">{t('Close', 'Schließen')}</Button>} />
+          </>
+        }
       >
         <Facts
           facts={[
             [t('Type', 'Art'), kind],
+            [t('Designed by', 'Spielidee'), by],
+            [t('Published', 'Erschienen'), published],
+            ...(version ? [[t('Edition', 'Regelstand'), version] as [string, string]] : []),
             [
               t('Players', 'Personen'),
               sideOf(game)
@@ -60,6 +71,24 @@ export function AboutGame({ game, size }: { game: GameId; size: 'default' | 'sta
   )
 }
 
+/** The same rules as at the table, in the language of the site. */
+function ReadRules({ game }: { game: GameId }) {
+  return (
+    <Drawer>
+      <DrawerTrigger render={<Button>{t('Read the rules', 'Regeln lesen')}</Button>} />
+      <DrawerContent
+        game={game}
+        title={t(`Rules of ${GAME_INFO[game].name}`, `Regeln von ${GAME_INFO[game].name}`)}
+        footer={<DrawerClose render={<Button variant="quiet">{t('Back', 'Zurück')}</Button>} />}
+      >
+        <Suspense fallback={<div className="h-dvh" />}>
+          <Rules game={game} />
+        </Suspense>
+      </DrawerContent>
+    </Drawer>
+  )
+}
+
 function Facts({ facts }: { facts: [name: string, value: string][] }) {
   return (
     <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-lg">
@@ -73,23 +102,42 @@ function Facts({ facts }: { facts: [name: string, value: string][] }) {
   )
 }
 
+/** The booklet of the author, below our own rules at a table. It opens beside the game. */
+export function Rulebook({ game }: { game: GameId }) {
+  const { rules } = ABOUT[game]().links
+  if (!rules.en) return null
+  return (
+    <ul className="mt-5">
+      <Both name={t('Original rulebook', 'Original-Regelheft')} links={rules} />
+    </ul>
+  )
+}
+
 /** Both languages, whatever the site speaks. */
-function Links({ bgg, rules, video }: About['links']) {
+function Links({ bgg, site, shop, rules, video, more }: About['links']) {
   return (
     <Part title={t('Read and watch more', 'Mehr dazu')}>
       <ul className="-my-1">
         <LinkRow name={t('Game', 'Spiel')}>
+          {site && <Out href={site}>{t('Website', 'Webseite')}</Out>}
           <Out href={bgg}>BoardGameGeek</Out>
         </LinkRow>
-        <Both name={t('Rules', 'Regeln')} links={rules} />
+        {shop && (
+          <LinkRow name={t('Buy the game', 'Spiel kaufen')}>
+            <Out href={shop.url}>{shop.name}</Out>
+          </LinkRow>
+        )}
+        <Both name={t('Rulebook', 'Regelheft')} links={rules} />
         <Both name={t('Video', 'Erklärvideo')} links={video} />
+        {more?.map((links) => (
+          <Both key={links.name} name={links.name} links={links} />
+        ))}
       </ul>
-      {/* Every game has both in German, or neither. */}
-      {!rules.de && (
+      {!rules.de && !video.de && (
         <p className="text-base text-paper-dim">
           {t(
-            'Rules and video are only in English. “Learn” also speaks German.',
-            'Regeln und Video gibt es nur auf Englisch. „Lernen“ kann auch Deutsch.',
+            'The links are only in English. Our own rules and “Learn” also speak German.',
+            'Die Links gibt es nur auf Englisch. Unsere eigenen Regeln und „Lernen“ können auch Deutsch.',
           )}
         </p>
       )}
@@ -117,9 +165,9 @@ function Both({ name, links: { en, de } }: { name: string; links: { en?: string;
 
 function LinkRow({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-4">
-      <span className="grow">{name}</span>
-      {children}
+    <li className="flex gap-x-4">
+      <span className="shrink-0 grow py-2">{name}</span>
+      <span className="flex flex-wrap justify-end gap-x-4">{children}</span>
     </li>
   )
 }
@@ -136,6 +184,8 @@ function Out({
   about?: string
   children: string
 }) {
+  const isPdf = /\.pdf(?:#|$)/.test(href)
+  const Icon = isPdf ? FileText : ExternalLink
   return (
     <a
       href={href}
@@ -144,8 +194,11 @@ function Out({
       className="flex min-h-11 items-center gap-1.5 font-bold underline decoration-paper/50 underline-offset-4 hover:decoration-current"
     >
       {about && <span className="sr-only">{about}: </span>}
-      <span lang={lang}>{children}</span>
-      <ExternalLink className="size-4.5" aria-hidden="true" />
+      <span>
+        <span lang={lang}>{children}</span>
+        {isPdf && ' (PDF)'}
+      </span>
+      <Icon className="size-4.5" aria-hidden="true" />
     </a>
   )
 }

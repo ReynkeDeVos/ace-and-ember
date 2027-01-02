@@ -130,8 +130,8 @@ function Credits() {
       </ul>
       <p className="mt-3 text-lg">
         {t(
-          'Ace & Ember is a private fan project and is not connected to the authors or publishers.',
-          'Ace & Ember ist ein privates Fanprojekt und steht in keiner Verbindung zu den Menschen oder Verlagen hinter den Spielen.',
+          'Ace & Ember is a private fan project and is not connected to the authors or publishers. The rule booklets offered as PDF belong to them.',
+          'Ace & Ember ist ein privates Fanprojekt und steht in keiner Verbindung zu den Menschen oder Verlagen hinter den Spielen. Ihnen gehören auch die Regelhefte, die es hier als PDF gibt.',
         )}
       </p>
 

@@ -9,7 +9,7 @@ import {
 } from '#/games/inferno'
 import { spoken, t } from '#/lib/language'
 
-import { askFriends, teach } from './lesson'
+import { FOUR, tableFor, teach } from './lesson'
 
 const SUIT: Record<string, AnySuit> = {
   C: 'clubs',
@@ -33,6 +33,7 @@ const without = (...taken: InfernoCard[][]) =>
   TAVERN.filter(({ id }) => !taken.flat().some((other) => other.id === id))
 
 const attack = (cards: string): InfernoAction => ({ type: 'attack', cardIds: ids(cards) })
+const join = (cards: string): InfernoAction => ({ type: 'join', cardIds: ids(cards) })
 const suffer = (cards: string): InfernoAction => ({ type: 'suffer', cardIds: ids(cards) })
 const choose = (name: string): InfernoAction => ({ type: 'choose', cardId: ids(name)[0]! })
 /** Puts these cards on top of the tavern, where the next ones are drawn. */
@@ -395,31 +396,142 @@ export const lesson = () =>
       ],
     },
     {
-      title: t('With friends', 'Mit Freunden'),
-      ask: askFriends(),
+      title: t('Side by side', 'Seite an Seite'),
+      topic: 'group',
+      names: FOUR,
+      scene: tableFor(4),
+      start: () => {
+        const hands = ['S3 H4 S2 C8 D9', 'D2 C4 H7 H9 C1', 'C3 H8 C6 S1 H1', 'J H6 C9 D8 S7'].map(
+          deal,
+        )
+        const next = deal('D6 C7 C5 S8')
+        return {
+          ...createInferno(3, 4),
+          enemy: card(11, 'clubs'),
+          castle: [
+            ...deal('H11 S11 D11 M11'),
+            ...deal('S12 C12 D12 H12 M12'),
+            ...deal('D13 H13 C13 S13 M13'),
+          ],
+          hands,
+          tavern: [...next, ...without(...hands, next)],
+        }
+      },
       steps: [
         {
           say: t(
-            'With friends you take turns and keep your cards secret. The hand limit is seven with two players, six with three and five with four.',
-            'Mit Freunden spielt ihr reihum und haltet eure Karten geheim. Zu zweit habt ihr je sieben Karten, zu dritt sechs und zu viert fünf.',
+            'You take turns and keep your cards secret. With four players you hold up to five cards each, with three it’s six, and with two it’s seven.',
+            'Ihr seid reihum dran und haltet eure Karten geheim. Zu viert habt ihr bis zu fünf Karten auf der Hand, zu dritt sechs und zu zweit sieben.',
           ),
         },
         {
           say: t(
-            'Instead of helpers, others can add matching cards up to 12 in total, except aces. Diamonds let you draw in turn, attacker first. Only the attacker pays for the hit.',
-            'Statt Helfern dürfen die anderen gleiche Zahlen dazulegen, bis 12 und ohne Asse. Bei Karo zieht ihr reihum. Wer angreift, zieht zuerst und bezahlt den Treffer allein.',
+            'You go first. Play the 3 of Spades against the Jack of Clubs. Its shield protects the whole group until the Jack falls.',
+            'Du fängst an. Spiel die Pik-3 gegen den Kreuz-Buben. Ihr Schild schützt die ganze Gruppe, bis der Bube fällt.',
+          ),
+          do: attack('S3'),
+        },
+        {
+          say: t(
+            'Your teammate Ben added the 3 of Clubs. Anyone may add the same number, up to 12 in total, but never aces. That’s 3 + 3 = 6 damage and a shield of 6.',
+            'Dein Mitspieler Ben legt die Kreuz-3 dazu. Gleiche Zahlen dürfen alle ergänzen, bis 12 und ohne Asse. Das macht 3 + 3 = 6 Schaden und einen Schild von 6.',
+          ),
+          auto: [join('C3')],
+        },
+        {
+          say: t(
+            'Ben helped, but only the attacker pays for the hit. That’s you, with 10 − 6 = 4. Discard the 4 of Hearts.',
+            'Ben hat geholfen, aber den Treffer bezahlt nur, wer angreift. Das bist du, mit 10 − 6 = 4. Wirf die Herz-4 ab.',
+          ),
+          do: suffer('H4'),
+        },
+        {
+          say: t(
+            'Your teammate Mia is next. She attacked with the 2 of Diamonds, because three of you have room for new cards.',
+            'Deine Mitspielerin Mia ist dran. Sie greift mit der Karo-2 an, denn drei von euch haben wieder Platz für neue Karten.',
+          ),
+          auto: [attack('D2')],
+        },
+        {
+          say: t(
+            'Now you can help. Add the 2 of Spades. Both suits then count 2 + 2 = 4, so you draw four cards and the shield grows by 4.',
+            'Jetzt kannst du helfen. Leg die Pik-2 dazu. Dann zählen beide Farben 2 + 2 = 4. Ihr zieht also vier Karten, und der Schild wächst um 4.',
+          ),
+          do: join('S2'),
+        },
+        {
+          say: t(
+            'You draw in turn: first Mia, as she attacks, then Ben. Kim’s hand was full already. You got the third card, and the fourth too, because only you still had room.',
+            'Gezogen wird reihum: erst Mia, weil sie angreift, dann Ben. Kims Hand war schon voll. Du bekommst die dritte Karte und auch die vierte, denn nur du hast noch Platz.',
+          ),
+          look: ids('C5 S8').map((id) => `[data-card="${id}"]`),
+        },
+        {
+          say: t(
+            'Mia paid for the hit alone. With your 4 in the fire it was 14 − 10 = 4. She gave the 4 of Clubs, as clubs don’t double against this Jack.',
+            'Mia bezahlt den Treffer allein. Mit deiner 4 im Feuer sind das 14 − 10 = 4. Sie gibt die Kreuz-4 her, denn Kreuz verdoppelt bei diesem Buben nicht.',
+          ),
+          auto: [suffer('C4')],
+        },
+        {
+          say: t(
+            'Her 4 is in the fire too, so the Jack now hits for 18. Your shared shield takes 10 of that. He has 20 − 6 − 4 = 10 health left.',
+            'Auch ihre 4 liegt nun im Feuer, der Bube schlägt also mit 18 zu. Euer Schild fängt davon 10 ab. Ihm bleiben 20 − 6 − 4 = 10 Leben.',
+          ),
+          look: [ZONE],
+        },
+      ],
+    },
+    {
+      title: t('Yield and Jester', 'Passen und Narr'),
+      topic: 'group',
+      names: FOUR,
+      steps: [
+        {
+          say: [
+            t(
+              'Ben yielded: no attack, so he keeps a card. That helps when your cards do little here.',
+              'Ben passt. Er greift nicht an und spart eine Karte. Das hilft, wenn die eigenen Karten hier wenig nützen.',
+            ),
+            t(
+              'He still had to pay for the hit of 18 − 10 = 8, with the 8 of Hearts.',
+              'Den Treffer von 18 − 10 = 8 zahlt er trotzdem mit der Herz-8.',
+            ),
+          ],
+          auto: [{ type: 'yield' }, suffer('H8')],
+        },
+        {
+          say: t(
+            'If everyone else yielded on their last turn, you have to attack. And if anyone can’t pay for a hit, you all lose.',
+            'Haben alle anderen in ihrem letzten Zug gepasst, musst du angreifen. Und kann jemand einen Treffer nicht bezahlen, verliert ihr alle.',
           ),
         },
         {
           say: t(
-            'You may yield and take the hit without attacking unless everyone else last yielded. If anyone can’t pay, the whole group loses.',
-            'Du darfst passen und nur den Treffer bezahlen, außer alle anderen haben zuletzt gepasst. Kann jemand nicht zahlen, verliert die ganze Gruppe.',
+            'Kim played the Jester, the only one in a group game. The Jack would hit her for 26 − 10 = 16. Now she can pass the attack on to you and pay nothing.',
+            'Kim spielt den Narren, in der Gruppe gibt es nur einen. Der Bube würde sie mit 26 − 10 = 16 treffen. So gibt sie den Angriff weiter und zahlt nichts.',
           ),
+          auto: [attack('J')],
         },
         {
           say: t(
-            'One Jester goes into the group deck. Play it alone and any player can take it to attack immediately. That attack ignores all enemy immunities.',
-            'In der Gruppe kommt ein Narr in die Taverne. Spielst du ihn allein, darf ihn jemand nehmen und sofort angreifen. Bei diesem Angriff wirkt jede Farbe.',
+            'Anyone may take him, even Kim, but has to attack at once. No suit is blocked then, so your clubs will double. Tap “I take it”.',
+            'Alle dürfen ihn nehmen, auch Kim selbst, müssen dann aber sofort angreifen. Dabei ist keine Farbe blockiert, dein Kreuz verdoppelt also. Tippe auf „Ich nehme ihn“.',
+          ),
+          do: { type: 'claim' },
+          look: ['[data-move="claim"]'],
+        },
+        {
+          say: t(
+            'The Jack has 10 health left. Play the 5 of Clubs, because 5 doubled is exactly 10.',
+            'Der Bube hat noch 10 Leben. Spiel die Kreuz-5, denn verdoppelt macht sie genau 10 Schaden.',
+          ),
+          do: attack('C5'),
+        },
+        {
+          say: t(
+            'An exact hit! The Jack of Clubs is on top of the tavern, and whoever draws next gets him. You beat him together, and you attack again.',
+            'Genau getroffen! Der Kreuz-Bube liegt oben auf der Taverne. Wer als Nächstes zieht, bekommt ihn. Ihr habt ihn zusammen besiegt, und du greifst gleich wieder an.',
           ),
         },
       ],

@@ -14,6 +14,7 @@ export function DrawerContent({
   children,
   footer,
   game,
+  container,
 }: {
   title: string
   description?: string
@@ -21,14 +22,16 @@ export function DrawerContent({
   footer?: ReactNode
   /** On a page with many games: the one whose colours it takes. */
   game?: GameId
+  /** Where it is drawn. Nothing outside an open modal can be seen or touched. */
+  container?: HTMLElement | null
 }) {
   return (
-    <DrawerPrimitive.Portal>
+    <DrawerPrimitive.Portal container={container ?? undefined}>
       <DrawerPrimitive.Backdrop className="fixed inset-0 z-40 min-h-dvh bg-black/60 opacity-[calc(1-var(--drawer-swipe-progress))] transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0" />
       <DrawerPrimitive.Viewport className="fixed inset-0 z-50 flex items-end justify-center">
         <DrawerPrimitive.Popup
           data-game={game}
-          className="relative flex max-h-[85dvh] w-full max-w-lg translate-y-(--drawer-swipe-movement-y) flex-col bg-panel text-paper transition-transform duration-350 ease-paper outline-none data-ending-style:translate-y-full data-nested-drawer-open:brightness-40 data-starting-style:translate-y-full data-swiping:duration-0"
+          className="relative flex max-h-[85dvh] w-full max-w-lg translate-y-(--drawer-swipe-movement-y) flex-col bg-panel text-left text-paper transition-transform duration-350 ease-paper outline-none data-ending-style:translate-y-full data-nested-drawer-open:brightness-40 data-starting-style:translate-y-full data-swiping:duration-0"
         >
           <PaperEdge className="absolute inset-x-0 bottom-full text-panel" />
           <div className="mx-auto mt-1 h-1.5 w-14 shrink-0 rounded-full bg-paper/35" />

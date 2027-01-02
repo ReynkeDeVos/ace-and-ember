@@ -23,7 +23,7 @@ const SPARKS = [6, 13, 21, 28, 34, 43, 52, 58, 66, 73, 79, 87, 94]
  * A small phone shows only a strip of the picture. Where a head, a crown or a light would be cut off
  * in the middle of it, this is how far down the strip lies, in percent.
  */
-const FOCUS: Partial<Record<`${GameId}/${'won' | 'lost'}`, number>> = {
+const FOCUS: Partial<Record<`${GameId}/${'won' | 'lost' | 'learned'}`, number>> = {
   'regicide/won': 58,
   'regicide/lost': 25,
   'inferno/lost': 25,
@@ -36,6 +36,19 @@ const FOCUS: Partial<Record<`${GameId}/${'won' | 'lost'}`, number>> = {
   'cuttle/won': 15,
   'crown/won': 25,
   'duels/won': 20,
+  'inferno/learned': 40,
+  'scoundrel/learned': 40,
+  'loop/learned': 40,
+  'gin/learned': 42,
+  'cuttle/learned': 38,
+  'duel52/learned': 46,
+  'crown/learned': 40,
+  'duels/learned': 33,
+  'treasure/learned': 36,
+  'capture/learned': 36,
+  'emissary/learned': 40,
+  'dead/learned': 48,
+  'collapsi/learned': 32,
 }
 
 /** What somebody has reached: a number, and what it counts or whose it is. */
@@ -51,6 +64,7 @@ export interface Score {
  */
 export function Ending({
   won,
+  learned = false,
   draw = false,
   team = false,
   game: named,
@@ -63,6 +77,8 @@ export function Ending({
   actions,
 }: {
   won: boolean
+  /** The end of a lesson has a picture of its own, because no game was won. */
+  learned?: boolean
   /** Nobody won, so the picture from the start of the game comes back. */
   draw?: boolean
   /** You did not play for yourself alone. */
@@ -84,8 +100,9 @@ export function Ending({
   const replay = useReplayed()
   const last = words ?? replay?.last
   const game = named ?? replay?.game
-  const picture = game && `/art/${game}/${draw ? 'stage-tall' : won ? 'won' : 'lost'}.webp`
-  const focus = game && FOCUS[`${game}/${won ? 'won' : 'lost'}`]
+  const end = learned ? 'learned' : won ? 'won' : 'lost'
+  const picture = game && `/art/${game}/${draw ? 'stage-tall' : end}.webp`
+  const focus = game && FOCUS[`${game}/${end}`]
   // Without a table there is nothing to look at first.
   const own = useState<Scene>('open')
   const [shows, setShows] = replay ? ([replay.scene, replay.setScene] as const) : own

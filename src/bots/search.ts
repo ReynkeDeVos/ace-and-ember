@@ -97,6 +97,10 @@ export function search<State, Action>(
       visited.sum += rating
     }
   }
-  const visitsOf = (action: Action) => root.next.get(JSON.stringify(action))?.visits ?? 0
-  return options.reduce((best, other) => (visitsOf(other) > visitsOf(best) ? other : best))
+  // Whoever looks at each move only once goes by how that looked.
+  const worthOf = (action: Action) => {
+    const { visits, sum } = root.next.get(JSON.stringify(action)) ?? node()
+    return visits + (visits && sum / visits / 2)
+  }
+  return options.reduce((best, other) => (worthOf(other) > worthOf(best) ? other : best))
 }

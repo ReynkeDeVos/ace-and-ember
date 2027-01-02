@@ -2,6 +2,8 @@ import type { AnyCard } from '#/games/cards'
 import type { GameId } from '#/games/catalog'
 import { t } from '#/lib/language'
 
+import type { TopicId } from './topics'
+
 /**
  * A lesson is a real game with stacked cards. The normal board and the normal rules run it from
  * beginning to end, and a coach says what matters. So nothing in it can differ from the game that
@@ -47,6 +49,8 @@ export interface Kit {
 
 export interface Chapter<State = object, Action = object> {
   title: string
+  /** Each topic is a lesson of its own and begins with its own table. */
+  topic: TopicId
   /** Everyone at the table, the player first. Without it you and Mia, in Regicide and Inferno you alone. */
   names?: string[]
   /** A new table. Without it the game of the part before goes on. */
@@ -55,35 +59,52 @@ export interface Chapter<State = object, Action = object> {
   kit?: Kit
   /** Said while the old table is cleared and the new one is dealt. */
   scene?: string
-  /** The coach asks this first. Whoever says no has finished the lesson. */
-  ask?: string
   steps: Step<Action, State>[]
 }
 
-export const askVariants = () =>
-  t(
-    'That was the standard game. Would you like to see the variants too?',
-    'Das war das Standardspiel. Möchtest du auch noch die Varianten sehen?',
-  )
-export const askFriends = () =>
-  t(
-    'That was the game for one. Would you like to see how it works with friends?',
-    'Das war das Spiel allein. Möchtest du auch noch sehen, wie es mit Freunden geht?',
-  )
+/** Said before the table of a topic is laid. It also says who else plays. */
+export const tableFor = (count: 2 | 3 | 4) =>
+  ({
+    2: t(
+      'You know the base game already. I’ll set a new table for you and Mia.',
+      'Das Basisspiel kennst du schon. Ich decke einen neuen Tisch für dich und Mia.',
+    ),
+    3: t(
+      'I’ll set the table for three. Mia and Ben play with you.',
+      'Ich decke den Tisch für drei. Mia und Ben spielen mit dir.',
+    ),
+    4: t(
+      'I’ll set the table for four. Mia, Ben and Kim play with you.',
+      'Ich decke den Tisch für vier. Mia, Ben und Kim spielen mit dir.',
+    ),
+  })[count]
+export const THREE = ['You', 'Mia', 'Ben']
+export const FOUR = [...THREE, 'Kim']
 
 export interface Lesson {
   game: GameId
-  /** What it teaches besides the game itself. */
-  about?: 'nemesis'
+  topic: TopicId
   chapters: Chapter[]
 }
 
+/** Chapters without a topic belong to the base game. */
 export const teach = <State extends object, Action extends object>(
   game: GameId,
-  chapters: Chapter<State, Action>[],
+  chapters: (Omit<Chapter<State, Action>, 'topic'> & { topic?: TopicId })[],
+): Lesson => ({
+  game,
+  topic: 'base',
   // Each game has its own state, and only its own rules ever change it.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-): Lesson => ({ game, chapters: chapters as unknown as Chapter[] })
+  chapters: chapters.map((chapter) => ({
+    topic: 'base',
+    ...chapter,
+    // The player tells moves apart by their object, so one written once and used twice is copied.
+    steps: chapter.steps.map((step) =>
+      step.auto ? { ...step, auto: step.auto.map((move) => ({ ...move })) } : step,
+    ),
+  })) as unknown as Chapter[],
+})
 
 const plain = (value: unknown, ordered: boolean): unknown =>
   Array.isArray(value)

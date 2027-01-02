@@ -3,8 +3,9 @@ import { beforeEach, expect, test } from 'vitest'
 import { cardName, card, rankLabel } from '#/games/cards'
 import { GAMES } from '#/games/catalog'
 import { recovers } from '#/games/ui/royal-parts'
-import { LESSONS } from '#/lessons'
+import { openLesson } from '#/lessons'
 import { wordsOf } from '#/lessons/lesson'
+import { topicsOf } from '#/lessons/topics'
 import { languageOf, setLanguageSource, spoken, t } from '#/lib/language'
 
 beforeEach(() => setLanguageSource(() => 'de'))
@@ -16,12 +17,15 @@ test('a text outside a function follows the language', () => {
   expect(word()).toBe('card')
 })
 
-test.each([...GAMES, 'nemesis'] as const)(
-  '%s: the German lesson is translated and fits beside the table',
-  async (game) => {
-    const { chapters } = await LESSONS[game]()
-    for (const { kit, steps } of chapters)
-      for (const words of [...(kit?.steps ?? []), ...steps].map((step) => wordsOf(step))) {
+test.each(GAMES.flatMap((game) => topicsOf(game).map(({ id }) => [game, id] as const)))(
+  '%s, %s: the German lesson is translated and fits beside the table',
+  async (game, topic) => {
+    const { chapters } = await openLesson(game, topic)
+    for (const { kit, scene, steps } of chapters)
+      for (const words of [
+        ...(scene ? [scene] : []),
+        ...[...(kit?.steps ?? []), ...steps].map((step) => wordsOf(step)),
+      ]) {
         expect(words.length, words).toBeLessThanOrEqual(175)
         expect(words).not.toMatch(/\b(?:the|you|your|and|card)\b/i)
       }

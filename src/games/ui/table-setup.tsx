@@ -418,6 +418,7 @@ export function ComputerLevel({
       label={t('Computer strength', 'Spielstärke')}
       value={level}
       values={[
+        ['beginner', t('Beginner', 'Anfänger'), t('Misses a lot.', 'Übersieht viel.')],
         ['easy', t('Easy', 'Leicht'), t('Makes mistakes.', 'Macht Fehler.')],
         ['strong', t('Strong', 'Stark'), t('Thinks ahead.', 'Denkt voraus.')],
       ]}

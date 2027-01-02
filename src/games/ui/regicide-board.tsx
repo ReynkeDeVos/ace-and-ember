@@ -216,7 +216,7 @@ export function RegicideBoard(props: RegicideProps) {
       </div>
 
       {result || (
-        <div inert={!dealt} className="contents">
+        <div inert={!dealt} className="contents until-dealt">
           {/* A second tap on the button that started the game must not play a move. */}
           <Moves {...props} chosen={chosen} blocked={blocked} preview={preview} />
         </div>

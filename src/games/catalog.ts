@@ -73,7 +73,7 @@ export function waysToPlay(game: GameId, count: number | null): Way[] {
   return [...solo, 'computer', ...(isOpenGame(game) ? (['device'] as const) : []), 'friends']
 }
 
-/** How hard a game is to learn and to win, from 1 to 3. */
+/** How complex the rules of a game are, from 1 to 3. How hard it is to win does not count. */
 export const LEVELS = [1, 2, 3] as const
 export const levelName = (level: (typeof LEVELS)[number]) =>
   ({ 1: t('Easy', 'Leicht'), 2: t('Medium', 'Mittel'), 3: t('Hard', 'Schwer') })[level]
@@ -98,7 +98,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
       )
     },
     players: [1, 2, 3, 4],
-    level: 3,
+    level: 2,
     minutes: 20,
   },
   inferno: {
@@ -134,7 +134,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
       )
     },
     players: [1],
-    level: 2,
+    level: 1,
     minutes: 10,
   },
   gin: {
@@ -230,8 +230,8 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
       )
     },
     players: [1],
-    level: 2,
-    minutes: 15,
+    level: 3,
+    minutes: 20,
   },
   dead: {
     name: 'Dead Center',
@@ -350,7 +350,7 @@ export function figureFor(game: GameId, card: AnyCard, foe = false): string | nu
     case 'inferno':
       return card.rank <= 10 ? allyOf(card) : null
     case 'crown':
-      return allyOf(card)
+      return foe && card.rank > 10 ? null : allyOf(card)
     case 'capture':
       // Aces are hunted like the court.
       return foe ? null : card.rank === 1 ? allyOf(card) : courtOf(card)
@@ -383,7 +383,7 @@ export function figureFor(game: GameId, card: AnyCard, foe = false): string | nu
 
 /**
  * What an ace or a court card counts, printed small below its letter, so nobody has to remember it.
- * Null where it counts nothing by the rules, or where its value stands beside it anyway.
+ * Null where it counts nothing by the rules, or where it is easy to remember.
  */
 export function valueFor(game: GameId, { rank, suit }: AnyCard): number | null {
   if (rank !== 1 && rank <= 10) return null
@@ -395,6 +395,10 @@ export function valueFor(game: GameId, { rank, suit }: AnyCard): number | null {
       return rank
     case 'gin':
       return Math.min(10, rank)
+    case 'regicide':
+    case 'inferno':
+      // Most of all for your own hand, once they are on your side.
+      return rank === 1 ? null : (rank - 9) * 5
     case 'treasure':
       // Only diamonds are worth something there.
       return suit === 'diamonds' ? (rank === 1 ? 5 : 10) : null
@@ -416,6 +420,9 @@ export function artFor(game: GameId, card: AnyCard, foe = false): string | null 
     case 'inferno':
       // Dark paper with a light behind it means an enemy.
       return court ? `/art/${game}/court/${court}-${card.suit}.webp` : null
+    case 'crown':
+      // Dark paper means the other side, as in Regicide.
+      return foe && court ? `/art/regicide/court/${court}-${card.suit}.webp` : null
     case 'capture':
       if (!foe) return null
       if (court) return `/art/regicide/court/${court}-${card.suit}.webp`
@@ -427,7 +434,10 @@ export function artFor(game: GameId, card: AnyCard, foe = false): string | null 
       if (card.rank === 1) return `/art/loop/jewel-${card.suit}.webp`
       return court ? `/art/loop/trap-${court}.webp` : null
     case 'dead':
-      return court ? `/art/dead/${court}-${card.suit}.webp` : null
+      // The game knows only red and black.
+      return court
+        ? `/art/dead/${court}-${card.suit === 'hearts' || card.suit === 'diamonds' ? 'red' : 'black'}.webp`
+        : null
     case 'cuttle':
       return card.rank === 0 ? null : `/art/cuttle/card-${card.rank}.webp`
     case 'treasure':

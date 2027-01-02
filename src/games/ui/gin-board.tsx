@@ -39,6 +39,8 @@ export function GinBoard({
   const [chosenId, setChosenId] = useState<string | null>(null)
   const nameOf = namesOf(seats, view.me)
   const chosen = view.hand.find((card) => card.id === chosenId) ?? null
+  // A card that has left the hand is not chosen any more, should it ever come back.
+  if (chosenId && !chosen) setChosenId(null)
   const can = (type: GinAction['type']) => !result && moves.some((move) => move.type === type)
   const { melds, deadwood } = arrange(view.hand)
   const waits = !view.pair.includes(view.me)

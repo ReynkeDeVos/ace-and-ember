@@ -2,8 +2,8 @@ import { cardsOf, range } from '#/games/cards'
 import { duel52, PLAIN, type Duel52Action, type Duel52State } from '#/games/duel52'
 import { t } from '#/lib/language'
 
-import { deal } from './cards'
-import { askVariants, teach } from './lesson'
+import { deal, without } from './cards'
+import { FOUR, teach, THREE } from './lesson'
 
 function table(): Duel52State {
   const state = duel52.create(1, 2, PLAIN)
@@ -15,6 +15,30 @@ function table(): Duel52State {
     hands: [deal('S9 H10 D9 D5 H7 S4'), deal('C6 D8 H3 C11 D4')],
     deck: deal('C10 D1 C13 S13 C7 H6 S12 C3 H5 C8 S11 D10 C9'),
     nextUid: 60,
+  }
+}
+/** A new table with these hands, and with these cards on top of the draw pile. */
+function stacked(state: Duel52State, hands: string[], top: string): Duel52State {
+  const next = deal(top)
+  const rest = without(cardsOf(range(1, 13)), next, ...hands.map(deal))
+  for (const unit of state.lanes.flat(2)) unit.card = rest.shift()!
+  return {
+    ...state,
+    hands: hands.map(deal),
+    deck: [...next, ...rest].slice(0, state.deck.length),
+  }
+}
+/** Heroes and hands are dealt, and the banners are not chosen yet. */
+function expansion(): Duel52State {
+  // The deck is shuffled again after the banners. This seed draws you no other 10 and no other ace.
+  const state = duel52.create(28, 2, { ...PLAIN, heroes: true, banners: true, forts: true })
+  const heroes = deal('H6 S11')
+  const hands = [deal('H10 S1 C7 D4 H3'), deal('D12 C12 C5 S6 H8')]
+  return {
+    ...state,
+    heroes: heroes.map((hero) => ({ card: hero, state: 'ready' })),
+    hands,
+    deck: without(cardsOf(range(1, 13)), heroes, ...hands),
   }
 }
 const lane = (n: number) => t(`[aria-label="Lane ${n}"]`, `[aria-label="Bahn ${n}"]`)
@@ -591,43 +615,470 @@ export const lesson = () =>
       ],
     },
     {
-      title: t('Variants', 'Varianten'),
-      ask: askVariants(),
+      title: t('Banners and heroes', 'Banner und Helden'),
+      topic: 'variants',
+      scene: t(
+        'Two players can add Heroes & Bannermen: heroes, banners and forts, or just some of them. Today you play your opponent Mia with all three.',
+        'Zu zweit könnt ihr Heroes & Bannermen zuschalten: Helden, Banner und Festungen, auch einzeln. Gegen deine Gegnerin Mia spielst du heute mit allen dreien.',
+      ),
+      start: expansion,
       steps: [
         {
           say: t(
-            'For two players, Heroes & Bannermen adds optional rules. You can end a turn early with any of them. A mage can cast once per turn for free while cards remain to draw.',
-            'Zu zweit könnt ihr Teile von Heroes & Bannermen zuschalten. Dann dürft ihr Züge früher beenden. Magier zaubern einmal pro Zug kostenlos, solange der Stapel reicht.',
+            'The 6 beside your hand is your hero. Each of you was dealt one, and it stays out of your hand. Before the first turn you each choose two banners.',
+            'Die 6 neben deiner Hand ist deine Heldenkarte. Ihr habt beide eine bekommen, sie zählt nicht zur Hand. Vor dem ersten Zug wählt ihr je zwei Banner.',
           ),
+          look: ['[data-card="hearts-6"]'],
         },
         {
           say: t(
-            'A warrior is a hero who enters a lane once for free. When the draw pile runs out, a waiting warrior must enter before the turn can end.',
-            'Ein Krieger ist ein Held, der einmal kostenlos in eine Bahn kommt. Ist der Stapel leer, muss ein wartender Krieger vor Zugende in eine Bahn.',
+            'A banner makes all your cards of one rank stronger. Raise it for the 10 of Hearts. Your 10s can then hit three cards at once, even past a Jack.',
+            'Ein Banner stärkt alle deine Karten eines Werts. Hisse es für die Herz-10. Dann treffen deine Zehnen bis zu drei Karten auf einmal, sogar an einem Buben vorbei.',
           ),
+          do: { type: 'banner', cardId: 'hearts-10' },
         },
         {
           say: t(
-            'With banners you each choose two ranks from your hand before play. They strengthen all your cards of those ranks. With its banner a 10 can hit three targets.',
-            'Mit Bannern wählt ihr vor dem Spiel je zwei Werte aus eurer Hand. Alle eigenen Karten dieser Werte werden stärker. Mit ihrem Banner trifft eine 10 bis zu drei Ziele.',
+            'Mia chose the 5s. Each of them now turns over all of Mia’s closed cards in every lane, not just in its own.',
+            'Mia hat die Fünfen gewählt. Jede deckt jetzt Mias verdeckte Karten in allen Bahnen auf, nicht nur in der eigenen.',
           ),
+          auto: [{ type: 'banner', cardId: 'clubs-5' }],
         },
         {
           say: t(
-            'With forts, ending your turn with at least three open cards in a lane gives the other side an extra sleeping card there, once per lane for each side.',
-            'Mit Festungen gilt für jede Seite einmal pro Bahn: Beendest du deinen Zug dort mit mindestens drei offenen Karten, bekommt die Gegenseite dort eine Schlafkarte dazu.',
+            'Your 10 stays in your hand, because the banner is another 10 from the deck. Now raise one for the ace of Spades. It will give two actions instead of one.',
+            'Deine 10 bleibt auf der Hand, denn als Banner dient eine andere 10 aus dem Deck. Hisse nun eins für das Pik-Ass. Dann gibt es zwei Aktionen statt einer.',
           ),
+          do: { type: 'banner', cardId: 'spades-1' },
         },
         {
           say: t(
-            'Four players form two teams, and partners sit across from each other. You share your lanes and win together.',
-            'Zu viert bildet ihr zwei Teams und sitzt euch im Team gegenüber. Ihr teilt euch eure Bahnen und gewinnt zusammen.',
+            'Mia took the 6s as the second banner. Only then were the sleeping cards dealt. Whoever chose last goes first, so Mia begins.',
+            'Mia hat als zweites Banner die Sechsen genommen. Erst danach kamen die Schlafkarten in die Bahnen. Wer zuletzt gewählt hat, fängt an, also Mia.',
           ),
+          auto: [{ type: 'banner', cardId: 'spades-6' }],
         },
         {
           say: t(
-            'Closed cards stay closed for everybody here, even your own. So remember where you put what.',
-            'Verdeckte Karten bleiben hier für alle verdeckt, auch deine eigenen. Merk dir also, was du wohin gelegt hast.',
+            [
+              'Mia put a card face down in lane 1.',
+              'A second one followed.',
+              'Then Mia’s hero joined them, a Jack. He came in face up and cost no action.',
+            ],
+            [
+              'Mia hat eine Karte verdeckt in Bahn 1 gelegt.',
+              'Eine zweite kam dazu.',
+              'Dann kam Mias Heldenkarte, ein Bube. Er liegt gleich offen und hat keine Aktion gekostet.',
+            ],
+          ),
+          auto: [
+            { type: 'play', cardId: 'diamonds-12', lane: 0 },
+            { type: 'play', cardId: 'clubs-12', lane: 0 },
+            { type: 'hero', lane: 0 },
+          ],
+        },
+        {
+          say: t(
+            'An ace, 8, 9, 10 or Jack is a warrior hero. It enters a lane once, for free. If it still waits when the draw pile is empty, it must enter before the turn ends.',
+            'Ass, 8, 9, 10 und Bube sind als Helden Krieger. Sie kommen einmal kostenlos in eine Bahn. Wartet so ein Krieger noch, wenn der Stapel leer ist, muss er vor Zugende hinein.',
+          ),
+          look: [card(12)],
+        },
+        {
+          say: t(
+            'The Jack shields Mia’s other two cards, but not from a 10 with a banner. Put the 10 of Hearts in lane 1.',
+            'Der Bube schützt Mias andere zwei Karten, aber nicht vor einer 10 mit Banner. Leg die Herz-10 in Bahn 1.',
+          ),
+          do: { type: 'play', cardId: 'hearts-10', lane: 0 },
+          look: [lane(1)],
+        },
+        {
+          say: t(
+            'Turn the 10 over right away, so it can attack this turn.',
+            'Deck die 10 gleich auf, damit sie noch in diesem Zug angreifen kann.',
+          ),
+          do: { type: 'flip', unit: 13 },
+          look: [card(13)],
+        },
+        {
+          say: t(
+            'Tap the 10, then all three of Mia’s lit cards, and attack. One action deals 1 damage to each.',
+            'Tippe auf die 10, dann auf alle drei leuchtenden Karten von Mia, und greif an. Für eine Aktion nimmt jede 1 Schaden.',
+          ),
+          do: { type: 'attack', unit: 13, targets: [10, 11, 12] },
+          look: [card(13), card(10), card(11), card(12)],
+        },
+        {
+          say: t(
+            'Your hero is a mage and casts once per turn for free, while cards remain to draw. Tap your hero, then the Jack, and cast. Frozen, he can’t hit your 10.',
+            'Deine Heldenkarte kann zaubern: einmal pro Zug kostenlos, solange der Stapel reicht. Tippe auf sie, auf den Buben und „Wirken“. Gefroren kann er deine 10 nicht treffen.',
+          ),
+          do: { type: 'cast', unit: 12 },
+          look: ['[data-card="hearts-6"]', card(12)],
+        },
+      ],
+    },
+    {
+      title: t('Forts', 'Festungen'),
+      topic: 'variants',
+      steps: [
+        {
+          say: t(
+            [
+              'The Jack was frozen, so Mia turned over a Queen instead.',
+              'She hit your 10.',
+              'With the last action Mia turned over a second Queen.',
+            ],
+            [
+              'Der Bube war eingefroren, also hat Mia eine Dame aufgedeckt.',
+              'Die hat deine 10 getroffen.',
+              'Mit der letzten Aktion hat Mia eine zweite Dame aufgedeckt.',
+            ],
+          ),
+          auto: [
+            { type: 'flip', unit: 10 },
+            { type: 'attack', unit: 10, targets: [13] },
+            { type: 'flip', unit: 11 },
+          ],
+        },
+        {
+          say: t(
+            'Mia ended the turn with three open cards in lane 1, so you got a fort there: one more sleeping card. That makes a crowded lane harder to lose.',
+            'Mia hat den Zug mit drei offenen Karten in Bahn 1 beendet. Dafür bekommst du dort eine Festung, also eine Schlafkarte mehr. So verlierst du die Bahn nicht so leicht.',
+          ),
+          look: [card(6)],
+        },
+        {
+          say: t(
+            'Your 10 survived because the Jack couldn’t strike too. Hit all three once more. Both Queens already have 1 damage.',
+            'Deine 10 lebt noch, weil der Bube nicht auch zuschlagen konnte. Triff alle drei noch einmal. Beide Damen haben schon 1 Schaden.',
+          ),
+          do: { type: 'attack', unit: 13, targets: [10, 11, 12] },
+          look: [card(13), card(10), card(11), card(12)],
+        },
+        {
+          say: t(
+            'Both Queens fell, and the Jack has one health left. Put the ace of Spades in lane 1.',
+            'Beide Damen sind gefallen, und der Bube hat nur noch ein Leben. Leg das Pik-Ass in Bahn 1.',
+          ),
+          do: { type: 'play', cardId: 'spades-1', lane: 0 },
+          look: [lane(1)],
+        },
+        {
+          say: t(
+            'Turn over the ace. It costs your last action, but the banner gives you two new ones.',
+            'Deck das Ass auf. Das kostet deine letzte Aktion, aber mit Banner bekommst du zwei neue.',
+          ),
+          do: { type: 'flip', unit: 14 },
+          look: [card(14)],
+        },
+        {
+          say: t(
+            'With a banner the ace could even attack three times this turn. Once is enough here. Attack the Jack.',
+            'Mit Banner dürfte das Ass in diesem Zug sogar dreimal angreifen. Hier reicht einmal. Greif den Buben an.',
+          ),
+          do: { type: 'attack', unit: 14, targets: [12] },
+          look: [card(14), card(12)],
+        },
+        {
+          say: t(
+            'Mia’s hero has fallen! With the expansion you may leave an action unused. Mia can’t win a lane while you hold cards, so save them and tap “End my turn”.',
+            'Mias Held ist gefallen! Mit der Erweiterung darfst du Aktionen übrig lassen. Solange du Handkarten hast, gewinnt Mia keine Bahn. Spar sie auf und tippe auf „Zug beenden“.',
+          ),
+          do: { type: 'end' },
+        },
+        {
+          say: t(
+            'You have two open cards in lane 1. A third would give Mia a fort there. Each side can get only one per lane, so think before you turn over the third card.',
+            'Du hast zwei offene Karten in Bahn 1. Mit einer dritten bekäme Mia dort eine Festung. Jede Seite bekommt pro Bahn nur eine. Überleg dir die dritte Karte also gut.',
+          ),
+          look: [card(13), card(14)],
+        },
+      ],
+    },
+    {
+      title: t('Three players', 'Zu dritt'),
+      topic: 'group',
+      names: THREE,
+      scene: t(
+        'I’ll set the table for three. Mia and Ben play against you and each other. You normally use the whole deck, but for practice I’ve made the draw pile short.',
+        'Ich decke den Tisch für drei. Mia und Ben spielen gegen dich und gegeneinander. Sonst nutzt ihr das ganze Deck, zum Üben ist der Nachziehstapel kurz.',
+      ),
+      start: () => ({
+        ...stacked(
+          duel52.create(1, 3, PLAIN),
+          ['H10 D1 C7 S4 H13 D6 S2', 'D12 C9 H7 C4 S13 D2', 'C5 S3 H11 D8 C6 H12'],
+          '',
+        ),
+        deck: deal('C3 S5 H8 D13 S10'),
+      }),
+      steps: [
+        {
+          say: t(
+            'There are four lanes and no sleeping cards. You hold a lane while you’re alone in it. Once the draw pile is empty, whoever holds two lanes wins at once.',
+            'Es gibt vier Bahnen, und keine Karte schläft. Du hältst eine Bahn, solange du dort allein bist. Ist der Stapel leer, gewinnt sofort, wer zwei Bahnen hält.',
+          ),
+          look: [lane(1), lane(2), lane(3), lane(4)],
+        },
+        {
+          say: t(
+            'The first turn has one action and the second has two. That makes up for going first. Put the 10 of Hearts in lane 1.',
+            'Der erste Zug hat nur eine Aktion, der zweite zwei. Das gleicht den Vorteil beim Anfangen aus. Leg die Herz-10 in Bahn 1.',
+          ),
+          do: { type: 'play', cardId: 'hearts-10', lane: 0 },
+          look: [lane(1)],
+        },
+        {
+          say: t(
+            [
+              'Mia had two actions and put a card in lane 1, against you.',
+              'The other one is in lane 2.',
+            ],
+            [
+              'Mia hatte zwei Aktionen und hat eine Karte in Bahn 1 gelegt, gegen dich.',
+              'Die andere liegt in Bahn 2.',
+            ],
+          ),
+          auto: [
+            { type: 'play', cardId: 'diamonds-12', lane: 0 },
+            { type: 'play', cardId: 'clubs-9', lane: 1 },
+          ],
+        },
+        {
+          say: t(
+            [
+              'Ben had three actions. One card joined you both in lane 1.',
+              'The next one went to lane 2, against Mia.',
+              'The last one is alone in lane 3.',
+            ],
+            [
+              'Ben hatte drei Aktionen. Eine Karte kam zu euch beiden in Bahn 1.',
+              'Die nächste ging in Bahn 2, gegen Mia.',
+              'Die letzte liegt allein in Bahn 3.',
+            ],
+          ),
+          auto: [
+            { type: 'play', cardId: 'clubs-5', lane: 0 },
+            { type: 'play', cardId: 'diamonds-8', lane: 1 },
+            { type: 'play', cardId: 'spades-3', lane: 2 },
+          ],
+        },
+        {
+          say: t(
+            'In lane 1 you now face two opponents. That’s perfect for your 10, which hits two cards at once. Turn it over.',
+            'In Bahn 1 hast du es jetzt mit beiden zu tun. Das passt gut zu deiner 10, denn sie trifft zwei Karten auf einmal. Deck sie auf.',
+          ),
+          do: { type: 'flip', unit: 0 },
+          look: [card(0)],
+        },
+        {
+          say: t(
+            'Its two targets may belong to different players. Tap the 10, then Mia’s and Ben’s cards in lane 1, and attack.',
+            'Die zwei Ziele dürfen verschiedenen Leuten gehören. Tippe auf die 10, dann auf Mias und Bens Karte in Bahn 1, und greif an.',
+          ),
+          do: { type: 'attack', unit: 0, targets: [1, 3] },
+          look: [card(0), card(1), card(3)],
+        },
+        {
+          say: t(
+            'Both took 1 damage. Nobody is in lane 4 yet. Put the ace of Diamonds there, and you’re alone in that lane.',
+            'Beide haben 1 Schaden. In Bahn 4 ist noch niemand. Leg das Karo-Ass dorthin, dann bist du in dieser Bahn allein.',
+          ),
+          do: { type: 'play', cardId: 'diamonds-1', lane: 3 },
+          look: [lane(4)],
+        },
+        {
+          say: t(
+            [
+              'Mia turned over a 9 in lane 2.',
+              'It hit Ben’s card there.',
+              'Then Mia put a card in lane 3, so Ben is no longer alone there.',
+            ],
+            [
+              'Mia hat in Bahn 2 eine 9 aufgedeckt.',
+              'Die hat Bens Karte dort getroffen.',
+              'Dann hat Mia eine Karte in Bahn 3 gelegt. Ben ist dort also nicht mehr allein.',
+            ],
+          ),
+          auto: [
+            { type: 'flip', unit: 2 },
+            { type: 'attack', unit: 2, targets: [4] },
+            { type: 'play', cardId: 'spades-13', lane: 2 },
+          ],
+        },
+        {
+          say: t(
+            [
+              'Ben drew the last card and played one in lane 4. You held that lane, and now you don’t.',
+              'In lane 1 Ben turned over a 5.',
+              'It hit your 10.',
+            ],
+            [
+              'Ben hat die letzte Karte gezogen und eine in Bahn 4 gelegt. Eben hast du sie noch gehalten, jetzt nicht mehr.',
+              'In Bahn 1 hat Ben eine 5 aufgedeckt.',
+              'Die hat deine 10 getroffen.',
+            ],
+          ),
+          auto: [
+            { type: 'play', cardId: 'hearts-12', lane: 3 },
+            { type: 'flip', unit: 3 },
+            { type: 'attack', unit: 3, targets: [0] },
+          ],
+        },
+        {
+          say: t(
+            'The draw pile is empty, so two lanes win now. Both cards against you in lane 1 already have 1 damage. Hit them again with the 10.',
+            'Der Stapel ist leer, jetzt gewinnen zwei Bahnen. In Bahn 1 haben beide Karten gegen dich schon 1 Schaden. Triff sie mit der 10 noch einmal.',
+          ),
+          do: { type: 'attack', unit: 0, targets: [1, 3] },
+          look: [card(0), card(1), card(3)],
+        },
+        {
+          say: t(
+            'You’re alone in lane 1, so you hold it. One more lane to go! Turn over your ace in lane 4. You’ll still have two actions, and it can attack twice.',
+            'In Bahn 1 bist du allein, also hältst du sie. Jetzt fehlt noch eine! Deck in Bahn 4 dein Ass auf. Dir bleiben zwei Aktionen, und es darf zweimal angreifen.',
+          ),
+          do: { type: 'flip', unit: 6 },
+          look: [card(6)],
+        },
+        {
+          say: t(
+            'Attack Ben’s face-down card in lane 4 with the ace.',
+            'Greif mit dem Ass Bens verdeckte Karte in Bahn 4 an.',
+          ),
+          do: { type: 'attack', unit: 6, targets: [8] },
+          look: [card(6), card(8)],
+        },
+        {
+          say: t(
+            'One more hit and you’re alone there again. Attack the same card with the ace.',
+            'Noch ein Treffer, dann bist du dort wieder allein. Greif dieselbe Karte noch einmal mit dem Ass an.',
+          ),
+          do: { type: 'attack', unit: 6, targets: [8] },
+          look: [card(6), card(8)],
+        },
+        {
+          say: t(
+            'You hold lanes 1 and 4 and win at once, although Mia and Ben still have cards in hand. That’s why with three you never leave anyone alone in two lanes.',
+            'Du hältst Bahn 1 und 4 und gewinnst sofort, obwohl Mia und Ben noch Handkarten haben. Lass darum zu dritt nie jemanden in zwei Bahnen allein.',
+          ),
+        },
+      ],
+    },
+    {
+      title: t('Four players', 'Zu viert'),
+      topic: 'group',
+      names: FOUR,
+      scene: t(
+        'I’ll set the table for four, with the whole deck. Your partner Ben sits across from you. Mia and Kim are the other team.',
+        'Ich decke den Tisch für vier, mit dem ganzen Deck. Dein Partner Ben sitzt dir gegenüber. Mia und Kim sind das andere Team.',
+      ),
+      start: () =>
+        stacked(
+          duel52.create(1, 4, PLAIN),
+          [
+            'S9 D4 H7 C2 D12 S6 C13',
+            'H11 D8 C3 S5 H2 D13',
+            'C10 H4 S7 D6 C1 H5',
+            'D3 S12 H9 C8 D2 S13',
+          ],
+          'C6 H8 S4 D5 C9 H13',
+        ),
+      steps: [
+        {
+          say: t(
+            'You and Ben share your side of all three lanes, and you win together. The very first turn has one action. Put the 9 of Spades in lane 1.',
+            'Ben und du teilt euch eure Seite in allen drei Bahnen und gewinnt zusammen. Der allererste Zug hat nur eine Aktion. Leg die Pik-9 in Bahn 1.',
+          ),
+          do: { type: 'play', cardId: 'spades-9', lane: 0 },
+          look: [lane(1)],
+        },
+        {
+          say: t(
+            'With four, nobody may look at face-down cards, not even their own. You and Ben can’t tell each other what’s there either. So remember your 9.',
+            'Zu viert darf niemand verdeckte Karten ansehen, auch nicht die eigenen. Ben weiß also nicht, was dort liegt, und du siehst es nicht mehr. Merk dir deine 9.',
+          ),
+          look: [card(6)],
+        },
+        {
+          say: t(
+            [
+              'Mia had two actions and put a card in lane 1.',
+              'Then Mia turned it over, a Jack. He shields the other cards in his lane.',
+            ],
+            [
+              'Mia hatte zwei Aktionen und hat eine Karte in Bahn 1 gelegt.',
+              'Dann hat Mia sie aufgedeckt, einen Buben. Er schützt die anderen Karten in seiner Bahn.',
+            ],
+          ),
+          auto: [
+            { type: 'play', cardId: 'hearts-11', lane: 0 },
+            { type: 'flip', unit: 7 },
+          ],
+        },
+        {
+          say: t(
+            [
+              'Ben had two actions as well and put a card beside yours.',
+              'Then Ben turned it over, a 10. Now you two stand together in lane 1.',
+            ],
+            [
+              'Auch Ben hatte zwei Aktionen und hat eine Karte neben deine gelegt.',
+              'Dann hat Ben sie aufgedeckt, eine 10. Jetzt steht ihr in Bahn 1 zu zweit.',
+            ],
+          ),
+          auto: [
+            { type: 'play', cardId: 'clubs-10', lane: 0 },
+            { type: 'flip', unit: 8 },
+          ],
+        },
+        {
+          say: t(
+            [
+              'Kim attacked Ben’s 10 with Mia’s Jack. Teams may use each other’s cards.',
+              'Then Kim put a card behind the Jack.',
+              'And one in lane 2.',
+            ],
+            [
+              'Kim hat mit Mias Buben Bens 10 angegriffen. Im Team dürft ihr alle eure Karten nutzen.',
+              'Dann hat Kim eine Karte hinter den Buben gelegt.',
+              'Und eine in Bahn 2.',
+            ],
+          ),
+          auto: [
+            { type: 'attack', unit: 7, targets: [8] },
+            { type: 'play', cardId: 'diamonds-3', lane: 0 },
+            { type: 'play', cardId: 'spades-12', lane: 1 },
+          ],
+        },
+        {
+          say: t(
+            'The Jack needs 3 damage. Do you remember what you put in lane 1? Turn over your face-down card there.',
+            'Der Bube fällt erst bei 3 Schaden. Weißt du noch, was du in Bahn 1 gelegt hast? Deck deine verdeckte Karte dort auf.',
+          ),
+          do: { type: 'flip', unit: 6 },
+          look: [card(6)],
+        },
+        {
+          say: t(
+            'Your 9! It’s the right card, because it deals 2 damage to an open Jack. Attack him with it.',
+            'Deine 9! Sie ist genau richtig, denn einem offenen Buben macht sie 2 Schaden. Greif ihn mit ihr an.',
+          ),
+          do: { type: 'attack', unit: 6, targets: [7] },
+          look: [card(6), card(7)],
+        },
+        {
+          say: t(
+            'He can take just one more hit, and you have one action left. Use Ben’s 10 as if it were yours and attack the Jack.',
+            'Ein Treffer fehlt noch, und du hast noch eine Aktion. Nimm Bens 10, als wäre es deine, und greif den Buben an.',
+          ),
+          do: { type: 'attack', unit: 8, targets: [7] },
+          look: [card(8), card(7)],
+        },
+        {
+          say: t(
+            'The Jack fell to you both! You win a lane together once the draw pile is empty and Mia and Kim have no cards left there or in hand.',
+            'Zusammen habt ihr den Buben besiegt! Eine Bahn gewinnt ihr gemeinsam, wenn der Stapel leer ist und Mia und Kim weder dort noch auf der Hand Karten haben.',
           ),
         },
         {
@@ -636,16 +1087,113 @@ export const lesson = () =>
             'Zu viert gibt es auch ein Turnier aus Duellen zu zweit. Wer verliert, ist raus, im langen erst beim zweiten Mal. Ein Unentschieden wird wiederholt.',
           ),
         },
+      ],
+    },
+    {
+      title: t('Alone', 'Allein'),
+      topic: 'solo',
+      names: [t('Side 1', 'Seite 1'), t('Side 2', 'Seite 2')],
+      scene: t(
+        'You know the base game already. I’ll set a table just for you.',
+        'Das Basisspiel kennst du schon. Ich decke einen Tisch nur für dich.',
+      ),
+      start: () =>
+        stacked(
+          duel52.create(1, 2, { ...PLAIN, solo: true }),
+          ['S4 D1 H7 C12 D9 S6', 'H10 C5 D13 S8 H2'],
+          'C11 D7 S3 H6 C9',
+        ),
+      steps: [
         {
           say: t(
-            'With three players there are four lanes and no sleepers. You hold a lane while you are alone in it, and once the draw pile is empty, two lanes win at once.',
-            'Zu dritt spielt ihr in vier Bahnen ohne Schlafkarten. Du hältst eine Bahn, solange du dort allein bist. Ist der Stapel leer, gewinnt sofort, wer zwei Bahnen hält.',
+            'On your own you play both sides, each as well as you can. Before the first move you bet on one of them. Bet on side 1.',
+            'Allein spielst du beide Seiten, jede so gut du kannst. Vor dem ersten Zug wettest du, welche gewinnt. Wette auf Seite 1.',
           ),
+          do: { type: 'bet', side: 0 },
         },
         {
           say: t(
-            'In solo play, bet on one side and play both as well as you can. A 3 or 4 is a vampire. It heals 1 damage when its attack defeats a card.',
-            'Allein setzt du auf eine Seite und spielst beide, so gut du kannst. Dreien und Vieren sind Vampire. Besiegen sie beim Angriff eine Karte, heilt das 1 Schaden.',
+            'If side 1 wins the duel, you win your bet. It plays at the bottom and begins with two actions. Put the 4 of Spades in lane 1.',
+            'Gewinnt Seite 1 das Duell, gewinnst du deine Wette. Sie spielt unten und beginnt mit zwei Aktionen. Leg die Pik-4 in Bahn 1.',
+          ),
+          do: { type: 'play', cardId: 'spades-4', lane: 0 },
+          look: [lane(1)],
+        },
+        {
+          say: t(
+            'Put the ace of Diamonds beside it. Later it will give side 1 an extra action.',
+            'Leg das Karo-Ass daneben. Später bringt es Seite 1 eine zusätzliche Aktion.',
+          ),
+          do: { type: 'play', cardId: 'diamonds-1', lane: 0 },
+          look: [lane(1)],
+        },
+        {
+          say: t(
+            'Now you play side 2 at the top, with its own hand. You know all the cards, so look for its best move. Put the 10 of Hearts in lane 1.',
+            'Jetzt spielst du Seite 2, oben und mit ihrer eigenen Hand. Du kennst alle Karten, also such ihren besten Zug. Leg die Herz-10 in Bahn 1.',
+          ),
+          do: { type: 'play', cardId: 'hearts-10', lane: 0 },
+          look: [lane(1)],
+        },
+        {
+          say: t(
+            'Turn over side 2’s 10, so it can strike right away.',
+            'Deck die 10 von Seite 2 auf, damit sie gleich zuschlagen kann.',
+          ),
+          do: { type: 'flip', unit: 8 },
+          look: [card(8)],
+        },
+        {
+          say: t(
+            'Side 2 has one action left, and the 10 hits two cards with it. Tap the 10, then the 4 and the ace, and attack.',
+            'Seite 2 hat noch eine Aktion, und die 10 trifft damit zwei Karten. Tippe auf die 10, dann auf die 4 und das Ass, und greif an.',
+          ),
+          do: { type: 'attack', unit: 8, targets: [6, 7] },
+          look: [card(8), card(6), card(7)],
+        },
+        {
+          say: t(
+            'Side 1 is up again, with two wounded cards. Turn over the ace. You keep three actions, and the ace may attack twice.',
+            'Seite 1 ist wieder dran und hat zwei verletzte Karten. Deck das Ass auf. Dir bleiben drei Aktionen, und das Ass darf zweimal angreifen.',
+          ),
+          do: { type: 'flip', unit: 7 },
+          look: [card(7)],
+        },
+        {
+          say: t(
+            'The ace could defeat the 10 alone, but leave the last hit to the 4. Attack just once with the ace.',
+            'Das Ass könnte die 10 allein besiegen. Überlass den letzten Treffer aber der 4. Greif mit dem Ass nur einmal an.',
+          ),
+          do: { type: 'attack', unit: 7, targets: [8] },
+          look: [card(7), card(8)],
+        },
+        {
+          say: t(
+            'In solo play, the 3s and 4s of both sides are vampires. That’s why the 4 should finish the 10. Turn it over.',
+            'Wenn du allein spielst, sind die Dreien und Vieren beider Seiten Vampire. Deshalb soll die 4 die 10 erledigen. Deck sie auf.',
+          ),
+          do: { type: 'flip', unit: 6 },
+          look: [card(6)],
+        },
+        {
+          say: t(
+            'A vampire heals 1 damage when its attack defeats a card. The 10 has one health left. Attack it with the 4.',
+            'Ein Vampir heilt 1 Schaden, wenn sein Angriff eine Karte besiegt. Die 10 hat noch ein Leben. Greif sie mit der 4 an.',
+          ),
+          do: { type: 'attack', unit: 6, targets: [8] },
+          look: [card(6), card(8)],
+        },
+        {
+          say: t(
+            'The 10 fell and the 4 is healthy again, while the ace is still hurt. In return, a 3 is no trap here and a 4 doesn’t peek at face-down cards.',
+            'Die 10 ist gefallen und die 4 wieder gesund, das Ass ist noch verletzt. Dafür ist die 3 hier keine Falle, und die 4 sieht sich keine verdeckte Karte an.',
+          ),
+          look: [card(6), card(7)],
+        },
+        {
+          say: t(
+            'Go on like this, one side after the other. Once one of them has won two lanes, you’ll see whether your bet was right.',
+            'So geht es weiter, eine Seite nach der anderen. Hat eine zwei Bahnen gewonnen, siehst du, ob deine Wette stimmt.',
           ),
         },
       ],

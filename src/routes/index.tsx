@@ -5,10 +5,10 @@ import { useEffect, useState } from 'react'
 
 import { AboutGame } from '#/components/about-game'
 import { LanguageSwitch } from '#/components/language-switch'
+import { LearnButton } from '#/components/learn-button'
 import { MusicButton } from '#/components/music-button'
 import { PaperEdge } from '#/components/paper-edge'
 import { PlayButton } from '#/components/play-button'
-import { buttonVariants } from '#/components/ui/button'
 import { ROYALS, royalsWon } from '#/games/capture'
 import { cardName } from '#/games/cards'
 import {
@@ -284,7 +284,7 @@ function Stage({
       aria-label={info.name}
       className={cn(
         'relative isolate overflow-x-clip bg-ground',
-        front ? 'col-span-full' : '-mt-3.5 grid items-end pt-5',
+        front ? 'col-span-full' : '-mt-3.5 grid items-end pt-5 sm:bg-night',
       )}
     >
       {/* Wide screens show the backdrop of the table beside the stage. Phones never load it. */}
@@ -294,13 +294,13 @@ function Stage({
         loading="lazy"
         className={cn(
           'absolute inset-0 -z-20 hidden size-full object-cover sm:block',
-          front ? 'object-top' : 'object-[50%_6%]',
+          front ? 'object-top' : 'mask-x-from-80% object-[50%_6%]',
         )}
       />
       {!front && (
         <>
-          <PaperEdge className="absolute inset-x-0 top-0 -scale-x-100 text-mid" />
-          <PaperEdge className="absolute inset-x-0 top-1.5 text-ground" />
+          <PaperEdge cut="behind" className="absolute inset-x-0 top-0 text-mid" />
+          <PaperEdge cut="even" className="absolute inset-x-0 top-1.5 text-ground sm:text-night" />
         </>
       )}
       <div
@@ -378,14 +378,14 @@ function Stage({
           )}
           <div className={cn('mt-3 flex flex-wrap gap-2', front && '*:grow')}>
             <PlayButton game={game} count={count} running={running} size={size} />
-            <Link
-              to="/learn/$game"
-              aria-label={t(`Learn ${info.name}`, `${info.name} lernen`)}
-              params={{ game }}
-              className={buttonVariants({ variant: 'quiet', size })}
+            <LearnButton
+              game={game}
+              variant="quiet"
+              size={size}
+              label={t(`Learn ${info.name}`, `${info.name} lernen`)}
             >
               {t('Learn', 'Lernen')}
-            </Link>
+            </LearnButton>
             <AboutGame game={game} size={size} />
           </div>
         </div>

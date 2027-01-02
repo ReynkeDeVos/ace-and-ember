@@ -892,6 +892,12 @@ export function CollapsiRules() {
         </p>
         <p>
           {t(
+            'Tap the pawn of somebody else to see where it could go now.',
+            'Tippe auf eine andere Figur, dann siehst du, wohin sie jetzt gehen könnte.',
+          )}
+        </p>
+        <p>
+          {t(
             'You begin on a Jack, which counts as 1. Against the computer, chance decides who goes first. With friends you take turns.',
             'Du beginnst auf einem Buben, der als 1 zählt. Gegen den Computer entscheidet der Zufall, wer anfängt. Mit Freunden wechselt ihr euch ab.',
           )}

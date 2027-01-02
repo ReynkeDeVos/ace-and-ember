@@ -160,7 +160,8 @@ function Night({ onRestart }: { onRestart: () => void }) {
               className={cn(
                 'relative card-place min-h-0 min-w-0 rounded-card transition-[translate] duration-200 ease-paper',
                 (line.includes(i) || (target !== null && lineOf(target).includes(i))) &&
-                  'outline-3 outline-glow-spades',
+                  // Blue, which no card here has, so it never looks like a place to lay a card.
+                  'outline-3 outline-[#7fb0ff]',
                 fits && 'outline-3 outline-light/70',
                 pile === i && 'z-10 -translate-y-1.5 outline-5 outline-light',
               )}
@@ -191,7 +192,7 @@ function Night({ onRestart }: { onRestart: () => void }) {
       {end ? (
         <DeadEnding state={final} won={end.won} onRestart={onRestart} />
       ) : (
-        <div inert={!dealt} className="contents">
+        <div inert={!dealt} className="contents until-dealt">
           <Moves
             state={state}
             pile={pile}

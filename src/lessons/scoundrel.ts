@@ -41,22 +41,22 @@ export const lesson = () =>
           },
           {
             say: t(
-              'The red aces and the red Jacks, Queens and Kings stay in the box. The other 44 cards become a dungeon.',
-              'Die roten Asse und die roten Buben, Damen und Könige bleiben in der Schachtel. Die anderen 44 Karten werden zum Dungeon.',
+              'The aces, Jacks, Queens and Kings of hearts and diamonds stay in the box. The other 44 cards become a dungeon.',
+              'Asse, Buben, Damen und Könige in Herz und Karo bleiben in der Schachtel. Die anderen 44 Karten werden zum Dungeon.',
             ),
             lit: [3],
           },
           {
             say: t(
-              'All 26 black cards are monsters. Their number is their strength: Jack 11, Queen 12, King 13 and ace 14.',
-              'Alle 26 schwarzen Karten sind Monster. Ihre Zahl ist ihre Stärke: Bube 11, Dame 12, König 13 und Ass 14.',
+              'All 26 clubs and spades are monsters. Their number is their strength: Jack 11, Queen 12, King 13 and ace 14.',
+              'Alle 26 Karten in Kreuz und Pik sind Monster. Ihre Zahl ist ihre Stärke: Bube 11, Dame 12, König 13 und Ass 14.',
             ),
             lit: [0],
           },
           {
             say: t(
-              'The red cards help you. Nine diamonds are weapons, and nine hearts are potions.',
-              'Die roten Karten helfen dir. Die neun Karokarten sind Waffen, die neun Herzkarten sind Tränke.',
+              'The other two suits help you. Nine diamonds are weapons, and nine hearts are potions.',
+              'Die beiden anderen Farben helfen dir. Die neun Karokarten sind Waffen, die neun Herzkarten sind Tränke.',
             ),
             lit: [1, 2],
           },
@@ -98,8 +98,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Try fighting without a weapon first. Tap the black 5 and choose Bare hands. You’ll lose the monster’s full strength, 5 health.',
-            'Probier zuerst den Kampf ohne Waffe. Tippe auf die schwarze 5 und wähle „Bloße Hände“. Du verlierst die volle Stärke des Monsters, also 5 Leben.',
+            'Try fighting without a weapon first. Tap the 5 of Spades and choose Bare hands. You’ll lose the monster’s full strength, 5 health.',
+            'Probier zuerst den Kampf ohne Waffe. Tippe auf die Pik-5 und wähle „Bloße Hände“. Du verlierst die volle Stärke des Monsters, also 5 Leben.',
           ),
           do: fists('S5'),
         },
@@ -238,8 +238,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'The black 4 is below 10, so the sword still works. It blocks all 4 damage.',
-            'Die schwarze 4 liegt unter 10, also trifft dein Schwert noch. Es fängt den ganzen Schaden ab.',
+            'The 4 is below 10, so the sword still works. It blocks all 4 damage.',
+            'Die 4 liegt unter 10, also trifft dein Schwert noch. Es fängt den ganzen Schaden ab.',
           ),
           do: take('S4'),
         },

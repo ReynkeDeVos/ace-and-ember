@@ -15,11 +15,14 @@ import { ginMove } from './gin'
 import { answerOf, infernoMind } from './inferno'
 import type { Level } from './levels'
 import { collapsiMind, crownAside, crownMind, cuttleMind, duel52Mind, regicideMind } from './minds'
-import { search, type Random } from './search'
+import { pick, search, type Random } from './search'
 
 /** Tables it plays through in the head for each possible move. The time may be up earlier. */
-const ROUNDS: Record<Level, number> = { easy: 8, strong: 400 }
-const MOST: Record<Level, number> = { easy: 200, strong: 4000 }
+const ROUNDS: Record<Level, number> = { beginner: 1, easy: 8, strong: 400 }
+const MOST: Record<Level, number> = { beginner: 200, easy: 200, strong: 4000 }
+
+/** How often a beginner in Collapsi does not look at all. */
+const CARELESS = 0.75
 
 /** The duel that a seat has to think about, alone or in a cup. */
 function duelIn<Duel extends DuelState, Action, View, Options>(
@@ -61,12 +64,12 @@ export function think(
   switch (game) {
     case 'gin': {
       const all = ginForAll.stateSchema.parse(state)
-      if (!('teams' in all)) return ginMove(all, level === 'strong', random)
+      if (!('teams' in all)) return ginMove(all, level, random)
       const who = seat ?? ginForAll.turnOf(all)
       if (who === null) return null
       // Before the next deal there is nothing to think about.
       if (all.gain) return { type: 'next' }
-      return ginMove(handOf(all, who).hand, level === 'strong', random)
+      return ginMove(handOf(all, who).hand, level, random)
     }
     case 'cuttle': {
       const now = duelIn(cuttleForAll, state, seat)
@@ -77,9 +80,14 @@ export function think(
       return duel.phase === 'aside' ? crownAside(duel) : search(crownMind, duel, goOn, random)
     }
     case 'duels':
-      return duelsMove(duelsSchema.parse(state), level === 'strong', random)
-    case 'collapsi':
-      return search(collapsiMind, collapsiSchema.parse(state), goOn, random)
+      return duelsMove(duelsSchema.parse(state), level, random)
+    case 'collapsi': {
+      const board = collapsiSchema.parse(state)
+      // On a board this small even one glance tells a lot.
+      if (level === 'beginner' && random() < CARELESS)
+        return pick(collapsiMind.movesOf(board), random)
+      return search(collapsiMind, board, goOn, random)
+    }
     case 'duel52': {
       const now = duelIn(duel52ForAll, state, seat)
       return now.duel ? search(duel52Mind, now.duel, goOn, random) : now.move

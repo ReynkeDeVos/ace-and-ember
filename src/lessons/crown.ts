@@ -141,7 +141,7 @@ export const lesson = () =>
       ],
     },
     {
-      title: t('Red cards', 'Rote Karten'),
+      title: t('Hearts and diamonds', 'Herz und Karo'),
       steps: [
         {
           say: t(
@@ -307,8 +307,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'Red spells act after the fight. Your 8 of Diamonds broke the matching 8 of Spades, then the lowest card left, the 5 of Clubs. Only the 9 remains.',
-            'Rote Zauber wirken nach dem Kampf. Die Karo-8 zerbricht die passende Pik-8 und dann die niedrigste übrige Karte, die Kreuz-5. Nur die 9 bleibt.',
+            'Heart and diamond spells act after the fight. Your 8 of Diamonds broke the matching 8 of Spades, then the lowest card left, the 5 of Clubs. Only the 9 remains.',
+            'Herz- und Karo-Zauber wirken nach dem Kampf. Die Karo-8 zerbricht die passende Pik-8 und dann die niedrigste übrige Karte, die Kreuz-5. Nur die 9 bleibt.',
           ),
         },
         {
