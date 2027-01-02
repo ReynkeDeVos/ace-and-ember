@@ -5,15 +5,54 @@ import type { DuelRules } from '#/games/duel'
 
 export const reload = (state: unknown): unknown => JSON.parse(JSON.stringify(state))
 
-/** Plays random legal moves, checks every state, and proves that it survives a reload. */
+interface Setup<O> {
+  seed: number
+  seats: number
+  options: O
+}
+
+/**
+ * Plays random legal moves, checks every state, and proves that it survives a reload. Once a game
+ * fails, others look for the same trouble in fewer moves, because a short game shows what is wrong.
+ */
 export function playOut<S, A, V, O>(
   rules: DuelRules<S, A, V, O>,
-  { seed, seats, options }: { seed: number; seats: number; options: O },
+  setup: Setup<O>,
   check: (state: S) => void,
+) {
+  let played: A[] = []
+  try {
+    const end = follow(rules, setup, check, 4000, played)
+    if (end) return end
+  } catch (error) {
+    let shortest = { error, setup, played }
+    const until = Date.now() + 5000
+    for (let seed = 1; Date.now() < until; seed++) {
+      played = []
+      const other = { ...setup, seed }
+      try {
+        follow(rules, other, check, shortest.played.length - 1, played)
+      } catch (again) {
+        shortest = { error: again, setup: other, played }
+      }
+    }
+    const game = [shortest.setup, ...shortest.played].map((part) => JSON.stringify(part))
+    throw new Error(`${String(shortest.error)}\n${game.join('\n')}`, { cause: error })
+  }
+  throw new Error('This game never ends.')
+}
+
+/** Returns the state at the end, or null if the game needs more moves. */
+function follow<S, A, V, O>(
+  rules: DuelRules<S, A, V, O>,
+  { seed, seats, options }: Setup<O>,
+  check: (state: S) => void,
+  most: number,
+  played: A[],
 ) {
   let state = rules.create(seed, seats, options)
   let rng = seed
-  for (let i = 0; i < 4000; i++) {
+  for (let i = 0; i <= most; i++) {
     check(state)
     if (i % 7 === 0) {
       expect(rules.stateSchema.parse(reload(state))).toEqual(state)
@@ -32,11 +71,13 @@ export function playOut<S, A, V, O>(
     expect(moves.length).toBeGreaterThan(0)
     const [shuffled, next] = shuffle(moves, rng)
     rng = next
-    const result = rules.play(state, seat, shuffled[0]!)
-    if (!result.ok) throw new Error(`${result.reason} ${JSON.stringify(shuffled[0])}`)
+    const move = shuffled[0]!
+    played.push(move)
+    const result = rules.play(state, seat, move)
+    if (!result.ok) throw new Error(`${result.reason} ${JSON.stringify(move)}`)
     state = result.state
   }
-  throw new Error('This game never ends.')
+  return null
 }
 
 export function mustPlay<S, A, V, O>(rules: DuelRules<S, A, V, O>, start: S, ...actions: A[]): S {
