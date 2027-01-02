@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { textLink, TextPage } from '#/components/text-page'
+import { ABOUT } from '#/games/about'
+import { GAME_INFO, GAMES, type GameId } from '#/games/catalog'
 import { t } from '#/lib/language'
 import { TRACKS } from '#/lib/music'
 import { SOUND_SOURCES } from '#/lib/sound'
@@ -13,120 +15,99 @@ export const Route = createFileRoute('/credits')({
   component: Credits,
 })
 
-/** A function, because the server speaks both languages. */
-const credited = () => [
-  {
-    name: 'Regicide',
-    by: t(
-      'Paul Abrahams, Luke Badger and Andy Richdale, published by Badgers from Mars',
-      'Paul Abrahams, Luke Badger und Andy Richdale, erschienen bei Badgers from Mars',
-    ),
+/** Where each game comes from. Who made it stands in `ABOUT`, so that Info and this page agree. */
+const credited = (): Record<GameId, { by?: string; more?: string; url: string | null }> => ({
+  regicide: {
+    more: t(', published by Badgers from Mars', ', erschienen bei Badgers from Mars'),
     url: 'https://www.badgersfrommars.com/regicide',
   },
-  {
-    name: 'Regicide: Inferno',
-    by: t(
-      'Badgers from Mars. The pictures here are our own',
-      'Badgers from Mars. Die Bilder hier sind unsere eigenen',
+  inferno: {
+    more: t(
+      ', published by Badgers from Mars. The pictures here are our own',
+      ', erschienen bei Badgers from Mars. Die Bilder hier sind unsere eigenen',
     ),
     url: 'https://boardgamegeek.com/boardgame/460927/regicide-inferno',
   },
-  {
-    name: 'Scoundrel',
-    by: t('Zach Gage and Kurt Bieg, 2011', 'Zach Gage und Kurt Bieg, 2011'),
-    url: 'http://stfj.net/art/2011/Scoundrel.pdf',
-  },
-  {
-    name: 'Loot the Loop',
-    by: t('Wilhelm Su, from the Isaludo collection', 'Wilhelm Su, aus der Isaludo-Sammlung'),
+  scoundrel: { more: ', 2011', url: 'http://stfj.net/art/2011/Scoundrel.pdf' },
+  loop: {
+    more: t(', from the Isaludo collection', ', aus der Isaludo-Sammlung'),
     url: 'https://boardgamegeek.com/boardgame/358081/loot-the-loop',
   },
-  {
-    name: 'Gin Rummy',
-    by: t(
-      'Elwood T. Baker, 1909, with the rules as written down on pagat.com',
-      'Elwood T. Baker, 1909, mit den Regeln von pagat.com',
+  gin: {
+    more: t(
+      ', 1909, with the rules as written down on pagat.com',
+      ', 1909, mit den Regeln von pagat.com',
     ),
     url: 'https://www.pagat.com/rummy/ginrummy.html',
   },
-  {
-    name: 'Cuttle',
+  cuttle: {
     by: t(
       'Unknown players in the 1970s. Rules from cuttle.cards',
       'Unbekannt, aus den 1970er-Jahren. Regeln von cuttle.cards',
     ),
     url: 'https://www.cuttle.cards/rules',
   },
-  {
-    name: 'Duel 52',
-    by: t(
-      'Judd Madden and Nina Riddell, with the expansion Heroes & Bannermen',
-      'Judd Madden und Nina Riddell, mit der Erweiterung Heroes & Bannermen',
-    ),
+  duel52: {
+    more: t(', with the expansion Heroes & Bannermen', ', mit der Erweiterung Heroes & Bannermen'),
     url: 'https://juddmadden.com/duel52/',
   },
-  {
-    name: '52 Duels',
-    by: t(
-      'Matthew Dunstan and Rory Muldoon, Postmark Games. The heroes here are our own',
-      'Matthew Dunstan und Rory Muldoon, Postmark Games. Die Helden hier sind unsere eigenen',
+  duels: {
+    more: t(
+      ', Postmark Games. The heroes here are our own',
+      ', Postmark Games. Die Helden hier sind unsere eigenen',
     ),
     url: 'https://www.postmarkgames.com/52-duels',
   },
-  {
-    name: 'Regicide: Crown Duels',
-    by: 'Badgers from Mars',
+  crown: {
+    more: t(', published by Badgers from Mars', ', erschienen bei Badgers from Mars'),
     url: 'https://www.badgersfrommars.com/regicide',
   },
-  {
-    name: 'Treasure, in Spades',
-    by: 'D. Teuber, 2026',
+  treasure: {
+    more: ', 2026',
     url: 'https://boardgamegeek.com/boardgame/484436/treasure-in-spades',
   },
-  {
-    name: 'Card Capture',
-    by: 'Lucas Gentry, 2018',
-    url: null,
-  },
-  {
-    name: 'The Emissary',
-    by: t('Wilhelm Su, from the Isaludo collection', 'Wilhelm Su, aus der Isaludo-Sammlung'),
+  capture: { more: ', 2018', url: null },
+  emissary: {
+    more: t(', from the Isaludo collection', ', aus der Isaludo-Sammlung'),
     url: 'https://boardgamegeek.com/filepage/301674/isaludo-collection',
   },
-  {
-    name: 'Dead Center',
-    by: t(
-      'Wilhelm Su, based on Gridcannon by Tom Francis',
-      'Wilhelm Su, nach Gridcannon von Tom Francis',
-    ),
+  dead: {
+    more: t(', based on Gridcannon by Tom Francis', ', nach Gridcannon von Tom Francis'),
     url: 'https://boardgamegeek.com/boardgame/385582',
   },
-  {
-    name: 'Collapsi',
-    by: t('Mark S. Ball of Riffle Shuffle & Roll', 'Mark S. Ball von Riffle Shuffle & Roll'),
+  collapsi: {
+    more: t(' of Riffle Shuffle & Roll', ' von Riffle Shuffle & Roll'),
     url: 'https://riffleshuffleandroll.itch.io/collapsi',
   },
-]
+})
 /** A track can play in several games. */
 const RECORDINGS = [...new Set(Object.values(TRACKS).flat()), ...SOUND_SOURCES]
 
 function Credits() {
+  const sources = credited()
   return (
     <TextPage title={t('Credits', 'Quellen')}>
       <h2 className="mt-8 text-3xl">{t('The games', 'Die Spiele')}</h2>
       <ul className="mt-2 space-y-3 text-lg">
-        {credited().map((game) => (
-          <li key={game.name}>
-            {game.url ? (
-              <a href={game.url} className={textLink}>
-                {game.name}
-              </a>
-            ) : (
-              <strong>{game.name}</strong>
-            )}
-            <p>{game.by}.</p>
-          </li>
-        ))}
+        {GAMES.map((game) => {
+          const { by = ABOUT[game]().by, more = '', url } = sources[game]
+          const { name } = GAME_INFO[game]
+          return (
+            <li key={game}>
+              {url ? (
+                <a href={url} className={textLink}>
+                  {name}
+                </a>
+              ) : (
+                <strong>{name}</strong>
+              )}
+              <p>
+                {by}
+                {more}.
+              </p>
+            </li>
+          )
+        })}
       </ul>
       <p className="mt-3 text-lg">
         {t(

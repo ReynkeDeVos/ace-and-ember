@@ -38,7 +38,7 @@ Fourteen card games for your phone. Almost all they need is an ordinary deck of 
 
 ## Who made these games?
 
-Not me. They were invented by Paul Abrahams, Luke Badger and Andy Richdale (Regicide), Badgers from Mars (Crown Duels, Inferno), Zach Gage and Kurt Bieg (Scoundrel), Wilhelm Su (Loot the Loop, The Emissary, and Dead Center after Tom Francis), Elwood T. Baker (Gin Rummy), Judd Madden and Nina Riddell (Duel 52), Matthew Dunstan and Rory Muldoon (52 Duels), D. Teuber (Treasure, in Spades), Lucas Gentry (Card Capture), Mark S. Ball (Collapsi), and players nobody remembers (Cuttle). If you like one, buy the real thing or play it with real cards.
+Not me. They were invented by Paul Abrahams, Luke Badger and Andy Richdale (Regicide, Inferno), Paul Abrahams and Sketchgoblin (Crown Duels), Zach Gage and Kurt Bieg (Scoundrel), Wilhelm Su (Loot the Loop, The Emissary, and Dead Center after Tom Francis), Elwood T. Baker (Gin Rummy), Judd Madden and Nina Riddell (Duel 52), Matthew Dunstan and Rory Muldoon (52 Duels), D. Teuber (Treasure, in Spades), Lucas Gentry (Card Capture), Mark S. Ball (Collapsi), and players nobody remembers (Cuttle). If you like one, buy the real thing or play it with real cards.
 
 This is a private fan project without any connection to them. The pictures were made with ChatGPT for this site, and the music is free music from OpenGameArt, except for one piece made with OpenAI for Inferno, credited [on the site](https://ace-and-ember.renkebrixel.workers.dev/credits).
 
