@@ -190,7 +190,7 @@ function Journey({ onRestart }: { onRestart: () => void }) {
       className={cn(
         'relative grid min-h-0 flex-1 card-row auto-rows-fr grid-cols-[repeat(var(--half),minmax(0,1fr))] gap-2 px-3 pt-4 pb-3 mat:px-0 mat:pt-2 short:pt-3 short:pb-2 [--fit:8rem] mat:[--fit:9.5rem]',
         // Upright there is height for two rows, so the cards stay large.
-        state.hand.length <= (mat === 'wide' ? 12 : 5) && 'mat-row',
+        state.hand.length <= 5 && 'mat-row',
         state.hand.length > 12 && 'gap-x-1 short:gap-y-1.5',
         // Below the coach there is only room for one row on a taller screen too.
         coached && 'tight:grid-cols-[repeat(var(--all),minmax(0,1fr))] tight:gap-1',
@@ -423,7 +423,18 @@ function Debate({ state: { topic, last }, answered }: { state: EmissaryState; an
 }
 
 /** One side of a debate on the play mat, with an empty place until the card is played. */
-function Said({ what, card, dim }: { what: string; card?: Card; dim?: boolean }) {
+function Said({
+  what,
+  card,
+  dealt,
+  dim,
+}: {
+  what: string
+  card?: Card
+  /** It has just come from the deck. */
+  dealt?: boolean
+  dim?: boolean
+}) {
   return (
     <div className="flex min-h-0 flex-col items-center gap-1">
       <span className="text-base leading-tight text-paper-dim">{what}</span>
@@ -431,7 +442,7 @@ function Said({ what, card, dim }: { what: string; card?: Card; dim?: boolean })
         {card ? (
           <span
             key={card.id}
-            data-card={card.id}
+            data-card={dealt ? card.id : undefined}
             style={travels(card.id)}
             className={cn('card-place', dim && 'brightness-60')}
           >
@@ -502,14 +513,22 @@ function MatCourt({
           }
         >
           <div className="grid min-h-0 flex-1 grid-cols-2 gap-2">
-            <Said what={t('Topic', 'Thema')} card={state.topic ?? over?.topic} />
+            <Said
+              what={t('Topic', 'Thema')}
+              card={state.topic ?? over?.topic}
+              dealt={!!state.topic}
+            />
             <Said what={t('Answer', 'Antwort')} card={over?.answer} dim={over?.won === false} />
           </div>
         </Field>
         <Field title={t('Deck', 'Deck')}>
-          <span className="relative mx-auto block aspect-[5/7] min-h-0 max-w-full flex-1">
+          <span className="@container-size grid min-h-0 flex-1 place-items-center">
             {dealt && (
-              <Pile game="emissary" empty={state.deck.length === 0} className="size-full" />
+              <Pile
+                game="emissary"
+                empty={state.deck.length === 0}
+                className="aspect-[5/7] w-[min(100cqw,100cqh*5/7)]"
+              />
             )}
           </span>
           <span className="text-center text-base leading-tight">
@@ -565,12 +584,16 @@ function Advisors({
                 suit={suit}
                 className={cn('size-5', chosen ? SUIT_INK[suit] : SUIT_GLOW[suit])}
               />
-              <span className={cn(coached && !mat && 'tight:hidden')}>
-                {tired
-                  ? t('Used', 'Genutzt')
-                  : mat === 'wide'
-                    ? HELP()[suit].long
-                    : HELP()[suit].short}
+              {mat === 'wide' && !tired && (
+                <span className="tight:hidden">{HELP()[suit].long}</span>
+              )}
+              <span
+                className={cn(
+                  coached && !mat && 'tight:hidden',
+                  mat === 'wide' && !tired && 'hidden tight:inline',
+                )}
+              >
+                {tired ? t('Used', 'Genutzt') : HELP()[suit].short}
               </span>
             </span>
           </Button>

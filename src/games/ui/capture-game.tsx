@@ -291,7 +291,7 @@ function Piles({ state, dealt }: { state: CaptureState; dealt: boolean }) {
 }
 
 const PLACE =
-  'relative mx-auto block aspect-[5/7] min-h-0 max-w-full flex-1 tall:mx-0 tall:h-full tall:flex-none'
+  'relative mx-auto block aspect-[5/7] min-h-0 max-w-full flex-1 wide:max-h-60 tall:mx-0 tall:h-full tall:flex-none'
 /** A pile with its number, which lies beside it where the place is wider than high. */
 const LYING =
   'flex min-h-0 flex-1 flex-col gap-1.5 tall:flex-row tall:items-center tall:justify-center tall:gap-4'
@@ -307,7 +307,11 @@ function Discarded({ state, className }: { state: CaptureState; className: strin
       className={className}
     >
       {top && (
-        <span key={top.id} style={travels(top.id, 'still')} className="block size-full">
+        <span
+          key={top.id}
+          style={travels(top.id, 'still')}
+          className="block size-full mat:absolute mat:-inset-0.5 mat:size-auto"
+        >
           <CardFace card={top} game="capture" />
         </span>
       )}
@@ -326,7 +330,10 @@ function Nobles({ won }: { won: number }) {
         </strong>{' '}
         {t(`of ${ROYALS} caught`, `von ${ROYALS} gefangen`)}
       </p>
-      <span aria-hidden="true" className="mt-1 grid grid-cols-4 gap-1.5 tall:grid-cols-8">
+      <span
+        aria-hidden="true"
+        className="mt-1 grid grid-cols-4 gap-1.5 tall:grid-flow-col tall:grid-cols-none tall:gap-1"
+      >
         {Array.from({ length: ROYALS }, (_, i) => (
           <span
             // oxlint-disable-next-line react/no-array-index-key
