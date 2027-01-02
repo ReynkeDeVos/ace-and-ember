@@ -302,7 +302,8 @@ export const DUEL_TABLES: Record<
         hero={
           <CardFace
             card={royalCard(end.outcome === 'lost' ? view.theirs : view.mine)}
-            game={end.outcome === 'lost' ? 'regicide' : 'crown'}
+            game="crown"
+            foe={end.outcome === 'lost'}
             className="shadow-lift"
           />
         }

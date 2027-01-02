@@ -1,6 +1,7 @@
 import { cardsOf, range, type Card } from '#/games/cards'
 import { arrange, deadwoodWithout, gin, totalOf, type GinAction, type GinState } from '#/games/gin'
 
+import type { Level } from './levels'
 import { pick, type Random } from './search'
 
 const DECK = cardsOf(range(1, 13))
@@ -11,7 +12,8 @@ const least = (hand: readonly Card[], not?: string | null) =>
  * Gin Rummy is about one's own hand, so counting does better than playing on in the head: which
  * card leaves the least deadwood, today and after the next card?
  */
-export function ginMove(state: GinState, careful: boolean, random: Random): GinAction | null {
+export function ginMove(state: GinState, level: Level, random: Random): GinAction | null {
+  const careful = level === 'strong'
   const moves = gin.movesOf(state)
   const seat = gin.turnOf(state)
   if (seat === null || moves.length <= 1) return moves[0] ?? null
@@ -63,7 +65,7 @@ export function ginMove(state: GinState, careful: boolean, random: Random): GinA
   // Early on the others still hold a lot. Later a high knock is easily undercut.
   if (knock && (best <= 4 || state.stock.length > 12 || !careful)) return knock
   if (!careful) {
-    const fine = discards.filter(({ deadwood }) => deadwood <= best + 5)
+    const fine = discards.filter(({ deadwood }) => deadwood <= best + (level === 'easy' ? 5 : 20))
     return pick(fine, random).move
   }
   const worth = ({ rest, deadwood }: (typeof discards)[number]) => deadwood * 0.4 + afterDraw(rest)

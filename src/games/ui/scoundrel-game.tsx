@@ -132,7 +132,7 @@ function Run({ onRestart }: { onRestart: () => void }) {
           )}
         </SoloEnding>
       ) : (
-        <div inert={!dealt} className="contents">
+        <div inert={!dealt} className="contents until-dealt">
           {/* A second tap on the button that started the game must not play a move. */}
           <Moves state={state} chosen={chosen} play={play} />
         </div>

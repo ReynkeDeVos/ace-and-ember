@@ -5,10 +5,10 @@ import { useEffect, useState } from 'react'
 
 import { AboutGame } from '#/components/about-game'
 import { LanguageSwitch } from '#/components/language-switch'
+import { LearnButton } from '#/components/learn-button'
 import { MusicButton } from '#/components/music-button'
 import { PaperEdge } from '#/components/paper-edge'
 import { PlayButton } from '#/components/play-button'
-import { buttonVariants } from '#/components/ui/button'
 import { ROYALS, royalsWon } from '#/games/capture'
 import { cardName } from '#/games/cards'
 import {
@@ -378,14 +378,14 @@ function Stage({
           )}
           <div className={cn('mt-3 flex flex-wrap gap-2', front && '*:grow')}>
             <PlayButton game={game} count={count} running={running} size={size} />
-            <Link
-              to="/learn/$game"
-              aria-label={t(`Learn ${info.name}`, `${info.name} lernen`)}
-              params={{ game }}
-              className={buttonVariants({ variant: 'quiet', size })}
+            <LearnButton
+              game={game}
+              variant="quiet"
+              size={size}
+              label={t(`Learn ${info.name}`, `${info.name} lernen`)}
             >
               {t('Learn', 'Lernen')}
-            </Link>
+            </LearnButton>
             <AboutGame game={game} size={size} />
           </div>
         </div>

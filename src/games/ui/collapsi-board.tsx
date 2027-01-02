@@ -81,9 +81,21 @@ export function CollapsiBoard({
   const [over, setOver] = useState<number | null>(null)
   const goal = tile ?? over
   const path = goal === null ? [] : (ways.get(goal) ?? [])
+  /** A tap on the pawn of somebody else shows where it could go. The next move ends that. */
+  const [watched, setWatched] = useState<{ seat: number; when: string } | null>(null)
+  const when = `${view.round} ${JSON.stringify(view.path)}`
+  const rival = !rests && !walking && watched?.when === when ? watched.seat : null
+  const theirs = rival === null ? new Map<number, number[]>() : reach(view, rival)
+  /** Whose pawn stands there, if it may be watched. */
+  const rivalOn = (i: number) => {
+    const seat = view.pawns.indexOf(i)
+    return view.step !== 'move' || rests || seat < 0 || seat === view.me ? null : seat
+  }
   /** Only a line that slides afterwards needs a second answer. Everything else plays at once. */
   function touch(i: number) {
-    if (view.step === 'start') onAction({ type: 'start', tile: i })
+    const seat = rivalOn(i)
+    if (seat !== null) setWatched(rival === seat ? null : { seat, when })
+    else if (view.step === 'start') onAction({ type: 'start', tile: i })
     else if (!view.options.shift) onAction({ type: 'move', tile: i, shift: null })
     else setPicked(tile === i ? null : { round: view.round, from: at, tile: i })
   }
@@ -108,6 +120,18 @@ export function CollapsiBoard({
   const pointsOf = (seat: number) =>
     t(`${view.scores[seat]} of ${TARGET} points`, `${view.scores[seat]} von ${TARGET} Punkten`)
 
+  const watching =
+    rival === null
+      ? null
+      : theirs.size === 0
+        ? t(
+            `${nameOf(rival)} has nowhere to go right now.`,
+            `${nameOf(rival)} kommt gerade nirgendwo hin.`,
+          )
+        : t(
+            `${nameOf(rival)} could go to ${theirs.size === 1 ? 'this stone' : `these ${theirs.size} stones`} now.`,
+            `${nameOf(rival)} könnte jetzt auf ${theirs.size === 1 ? 'diesen Stein' : `diese ${theirs.size} Steine`} gehen.`,
+          )
   /** What the one on turn has to do. */
   const task =
     view.step === 'start'
@@ -177,7 +201,7 @@ export function CollapsiBoard({
         }
         hint={
           lit && !rests
-            ? (notice ?? (mine ? task : null))
+            ? (notice ?? watching ?? (mine ? task : null))
             : view.options.match && view.seats === 2
               ? pointsOf(seat)
               : null
@@ -244,6 +268,7 @@ export function CollapsiBoard({
         >
           {view.tiles.map((stone, i) => {
             const step = path.indexOf(i)
+            const seat = rivalOn(i)
             return (
               <button
                 // A new round lays new stones. They do not slide over from the last one.
@@ -251,11 +276,13 @@ export function CollapsiBoard({
                 data-lies=""
                 type="button"
                 style={place(stone)}
-                disabled={!mine || !free.has(i)}
-                aria-pressed={view.options.shift ? tile === i : undefined}
+                disabled={seat === null && (!mine || !free.has(i))}
+                aria-pressed={
+                  seat !== null ? rival === seat : view.options.shift ? tile === i : undefined
+                }
                 aria-label={t(
-                  `${stone.down ? 'Gap' : `Stone with ${stepsOf(stone)}`}, row ${stone.row - edges.top + 1}, column ${stone.col - edges.left + 1}`,
-                  `${stone.down ? 'Lücke' : `Stein mit ${stepsOf(stone)}`}, Reihe ${stone.row - edges.top + 1}, Spalte ${stone.col - edges.left + 1}`,
+                  `${seat === null ? '' : `Where could the ${PAWNS()[seat]} go? `}${stone.down ? 'Gap' : `Stone with ${stepsOf(stone)}`}, row ${stone.row - edges.top + 1}, column ${stone.col - edges.left + 1}`,
+                  `${seat === null ? '' : `Wohin könnte die Figur ${PAWNS()[seat]}? `}${stone.down ? 'Lücke' : `Stein mit ${stepsOf(stone)}`}, Reihe ${stone.row - edges.top + 1}, Spalte ${stone.col - edges.left + 1}`,
                 )}
                 onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setOver(i)}
                 onPointerLeave={() => setOver(null)}
@@ -263,7 +290,7 @@ export function CollapsiBoard({
                 className="absolute p-[1.5%] transition-[left,top,width,height] duration-500 ease-paper disabled:pointer-events-none"
               >
                 {/* On a shifted board the tap area can reach into a gap, behind the other stones. */}
-                {free.has(i) && (
+                {(free.has(i) || seat !== null) && (
                   <span className="absolute top-1/2 left-1/2 -z-10 size-[44px] -translate-1/2" />
                 )}
                 <span
@@ -285,7 +312,10 @@ export function CollapsiBoard({
                         !free.has(i) &&
                         step < 0 &&
                         at !== i &&
+                        !theirs.has(i) &&
+                        seat === null &&
                         'brightness-70',
+                      theirs.has(i) && !free.has(i) && 'outline-4 outline-light/60 outline-dashed',
                       step > 0 && 'bg-light',
                       tile === i && 'outline-6',
                     )}
@@ -316,6 +346,14 @@ export function CollapsiBoard({
                           'absolute top-[9%] right-[9%] w-[20%] opacity-60',
                           SUIT_INK[stone.card.suit],
                         )}
+                      />
+                    )}
+                    {theirs.has(i) && rival !== null && (
+                      <img
+                        src={pawnArt(rival)}
+                        alt=""
+                        draggable={false}
+                        className="absolute right-[3%] bottom-0 h-[64%] object-contain opacity-65 transition-opacity duration-200 starting:opacity-0"
                       />
                     )}
                     {step > 0 && (
@@ -370,11 +408,11 @@ export function CollapsiBoard({
           sheet(across ? 0 : facing)
         ) : !mine ? (
           <Waiting
-            hint={notice ?? newsOf(view, nameOf)}
+            hint={notice ?? watching ?? newsOf(view, nameOf)}
             who={view.turn === view.me ? t('Everyone', 'alle') : nameOf(view.turn)}
           />
         ) : (
-          <ActionPanel hint={notice ?? task}>
+          <ActionPanel hint={notice ?? watching ?? task}>
             {slides ?? (
               <Button disabled>{t('Tap a lit stone', 'Tippe auf einen hellen Stein')}</Button>
             )}

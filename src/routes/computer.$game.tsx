@@ -174,7 +174,8 @@ function Setup({
           {game === 'duels' && (
             <Link
               to="/learn/$game"
-              params={{ game: 'nemesis' }}
+              params={{ game }}
+              search={{ topic: 'nemesis' }}
               className={buttonVariants({ variant: 'quiet' })}
             >
               <GraduationCap />

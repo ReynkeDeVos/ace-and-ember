@@ -342,7 +342,7 @@ function Raid({ onRestart }: { onRestart: () => void }) {
           </Ending>
         </ReplayContext>
       ) : (
-        <div inert={!dealt} className="contents">
+        <div inert={!dealt} className="contents until-dealt">
           {/* A second tap on the button that started the game must not play a move. */}
           <ActionPanel
             hint={

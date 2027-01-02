@@ -3,7 +3,9 @@ import { cn } from 'cn'
 import { ArrowLeft, BookOpen, GraduationCap } from 'lucide-react'
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 
+import { Rulebook } from '#/components/about-game'
 import { Deck } from '#/components/deck'
+import { LearnButton } from '#/components/learn-button'
 import { MusicButton, MusicSettings, SoundSettings } from '#/components/music-button'
 import { PaperEdge } from '#/components/paper-edge'
 import { Rules } from '#/components/rules'
@@ -105,28 +107,15 @@ export function GameFrame({
                 ) : (
                   <>
                     {menu}
-                    <Link
-                      to="/learn/$game"
-                      params={{ game }}
-                      className={buttonVariants({ variant: 'quiet' })}
-                    >
+                    <LearnButton game={game} variant="quiet">
                       <GraduationCap />
                       {t('Learn to play', 'Spielen lernen')}
-                    </Link>
-                    {game === 'duels' && (
-                      <Link
-                        to="/learn/$game"
-                        params={{ game: 'nemesis' }}
-                        className={buttonVariants({ variant: 'quiet' })}
-                      >
-                        <GraduationCap />
-                        {t('How the Nemesis works', 'So funktioniert die Nemesis')}
-                      </Link>
-                    )}
+                    </LearnButton>
                   </>
                 )}
               </div>
               <Rules game={game} />
+              <Rulebook game={game} />
             </DrawerContent>
           </Drawer>
         </header>
@@ -203,16 +192,9 @@ export function ActionPanel({
           )}
         >
           {coach?.next ? (
-            <>
-              {coach.next.skip && (
-                <Button variant="quiet" onClick={coach.next.skip}>
-                  {t('No, finish', 'Nein, fertig')}
-                </Button>
-              )}
-              <Button disabled={!coach.next.ready} onClick={coach.next.go}>
-                {coach.next.label}
-              </Button>
-            </>
+            <Button disabled={!coach.next.ready} onClick={coach.next.go}>
+              {coach.next.label}
+            </Button>
           ) : (
             children
           )}

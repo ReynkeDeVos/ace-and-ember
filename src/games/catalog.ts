@@ -350,7 +350,7 @@ export function figureFor(game: GameId, card: AnyCard, foe = false): string | nu
     case 'inferno':
       return card.rank <= 10 ? allyOf(card) : null
     case 'crown':
-      return allyOf(card)
+      return foe && card.rank > 10 ? null : allyOf(card)
     case 'capture':
       // Aces are hunted like the court.
       return foe ? null : card.rank === 1 ? allyOf(card) : courtOf(card)
@@ -383,7 +383,7 @@ export function figureFor(game: GameId, card: AnyCard, foe = false): string | nu
 
 /**
  * What an ace or a court card counts, printed small below its letter, so nobody has to remember it.
- * Null where it counts nothing by the rules, or where its value stands beside it anyway.
+ * Null where it counts nothing by the rules, or where it is easy to remember.
  */
 export function valueFor(game: GameId, { rank, suit }: AnyCard): number | null {
   if (rank !== 1 && rank <= 10) return null
@@ -395,6 +395,10 @@ export function valueFor(game: GameId, { rank, suit }: AnyCard): number | null {
       return rank
     case 'gin':
       return Math.min(10, rank)
+    case 'regicide':
+    case 'inferno':
+      // Most of all for your own hand, once they are on your side.
+      return rank === 1 ? null : (rank - 9) * 5
     case 'treasure':
       // Only diamonds are worth something there.
       return suit === 'diamonds' ? (rank === 1 ? 5 : 10) : null
@@ -416,6 +420,9 @@ export function artFor(game: GameId, card: AnyCard, foe = false): string | null 
     case 'inferno':
       // Dark paper with a light behind it means an enemy.
       return court ? `/art/${game}/court/${court}-${card.suit}.webp` : null
+    case 'crown':
+      // Dark paper means the other side, as in Regicide.
+      return foe && court ? `/art/regicide/court/${court}-${card.suit}.webp` : null
     case 'capture':
       if (!foe) return null
       if (court) return `/art/regicide/court/${court}-${card.suit}.webp`
@@ -427,7 +434,10 @@ export function artFor(game: GameId, card: AnyCard, foe = false): string | null 
       if (card.rank === 1) return `/art/loop/jewel-${card.suit}.webp`
       return court ? `/art/loop/trap-${court}.webp` : null
     case 'dead':
-      return court ? `/art/dead/${court}-${card.suit}.webp` : null
+      // The game knows only red and black.
+      return court
+        ? `/art/dead/${court}-${card.suit === 'hearts' || card.suit === 'diamonds' ? 'red' : 'black'}.webp`
+        : null
     case 'cuttle':
       return card.rank === 0 ? null : `/art/cuttle/card-${card.rank}.webp`
     case 'treasure':

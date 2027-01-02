@@ -384,8 +384,7 @@ function Royal({
       {hit && !foe && <HitFlash key={hit} />}
       <span className="aspect-[5/7] h-full" style={travels(card.id, 'royal')}>
         <span key={side.damage} className={cn('block h-full', side.damage > 0 && 'animate-recoil')}>
-          {/* Dark paper means the other side, as in Regicide. */}
-          <CardFace card={card} game={foe ? 'regicide' : 'crown'} className="shadow-lift" />
+          <CardFace card={card} game="crown" foe={foe} className="shadow-lift" />
         </span>
       </span>
       <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5 text-base leading-tight">

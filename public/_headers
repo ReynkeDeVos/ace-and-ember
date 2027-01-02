@@ -6,6 +6,8 @@
 # one beside it, so a changed picture is there on the next visit.
 /art/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/rules/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
 /music/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
 /sfx/*

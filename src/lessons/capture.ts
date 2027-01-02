@@ -95,8 +95,8 @@ export const lesson = () =>
         },
         {
           say: t(
-            'You can catch any card in the row. Match its suit and reach at least its value. Hearts and diamonds are different suits even though both are red.',
-            'Du kannst jede Karte der Reihe fangen. Du brauchst dieselbe Farbe und mindestens denselben Wert. Herz und Karo sind verschiedene Farben, obwohl beide rot sind.',
+            'You can catch any card in the row. Match its suit and reach at least its value.',
+            'Du kannst jede Karte der Reihe fangen. Du brauchst dieselbe Farbe und mindestens denselben Wert.',
           ),
         },
         {
