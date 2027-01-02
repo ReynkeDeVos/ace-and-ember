@@ -2,15 +2,38 @@ import { exports } from 'cloudflare:workers'
 import { z } from 'zod'
 
 import { TABLE_GAMES } from '#/games/catalog'
-import { codeSchema, createCode } from '#/games/table-protocol'
+import { codeSchema, createCode, noTablesToday, type ServerMessage } from '#/games/table-protocol'
+import { languageOf } from '#/lib/language'
+
+import { speaking } from './language'
 
 const VAULT_COOKIE = 'vault'
-const MAX_PROFILE = 60_000
+/** Browsers refuse a cookie of more than 4096 bytes, with its name and its attributes. */
+const MAX_COOKIE = 3800
 const COOKIE_AGE = 400 * 24 * 60 * 60
 
 const problem = (status: number, message: string) => Response.json({ message }, { status })
 
+/** What the tables throw when the free share of the day is used up. */
+const isUsedUp = (error: unknown) => error instanceof Error && /free tier/i.test(error.message)
+
 export async function handleApi(request: Request, url: URL): Promise<Response> {
+  try {
+    return await answer(request, url)
+  } catch (error) {
+    if (!isUsedUp(error)) throw error
+    const reason = speaking(languageOf(request.headers), noTablesToday)
+    if (request.headers.get('upgrade') !== 'websocket') return problem(429, reason)
+    // A browser does not tell a page why a socket was refused, so the socket says it.
+    const { 0: client, 1: server } = new WebSocketPair()
+    server.accept()
+    server.send(JSON.stringify({ type: 'closed', reason } satisfies ServerMessage))
+    server.close(1000, 'turned away')
+    return new Response(null, { status: 101, webSocket: client })
+  }
+}
+
+async function answer(request: Request, url: URL): Promise<Response> {
   // Every caller is a page of this site, for sockets as well.
   const origin = request.headers.get('origin')
   if (origin && origin !== url.origin) return problem(403, 'Wrong origin.')
@@ -35,7 +58,7 @@ export async function handleApi(request: Request, url: URL): Promise<Response> {
     if (request.headers.get('upgrade') !== 'websocket') return problem(426, 'Expected a websocket.')
     const code = codeSchema.safeParse(socket[1])
     if (!code.success) return problem(404, 'This is not a table code.')
-    return exports.RegicideTable.getByName(code.data).fetch(request)
+    return await exports.RegicideTable.getByName(code.data).fetch(request)
   }
   return problem(404, 'Not found.')
 }
@@ -44,10 +67,12 @@ async function handleVault(request: Request, url: URL): Promise<Response> {
   const cookie = new RegExp(`(?:^|; )${VAULT_COOKIE}=([^;]+)`).exec(
     request.headers.get('cookie') ?? '',
   )
-  const known = z.uuid().safeParse(cookie?.[1]).data
+  const held = cookie?.[1]
 
   if (request.method === 'GET') {
-    const profile = known ? await exports.Vault.getByName(known).read() : null
+    // The first vaults held only a number, and the profile lay on the server.
+    const number = z.uuid().safeParse(held).data
+    const profile = number ? await exports.Vault.getByName(number).read() : held && decode(held)
     return profile
       ? new Response(profile, {
           headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
@@ -56,20 +81,24 @@ async function handleVault(request: Request, url: URL): Promise<Response> {
   }
 
   if (request.method === 'PUT') {
-    if (Number(request.headers.get('content-length')) > MAX_PROFILE)
-      return problem(413, 'This profile is too large.')
-    const profile = await request.text()
-    if (profile.length > MAX_PROFILE) return problem(413, 'This profile is too large.')
-    const id = known ?? crypto.randomUUID()
-    await exports.Vault.getByName(id).write(profile)
+    const profile = encodeURIComponent(await request.text())
+    if (profile.length > MAX_COOKIE) return problem(413, 'This profile is too large.')
     // Set by the server, so Safari keeps it longer than anything a script stores.
     const secure = url.protocol === 'https:' ? '; Secure' : ''
     return new Response(null, {
       status: 204,
       headers: {
-        'set-cookie': `${VAULT_COOKIE}=${id}; Path=/api/vault; Max-Age=${COOKIE_AGE}; HttpOnly; SameSite=Lax${secure}`,
+        'set-cookie': `${VAULT_COOKIE}=${profile}; Path=/api/vault; Max-Age=${COOKIE_AGE}; HttpOnly; SameSite=Lax${secure}`,
       },
     })
   }
   return problem(405, 'Method not allowed.')
+}
+
+function decode(text: string) {
+  try {
+    return decodeURIComponent(text)
+  } catch {
+    return null
+  }
 }

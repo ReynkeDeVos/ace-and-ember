@@ -1,7 +1,7 @@
 import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router'
 import { Fragment, useEffect, type ReactNode } from 'react'
 
-import { t, useLanguage } from '#/lib/language'
+import { CHOOSE_LANGUAGE, t, useLanguage } from '#/lib/language'
 import { startMusic } from '#/lib/music'
 import { startProfileSync } from '#/lib/profile'
 import { startSound } from '#/lib/sound'
@@ -50,6 +50,7 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <html lang={language}>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: CHOOSE_LANGUAGE }} />
         <HeadContent />
       </head>
       <body>

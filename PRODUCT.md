@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-TanStack Start, React with React Compiler, TypeScript, Tailwind, shadcn/ui, Zod, TanStack Query where it earns its place. Hosted entirely on Cloudflare: Workers for the app, Durable Objects with SQLite for shared tables. Tooling: oxlint, oxfmt, tsrs, Node LTS, aube.
+TanStack Start, React with React Compiler, TypeScript, Tailwind, shadcn/ui, Zod, TanStack Query where it earns its place. Hosted entirely on Cloudflare: finished static pages for everything played alone, which cost nothing however many people come, and a Worker with Durable Objects (SQLite) only for shared tables and the backup of records. Tooling: oxlint, oxfmt, tsrs, Node LTS, aube.
 
 ## Users
 
@@ -47,7 +47,8 @@ Mostly portrait phone screens and touch input, sometimes a tablet, a Full HD or 
 - Every game can be looked at again once it is over: the table as it ended, and the last moves one by one, each with a sentence. In a cup that is the player's own duel. Nobody sees more than they saw in the game.
 - Computer players talk now and then. What they say comes only from what the player can see too, and in Regicide and Inferno it stays within the rule on table talk: nothing about cards in the hand. After a Jester they may say whether they would like to go next, and they heed the same signal from the player. A computer that chooses waits for that answer: without an end for a person who plays with computers alone, and half a minute at most when there are several people. Once everybody has answered, it chooses after a moment.
 - The start page marks every game with a difficulty (easy, medium, hard) and a length in minutes. Both are estimates.
-- Unfinished games are saved. Best scores are kept. No login.
+- Unfinished games are saved on the phone only. Best scores, name and settings are also kept in a cookie. No login.
+- The site stays within Cloudflare's free plan. When its share for the day is used up, only shared tables pause and say so; games against the computer go on.
 - Every game has its own background music that can be switched on and off.
 - Music and motion keep the pace of the game: Regicide is slow and leaves room to think, Scoundrel is brisk, Loot the Loop is very fast, and every other game has its own beat. Motion shows what a move caused and never blocks the next touch.
 - The whole site speaks English and German: pages, rules, lessons and what a table says. A switch on the start page changes it at once, without a pause in the music, and before that the browser decides. Both texts stand next to each other in the code, as `t(english, german)`, inside `spoken` where they are not in a function. Names of games stay as they are. Cards show A, B, D, K in German.

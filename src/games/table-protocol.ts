@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { LEVELS } from '#/bots/levels'
+import { t } from '#/lib/language'
 
 import { TABLE_GAMES } from './catalog'
 
@@ -55,6 +56,8 @@ export type ClientMessage = z.infer<typeof clientMessageSchema>
 export const tableStateSchema = z.object({
   type: z.literal('state'),
   rev: z.int(),
+  /** A computer made this move. The phone shows it once the last one could be followed. */
+  byComputer: z.boolean().default(false),
   me: z.int(),
   seats: z.array(z.object({ name: z.string(), online: z.boolean(), computer: z.boolean() })),
   level: z.enum(LEVELS),
@@ -80,4 +83,10 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   /** This phone cannot sit here. The client stops reconnecting. */
   z.object({ type: z.literal('closed'), reason: z.string() }),
 ])
+/** For when the free share of the day is used up. Everything without a shared table still works. */
+export const noTablesToday = () =>
+  t(
+    'All shared tables are taken for today. Come back tomorrow, or play with the computer now.',
+    'Alle gemeinsamen Tische sind für heute vergeben. Komm morgen wieder, oder spiel jetzt mit dem Computer.',
+  )
 export type ServerMessage = z.infer<typeof serverMessageSchema>

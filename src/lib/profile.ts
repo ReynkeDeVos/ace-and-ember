@@ -21,8 +21,9 @@ import { useCoach } from './coach'
 
 /**
  * Everything a player owns: unfinished games, records and settings.
- * The phone is the source of truth. A copy goes to the player's vault on the server,
- * because Safari deletes local data of a site that was not opened for a week.
+ * The phone is the source of truth. Safari deletes local data of a site that was not opened for a
+ * week, but not the cookies of a server. So the server hands back a copy of all but the unfinished
+ * games as a cookie, the vault, and keeps nothing itself.
  */
 const recordSchema = z.object({ played: z.int(), won: z.int(), best: z.int().nullable() })
 export type GameRecord = z.infer<typeof recordSchema>
@@ -160,7 +161,8 @@ async function pushToVault() {
   fetch('/api/vault', {
     method: 'PUT',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(getProfile()),
+    // An unfinished game would be too large for a cookie, and every move would ask the server.
+    body: JSON.stringify({ ...getProfile(), saves: {} }),
     keepalive: true,
   }).catch(() => undefined)
 }
@@ -173,8 +175,9 @@ export function updateProfile(
 }
 
 export function saveGame<G extends GameId>(game: G, state: Saves[G]) {
-  updateProfile({ saves: { ...freshProfile().saves, [game]: state } })
-  // The server reads this to put the running game on the front stage.
+  const now = freshProfile()
+  commit({ ...now, saves: { ...now.saves, [game]: state }, updatedAt: Date.now() })
+  // The start page puts this game on the front stage.
   document.cookie = `last-game=${game}; path=/; max-age=31536000; samesite=lax`
 }
 

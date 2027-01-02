@@ -15,7 +15,7 @@ import { think } from '#/bots/think'
 import { newSeed } from '#/games/cards'
 import type { TableGame } from '#/games/catalog'
 import { chooseRemark, greetings, SIGNALS, type Remark, type Talked } from '#/games/chatter'
-import { DEAL_TIME, shownOf, timeToFollow, timeToShow } from '#/games/follow'
+import { DEAL_TIME, PAUSE, shownOf, timeToFollow, timeToShow } from '#/games/follow'
 import { regicideSchema } from '#/games/regicide'
 import { clientMessageSchema, type ClientMessage, type ServerMessage } from '#/games/table-protocol'
 import { isAcross, TABLES } from '#/games/tables'
@@ -51,6 +51,11 @@ interface Table {
   /** When the table is cleared away, unless something happens at it. */
   until?: number
 }
+interface Words {
+  seat: number
+  hearers: number[]
+  text: Record<Language, string>
+}
 const gameOf = (table: Table) => table.gameId ?? 'regicide'
 const rulesOf = (table: Table) => TABLES[gameOf(table)]
 
@@ -58,11 +63,10 @@ const isComputerAt = (table: Table) => (seat: number) => table.seats[seat]?.comp
 const computerTurn = (table: Table) =>
   table.game && nextComputer(gameOf(table), table.game, table.seats.length, isComputerAt(table))
 
-const KEEP_FOR = 14 * 24 * 60 * 60 * 1000
-/** A computer waits at least this long before it moves. After a move it waits until all could follow. */
-const PAUSE = 1200
-/** Nobody watches a game between computers. */
-const PAUSE_BESIDE = 150
+const DAY = 24 * 60 * 60 * 1000
+const KEEP_FOR = 14 * DAY
+/** Moves in games between computers after each move of a person, who would have to wait for more. */
+const MOST_BESIDE = 12
 /** Tables that a computer plays through in its head. The clock of a Worker stands still meanwhile. */
 const MOST_ROUNDS = 800
 const attachmentSchema = z.object({
@@ -73,7 +77,9 @@ const attachmentSchema = z.object({
 
 /**
  * One table for any game of the house. The class kept its first name, because the tables are stored
- * under it. It sleeps between moves and wakes with its state from SQLite.
+ * under it. It sleeps between moves and wakes with its state from SQLite. What it writes is what
+ * limits how many tables there can be for free, so a move writes one row, and all moves of the
+ * computers after it write one more.
  */
 export class RegicideTable extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
@@ -82,30 +88,39 @@ export class RegicideTable extends DurableObject<Env> {
   }
 
   /** What the computers say with the next broadcast. */
-  #words: { seat: number; hearers: number[]; text: Record<Language, string> }[] = []
+  #words: Words[] = []
 
   /** Until then the people follow the last move at their table. Somebody who comes back changes nothing. */
   #followed = 0
 
   #load = () => this.ctx.storage.kv.get<Table>('table')
 
-  /** The alarm wakes the table for the next move of a computer, or else to clear it away. */
-  #save(table: Table) {
+  /** The alarm wakes the table for a computer that has to wait, or else to clear it away. */
+  async #save(table: Table) {
     const now = Date.now()
-    table.until = now + KEEP_FOR
-    const next = computerTurn(table)
-    const seats = table.seats.length
-    const choice =
-      table.game && next
-        ? timeToChoose(gameOf(table), table.game, seats, isComputerAt(table))
-        : null
-    if (choice === TIME_TO_ANSWER) table.asking ??= now
+    // Once a day is enough, because each new time costs a row.
+    if (!table.until || table.until < now + KEEP_FOR - DAY) table.until = now + KEEP_FOR
+    const wait = this.#waitOf(table)
+    if (wait === TIME_TO_ANSWER) table.asking ??= Math.max(now, this.#followed)
     else delete table.asking
     this.ctx.storage.kv.put('table', table)
-    if (!next) return this.ctx.storage.setAlarm(table.until)
-    const pause = next.beside ? PAUSE_BESIDE : Math.max(PAUSE, this.#followed - now)
-    const at = (table.asking ?? now) + (choice ?? pause)
-    return this.ctx.storage.setAlarm(Math.min(table.until, at))
+    const at = Math.min(table.until, wait === null ? Infinity : (table.asking ?? now) + wait)
+    if ((await this.ctx.storage.getAlarm()) !== at) await this.ctx.storage.setAlarm(at)
+  }
+
+  /** How long the next computer has to wait for people. Null when it can move at once. */
+  #waitOf(table: Table): number | null {
+    const next = computerTurn(table)
+    if (!table.game || !next) return null
+    const [game, isComputer] = [gameOf(table), isComputerAt(table)]
+    const choice = timeToChoose(game, table.game, table.seats.length, isComputer)
+    if (choice !== null) return choice
+    // Where a person may move as well, a computer that is ahead of their phone would spoil their move.
+    const { turnsOf, sharesTable } = TABLES[game]
+    const both = turnsOf(table.game).some(
+      (seat) => !isComputer(seat) && sharesTable(table.game, seat, next.seat),
+    )
+    return both ? Math.max(PAUSE, this.#followed - Date.now()) : null
   }
 
   /** Reserves this table. Returns false when the code is already in use. */
@@ -123,26 +138,49 @@ export class RegicideTable extends DurableObject<Env> {
 
   override async alarm() {
     const table = this.#load()
-    if (table?.until && Date.now() < table.until) return this.#moveComputer(table)
+    if (table?.until && Date.now() < table.until) return this.#moveComputers(true)
     for (const ws of this.ctx.getWebSockets()) ws.close(1000, 'This table was closed.')
     await this.ctx.storage.deleteAll()
   }
 
-  async #moveComputer(table: Table) {
-    const next = computerTurn(table)
-    if (!table.game || !next) return this.ctx.storage.setAlarm(table.until ?? Date.now())
-    const game = gameOf(table)
-    const level = levelOf(game, table.level ?? 'easy', next.beside)
-    const thought = think(game, table.game, level, {
-      seat: next.seat,
-      most: level === 'strong' ? MOST_ROUNDS : undefined,
-    })
-    const action = heedSignals(game, table.game, thought, isComputerAt(table))
-    const refusal = this.#play(table, next.seat, action)
-    // The alarm rings again after an error, and the next thought is another one.
-    if (refusal) throw new Error(`${game}: ${refusal} ${JSON.stringify(action)}`)
+  /**
+   * Moves for the computers until a person has to decide. The phones get every move by itself and
+   * show one after the other. `due` is for the one that has waited long enough.
+   */
+  async #moveComputers(due = false) {
+    const table = this.#load()
+    if (!table) return
+    const isComputer = isComputerAt(table)
+    const moves: { table: Table; words: Words[] }[] = []
+    let aside = 0
+    for (let next = computerTurn(table); table.game && next;) {
+      if (!due && this.#waitOf(table) !== null) break
+      due = false
+      const game = gameOf(table)
+      const level = levelOf(game, table.level ?? 'easy', next.beside)
+      const thought = think(game, table.game, level, {
+        seat: next.seat,
+        most: level === 'strong' ? MOST_ROUNDS : undefined,
+      })
+      const action = heedSignals(game, table.game, thought, isComputer)
+      const refusal = this.#play(table, next.seat, action)
+      // The alarm rings again after an error, and the next thought is another one.
+      if (refusal) throw new Error(`${game}: ${refusal} ${JSON.stringify(action)}`)
+      if (next.beside) aside += 1
+      const enough =
+        aside >= MOST_BESIDE &&
+        rulesOf(table)
+          .turnsOf(table.game)
+          .some((seat) => !isComputer(seat))
+      const { beside } = next
+      next = enough ? null : computerTurn(table)
+      // Nobody watches a game between computers, so only the last move there is sent.
+      if (!beside || !next?.beside)
+        moves.push({ table: { ...table }, words: this.#words.splice(0) })
+    }
+    if (moves.length === 0) return
     await this.#save(table)
-    this.#broadcast()
+    for (const move of moves) this.#broadcast({ ...move, byComputer: true })
   }
 
   override fetch(request: Request): Response {
@@ -171,14 +209,29 @@ export class RegicideTable extends DurableObject<Env> {
     if (refusal) return send(ws, { type: 'refused', reason: refusal })
     await this.#save(table)
     this.#broadcast()
+    await this.#letComputersMove()
+  }
+
+  async #letComputersMove() {
+    const table = this.#load()
+    if (!table || !computerTurn(table)) return
+    // The phones see what the person did before the computers start to think.
+    await this.ctx.storage.sync()
+    await scheduler.wait(0)
+    try {
+      await this.#moveComputers()
+    } catch (error) {
+      console.error(error)
+      await this.ctx.storage.setAlarm(Date.now() + PAUSE)
+    }
   }
 
   override webSocketClose(ws: WebSocket) {
-    this.#broadcast(ws)
+    this.#broadcast({ except: ws })
   }
 
   override webSocketError(ws: WebSocket) {
-    this.#broadcast(ws)
+    this.#broadcast({ except: ws })
   }
 
   async #join(ws: WebSocket, table: Table, { token, name }: ClientMessage & { type: 'join' }) {
@@ -207,6 +260,8 @@ export class RegicideTable extends DurableObject<Env> {
     attach(ws, { token })
     await this.#save(table)
     this.#broadcast()
+    // If the table was interrupted before a computer could move, it goes on here.
+    await this.#letComputersMove()
   }
 
   /** Changes the table, or returns why the message was refused. */
@@ -315,7 +370,10 @@ export class RegicideTable extends DurableObject<Env> {
     table.game = withSignals(gameOf(table), result.state, isComputerAt(table))
     if (before) {
       this.#comment(table, [before, table.game], seat)
-      this.#followed = Math.max(this.#followed, Date.now() + timeFor(table, [before, table.game]))
+      // The moves of computers can come faster than the phones show them, one after the other.
+      const from = isComputerAt(table)(seat) ? Math.max(this.#followed, Date.now()) : Date.now()
+      const time = Math.max(PAUSE, timeFor(table, [before, table.game]))
+      this.#followed = Math.max(this.#followed, from + time)
     }
     table.rev += 1
     table.since = since.map((old, i) =>
@@ -378,8 +436,12 @@ export class RegicideTable extends DurableObject<Env> {
     return new Set(sockets.map(tokenOf).filter((token) => token !== null))
   }
 
-  #broadcast(except?: WebSocket) {
-    const table = this.#load()
+  #broadcast({
+    table = this.#load(),
+    words = this.#words.splice(0),
+    byComputer = false,
+    except,
+  }: { table?: Table; words?: Words[]; byComputer?: boolean; except?: WebSocket } = {}) {
     if (!table) return
     const rules = rulesOf(table)
     const online = this.#online(except)
@@ -388,7 +450,6 @@ export class RegicideTable extends DurableObject<Env> {
       online: s.computer || online.has(s.token),
       computer: s.computer ?? false,
     }))
-    const words = this.#words.splice(0)
     for (const ws of this.ctx.getWebSockets()) {
       const me = table.seats.findIndex((s) => s.token === tokenOf(ws))
       if (ws === except || me === -1) continue
@@ -396,6 +457,7 @@ export class RegicideTable extends DurableObject<Env> {
       send(ws, {
         type: 'state',
         rev: table.rev,
+        byComputer,
         me,
         seats,
         level: table.level ?? 'easy',

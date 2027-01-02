@@ -1,16 +1,12 @@
 import { DurableObject } from 'cloudflare:workers'
 
-const KEEP_FOR = 400 * 24 * 60 * 60 * 1000
-
-/** The copy of one player's profile. The browser checks its content when it reads it back. */
+/**
+ * A profile from before the vault was a cookie. Nothing is written here any more, and each one clears
+ * itself away 400 days after its last change. Then this class can go.
+ */
 export class Vault extends DurableObject<Env> {
   read(): string | null {
     return this.ctx.storage.kv.get<string>('profile') ?? null
-  }
-
-  async write(profile: string) {
-    this.ctx.storage.kv.put('profile', profile)
-    await this.ctx.storage.setAlarm(Date.now() + KEEP_FOR)
   }
 
   override async alarm() {

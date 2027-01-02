@@ -9,7 +9,7 @@ import { PaperEdge } from '#/components/paper-edge'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { friendsFor, isOpenGame, isTableGame, isTeam, type TableGame } from '#/games/catalog'
-import { CODE_LENGTH, codeSchema } from '#/games/table-protocol'
+import { CODE_LENGTH, codeSchema, noTablesToday } from '#/games/table-protocol'
 import { t } from '#/lib/language'
 import { getProfile, profileReady, updateProfile } from '#/lib/profile'
 
@@ -29,7 +29,7 @@ function Together() {
   const { game = 'regicide' } = Route.useSearch()
   const [name, setName] = useState(() => getProfile().name)
   const [code, setCode] = useState('')
-  const [error, setError] = useState<'name' | 'code' | 'open' | null>(null)
+  const [error, setError] = useState<'name' | 'code' | 'open' | 'full' | null>(null)
   const [busy, setBusy] = useState(false)
 
   function ready() {
@@ -51,6 +51,11 @@ function Together() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ game }),
       })
+      if (response.status === 429) {
+        setError('full')
+        setBusy(false)
+        return
+      }
       const table = z.object({ code: z.string() }).parse(await response.json())
       await navigate({ to: '/table/$code', params: { code: table.code } })
     } catch {
@@ -125,6 +130,7 @@ function Together() {
               >
                 {error === 'code' &&
                   t('Check the code in your invitation.', 'Prüfe den Code in deiner Einladung.')}
+                {error === 'full' && noTablesToday()}
                 {error === 'open' &&
                   t(
                     'No connection. Please try again.',
