@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { levelOf, NAMES, nextComputer, tableTalk, timeToChoose } from '#/bots/company'
+import { companyAt, NAMES } from '#/bots/company'
 import { pick } from '#/bots/search'
-import { choosingNext, heedSignals, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
 import { PATIENCE, type Answer, type Question } from '#/bots/worker-protocol'
 import { ToAllGames } from '#/components/ending'
 import { ConfirmButton, GameFrame } from '#/components/game-frame'
 import { Button } from '#/components/ui/button'
 import { isSolo, type TableGame } from '#/games/catalog'
-import { greetings, patience, SIGNALS } from '#/games/chatter'
+import { greetings, patience } from '#/games/chatter'
 import { shownOf, timeToFollow, timeToShow } from '#/games/follow'
 import type { Said } from '#/games/table-protocol'
 import { isAcross, TABLES } from '#/games/tables'
@@ -94,16 +93,14 @@ export function ComputerTable({
   onAgain: () => void
 }) {
   const { me, players, level } = save
-  const isComputer = (seat: number) => seat !== me
+  const company = companyAt({ game, seats: players, isComputer: (seat) => seat !== me, level })
   /** The Nemesis follows fixed rules. It is nobody, so it has no name of a person and does not talk. */
   const automaton = save.options['rival'] === 'nemesis'
   const others = NAMES.values()
   const names = Array.from({ length: players }, (_, seat) =>
     seat === me ? you() : automaton ? 'Nemesis' : (others.next().value ?? t('Someone', 'Jemand')),
   )
-  const { state, play, set, board } = useLocalTable(game, save.state, me, names, (next) =>
-    withSignals(game, next, isComputer),
-  )
+  const { state, play, set, board } = useLocalTable(game, save.state, me, names, company.play)
   // With two games at once, somebody at your own greets you and waits for you.
   const neighbourIn = (now: object) =>
     names.findIndex((_, seat) => seat !== me && TABLES[game].sharesTable(now, me, seat))
@@ -118,8 +115,9 @@ export function ComputerTable({
   const aside = useRef(0)
   const over = TABLES[game].isDone(state, me)
   // Where two games run at once, the one beside me goes on during my turn.
-  const { seat: mover, beside = false } =
-    (over ? null : nextComputer(game, state, players, isComputer)) ?? {}
+  const computer = over ? null : company.next(state)
+  const { seat: mover, beside = false, level: skill = level } = computer ?? {}
+  const choice = computer?.wait ?? 0
   const myTurn = TABLES[game].turnsOf(state).includes(me)
 
   function move(action: object, seat: number) {
@@ -134,12 +132,15 @@ export function ComputerTable({
         // The records of the other games belong to the game for one.
         if (ended && !isSolo(game)) recordResult(game, TABLES[game].hasWon(next, me), null)
         if (ended) return hush()
-        const signals = choosingNext(game, next)
-        const answers = (signals?.signals ?? []).flatMap((signal, from) =>
-          signal ? [{ seat: from, text: pick(SIGNALS()[signal], Math.random) }] : [],
-        )
-        if (answers.length > 0) void speak(answers)
-        else hear(tableTalk(game, [state, next], seat, players, isComputer))
+        const { all, remarks } = company.words([state, next], seat)
+        if (all)
+          void speak(
+            remarks.map(({ seat: from, lines }) => ({
+              seat: from,
+              text: pick(lines, Math.random),
+            })),
+          )
+        else hear(remarks)
       },
       seat,
     )
@@ -148,11 +149,9 @@ export function ComputerTable({
   /** Shows the cards of a computer, or plays at once when there is nothing to show. Returns the wait. */
   function present(action: object, seat: number, go: () => void): number {
     const rules = TABLES[game]
-    const result = rules.play(state, seat, action)
+    const result = company.play(state, seat, action)
     if (!result.ok || document.visibilityState === 'hidden') return 0
-    // Whoever has nothing to add says so at once, like in the move itself.
-    const next = withSignals(game, result.state, isComputer)
-    const [before, after] = [rules.viewFor(state, me), rules.viewFor(next, me)]
+    const [before, after] = [rules.viewFor(state, me), rules.viewFor(result.state, me)]
     const shown = shownOf(game, before, after)
     if (!shown) return 0
     withCardMotion(() => setSpot({ state, shown, before, after, go }))
@@ -166,56 +165,46 @@ export function ComputerTable({
   })
   useEffect(() => {
     if (mover === undefined) return
-    const choice = timeToChoose(game, state, players, (seat) => seat !== me) ?? 0
     // Whoever is asked something after a Jester has all the time they want. The answer changes the table.
     if (choice === Infinity) return
     const start = performance.now()
     let timer: ReturnType<typeof setTimeout> | undefined
-    const cancel = latest.current.ask(
-      {
-        game,
-        state,
-        seat: mover,
-        level: levelOf(game, level, beside),
-      },
-      (action) => {
-        // Fast answers wait, so everybody can follow what happens. A game beside this one goes along
-        // with it, and only hurries when I have to wait for it.
-        const late = Math.max(BESIDE_LEAST, aside.current + BESIDE_ME - start)
-        const rest = !beside ? follow.current : myTurn ? late : 120
-        const pause = Math.max(choice, rest) - (performance.now() - start)
-        const heeded = heedSignals(game, state, action, (seat) => seat !== me)
-        let dealing = false
-        const act = () => {
-          if (changeWaits() || isDealing()) {
-            dealing ||= isDealing()
-            timer = setTimeout(act, 60)
-          } else if (dealing) {
-            // A short look at the new cards.
-            dealing = false
-            timer = setTimeout(act, 500)
-          } else if (heeded) {
-            let gone = false
-            const go = () => {
-              if (gone) return
-              gone = true
-              clearTimeout(timer)
-              if (beside) aside.current = performance.now()
-              latest.current.move(heeded, mover)
-            }
-            const wait = latest.current.present(heeded, mover, go)
-            if (wait > 0) timer = setTimeout(go, wait)
-            else go()
+    const cancel = latest.current.ask({ game, state, seat: mover, level: skill }, (action) => {
+      // Fast answers wait, so everybody can follow what happens. A game beside this one goes along
+      // with it, and only hurries when I have to wait for it.
+      const late = Math.max(BESIDE_LEAST, aside.current + BESIDE_ME - start)
+      const rest = !beside ? follow.current : myTurn ? late : 120
+      const pause = Math.max(choice, rest) - (performance.now() - start)
+      let dealing = false
+      const act = () => {
+        if (changeWaits() || isDealing()) {
+          dealing ||= isDealing()
+          timer = setTimeout(act, 60)
+        } else if (dealing) {
+          // A short look at the new cards.
+          dealing = false
+          timer = setTimeout(act, 500)
+        } else if (action) {
+          let gone = false
+          const go = () => {
+            if (gone) return
+            gone = true
+            clearTimeout(timer)
+            if (beside) aside.current = performance.now()
+            latest.current.move(action, mover)
           }
+          const wait = latest.current.present(action, mover, go)
+          if (wait > 0) timer = setTimeout(go, wait)
+          else go()
         }
-        timer = setTimeout(act, pause)
-      },
-    )
+      }
+      timer = setTimeout(act, pause)
+    })
     return () => {
       cancel()
       clearTimeout(timer)
     }
-  }, [beside, game, level, me, mover, myTurn, players, state])
+  }, [beside, choice, game, mover, myTurn, skill, state])
   useEffect(() => {
     if (over || automaton || mover !== undefined || !state) return
     const timer = setTimeout(
@@ -252,9 +241,8 @@ export function ComputerTable({
         spot={spot?.state === state ? spot : null}
         onSkip={() => spot?.go()}
         onSignal={(signal) => {
-          const table = choosingNext(game, state)
-          if (table)
-            set({ ...table, signals: table.signals.map((old, i) => (i === me ? signal : old)) })
+          const answered = company.signal(state, me, signal)
+          if (answered) set(answered)
         }}
         onAction={(action) => {
           // The next hand can start before the others are ready, so the rules decide whose turn it is.

@@ -1,10 +1,19 @@
 import { useState } from 'react'
 
+import type { MoveResult } from '#/games/cards'
 import type { TableGame } from '#/games/catalog'
 import { isAcross, isExactKill, TABLES } from '#/games/tables'
 import { withCardMotion } from '#/lib/motion'
 
 import type { SeatInfo } from './table-parts'
+
+/** Plays by the rules, and then puts the hidden cards in order. */
+export const stacked =
+  (game: TableGame, stack: (next: object) => object) =>
+  (state: object, seat: number, action: object): MoveResult<object> => {
+    const result = TABLES[game].play(state, seat, action)
+    return result.ok ? { ok: true, state: stack(result.state) } : result
+  }
 
 /** A table that runs on this phone alone. Somebody else, a coach or a computer, moves for the others. */
 export function useLocalTable(
@@ -13,8 +22,8 @@ export function useLocalTable(
   /** Whose view it is. Around one device that changes with the turn. */
   seatOf: number | ((state: object) => number),
   names: string[],
-  /** A lesson puts the hidden cards in order after a move. */
-  stack = (next: object) => next,
+  /** More than the rules may happen with a move. Computers answer, and a lesson stacks the deck. */
+  playMove: (state: object, seat: number, action: object) => MoveResult<object>,
 ) {
   const rules = TABLES[game]
   const [state, setState] = useState(start)
@@ -26,12 +35,12 @@ export function useLocalTable(
 
   /** Plays for whoever has to decide, or for a seat that may move at any time. */
   function play(action: object, after?: (next: object) => void, seat = turn ?? me) {
-    const result = rules.play(state, seat, action)
+    const result = playMove(state, seat, action)
     if (!result.ok) {
       setNotice(result.reason)
       return
     }
-    const next = stack(result.state)
+    const next = result.state
     const seen = rules.viewFor(next, me)
     const change = () => {
       setState(next)

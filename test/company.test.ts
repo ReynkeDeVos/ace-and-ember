@@ -1,10 +1,9 @@
 import { expect, test } from 'vitest'
 
-import { awaitsSignal, nextComputer, tableTalk, TIME_TO_ANSWER, timeToChoose } from '#/bots/company'
+import { companyAt, TIME_TO_ANSWER } from '#/bots/company'
 import { imagineDuel } from '#/bots/duels'
 import { infernoMind } from '#/bots/inferno'
 import { crownMind, cuttleMind, duel52Mind, regicideMind } from '#/bots/minds'
-import { heedSignals, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
 import { card } from '#/games/cards'
 import { TABLE_GAMES, type TableGame } from '#/games/catalog'
@@ -18,25 +17,25 @@ test.each(TABLE_GAMES)('%s: a table of people and computers plays to the end', (
   const rules = TABLES[game]
   const seats = Math.max(...rules.seats)
   const isComputer = (seat: number) => seat >= seats / 2
+  const company = companyAt({ game, seats, isComputer, level: 'easy' })
   let state = rules.create(4, seats, null)
   let computers = 0
   for (let i = 0; i < 4000 && rules.turnOf(state) !== null; i++) {
-    const next = nextComputer(game, state, seats, isComputer)
+    const next = company.next(state)
     // The people play at random moments, also while a computer could move.
     const person = rules.turnsOf(state).find((seat) => !isComputer(seat))
     const seat = next && (person === undefined || i % 2) ? next.seat : person!
     if (isComputer(seat)) computers += 1
     const thought = think(game, state, 'easy', { seat, most: 6 })
-    const result = rules.play(state, seat, heedSignals(game, state, thought, isComputer))
+    const result = company.play(state, seat, thought)
     if (!result.ok) throw new Error(result.reason)
-    state = withSignals(game, result.state, isComputer)
+    ;({ state } = result)
   }
   expect(rules.turnOf(state)).toBeNull()
-  expect(nextComputer(game, state, seats, isComputer)).toBeNull()
+  expect(company.next(state)).toBeNull()
   expect(computers).toBeGreaterThan(0)
 })
 
-const isLate = (seat: number) => seat > 1
 const asked = (signals: RegicideState['signals']): RegicideState => ({
   ...createRegicide(1, 4),
   phase: 'chooseNext',
@@ -46,12 +45,16 @@ const asked = (signals: RegicideState['signals']): RegicideState => ({
 })
 const choose = (player: number) => ({ type: 'chooseNext', player })
 
+/** A table of four, where the computers sit after the people. */
+const four = (game: TableGame, people = 2) =>
+  companyAt({ game, seats: 4, isComputer: (seat) => seat >= people, level: 'easy' })
+
 const wait = (signals: RegicideState['signals'], people: number) =>
-  timeToChoose('regicide', asked(signals), 4, (seat) => seat >= people)
+  four('regicide', people).next(asked(signals))?.wait
 
 const claim = (waiting: number[], people: number) => {
   const state = { ...createInferno(1, 4), phase: 'claim' as const, turn: 3, waiting }
-  return timeToChoose('inferno', state, 4, (seat) => seat >= people)
+  return four('inferno', people).next(state)?.wait
 }
 
 test('a computer that asks who goes next has patience', () => {
@@ -60,27 +63,48 @@ test('a computer that asks who goes next has patience', () => {
   const answered = wait(['ready', 'pass', null, null], 2)
   expect(answered, 'then it chooses soon').toBeGreaterThan(0)
   expect(answered).toBeLessThan(5000)
-  expect(timeToChoose('regicide', createRegicide(1, 4), 4, isLate), 'nobody is asked').toBeNull()
+  const calm = { ...createRegicide(1, 4), turn: 2 }
+  expect(four('regicide').next(calm)?.wait, 'nobody is asked').toBeNull()
   // In Inferno whoever wants the Jester takes it, so the people are asked first as well.
   expect(claim([0, 2], 1)).toBe(Infinity)
   expect(claim([1, 2], 2)).toBe(TIME_TO_ANSWER)
   expect(claim([2], 1), 'every person has passed').toBeNull()
 })
 
+const play = (state: RegicideState, player: number) =>
+  four('regicide').play(state, 2, choose(player))
+const goes = (player: number) => ({ ok: true, state: { turn: player } })
+
 test('after a Jester a computer waits for the people and heeds them', () => {
-  const heed = (signals: RegicideState['signals'], player: number) =>
-    heedSignals('regicide', asked(signals), choose(player), isLate)
-  expect(awaitsSignal('regicide', asked([null, 'pass', null, null]), isLate)).toBe(true)
-  expect(awaitsSignal('regicide', asked(['pass', 'pass', null, null]), isLate)).toBe(false)
-  expect(heed(['pass', 'ready', null, null], 3)).toEqual(choose(1))
-  expect(heed([null, null, null, 'ready'], 0)).toEqual(choose(3))
-  expect(heed([null, 'ready', null, 'ready'], 2)).toEqual(choose(1))
-  expect(heed(['pass', null, null, null], 0)).toEqual(choose(2))
-  expect(heed(['pass', null, null, null], 3)).toEqual(choose(3))
+  expect(wait([null, 'pass', null, null], 2)).toBe(TIME_TO_ANSWER)
+  expect(wait(['pass', 'pass', null, null], 2)).toBeLessThan(TIME_TO_ANSWER)
+  expect(play(asked(['pass', 'ready', null, null]), 3)).toMatchObject(goes(1))
+  expect(play(asked([null, null, null, 'ready']), 0)).toMatchObject(goes(3))
+  expect(play(asked([null, 'ready', null, 'ready']), 2)).toMatchObject(goes(1))
+  expect(play(asked(['pass', null, null, null]), 0)).toMatchObject(goes(2))
+  expect(play(asked(['pass', null, null, null]), 3)).toMatchObject(goes(3))
+  // A person who chooses is free, whatever a computer would like.
+  const people = four('regicide', 3)
+  expect(people.play(asked([null, null, null, 'ready']), 2, choose(0))).toMatchObject(goes(0))
   // The chooser has no cards and the other computer would rather not, so the silent person goes.
   const stuck = asked(['pass', null, null, 'pass'])
   stuck.hands[2] = []
-  expect(heedSignals('regicide', stuck, choose(0), isLate)).toEqual(choose(1))
+  expect(play(stuck, 0)).toMatchObject(goes(1))
+})
+
+test('only whoever is asked after a Jester can answer', () => {
+  const company = four('regicide')
+  const state = asked([null, null, null, null])
+  expect(company.signal(state, 1, 'ready')).toEqual({
+    ...state,
+    signals: [null, 'ready', null, null],
+  })
+  expect(company.signal(state, 2, 'ready'), 'it chooses').toBeNull()
+  expect(company.signal(createRegicide(1, 4), 1, 'ready'), 'nobody is asked').toBeNull()
+  // The answers of all are said at once.
+  const words = company.words([state, asked([null, null, null, 'ready'])], 2)
+  expect(words.all).toBe(true)
+  expect(words.remarks.map(({ seat }) => seat)).toEqual([3])
 })
 
 // The states are typed where they are made, and each game only meets its own.
@@ -99,6 +123,7 @@ test.each(IMAGINE)(
     const rules = TABLES[game]
     const seats = Math.max(...rules.seats)
     const isComputer = (seat: number) => seat >= seats / 2
+    const company = companyAt({ game, seats, isComputer, level: 'easy' })
     let remarks = 0
     for (const seed of [1, 2, 3, 4]) {
       let state = rules.create(seed, seats, null)
@@ -108,17 +133,15 @@ test.each(IMAGINE)(
         const result = rules.play(state, seat, think(game, state, 'easy', { seat, most: 6 }))
         if (!result.ok) throw new Error(result.reason)
         const change: [object, object] = [state, result.state]
-        const said = tableTalk(game, change, seat, seats, isComputer)
+        const said = company.words(change, seat).remarks
         for (const remark of said) {
           // All cards that the speaker cannot see are dealt anew, and it still says the same.
           const seen = change.map((table) => imagine(table, remark.seat, Math.random))
           expect(isComputer(remark.seat)).toBe(true)
-          expect(tableTalk(game, [seen[0]!, seen[1]!], seat, seats, isComputer)).toContainEqual(
-            remark,
-          )
+          expect(company.words([seen[0]!, seen[1]!], seat).remarks).toContainEqual(remark)
         }
         setLanguageSource(() => 'de')
-        const german = tableTalk(game, change, seat, seats, isComputer)
+        const german = company.words(change, seat).remarks
         setLanguageSource(() => 'en')
         expect(
           german.map((remark) => [remark.seat, remark.lines.length]),
@@ -136,6 +159,7 @@ test.each(['gin', 'cuttle', 'duel52'] as const)(
   '%s for four: the computers of the game beside yours are heard, but not their small talk',
   (game) => {
     const rules = TABLES[game]
+    const company = companyAt({ game, seats: 4, isComputer: Boolean, level: 'easy' })
     let heard = 0
     for (const seed of [1, 2, 3, 4]) {
       let state = rules.create(seed, 4, { ...rules.options(null), cup: 'single' })
@@ -146,7 +170,7 @@ test.each(['gin', 'cuttle', 'duel52'] as const)(
         const result = rules.play(state, seat, think(game, state, 'easy', { seat, most: 6 }))
         if (!result.ok) throw new Error(result.reason)
         if (!rules.sharesTable(state, 0, seat))
-          for (const remark of tableTalk(game, [state, result.state], seat, 4, Boolean)) {
+          for (const remark of company.words([state, result.state], seat).remarks) {
             expect(rules.sharesTable(state, seat, remark.seat)).toBe(true)
             expect(remark.weight).toBeGreaterThan(1)
             heard += 1

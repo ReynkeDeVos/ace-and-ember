@@ -1,22 +1,13 @@
 import { DurableObject } from 'cloudflare:workers'
 import { z } from 'zod'
 
-import {
-  levelOf,
-  NAMES,
-  nextComputer,
-  tableTalk,
-  TIME_TO_ANSWER,
-  timeToChoose,
-} from '#/bots/company'
+import { companyAt, NAMES, TIME_TO_ANSWER } from '#/bots/company'
 import type { Level } from '#/bots/levels'
-import { choosingNext, heedSignals, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
 import { newSeed } from '#/games/cards'
 import { isLocked, type TableGame } from '#/games/catalog'
-import { chooseRemark, greetings, SIGNALS, type Remark, type Talked } from '#/games/chatter'
+import { chooseRemark, greetings, type Remark, type Talked } from '#/games/chatter'
 import { DEAL_TIME, shownOf, timeToFollow, timeToShow } from '#/games/follow'
-import { regicideSchema } from '#/games/regicide'
 import {
   clientMessageSchema,
   noTablesToday,
@@ -68,8 +59,14 @@ const gameOf = (table: Table) => table.gameId ?? 'regicide'
 const rulesOf = (table: Table) => TABLES[gameOf(table)]
 
 const isComputerAt = (table: Table) => (seat: number) => table.seats[seat]?.computer ?? false
-const computerTurn = (table: Table) =>
-  table.game && nextComputer(gameOf(table), table.game, table.seats.length, isComputerAt(table))
+const companyOf = (table: Table) =>
+  companyAt({
+    game: gameOf(table),
+    seats: table.seats.length,
+    isComputer: isComputerAt(table),
+    level: table.level ?? 'easy',
+  })
+const computerTurn = (table: Table) => table.game && companyOf(table).next(table.game)
 
 const DAY = 24 * 60 * 60 * 1000
 const KEEP_FOR = 14 * DAY
@@ -124,13 +121,11 @@ export class RegicideTable extends DurableObject<Env> {
   #waitOf(table: Table): number | null {
     const next = computerTurn(table)
     if (!table.game || !next) return null
-    const [game, isComputer] = [gameOf(table), isComputerAt(table)]
-    const choice = timeToChoose(game, table.game, table.seats.length, isComputer)
-    if (choice !== null) return choice
+    if (next.wait !== null) return next.wait
     // Where a person may move as well, a computer that is ahead of their phone would spoil their move.
-    const { turnsOf, sharesTable } = TABLES[game]
+    const { turnsOf, sharesTable } = rulesOf(table)
     const both = turnsOf(table.game).some(
-      (seat) => !isComputer(seat) && sharesTable(table.game, seat, next.seat),
+      (seat) => !isComputerAt(table)(seat) && sharesTable(table.game, seat, next.seat),
     )
     return both ? Math.max(PAUSE, this.#followed - Date.now()) : null
   }
@@ -173,12 +168,10 @@ export class RegicideTable extends DurableObject<Env> {
       if (!due && this.#waitOf(table) !== null) break
       due = false
       const game = gameOf(table)
-      const level = levelOf(game, table.level ?? 'easy', next.beside)
-      const thought = think(game, table.game, level, {
+      const action = think(game, table.game, next.level, {
         seat: next.seat,
-        most: level === 'strong' ? MOST_ROUNDS : undefined,
+        most: next.level === 'strong' ? MOST_ROUNDS : undefined,
       })
-      const action = heedSignals(game, table.game, thought, isComputer)
       const at = Math.max(this.#followed, Date.now())
       const refusal = this.#play(table, next.seat, action, at)
       // The alarm rings again after an error, and the next thought is another one.
@@ -378,11 +371,10 @@ export class RegicideTable extends DurableObject<Env> {
         delete table.since
         return null
       case 'signal': {
-        const regicide = gameOf(table) === 'regicide' ? regicideSchema.safeParse(game).data : null
-        if (regicide?.phase !== 'chooseNext' || regicide.turn === seat)
+        const answered = companyOf(table).signal(game, seat, message.signal)
+        if (!answered)
           return t('You can only do that after a Jester.', 'Das geht nur nach einem Narren.')
-        regicide.signals[seat] = message.signal
-        table.game = regicide
+        table.game = answered
         return null
       }
       case 'move': {
@@ -402,9 +394,9 @@ export class RegicideTable extends DurableObject<Env> {
     const rules = rulesOf(table)
     const since = table.seats.map((_, i) => table.since?.[i] ?? table.rev)
     const before = table.game
-    const result = rules.play(before, seat, action)
+    const result = companyOf(table).play(before, seat, action)
     if (!result.ok) return result.reason
-    table.game = withSignals(gameOf(table), result.state, isComputerAt(table))
+    table.game = result.state
     if (before) {
       this.#comment(table, [before, table.game], seat, at)
       this.#followed = Math.max(
@@ -428,17 +420,14 @@ export class RegicideTable extends DurableObject<Env> {
 
   /** After a Jester all computers answer. After other moves one of them may have something to say. */
   #comment(table: Table, change: [before: object, after: object], mover: number, at: number) {
-    const [game, after] = [gameOf(table), change[1]]
-    if (TABLES[game].turnOf(after) === null) return
+    if (rulesOf(table).turnOf(change[1]) === null) return
     // Whoever moved does not see their own card large, and waits for the others with the words.
     const heard = at + timeFor(table, change, timeToSee)
-    const answers = (): Remark[] =>
-      (choosingNext(game, after)?.signals ?? []).flatMap((signal, seat) =>
-        signal ? [{ seat, weight: 3, lines: SIGNALS()[signal] }] : [],
-      )
-    if (answers().length > 0) return this.#say(table, answers, heard)
-    const remarks = () => tableTalk(game, change, mover, table.seats.length, isComputerAt(table))
-    const choice = chooseRemark(speaking('en', remarks), table.talked ?? { at: 0, lines: [] }, at)
+    const words = () => companyOf(table).words(change, mover)
+    const remarks = () => words().remarks
+    const { all, remarks: heardInEnglish } = speaking('en', words)
+    if (all) return this.#say(table, remarks, heard)
+    const choice = chooseRemark(heardInEnglish, table.talked ?? { at: 0, lines: [] }, at)
     if (choice) this.#say(table, () => [remarks()[choice.remark]!], heard, choice.line)
   }
 
