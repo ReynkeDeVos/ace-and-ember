@@ -9,8 +9,8 @@ import { regicideViewSchema } from './regicide'
 import { TABLES } from './tables'
 
 /**
- * How much time people need to follow what somebody else does. The server sends the moves of computers
- * as soon as they are known, and the phone shows each one when the last one could be followed.
+ * How much time people need to follow what somebody else does. The phone and the server both count
+ * with it, so computers never play faster than a table can show.
  */
 
 /** The same `--beat` as in styles.css, which the server cannot read. */
@@ -144,9 +144,6 @@ function newsIn(game: TableGame, before: unknown, after: unknown): number {
   // What a spell does has to be read.
   return events.length + (events.some(({ type }) => type === 'oneOff') ? 2 : 0)
 }
-
-/** A computer waits at least this long before it moves. After a move it waits until all could follow. */
-export const PAUSE = 1200
 
 /** A deck is shuffled, and everybody gets their cards. The phones wait for the real end themselves. */
 export const DEAL_TIME = 4300

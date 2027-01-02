@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { PAUSE, shownOf, timeToFollow, timeToShow } from '#/games/follow'
+import { shownOf, timeToShow } from '#/games/follow'
 import {
   noTablesToday,
   serverMessageSchema,
@@ -53,8 +53,6 @@ export function useTable(code: string, name: string): TableConnection {
     let latest: TableState | null = null
     let retry: ReturnType<typeof setTimeout> | undefined
     let queue = Promise.resolve()
-    /** Until then people follow the last move. */
-    let followed = 0
     /** Ends the time that a move is given. */
     let hurry = () => {}
     const pause = (time: number) =>
@@ -70,10 +68,13 @@ export function useTable(code: string, name: string): TableConnection {
     async function show(
       message: Exclude<ServerMessage, { type: 'closed' | 'said' }>,
       ws: WebSocket,
+      came: number,
     ) {
+      // After the phone was locked there is a new socket, and it brings the whole table at once.
+      const isStale = () => done || socket.current !== ws
       const own = acted.current
       if (!own) await whenDealt()
-      if (done) return
+      if (isStale()) return
       if (message.type === 'refused') {
         acted.current = false
         setRefusal(message.reason)
@@ -84,14 +85,12 @@ export function useTable(code: string, name: string): TableConnection {
         if (!message.game) setSaid(null)
         const across =
           latest !== null && latest.rev !== message.rev && isAcross(latest.game, message.game)
-        // After the phone was locked there is a new socket, and the table catches up at once.
-        const watched = () => socket.current === ws && document.visibilityState === 'visible'
-        const early = followed - performance.now()
-        if (message.byComputer && !across && early > 0 && watched()) {
+        const early = came + message.wait - performance.now()
+        if (!across && early > 0 && document.visibilityState === 'visible') {
           await pause(early)
           await whenDealt()
         }
-        if (done) return
+        if (isStale()) return
         if (!across) setRefusal(null)
         // Coming to a running table is not a move.
         const moved = latest !== null && latest.rev !== message.rev && !across
@@ -102,7 +101,11 @@ export function useTable(code: string, name: string): TableConnection {
         latest = message
         // Whoever moved knows the cards, and after a lost connection more than one move may be missing.
         const shown =
-          old && !begins && !own && message.rev === seen + 1 && watched()
+          old &&
+          !begins &&
+          !own &&
+          message.rev === seen + 1 &&
+          document.visibilityState === 'visible'
             ? shownOf(message.gameId, old, message.game)
             : null
         if (shown) {
@@ -110,7 +113,7 @@ export function useTable(code: string, name: string): TableConnection {
           const looked = pause(timeToShow(shown))
           skip.current = hurry
           await looked
-          if (done) return
+          if (isStale()) return setSpot(null)
         }
         const change = () => {
           setSpot(null)
@@ -125,10 +128,6 @@ export function useTable(code: string, name: string): TableConnection {
             deals: begins,
           })
         else change()
-        if (moved)
-          followed =
-            performance.now() +
-            Math.max(PAUSE, old && !begins ? timeToFollow(message.gameId, old, message.game) : 0)
       }
     }
 
@@ -149,15 +148,18 @@ export function useTable(code: string, name: string): TableConnection {
         answered = true
         if (event.data === 'pong') return
         const message = serverMessageSchema.safeParse(JSON.parse(String(event.data))).data
+        const came = performance.now()
         if (message?.type === 'closed') {
           done = true
           setClosed(message.reason)
         } else if (message?.type === 'said')
           // Words hold up no move.
-          void queue.then(whenDealt).then(() => !done && latest?.game && setSaid(message.said))
+          void Promise.all([queue, new Promise((resolve) => setTimeout(resolve, message.wait))])
+            .then(whenDealt)
+            .then(() => !done && socket.current === ws && latest?.game && setSaid(message.said))
         else if (message)
           // One broken message must not stop the ones after it.
-          queue = queue.then(() => show(message, ws)).catch(reportError)
+          queue = queue.then(() => show(message, ws, came)).catch(reportError)
       })
       ws.addEventListener('close', () => {
         if (socket.current !== ws) return

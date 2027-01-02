@@ -56,8 +56,8 @@ export type ClientMessage = z.infer<typeof clientMessageSchema>
 export const tableStateSchema = z.object({
   type: z.literal('state'),
   rev: z.int(),
-  /** A computer made this move. The phone shows it once the last one could be followed. */
-  byComputer: z.boolean().default(false),
+  /** Milliseconds until the phones show this. The moves of computers come early, and all show them together. */
+  wait: z.int().default(0),
   me: z.int(),
   seats: z.array(z.object({ name: z.string(), online: z.boolean(), computer: z.boolean() })),
   level: z.enum(LEVELS),
@@ -79,7 +79,12 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   /** The move was refused. The table goes on. */
   z.object({ type: z.literal('refused'), reason: z.string() }),
   /** Computer players say something, the same for everybody. */
-  z.object({ type: z.literal('said'), said: z.array(saidSchema) }),
+  z.object({
+    type: z.literal('said'),
+    said: z.array(saidSchema),
+    /** Milliseconds until everybody hears it. */
+    wait: z.int().default(0),
+  }),
   /** This phone cannot sit here. The client stops reconnecting. */
   z.object({ type: z.literal('closed'), reason: z.string() }),
 ])

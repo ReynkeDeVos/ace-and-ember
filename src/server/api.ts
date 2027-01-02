@@ -81,6 +81,8 @@ async function handleVault(request: Request, url: URL): Promise<Response> {
   }
 
   if (request.method === 'PUT') {
+    if (Number(request.headers.get('content-length')) > MAX_COOKIE)
+      return problem(413, 'This profile is too large.')
     const profile = encodeURIComponent(await request.text())
     if (profile.length > MAX_COOKIE) return problem(413, 'This profile is too large.')
     // Set by the server, so Safari keeps it longer than anything a script stores.
