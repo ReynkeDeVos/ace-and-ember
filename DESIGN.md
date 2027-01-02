@@ -419,7 +419,7 @@ A quick game plays on the first touch when there is only one thing the card can 
 
 ### Speech bubbles
 
-A computer player sometimes speaks from a small cream bubble at its name, with a tail that points to it. It never takes a touch, never covers the hand or the actions, and goes by itself. One bubble per player at most, and long pauses between them. Nobody speaks while cards are dealt, only once they have had a look at them.
+A computer player sometimes speaks from a small cream bubble at its name, with a tail that points to it. It never takes a touch, never covers the hand or the actions, and goes by itself. One bubble per player at most, and long pauses between them. Where two games run side by side, everybody hears the computers of both. Those of the other game speak from their names in the line that tells how it goes there, and only when something happens. Nobody speaks while cards are dealt, only once they have had a look at them.
 
 ### Coach
 

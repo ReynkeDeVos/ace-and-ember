@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { ChevronDown, Trophy } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 
 import { CardFace } from '#/components/card-face'
 import { ActionPanel } from '#/components/game-frame'
@@ -176,7 +176,9 @@ function CupBoard<View extends { phase: string; winner: number | null }, Action>
                 <Trophy className="size-4.5 shrink-0 text-light" aria-hidden="true" />
                 <span className="min-w-0 wrap-anywhere">
                   {nameOfDuel(view, mine.n)}
-                  {view.across.map((duel) => `. ${newsOfDuel(duel, nameOf)}`)}
+                  {view.across.map((duel) => (
+                    <Fragment key={duel.n}>. {newsOfDuel(duel, nameOf)}</Fragment>
+                  ))}
                 </span>
                 <ChevronDown className="ml-auto size-5 shrink-0" aria-hidden="true" />
               </span>
@@ -278,16 +280,31 @@ function CupBoard<View extends { phase: string; winner: number | null }, Action>
   )
 }
 
-const newsOfDuel = ({ at, turn, score, left }: CupView['across'][number], nameOf: NameOf) =>
-  turn === null
+/** How a duel beside your own goes. Its computers are heard from their names. */
+function newsOfDuel({ at, turn, score, left }: CupView['across'][number], nameOf: NameOf) {
+  const [one, two] = at.map((seat) => (
+    <span key={seat} data-voice={nameOf(seat)}>
+      {nameOf(seat)}
+    </span>
+  ))
+  return turn === null
     ? t(
-        `${nameOf(at[0])} and ${nameOf(at[1])} are done`,
-        `${nameOf(at[0])} und ${nameOf(at[1])} sind fertig`,
+        <>
+          {one} and {two} are done
+        </>,
+        <>
+          {one} und {two} sind fertig
+        </>,
       )
     : t(
-        `${nameOf(at[0])} ${score[0]}:${score[1]} ${nameOf(at[1])}, ${cardsText(left)} left`,
-        `${nameOf(at[0])} ${score[0]}:${score[1]} ${nameOf(at[1])}, noch ${cardsText(left)}`,
+        <>
+          {one} {score[0]}:{score[1]} {two}, {cardsText(left)} left
+        </>,
+        <>
+          {one} {score[0]}:{score[1]} {two}, noch {cardsText(left)}
+        </>,
       )
+}
 
 /** All duels of the tournament from the first round to the final. */
 function Sheet({
@@ -331,6 +348,8 @@ function Duel({
   const at: Fixture['at'] | null = playersOf(view, n)
   const done = view.done.find((duel) => duel.n === n)
   const live = view.across.find((duel) => duel.n === n && duel.turn !== null)
+  /** Somebody stands on this sheet more than once, but speaks from the duel of this round. */
+  const isNow = [view.mine, ...view.across].some((duel) => duel?.n === n)
   // The last duel is only on the sheet once somebody has to play it.
   if (n === 7 && !at) return null
   return (
@@ -361,7 +380,10 @@ function Duel({
               done && !won && 'text-paper-dim',
             )}
           >
-            <span className="min-w-0 wrap-anywhere">
+            <span
+              className="min-w-0 wrap-anywhere"
+              data-voice={isNow && seat !== undefined ? nameOf(seat) : undefined}
+            >
               {seat === undefined ? from[place] : nameOf(seat)}
             </span>
             {won && <Trophy className="size-4 shrink-0" aria-label={t('won', 'gewonnen')} />}

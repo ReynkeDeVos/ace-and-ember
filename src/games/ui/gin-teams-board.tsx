@@ -40,6 +40,9 @@ export function GinTeamsBoard({
   const nameOf = namesOf(seats, me)
   const rival = at.find((seat) => seat !== me)!
   const partner = (me + 2) % 4
+  /** The two beside you are heard from the line that tells about them. */
+  const voice = (seat: number) => <span data-voice={nameOf(seat)}>{nameOf(seat)}</span>
+  const other = across.at.find((seat) => seat !== partner)!
   const done = hand.result
   return (
     <GinBoard
@@ -61,7 +64,7 @@ export function GinTeamsBoard({
                   aria-current={plays}
                   data-pile={`seat-${place}`}
                   data-holds={place === hand.me ? undefined : hand.handCounts[place]}
-                  data-voice={nameOf(team === teamOf(me) ? partner : rival)}
+                  data-voice={team === teamOf(me) ? undefined : nameOf(rival)}
                   className={cn(
                     'min-w-0 flex-1 rounded-sm px-2 py-1 text-base leading-tight transition-colors duration-200',
                     plays ? 'bg-paper text-ink' : 'bg-panel text-paper',
@@ -99,13 +102,13 @@ export function GinTeamsBoard({
             <span className="min-w-0 wrap-anywhere">
               {t(
                 <>
-                  {nameOf(partner)} against {nameOf(across.at.find((seat) => seat !== partner)!)}:{' '}
+                  {voice(partner)} against {voice(other)}:{' '}
                   {across.result
                     ? handText(across.result, across.at, nameOf)
                     : `${across.stockCount} cards left`}
                 </>,
                 <>
-                  {nameOf(partner)} gegen {nameOf(across.at.find((seat) => seat !== partner)!)}:{' '}
+                  {voice(partner)} gegen {voice(other)}:{' '}
                   {across.result
                     ? handText(across.result, across.at, nameOf)
                     : `noch ${across.stockCount} Karten`}

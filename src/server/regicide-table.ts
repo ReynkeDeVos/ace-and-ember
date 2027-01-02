@@ -59,7 +59,6 @@ interface Table {
 }
 interface Words {
   seat: number
-  hearers: number[]
   /** When everybody hears it. */
   at: number
   text: Record<Language, string>
@@ -75,8 +74,8 @@ const DAY = 24 * 60 * 60 * 1000
 const KEEP_FOR = 14 * DAY
 /** A computer waits at least this long before it moves. After a move it waits until all could follow. */
 const PAUSE = 1200
-/** Moves in games between computers after each move of a person, who would have to wait for more. */
-const MOST_BESIDE = 12
+/** Moves in games between computers after each move of a person, so both games take about as long. */
+const MOST_BESIDE = 2
 /** Tables that a computer plays through in its head. The clock of a Worker stands still meanwhile. */
 const MOST_ROUNDS = 800
 const attachmentSchema = z.object({
@@ -407,18 +406,9 @@ export class RegicideTable extends DurableObject<Env> {
 
   /** Now and then a computer says hello. */
   #greet(table: Table) {
-    const { game, seats } = table
-    const seat = seats.findIndex(
-      ({ computer }, i) =>
-        computer && seats.some((s, j) => !s.computer && rulesOf(table).sharesTable(game, i, j)),
-    )
+    const seat = table.seats.findIndex(({ computer }) => computer)
     if (seat === -1 || Math.random() < 0.4) return
-    this.#say(
-      table,
-      game,
-      () => [{ seat, weight: 1, lines: greetings(gameOf(table)) }],
-      this.#followed,
-    )
+    this.#say(table, () => [{ seat, weight: 1, lines: greetings(gameOf(table)) }], this.#followed)
   }
 
   /** After a Jester all computers answer. After other moves one of them may have something to say. */
@@ -431,24 +421,21 @@ export class RegicideTable extends DurableObject<Env> {
       (choosingNext(game, after)?.signals ?? []).flatMap((signal, seat) =>
         signal ? [{ seat, weight: 3, lines: SIGNALS()[signal] }] : [],
       )
-    if (answers().length > 0) return this.#say(table, after, answers, heard)
+    if (answers().length > 0) return this.#say(table, answers, heard)
     const remarks = () => tableTalk(game, change, mover, table.seats.length, isComputerAt(table))
     const choice = chooseRemark(speaking('en', remarks), table.talked ?? { at: 0, lines: [] }, at)
-    if (choice) this.#say(table, change[0], () => [remarks()[choice.remark]!], heard, choice.line)
+    if (choice) this.#say(table, () => [remarks()[choice.remark]!], heard, choice.line)
   }
 
   /**
-   * The words are chosen once, so everybody hears the same, each in their own language. Where two games
-   * run at once, only those in the same game hear them.
+   * The words are chosen once, so everybody hears the same, each in their own language, and also from
+   * a game beside their own, as if all sat at one table.
    */
-  #say(table: Table, game: unknown, remarks: () => Remark[], at: number, line?: number) {
+  #say(table: Table, remarks: () => Remark[], at: number, line?: number) {
     const [en, de] = [speaking('en', remarks), speaking('de', remarks)]
     const words = en.map(({ seat, lines }, i) => {
       const n = line ?? Math.floor(Math.random() * lines.length)
-      const hearers = [...table.seats.keys()].filter((hearer) =>
-        rulesOf(table).sharesTable(game, seat, hearer),
-      )
-      return { seat, hearers, at, text: { en: lines[n]!, de: de[i]!.lines[n]! } }
+      return { seat, at, text: { en: lines[n]!, de: de[i]!.lines[n]! } }
     })
     this.#words.push(...words)
     table.talked = {
@@ -493,9 +480,8 @@ export class RegicideTable extends DurableObject<Env> {
         moves: game ? rules.movesFor(game, me) : [],
       })
       const { language } = attachmentOf(ws)
-      const heard = words.filter(({ hearers }) => hearers.includes(me))
-      const said = heard.map(({ seat, text }) => ({ seat, text: text[language] }))
-      const wait = Math.max(0, ...heard.map((word) => word.at - Date.now()))
+      const said = words.map(({ seat, text }) => ({ seat, text: text[language] }))
+      const wait = Math.max(0, ...words.map((word) => word.at - Date.now()))
       if (said.length > 0) send(ws, { type: 'said', said, wait })
     }
   }
