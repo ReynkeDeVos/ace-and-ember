@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { textLink, TextPage } from '#/components/text-page'
 import { ABOUT } from '#/games/about'
-import { GAME_INFO, type GameId } from '#/games/catalog'
+import { GAME_INFO, GAMES, type GameId } from '#/games/catalog'
 import { t } from '#/lib/language'
 import { TRACKS } from '#/lib/music'
 import { SOUND_SOURCES } from '#/lib/sound'
@@ -16,102 +16,98 @@ export const Route = createFileRoute('/credits')({
 })
 
 /** Where each game comes from. Who made it stands in `ABOUT`, so that Info and this page agree. */
-const credited = (): { game: GameId; by?: string; more?: string; url: string | null }[] => [
-  {
-    game: 'regicide',
+const credited = (): Record<GameId, { by?: string; more?: string; url: string | null }> => ({
+  regicide: {
     more: t(', published by Badgers from Mars', ', erschienen bei Badgers from Mars'),
     url: 'https://www.badgersfrommars.com/regicide',
   },
-  {
-    game: 'inferno',
+  inferno: {
     more: t(
       ', published by Badgers from Mars. The pictures here are our own',
       ', erschienen bei Badgers from Mars. Die Bilder hier sind unsere eigenen',
     ),
     url: 'https://boardgamegeek.com/boardgame/460927/regicide-inferno',
   },
-  { game: 'scoundrel', more: ', 2011', url: 'http://stfj.net/art/2011/Scoundrel.pdf' },
-  {
-    game: 'loop',
+  scoundrel: { more: ', 2011', url: 'http://stfj.net/art/2011/Scoundrel.pdf' },
+  loop: {
     more: t(', from the Isaludo collection', ', aus der Isaludo-Sammlung'),
     url: 'https://boardgamegeek.com/boardgame/358081/loot-the-loop',
   },
-  {
-    game: 'gin',
+  gin: {
     more: t(
       ', 1909, with the rules as written down on pagat.com',
       ', 1909, mit den Regeln von pagat.com',
     ),
     url: 'https://www.pagat.com/rummy/ginrummy.html',
   },
-  {
-    game: 'cuttle',
+  cuttle: {
     by: t(
       'Unknown players in the 1970s. Rules from cuttle.cards',
       'Unbekannt, aus den 1970er-Jahren. Regeln von cuttle.cards',
     ),
     url: 'https://www.cuttle.cards/rules',
   },
-  {
-    game: 'duel52',
+  duel52: {
     more: t(', with the expansion Heroes & Bannermen', ', mit der Erweiterung Heroes & Bannermen'),
     url: 'https://juddmadden.com/duel52/',
   },
-  {
-    game: 'duels',
+  duels: {
     more: t(
       ', Postmark Games. The heroes here are our own',
       ', Postmark Games. Die Helden hier sind unsere eigenen',
     ),
     url: 'https://www.postmarkgames.com/52-duels',
   },
-  {
-    game: 'crown',
+  crown: {
     more: t(', published by Badgers from Mars', ', erschienen bei Badgers from Mars'),
     url: 'https://www.badgersfrommars.com/regicide',
   },
-  {
-    game: 'treasure',
+  treasure: {
     more: ', 2026',
     url: 'https://boardgamegeek.com/boardgame/484436/treasure-in-spades',
   },
-  { game: 'capture', more: ', 2018', url: null },
-  {
-    game: 'emissary',
+  capture: { more: ', 2018', url: null },
+  emissary: {
     more: t(', from the Isaludo collection', ', aus der Isaludo-Sammlung'),
     url: 'https://boardgamegeek.com/filepage/301674/isaludo-collection',
   },
-  {
-    game: 'dead',
+  dead: {
     more: t(', based on Gridcannon by Tom Francis', ', nach Gridcannon von Tom Francis'),
     url: 'https://boardgamegeek.com/boardgame/385582',
   },
-  {
-    game: 'collapsi',
+  collapsi: {
     more: t(' of Riffle Shuffle & Roll', ' von Riffle Shuffle & Roll'),
     url: 'https://riffleshuffleandroll.itch.io/collapsi',
   },
-]
+})
 /** A track can play in several games. */
 const RECORDINGS = [...new Set(Object.values(TRACKS).flat()), ...SOUND_SOURCES]
 
 function Credits() {
+  const sources = credited()
   return (
     <TextPage title={t('Credits', 'Quellen')}>
       <h2 className="mt-8 text-3xl">{t('The games', 'Die Spiele')}</h2>
       <ul className="mt-2 space-y-3 text-lg">
-        {credited().map(({ game, by, more = '', url }) => (
-          <li key={game}>
-            {url ? (
-              <a href={url} className={textLink}>
-                {GAME_INFO[game].name}
-              </a>
-            ) : (
-              <strong>{GAME_INFO[game].name}</strong>
-            )}
-            <p>{by ?? ABOUT[game]().by + more}.</p>
-          </li>
-        ))}
+        {GAMES.map((game) => {
+          const { by = ABOUT[game]().by, more = '', url } = sources[game]
+          const { name } = GAME_INFO[game]
+          return (
+            <li key={game}>
+              {url ? (
+                <a href={url} className={textLink}>
+                  {name}
+                </a>
+              ) : (
+                <strong>{name}</strong>
+              )}
+              <p>
+                {by}
+                {more}.
+              </p>
+            </li>
+          )
+        })}
       </ul>
       <p className="mt-3 text-lg">
         {t(
