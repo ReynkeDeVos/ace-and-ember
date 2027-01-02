@@ -599,7 +599,7 @@ function Realm({
         // Every suit stays in sight, in two rows or, where more of you share the mat, as flat cards.
         view.seats === 2
           ? 'mat:@container-size mat:flex-wrap mat:content-start mat:gap-1'
-          : 'mat:grid mat:auto-rows-[minmax(1.25rem,1.75rem)] mat:grid-cols-[repeat(auto-fill,minmax(2rem,1fr))] mat:overflow-y-auto mat:gap-1',
+          : 'mat:grid mat:auto-rows-[minmax(1.25rem,1.75rem)] mat:grid-cols-[repeat(auto-fill,minmax(2rem,1fr))] mat:overflow-y-auto mat:[scrollbar-width:none] mat:gap-1',
       )}
     >
       {sorted(player.hand ?? []).map((card) => (
@@ -745,7 +745,7 @@ const PlacesRow = ({
   <div
     style={{ '--each': fitting(places.length, '8.5rem') }}
     className={cn(
-      '@container-size -m-1 flex min-h-0 flex-1 flex-wrap content-start gap-1 overflow-y-auto p-1',
+      '@container-size -m-1 flex min-h-0 flex-1 flex-wrap content-start gap-1 overflow-y-auto p-1 [scrollbar-width:none]',
       // A thief sticks out below.
       places.some(({ thieves }) => thieves.length > 0) && 'pb-3',
     )}

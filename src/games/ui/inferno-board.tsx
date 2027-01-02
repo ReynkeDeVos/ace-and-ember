@@ -789,7 +789,7 @@ function Helpers({
       >
         <div className="flex h-22 min-h-0 items-center gap-1.5">
           {dealt && helpers}
-          <span className="w-4" />
+          <span className="ml-auto w-4" />
           {dealt && jesters}
         </div>
       </Field>

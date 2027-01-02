@@ -278,7 +278,8 @@ function Arena({
             mat === 'wide'
               ? 'flex-[2.7] grid-cols-[17.5rem_repeat(4,minmax(0,1fr))] grid-rows-[minmax(0,1fr)_minmax(0,1.05fr)]'
               : cn(
-                  'gap-y-2 [@media(max-height:1060px)]:gap-y-1 grid-cols-2 grid-rows-[auto_repeat(4,minmax(min-content,1fr))_auto]',
+                  // Every word stays readable. Where that needs more room, the hand gets lower.
+                  'min-h-min gap-y-2 [@media(max-height:1060px)]:gap-y-1 grid-cols-2 grid-rows-[min-content_repeat(4,minmax(min-content,auto))_min-content]',
                   coached ? 'flex-[6]' : 'flex-[4.6]',
                 ),
           )}
@@ -876,7 +877,7 @@ function AbilityField({
       disabled={!open}
       {...button}
       className={cn(
-        'flex min-h-0 min-w-0 flex-col gap-1.5 overflow-hidden rounded-card bg-black/35 px-2.5 pt-2 pb-2.5 text-left outline-1 -outline-offset-1 outline-paper/12 tall:gap-1 tall:pt-1.5 tall:pb-1.5 [@media(max-height:1060px)]:tall:py-1 [@media(max-width:1100px)]:wide:px-2',
+        'flex min-h-0 min-w-0 flex-col gap-1.5 overflow-hidden rounded-card bg-black/35 px-2.5 pt-2 pb-2.5 text-left outline-1 -outline-offset-1 outline-paper/12 tall:gap-1 tall:pt-1.5 tall:pb-1.5 [@media(max-height:1060px)]:tall:py-1 slim:px-2',
         open && 'bg-mid outline-3 outline-light hover:brightness-110',
         chosen && 'outline-5',
       )}
@@ -886,7 +887,7 @@ function AbilityField({
           fighter.nemesis ? (
             <SuitShape suit={suit} className={cn('w-4.5', SUIT_GLOW[suit])} />
           ) : (
-            <span className="text-light [@media(max-width:1100px)]:wide:text-sm [@media(max-width:1100px)]:wide:tracking-tight">
+            <span className="text-light slim:text-sm slim:tracking-tight">
               {NEED()[need].short}
             </span>
           )
@@ -944,7 +945,8 @@ function AbilityField({
               data-to={`seat-${seat}`}
               data-closed={card ? undefined : ''}
               style={travels(card?.id ?? `${owner}-${i}`)}
-              className="relative aspect-[5/7] h-full max-h-28 min-w-5 shrink"
+              // Upright the width is fixed, so the words beside it know how much is theirs.
+              className="relative aspect-[5/7] h-full max-h-28 min-w-5 shrink tall:h-auto tall:max-h-full tall:w-10 [@media(max-height:1060px)]:tall:w-8"
             >
               {card ? <CardFace card={card} game="duels" /> : <CardBack game="duels" />}
               {wild && card && (
