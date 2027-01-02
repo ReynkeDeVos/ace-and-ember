@@ -1,8 +1,17 @@
 import { afterEach, expect, test, vi } from 'vitest'
 
+import { GAMES } from '#/games/catalog'
 import { createLoop } from '#/games/loop'
 import { createScoundrel } from '#/games/scoundrel'
-import { createProfile, getProfile, merge, recordResult, type Profile } from '#/lib/profile'
+import { topicsOf } from '#/lessons/topics'
+import {
+  createProfile,
+  finishLesson,
+  getProfile,
+  merge,
+  recordResult,
+  type Profile,
+} from '#/lib/profile'
 
 const profile = (change: Partial<Profile>): Profile => ({
   ...createProfile(),
@@ -45,6 +54,30 @@ test('a seat taken before the vault answered stays with this phone', () => {
     name: 'Mara',
     token: local.token,
   })
+})
+
+test('a finished lesson stays finished, also after the vault has answered', () => {
+  const stored = profile({ lessons: ['gin/base', 'collapsi/base'] })
+  const local = profile({ vaultSeen: false, lessons: ['collapsi/base', 'collapsi/group'] })
+  expect(merge(stored, local).lessons).toEqual(['gin/base', 'collapsi/base', 'collapsi/group'])
+})
+
+test('a profile with every lesson and many games still fits into the cookie', () => {
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem() {} })
+  vi.stubGlobal('setTimeout', () => 1)
+  for (const game of GAMES)
+    for (const { id } of [...topicsOf(game), ...topicsOf(game)]) finishLesson(game, id)
+  const { lessons } = getProfile()
+  expect(lessons).toHaveLength(GAMES.flatMap((game) => topicsOf(game)).length)
+  const many = { played: 9999, won: 9999, best: -999 }
+  const full = profile({
+    updatedAt: Date.now(),
+    name: 'ÄÖÜäöüßÄÖÜäöüßÄÖ',
+    lessons,
+    records: { ...records, ...Object.fromEntries(GAMES.map((game) => [game, many])) },
+  })
+  // The limit of `/api/vault`.
+  expect(encodeURIComponent(JSON.stringify({ ...full, saves: {} })).length).toBeLessThan(3800)
 })
 
 afterEach(() => vi.unstubAllGlobals())

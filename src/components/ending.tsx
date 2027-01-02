@@ -260,7 +260,8 @@ export function Ending({
                       {t('Review last moves', 'Letzte Züge ansehen')}
                     </Button>
                   )}
-                  <div className="mt-4 grid auto-cols-fr grid-flow-col gap-3 pb-2 max-sm:*:px-2">
+                  {/* Three in a row are too narrow for a phone, so the last one gets its own. */}
+                  <div className="mt-4 grid auto-cols-fr grid-flow-col gap-3 pb-2 max-sm:*:px-2 max-sm:has-[>:nth-child(3)]:grid-flow-row max-sm:has-[>:nth-child(3)]:grid-cols-2 max-sm:has-[>:nth-child(3)]:*:last:col-span-2">
                     {actions}
                   </div>
                 </div>

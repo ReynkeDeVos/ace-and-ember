@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { cn } from 'cn'
 import {
+  BadgeCheck,
   Bot,
   ChevronRight,
   GraduationCap,
@@ -16,6 +17,7 @@ import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/
 import { GAME_INFO, type GameId } from '#/games/catalog'
 import { topicsOf, type TopicId } from '#/lessons/topics'
 import { t } from '#/lib/language'
+import { useFinishedLessons } from '#/lib/profile'
 
 const ICONS: Record<TopicId, LucideIcon> = {
   base: GraduationCap,
@@ -27,8 +29,8 @@ const ICONS: Record<TopicId, LucideIcon> = {
 }
 
 /**
- * The one button that leads to the lessons of a game. Like `PlayButton` it asks only when there is a
- * choice.
+ * The one button that leads to the lessons of a game. It opens the menu even for a single lesson, so
+ * every game works the same way and there is a place that shows what is finished.
  */
 export function LearnButton({
   game,
@@ -47,12 +49,8 @@ export function LearnButton({
   const topics = topicsOf(game)
   /** The last scene of a lesson is a modal. */
   const [modal, setModal] = useState<HTMLElement | null>(null)
-  if (topics.length === 1)
-    return (
-      <Link to="/learn/$game" params={{ game }} aria-label={label} className={buttonVariants(look)}>
-        {children}
-      </Link>
-    )
+  const finished = useFinishedLessons(game)
+  const single = topics.length === 1
   return (
     <Drawer>
       <DrawerTrigger
@@ -66,7 +64,15 @@ export function LearnButton({
         game={game}
         container={modal}
         title={GAME_INFO[game].name}
-        description={t('What would you like to learn?', 'Was möchtest du lernen?')}
+        description={
+          finished.length === topics.length
+            ? single
+              ? t('Lesson complete!', 'Lektion geschafft!')
+              : t('All lessons complete!', 'Alle Lektionen geschafft!')
+            : single
+              ? t('One lesson teaches the whole game.', 'Eine Lektion zeigt dir das ganze Spiel.')
+              : t('What would you like to learn?', 'Was möchtest du lernen?')
+        }
         footer={<DrawerClose render={<Button variant="quiet">{t('Close', 'Schließen')}</Button>} />}
       >
         <ul className="mt-4 grid gap-3">
@@ -93,7 +99,17 @@ export function LearnButton({
                       {id === now ? t('You are here.', 'Hier bist du gerade.') : line}
                     </span>
                   </span>
-                  {id !== now && <ChevronRight aria-hidden="true" />}
+                  {finished.includes(id) ? (
+                    <>
+                      <span className="sr-only">{t('Complete', 'Geschafft')}</span>
+                      <BadgeCheck
+                        className="size-9 -rotate-6 fill-light stroke-ink"
+                        aria-hidden="true"
+                      />
+                    </>
+                  ) : (
+                    id !== now && <ChevronRight aria-hidden="true" />
+                  )}
                 </Link>
               </li>
             )

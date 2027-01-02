@@ -55,8 +55,8 @@ function Privacy() {
       <Section title={t('What stays on your device', 'Was auf deinem Gerät bleibt')}>
         <p>
           {t(
-            'The storage of your browser holds your games, your records, your settings, your table name and a random number that keeps your seat at a table.',
-            'Im Speicher deines Browsers liegen deine Spiele, deine Rekorde, deine Einstellungen, dein Name am Tisch und eine Zufallszahl, die dir deinen Platz am Tisch freihält.',
+            'The storage of your browser holds your games, your records, the lessons you have finished, your settings, your table name and a random number that keeps your seat at a table.',
+            'Im Speicher deines Browsers liegen deine Spiele, deine Rekorde, deine geschafften Lektionen, deine Einstellungen, dein Name am Tisch und eine Zufallszahl, die dir deinen Platz am Tisch freihält.',
           )}
         </p>
         <p>{t('There are up to four cookies:', 'Dazu kommen bis zu vier Cookies:')}</p>
@@ -75,8 +75,8 @@ function Privacy() {
           </li>
           <li>
             {t(
-              'vault: a copy of your records, name, settings and that random number, for 400 days. It brings them back when your browser has cleared its storage. The server sets it when something changes and reads it back for that, but does not store it.',
-              'vault: eine Kopie deiner Rekorde, deines Namens, deiner Einstellungen und der Zufallszahl, 400 Tage. Sie bringt alles zurück, wenn dein Browser seinen Speicher geleert hat. Der Server setzt sie, wenn sich etwas ändert, und liest sie dafür wieder aus, speichert sie aber nicht.',
+              'vault: a copy of your records, finished lessons, name, settings and that random number, for 400 days. It brings them back when your browser has cleared its storage. The server sets it when something changes and reads it back for that, but does not store it.',
+              'vault: eine Kopie deiner Rekorde, deiner geschafften Lektionen, deines Namens, deiner Einstellungen und der Zufallszahl, 400 Tage. Sie bringt alles zurück, wenn dein Browser seinen Speicher geleert hat. Der Server setzt sie, wenn sich etwas ändert, und liest sie dafür wieder aus, speichert sie aber nicht.',
             )}
           </li>
           <li>
