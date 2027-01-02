@@ -1,8 +1,5 @@
-import { CardFace } from '#/components/card-face'
-import { Ending, ToAllGames } from '#/components/ending'
-import { Button } from '#/components/ui/button'
-import { medals } from '#/games/best-score'
-import { cardName, newSeed } from '#/games/cards'
+import { scoreOf } from '#/games/best-score'
+import { newSeed } from '#/games/cards'
 import { infernoCues } from '#/games/cues'
 import {
   createInferno,
@@ -10,10 +7,8 @@ import {
   ENEMIES,
   playInferno,
   royalJoins,
-  SOLO_JESTERS,
   viewFor,
   type InfernoAction,
-  type InfernoView,
 } from '#/games/inferno'
 import { t } from '#/lib/language'
 import { changeWaits, withCardMotion } from '#/lib/motion'
@@ -24,14 +19,10 @@ import { useRounds } from '#/lib/use-rounds'
 
 import { InfernoBoard, lastWords } from './inferno-board'
 import { HelperChoice } from './inferno-choices'
-import { royalsBeaten } from './royal-parts'
+import { RoyalEnding, royalsBeaten } from './royal-parts'
 import { SoloFrame } from './solo'
 import { you } from './table-parts'
 import { looksSame, tableTale } from './table-tale'
-
-/** One number per game, so records compare: enemies defeated, and 15 to 17 for a medal. */
-const scoreOf = (view: InfernoView) =>
-  defeatedCount(view) + (view.phase === 'won' ? SOLO_JESTERS - view.jestersUsed : 0)
 
 export function InfernoGame() {
   const [round, restart] = useRounds('inferno')
@@ -58,7 +49,8 @@ function Game({ onRestart }: { onRestart: () => void }) {
     playCues(infernoCues(null, next))
     const ended = next.phase === 'won' || next.phase === 'lost'
     saveGame('inferno', ended ? null : next)
-    if (ended) recordResult('inferno', next.phase === 'won', scoreOf(viewFor(next, 0)))
+    if (ended)
+      recordResult('inferno', next.phase === 'won', scoreOf(next, defeatedCount(viewFor(next, 0))))
     withCardMotion(() => setState(next), { beat: royalJoins(next.events) ? 'exact' : undefined })
   }
 
@@ -82,37 +74,17 @@ function Game({ onRestart }: { onRestart: () => void }) {
         }
         result={
           over && (
-            <Ending
-              won={view.phase === 'won'}
-              title={
-                view.phase === 'won'
-                  ? (medals()[view.jestersUsed] ?? t('Victory', 'Sieg'))
-                  : t('You have fallen', 'Du bist gefallen')
-              }
+            <RoyalEnding
+              game="inferno"
+              view={view}
+              beaten={royalsBeaten(defeatedCount(view), ENEMIES)}
               last={lastWords(view)}
-              scores={[royalsBeaten(defeatedCount(view), ENEMIES)]}
-              hero={<CardFace card={view.enemy} game="inferno" className="shadow-lift" />}
-              actions={
-                <>
-                  <ToAllGames />
-                  <Button size="large" onClick={onRestart}>
-                    {t('Play again', 'Noch einmal')}
-                  </Button>
-                </>
-              }
-            >
-              <p>
-                {view.phase === 'won'
-                  ? t(
-                      'The last King is defeated and the fire goes out.',
-                      'Der letzte König ist besiegt und das Feuer erlischt.',
-                    )
-                  : t(
-                      `The ${cardName(view.enemy)} was too strong.`,
-                      `${cardName(view.enemy)} war zu stark.`,
-                    )}
-              </p>
-            </Ending>
+              wonText={t(
+                'The last King is defeated and the fire goes out.',
+                'Der letzte König ist besiegt und das Feuer erlischt.',
+              )}
+              onRestart={onRestart}
+            />
           )
         }
       />

@@ -5,9 +5,12 @@ import type { ReactNode } from 'react'
 import { CardBack, CardFace } from '#/components/card-face'
 import { Change } from '#/components/change'
 import { Pile } from '#/components/deck'
+import { Ending, ToAllGames, type Score } from '#/components/ending'
 import { BackToTable } from '#/components/game-frame'
 import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
+import { Button } from '#/components/ui/button'
 import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
+import { medals } from '#/games/best-score'
 import { cardName, rankLabel, suitName, type AnyCard, type AnySuit } from '#/games/cards'
 import type { GameId } from '#/games/catalog'
 import type { InfernoView } from '#/games/inferno'
@@ -47,6 +50,52 @@ export const royalsBeaten = (value: number, all: number) => ({
   value,
   label: t(`of ${all} royals defeated`, `von ${all} Adligen besiegt`),
 })
+
+/** The last scene of a game for one. */
+export function RoyalEnding({
+  game,
+  view: { phase, enemy, jestersUsed },
+  beaten,
+  last,
+  wonText,
+  onRestart,
+}: {
+  game: GameId
+  view: Pick<RoyalView, 'phase' | 'enemy' | 'jestersUsed'>
+  beaten: Score
+  last: ReactNode
+  wonText: string
+  onRestart: () => void
+}) {
+  const won = phase === 'won'
+  return (
+    <Ending
+      won={won}
+      title={
+        won
+          ? (medals()[jestersUsed] ?? t('Victory', 'Sieg'))
+          : t('You have fallen', 'Du bist gefallen')
+      }
+      last={last}
+      scores={[beaten]}
+      hero={<CardFace card={enemy} game={game} className="shadow-lift" />}
+      actions={
+        <>
+          <ToAllGames />
+          <Button size="large" onClick={onRestart}>
+            {t('Play again', 'Noch einmal')}
+          </Button>
+        </>
+      }
+    >
+      <p>
+        {won
+          ? wonText
+          : t(`The ${cardName(enemy)} was too strong.`, `${cardName(enemy)} war zu stark.`)}
+      </p>
+    </Ending>
+  )
+}
 
 /** What hearts bring back, and how many cards there are when they are fewer. Null when not yet sure. */
 export function recovers(heal: number, there: number | null) {
