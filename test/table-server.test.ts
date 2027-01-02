@@ -40,10 +40,13 @@ const { RegicideTable } = await import('#/server/regicide-table')
 
 let sockets: Socket[]
 let stored: Map<string, unknown>
+/** How often the table was written. The free plan counts that. */
+let writes: number
 let table: InstanceType<typeof RegicideTable>
 beforeEach(() => {
   sockets = []
   stored = new Map()
+  writes = 0
   let alarm: number | null = null
   const ctx = {
     setWebSocketAutoResponse() {},
@@ -52,10 +55,16 @@ beforeEach(() => {
     storage: {
       kv: {
         get: (key: string) => structuredClone(stored.get(key)),
-        put: (key: string, value: unknown) => stored.set(key, structuredClone(value)),
+        put(key: string, value: unknown) {
+          writes += 1
+          stored.set(key, structuredClone(value))
+        },
       },
       getAlarm: async () => alarm,
-      setAlarm: async (at: number) => void (alarm = at),
+      async setAlarm(at: number) {
+        writes += 1
+        alarm = at
+      },
       sync: async () => {},
     },
   }
@@ -123,6 +132,23 @@ test('a phone that was away gets its seat back, and nobody else joins a running 
   expect(ada!.state()!.seats[1]!.online).toBe(true)
   const late = await phone('Cy')
   expect(late.last()).toMatchObject({ type: 'closed' })
+})
+
+test('a phone that comes back writes only what changed, and once a day keeps the table', async () => {
+  const [ada, bo] = await sit('gin', 'Ada', 'Bo')
+  await ada!.send({ type: 'start' })
+  const before = writes
+  bo!.leave()
+  const back = await phone('Bo', bo!.token)
+  expect(back.state()).toMatchObject({ me: 1, rev: ada!.state()!.rev })
+  expect(writes).toBe(before)
+  await phone('Bob', bo!.token)
+  expect(order(ada!.state())).toEqual(['Ada', 'Bob'])
+  expect(writes).toBe(before + 1)
+  vi.useFakeTimers({ now: Date.now() + 2 * 24 * 60 * 60 * 1000, toFake: ['Date'] })
+  await phone('Bob', bo!.token)
+  vi.useRealTimers()
+  expect(writes, 'the table and its alarm').toBe(before + 3)
 })
 
 test('the computers move until a person has to decide', async () => {

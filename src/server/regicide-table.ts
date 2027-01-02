@@ -112,7 +112,9 @@ export class RegicideTable extends DurableObject<Env> {
     const wait = this.#waitOf(table)
     if (wait === TIME_TO_ANSWER) table.asking ??= Math.max(now, this.#followed)
     else delete table.asking
-    this.ctx.storage.kv.put('table', table)
+    // Phones come back all the time. What is the same as before costs no row.
+    if (JSON.stringify(table) !== JSON.stringify(this.#load()))
+      this.ctx.storage.kv.put('table', table)
     const at = Math.min(table.until, wait === null ? Infinity : (table.asking ?? now) + wait)
     if ((await this.ctx.storage.getAlarm()) !== at) await this.ctx.storage.setAlarm(at)
   }
