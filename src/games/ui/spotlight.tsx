@@ -3,13 +3,11 @@ import { useEffect } from 'react'
 import { CardFace } from '#/components/card-face'
 import { cardName } from '#/games/cards'
 import type { TableGame } from '#/games/catalog'
-import { duelInCup, type Shown } from '#/games/follow'
+import type { Shown } from '#/games/shown'
 import { t } from '#/lib/language'
 import { changeWaits, ignoreTaps, travels } from '#/lib/motion'
 
-import { captionOf as cuttleCaption } from './cuttle-board'
-import { captionOf as infernoCaption } from './inferno-board'
-import { captionOf as regicideCaption } from './regicide-board'
+import { LOOKS } from './looks'
 
 /** A move of somebody else that is about to take effect. */
 export interface Spot {
@@ -38,15 +36,7 @@ export function Spotlight({
     ignoreTaps()
     return () => ignoreTaps()
   }, [])
-  const cup = duelInCup(after)
-  const [title, detail] =
-    game === 'regicide'
-      ? regicideCaption(before, after, nameOf)
-      : game === 'inferno'
-        ? infernoCaption(before, after, nameOf)
-        : cup
-          ? cuttleCaption(cup.view, (place) => nameOf(cup.at[place] ?? place))
-          : cuttleCaption(after, nameOf)
+  const [title, detail] = LOOKS[game].caption?.(before, after, nameOf) ?? ['']
   const told = [title, shown.cards.map(cardName).join(', '), detail].filter(Boolean).join('. ')
   return (
     <button

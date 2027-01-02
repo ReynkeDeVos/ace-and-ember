@@ -38,7 +38,7 @@ import { duel52ForAll, PLAIN_TABLE } from './duel52-cup'
 import { duels, PLAIN_DUEL } from './duels'
 import { PLAIN_GIN } from './gin'
 import { ginForAll } from './gin-teams'
-import { inferno, infernoViewSchema, newsOf, royalJoins as infernoRoyalJoins } from './inferno'
+import { inferno, newsOf, royalJoins as infernoRoyalJoins } from './inferno'
 import {
   createRegicide,
   playRegicide,
@@ -48,6 +48,16 @@ import {
   royalJoins,
   viewFor,
 } from './regicide'
+import {
+  crownNews,
+  cuttleShown,
+  eventNews,
+  infernoNews,
+  infernoShown,
+  regicideNews,
+  regicideShown,
+  type Shown,
+} from './shown'
 
 /**
  * A game as a table sees it. The table stores and sends the parts without knowing their form, and
@@ -82,13 +92,30 @@ export interface TableRules {
   cues: (before: unknown, after: unknown) => Cue[]
   /** What the computer players could say about it. Both views belong to the same seat. */
   talk: (before: unknown, after: unknown) => Remark[]
+  /** The same `--beat` as in styles.css, which the server cannot read. */
+  beat: number
+  /** Cards of somebody else that would be small, or gone before they are seen. */
+  shown: (before: unknown, after: unknown) => Shown | null
+  /** How many things there are to take in after a move. */
+  news: (before: unknown, after: unknown) => number
+  /** An exact kill moves the royal to your side, which looks different from a fall. */
+  exact: (before: unknown, after: unknown) => boolean
+}
+
+/** What a game tells about a move, from two views of its own. */
+interface Telling<V> {
+  cues: (before: V, after: V) => Cue[]
+  talk: (before: V, after: V) => Remark[]
+  beat: number
+  shown: (before: V | undefined, after: V) => Shown | null
+  news: (before: V | undefined, after: V) => number
+  exact: (before: V | undefined, after: V) => boolean
 }
 
 function table<S extends object, A extends object, V extends object, O extends object>(
   rules: DuelRules<S, A, V, O>,
   plain: O,
-  cues: (before: V, after: V) => Cue[],
-  talk: (before: V, after: V) => Remark[],
+  { cues, talk, beat, shown, news, exact }: Telling<V>,
   shared: (options: O) => O = (options) => options,
 ): TableRules {
   const state = (value: unknown) => rules.stateSchema.parse(value)
@@ -97,14 +124,11 @@ function table<S extends object, A extends object, V extends object, O extends o
     const turn = rules.turnOf(now)
     return rules.turnsOf?.(now) ?? (turn === null ? [] : [turn])
   }
-  const both =
-    <T>(read: (before: V, after: V) => T[]) =>
-    (before: unknown, after: unknown): T[] => {
-      const [a, b] = [
-        rules.viewSchema.safeParse(before).data,
-        rules.viewSchema.safeParse(after).data,
-      ]
-      return a && b ? read(a, b) : []
+  const reads =
+    <T>(tell: (before: V | undefined, after: V) => T, nothing: T) =>
+    (before: unknown, after: unknown): T => {
+      const view = rules.viewSchema.safeParse(after).data
+      return view ? tell(rules.viewSchema.safeParse(before).data, view) : nothing
     }
   return {
     seats: rules.seats,
@@ -138,8 +162,12 @@ function table<S extends object, A extends object, V extends object, O extends o
       return rules.turnOf(now) === null || (rules.isOut?.(now, seat) ?? false)
     },
     hasWon: (value, seat) => rules.outcomeFor(state(value), seat) === 'won',
-    cues: both(cues),
-    talk: both(talk),
+    cues: reads((before, after) => (before ? cues(before, after) : []), []),
+    talk: reads((before, after) => (before ? talk(before, after) : []), []),
+    beat,
+    shown: reads(shown, null),
+    news: reads(news, 0),
+    exact: reads(exact, false),
   }
 }
 
@@ -165,22 +193,89 @@ const regicide: DuelRules<
   movesOf: () => [],
 }
 
+/** For games in which nobody plays a card from a hidden hand that the table does not show by itself. */
+const nothing = () => null
+const never = () => false
+
 export const TABLES: Record<TableGame, TableRules> = {
-  regicide: table(regicide, {}, (_, after) => regicideCues(after), regicideTalk),
-  inferno: table(inferno, {}, infernoCues, infernoTalk),
-  gin: table(ginForAll, PLAIN_GIN, ginCues, ginTalk),
-  cuttle: table(cuttleForAll, PLAIN_CUTTLE, cupCues<CuttleView>(cuttleCues), cupTalk(cuttleTalk)),
-  duel52: table(duel52ForAll, PLAIN_TABLE, cupCues<Duel52View>(duel52Cues), cupTalk(duel52Talk)),
-  crown: table(crown, PLAIN_CROWN, crownCues, crownTalk),
+  regicide: table(
+    regicide,
+    {},
+    {
+      cues: (_, after) => regicideCues(after),
+      talk: regicideTalk,
+      beat: 420,
+      shown: regicideShown,
+      news: regicideNews,
+      exact: (_, { events }) => royalJoins(events),
+    },
+  ),
+  inferno: table(
+    inferno,
+    {},
+    {
+      cues: infernoCues,
+      talk: infernoTalk,
+      beat: 420,
+      shown: infernoShown,
+      news: infernoNews,
+      exact: (before, after) => infernoRoyalJoins(newsOf(before, after)),
+    },
+  ),
+  gin: table(ginForAll, PLAIN_GIN, {
+    cues: ginCues,
+    talk: ginTalk,
+    beat: 300,
+    shown: nothing,
+    news: () => 1,
+    exact: never,
+  }),
+  cuttle: table(cuttleForAll, PLAIN_CUTTLE, {
+    cues: cupCues<CuttleView>(cuttleCues),
+    talk: cupTalk(cuttleTalk),
+    beat: 320,
+    shown: cuttleShown,
+    news: eventNews,
+    exact: never,
+  }),
+  duel52: table(duel52ForAll, PLAIN_TABLE, {
+    cues: cupCues<Duel52View>(duel52Cues),
+    talk: cupTalk(duel52Talk),
+    beat: 280,
+    shown: nothing,
+    news: eventNews,
+    exact: never,
+  }),
+  crown: table(crown, PLAIN_CROWN, {
+    cues: crownCues,
+    talk: crownTalk,
+    beat: 360,
+    shown: nothing,
+    news: crownNews,
+    exact: never,
+  }),
   duels: table(
     duels,
     PLAIN_DUEL,
-    duelsCues,
-    duelsTalk,
+    {
+      cues: duelsCues,
+      talk: duelsTalk,
+      beat: 300,
+      shown: nothing,
+      news: eventNews,
+      exact: never,
+    },
     // Nobody would move for a Nemesis.
     () => PLAIN_DUEL,
   ),
-  collapsi: table(collapsi, SIMPLE, collapsiCues, collapsiTalk),
+  collapsi: table(collapsi, SIMPLE, {
+    cues: collapsiCues,
+    talk: collapsiTalk,
+    beat: 240,
+    shown: nothing,
+    news: () => 1,
+    exact: never,
+  }),
 }
 
 /**
@@ -198,9 +293,5 @@ const stageSchema = z.object({ phase: z.string() })
 export const isOver = (view: unknown) =>
   ['won', 'lost', 'over'].includes(stageSchema.safeParse(view).data?.phase ?? '')
 
-/** An exact kill moves the royal to your side, which looks different from a fall. */
-export function isExactKill(game: TableGame, before: unknown, after: unknown): boolean {
-  if (game === 'regicide') return royalJoins(regicideViewSchema.safeParse(after).data?.events ?? [])
-  const view = game === 'inferno' ? infernoViewSchema.safeParse(after).data : null
-  return !!view && infernoRoyalJoins(newsOf(infernoViewSchema.safeParse(before).data, view))
-}
+export const isExactKill = (game: TableGame, before: unknown, after: unknown): boolean =>
+  TABLES[game].exact(before, after)

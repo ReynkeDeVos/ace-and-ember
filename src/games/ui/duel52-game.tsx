@@ -7,9 +7,8 @@ import { duel52, PLAIN, type Duel52Action, type Duel52State } from '#/games/duel
 import { t } from '#/lib/language'
 import { useRounds } from '#/lib/use-rounds'
 
-import { DUEL_TABLES } from './duel-tables'
+import { look } from './duel52-look'
 import { SoloFrame, useSolo, type SoloRules } from './solo'
-import { tableTale } from './table-tale'
 
 /** Alone you play both sides after a bet. The board never turns around, side 1 stays at the bottom. */
 const RULES: SoloRules<Duel52State, Duel52Action> = {
@@ -22,9 +21,8 @@ const RULES: SoloRules<Duel52State, Duel52Action> = {
   },
   cues: (_, __, after) => duel52Cues(after),
   tell: (before, _, after) =>
-    tableTale('duel52', duel52.viewFor(before, 0), duel52.viewFor(after, 0), String),
+    look.tell(duel52.viewFor(before, 0), duel52.viewFor(after, 0), String),
 }
-const Table = DUEL_TABLES.duel52
 
 export function Duel52Game() {
   const [round, restart] = useRounds('duel52')
@@ -43,7 +41,7 @@ function Battle({ onRestart }: { onRestart: () => void }) {
     )
   return (
     <SoloFrame game="duel52" what="battle" over={!!end} replay={replay} onRestart={onRestart}>
-      <Table
+      <look.Table
         view={duel52.viewFor(state, 0)}
         final={duel52.viewFor(final, 0)}
         moves={end ? [] : duel52.movesOf(state)}

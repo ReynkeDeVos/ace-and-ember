@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { joker, type AnySuit, type Card } from '#/games/cards'
 import { TABLE_GAMES } from '#/games/catalog'
 import { cuttle, type CuttleState } from '#/games/cuttle'
-import { BEATS, shownOf, timeToFollow, timeToShow } from '#/games/follow'
+import { shownOf, timeToFollow, timeToShow } from '#/games/follow'
 import {
   createInferno,
   playInferno,
@@ -14,6 +14,7 @@ import {
   type InfernoState,
 } from '#/games/inferno'
 import { createRegicide, playRegicide, viewFor, type RegicideState } from '#/games/regicide'
+import { TABLES } from '#/games/tables'
 
 const css = readFileSync('src/styles.css', 'utf8')
 
@@ -33,7 +34,7 @@ function seen(before: RegicideState, action: Parameters<typeof playRegicide>[1])
 describe('following the others', () => {
   it.each(TABLE_GAMES)('counts with the pace that %s has on screen', (game) => {
     const block = css.slice(css.indexOf(`[data-game='${game}'] {`))
-    expect(/--beat: (\d+)ms/.exec(block)?.[1]).toBe(String(BEATS[game]))
+    expect(/--beat: (\d+)ms/.exec(block)?.[1]).toBe(String(TABLES[game].beat))
   })
 
   it('shows the cards of an attack and of the hit that follows', () => {

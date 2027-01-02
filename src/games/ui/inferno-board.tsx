@@ -20,7 +20,6 @@ import {
   healthOf,
   immunitiesOf,
   incomingDamage,
-  infernoViewSchema,
   JESTER_STRENGTH,
   JESTER_SUITS,
   maxHand,
@@ -1036,13 +1035,11 @@ const resultOf = (event: InfernoEvent & { type: 'attack' }) =>
 
 /** What the cards of somebody else do, while they lie large in the middle. */
 export function captionOf(
-  before: unknown,
-  after: unknown,
+  old: InfernoView | undefined,
+  view: InfernoView,
   nameOf: (player: number) => string,
 ): [title: string, detail?: string] {
-  const old = infernoViewSchema.safeParse(before).data
-  const view = infernoViewSchema.safeParse(after).data
-  if (!old || !view) return ['']
+  if (!old) return ['']
   const news = newsOf(old, view)
   const attack = news.find((event) => event.type === 'attack')
   const looked = news.find((event) => event.type === 'looked')

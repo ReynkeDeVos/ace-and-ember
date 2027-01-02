@@ -17,11 +17,12 @@ import { useReplay } from '#/lib/replay'
 import { playCues } from '#/lib/sound'
 import { useRounds } from '#/lib/use-rounds'
 
+import { looksSame } from './look-parts'
 import { lastWords, RegicideBoard } from './regicide-board'
+import { look } from './regicide-look'
 import { RoyalEnding, royalsBeaten } from './royal-parts'
 import { SoloFrame } from './solo'
 import { you } from './table-parts'
-import { looksSame, tableTale } from './table-tale'
 
 export function RegicideGame() {
   const [round, restart] = useRounds('regicide')
@@ -31,11 +32,7 @@ export function RegicideGame() {
 function Game({ onRestart }: { onRestart: () => void }) {
   const [state, setState] = useSavedGame('regicide', () => createRegicide(newSeed()))
   const view = viewFor(state, 0)
-  const replay = useReplay(
-    view,
-    (before, after) => tableTale('regicide', before, after, you),
-    looksSame,
-  )
+  const replay = useReplay(view, (before, after) => look.tell(before, after, you), looksSame)
   const over = view.phase === 'won' || view.phase === 'lost'
 
   function play(action: RegicideAction) {

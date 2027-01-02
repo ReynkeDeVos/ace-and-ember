@@ -51,6 +51,52 @@ export const royalsBeaten = (value: number, all: number) => ({
   label: t(`of ${all} royals defeated`, `von ${all} Adligen besiegt`),
 })
 
+/** The last scene of a game that all win or lose together. Null while it runs. */
+export function teamEnding({
+  game,
+  view: { phase, enemy },
+  beaten,
+  last,
+  notice,
+  actions,
+}: {
+  game: 'regicide' | 'inferno'
+  view: { phase: string; enemy: AnyCard }
+  beaten: Score
+  last: ReactNode
+  notice: string | null | undefined
+  actions: ReactNode
+}) {
+  const won = phase === 'won'
+  return (
+    (won || phase === 'lost') && (
+      <Ending
+        won={won}
+        team
+        title={
+          won
+            ? t('The realm is free', 'Das Reich ist frei')
+            : t('All have fallen', 'Alle sind gefallen')
+        }
+        last={last}
+        scores={[beaten]}
+        hero={<CardFace card={enemy} game={game} className="shadow-lift" />}
+        actions={actions}
+      >
+        {won && (
+          <p>
+            {t(
+              'You defeated the last King together.',
+              'Ihr habt den letzten König gemeinsam besiegt.',
+            )}
+          </p>
+        )}
+        {notice && <p className="font-bold text-light">{notice}</p>}
+      </Ending>
+    )
+  )
+}
+
 /** The last scene of a game for one. */
 export function RoyalEnding({
   game,

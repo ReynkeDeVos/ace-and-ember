@@ -2,7 +2,8 @@ import { expect, test } from 'vitest'
 
 import { think } from '#/bots/think'
 import { TABLES } from '#/games/tables'
-import { looksSame, tableTale } from '#/games/ui/table-tale'
+import { looksSame } from '#/games/ui/look-parts'
+import { LOOKS } from '#/games/ui/looks'
 
 import { dice, fewFor, GAMES, run } from './bot-games'
 
@@ -17,7 +18,12 @@ test.each(GAMES)(
     const look = (state: object) => {
       const view = rules.viewFor(state, 0)
       if (before !== null && looksSame(before, view)) return
-      const tale = tableTale(game, before, view, (seat) => NAMES[seat]!)
+      const tale = LOOKS[game].tell(before, view, (seat) => NAMES[seat]!)
+      if (before !== null && rules.shown(before, view))
+        expect(
+          LOOKS[game].caption?.(before, view, (seat) => NAMES[seat]!)[0],
+          'cards that are shown large have words',
+        ).toMatch(/\w/)
       expect(tale, JSON.stringify(view)).toMatch(/\w.*[.!?]$/)
       tales.push(tale!)
       before = view

@@ -20,7 +20,6 @@ import {
   playBlocked,
   previewAttack,
   previewPiles,
-  regicideViewSchema,
   ROYALS,
   shieldOf,
   SOLO_JESTERS,
@@ -614,12 +613,10 @@ export function effects(
 
 /** What the cards of somebody else do, while they lie large in the middle. */
 export function captionOf(
-  before: unknown,
-  after: unknown,
+  old: RegicideView | undefined,
+  { events: [event] }: RegicideView,
   nameOf: (player: number) => string,
 ): [title: string, detail?: string] {
-  const old = regicideViewSchema.safeParse(before).data
-  const event = regicideViewSchema.safeParse(after).data?.events[0]
   if (!old || !event) return ['']
   const who = nameOf(event.player)
   if (event.type === 'attack')

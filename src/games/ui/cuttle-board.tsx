@@ -13,7 +13,6 @@ import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { cardName, rankName, type Card } from '#/games/cards'
 import {
   areFoes,
-  cuttleViewSchema,
   goalFor,
   isGuarded,
   pointsOf,
@@ -1114,10 +1113,9 @@ export function newsOf(
 }
 /** What the card of somebody else does, while it lies large in the middle. */
 export function captionOf(
-  after: unknown,
+  { events: [event] }: CuttleView,
   nameOf: (seat: number) => string,
 ): [title: string, detail?: string] {
-  const event = cuttleViewSchema.safeParse(after).data?.events[0]
   return [event ? sentence(event, nameOf) : '']
 }
 function sentence({ type, seat, card, target }: CuttleEvent, nameOf: (seat: number) => string) {

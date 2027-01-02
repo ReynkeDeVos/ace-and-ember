@@ -19,10 +19,11 @@ import { useRounds } from '#/lib/use-rounds'
 
 import { InfernoBoard, lastWords } from './inferno-board'
 import { HelperChoice } from './inferno-choices'
+import { look } from './inferno-look'
+import { looksSame } from './look-parts'
 import { RoyalEnding, royalsBeaten } from './royal-parts'
 import { SoloFrame } from './solo'
 import { you } from './table-parts'
-import { looksSame, tableTale } from './table-tale'
 
 export function InfernoGame() {
   const [round, restart] = useRounds('inferno')
@@ -34,11 +35,7 @@ function Game({ onRestart }: { onRestart: () => void }) {
     createInferno(newSeed(), 1, getProfile().helpers),
   )
   const view = viewFor(state, 0)
-  const replay = useReplay(
-    view,
-    (before, after) => tableTale('inferno', before, after, you),
-    looksSame,
-  )
+  const replay = useReplay(view, (before, after) => look.tell(before, after, you), looksSame)
   const over = view.phase === 'won' || view.phase === 'lost'
 
   function play(action: InfernoAction) {

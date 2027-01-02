@@ -151,7 +151,7 @@ function statusOf(game: GameId, { saves, records }: Profile): string | null {
 /** What the games share comes quietly once this page stands, so that the first game opens fast. */
 function warmUp() {
   // Without a connection the game asks for it again.
-  const shared = [import('#/components/game-frame'), import('#/games/ui/table-tale')]
+  const shared = [import('#/components/game-frame'), import('#/games/ui/looks')]
   void Promise.allSettled(shared)
 }
 

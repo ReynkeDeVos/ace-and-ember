@@ -127,6 +127,28 @@ export function withCup<View extends { phase: string; winner: number | null }, A
   }
 }
 
+/** A duel counts its two players as 0 and 1. */
+export const seatOf =
+  ({ at }: Fixture, nameOf: NameOf): NameOf =>
+  (place) =>
+    nameOf(at[place] ?? place)
+
+/** What led to this table, in the words of its board. In a cup that is your own duel. */
+export const tellCup =
+  <View extends { phase: string }>(
+    tell: (before: View | undefined, view: View, nameOf: NameOf) => string,
+  ) =>
+  (before: View | CupView<View> | undefined, view: View | CupView<View>, nameOf: NameOf) => {
+    if (!isCupView(view))
+      return tell(before && !isCupView(before) ? before : undefined, view, nameOf)
+    const { mine } = view
+    if (!mine) return t('Your duel is over.', 'Dein Duell ist vorbei.')
+    const old = before && isCupView(before) ? before.mine : null
+    // A new duel does not go on from how the last one ended.
+    const goesOn = old?.n === mine.n && old.view.phase !== 'over'
+    return tell(goesOn ? old.view : undefined, mine.view, seatOf(mine, nameOf))
+  }
+
 /** Your own duel, and the sheet of the tournament between two duels. A match needs no sheet. */
 function CupBoard<View extends { phase: string; winner: number | null }, Action>({
   game: { Board, newsOf, score },
