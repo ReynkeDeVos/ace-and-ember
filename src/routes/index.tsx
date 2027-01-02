@@ -159,6 +159,13 @@ function statusOf(game: GameId, { saves, records }: Profile): string | null {
   }
 }
 
+/** What the games share comes quietly once this page stands, so that the first game opens fast. */
+function warmUp() {
+  // Without a connection the game asks for it again.
+  const shared = [import('#/components/game-frame'), import('#/games/ui/table-tale')]
+  void Promise.allSettled(shared)
+}
+
 /** The chosen number of players, still there after a game. Null shows every game. */
 let chosen: number | null = null
 
@@ -167,6 +174,7 @@ function Home() {
   const profile = useProfile()
   const [count, setCount] = useState(chosen)
   useEffect(() => setScene('home'), [])
+  useEffect(warmUp, [])
   const order = [front, ...GAMES.filter((game) => game !== front)].filter(
     (game) => count === null || GAME_INFO[game].players.includes(count),
   )
