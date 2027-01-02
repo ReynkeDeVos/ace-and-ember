@@ -258,6 +258,10 @@ export const ABOUT: Record<GameId, () => About> = {
       bgg: bgg('boardgame/115370/cuttle'),
       rules: { en: 'https://www.cuttle.cards/rules' },
       video: { en: youtube('qOqkNbhMdsI') },
+      more: {
+        name: t('Overview of the cards', 'Kartenübersicht'),
+        en: 'https://www.cuttle.cards/img/cuttle_rules_v7.pdf',
+      },
     },
   }),
   duel52: () => ({
