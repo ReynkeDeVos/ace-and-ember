@@ -134,7 +134,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
       )
     },
     players: [1],
-    level: 2,
+    level: 1,
     minutes: 10,
   },
   gin: {
