@@ -67,6 +67,8 @@ let audio: HTMLAudioElement | null = null
 let scene: Scene = 'home'
 let index = 0
 let playing: Track | null = null
+/** When the track was last asked for. */
+let asked = 0
 /** After a defeat the music is silent until the next game. */
 let hushed = false
 /** Browsers refuse sound before the first touch, although the music is turned on. */
@@ -89,16 +91,21 @@ function player() {
   return audio
 }
 
-/** A track that did not load is asked for again once there is a connection. */
-const hasFailed = () => !!audio?.error && navigator.onLine
+/**
+ * A track that did not load is asked for again once there is a connection, but not with every touch:
+ * the file can be missing, and on a train the connection can lead nowhere.
+ */
+const hasFailed = () => !!audio?.error && navigator.onLine && Date.now() - asked > 10_000
 
 function start() {
   const list = TRACKS[scene]
   const next = list[index % list.length]
   if (!next) return
   const element = player()
-  if (playing !== next || hasFailed()) element.src = next.file
-  else if (element.ended) element.currentTime = 0
+  if (playing !== next || hasFailed()) {
+    element.src = next.file
+    asked = Date.now()
+  } else if (element.ended) element.currentTime = 0
   playing = next
   tries += 1
   const own = tries

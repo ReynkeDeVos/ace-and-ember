@@ -6,9 +6,10 @@ const isPossible = () => import.meta.env.PROD && 'serviceWorker' in navigator
 /** Asks the worker in `src/offline` to keep pictures. It knows itself which ones exist. */
 async function keep(game: GameId | null, paths: () => (string | null)[]) {
   if (!isPossible()) return
-  const { active } = await navigator.serviceWorker.ready
+  // Private windows can refuse it. Then the site needs a connection, as before.
+  const worker = await navigator.serviceWorker.ready.catch(() => null)
   // oxlint-disable-next-line unicorn/require-post-message-target-origin -- only a window has one
-  active?.postMessage({ game, paths: paths() })
+  worker?.active?.postMessage({ game, paths: paths() })
 }
 
 /** What the page has loaded, also before the worker was there. */
@@ -19,7 +20,6 @@ const seen = () =>
 export function startOffline() {
   const timer = setTimeout(() => {
     if (!isPossible()) return
-    // Private windows can refuse it. Then the site needs a connection, as before.
     navigator.serviceWorker.register('/sw.js').catch(() => undefined)
     void keep(null, seen)
   }, 3000)

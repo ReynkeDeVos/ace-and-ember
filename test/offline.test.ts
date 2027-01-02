@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm'
 import { expect, test } from 'vitest'
 
 const SITE = 'https://site.test'
+const SIGN_IN = 'Please sign in'
 const WORKER = readFileSync('src/offline/worker.js', 'utf8')
 
 interface Version {
@@ -11,16 +12,23 @@ interface Version {
   code: string[]
   pictures: Record<string, string>
 }
-/** What the server has. Null is a phone without a connection. */
-type Server = Record<string, string> | null
+/** What the server has. A number is a refusal. Null is a phone without a connection. */
+type Server = Record<string, string | number> | null
 
 type Asked = string | { url: string }
 const address = (asked: Asked) => (typeof asked === 'string' ? asked : asked.url).replace(SITE, '')
+
+/** Node's own needs a whole address. */
+function Wish(this: { url: string }, url: string) {
+  this.url = url
+}
 
 /** A phone with real answers and the storage of a browser, but only as much of it as the worker uses. */
 function phone() {
   const stored = new Map<string, Map<string, Response>>()
   let server: Server = null
+  /** Every address that was asked for. */
+  const asks: string[] = []
   const open = (name: string) => {
     const files = stored.get(name) ?? new Map<string, Response>()
     stored.set(name, files)
@@ -48,8 +56,14 @@ function phone() {
   }
   const fetch = async (asked: Asked) => {
     if (!server) throw new TypeError('offline')
-    const text = server[address(asked)]
-    return new Response(text ?? 'gone', { status: text === undefined ? 404 : 200 })
+    asks.push(address(asked))
+    const file = server[address(asked)] ?? 404
+    // Like the sign-in page of a train, which comes in the place of every file.
+    const type = file === SIGN_IN ? 'text/html' : 'text/plain'
+    return new Response(String(file), {
+      status: typeof file === 'number' ? file : 200,
+      headers: { 'content-type': type },
+    })
   }
 
   function worker(name: string, { page, code, pictures }: Version) {
@@ -71,7 +85,7 @@ function phone() {
       location: { origin: SITE },
       URL,
       Response,
-      Request,
+      Request: Wish,
       setTimeout,
     })
     async function send(type: string, more: object = {}) {
@@ -89,6 +103,7 @@ function phone() {
     return {
       install: () => send('install'),
       activate: () => send('activate'),
+      keep: (...paths: string[]) => send('message', { data: { game: null, paths } }),
       /** Undefined when the worker leaves it to the browser. */
       get: (path: string, mode = 'no-cors') =>
         send('fetch', { request: { url: SITE + path, method: 'GET', mode } }),
@@ -96,7 +111,7 @@ function phone() {
         send('fetch', { request: { url: SITE + path, method: 'GET', mode: 'navigate' } }),
     }
   }
-  return { worker, caches, connect: (next: Server) => (server = next) }
+  return { worker, caches, asks, connect: (next: Server) => (server = next) }
 }
 
 const ONE = {
@@ -178,4 +193,56 @@ test('shared tables, music and rulebooks are left to the browser', async () => {
   expect(await one.get('/api/vault')).toBeUndefined()
   expect(await one.get('/music/home-inn.mp3')).toBeUndefined()
   expect(await one.visit('/rules/collapsi.pdf')).toBeUndefined()
+})
+
+test('if the site goes back to an earlier version, that one counts, also while an old page is open', async () => {
+  const { worker, one, connect } = await withOne()
+  connect(SERVER_TWO)
+  await worker('2', TWO).install()
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  connect(SERVER_ONE)
+  await worker('1', ONE).install()
+  connect(null)
+  expect(await one.visit('/')).toBe('page 1')
+})
+
+test('half a version takes no room, and one that is complete stays', async () => {
+  const { worker, caches, connect } = await withOne()
+  connect({})
+  await expect(worker('2', TWO).install()).rejects.toThrow('a-2.js')
+  await expect(
+    worker('1', { ...ONE, code: [...ONE.code, '/assets/c.js'] }).install(),
+  ).rejects.toThrow('c.js')
+  expect(await caches.keys()).toContain('code 1')
+  expect(await caches.keys()).not.toContain('code 2')
+})
+
+test('a broken server is no reason to show nothing, but its answer that a page is gone counts', async () => {
+  const { one, connect } = await withOne()
+  connect({ '/': 503 })
+  expect(await one.visit('/')).toBe('page 1')
+  connect({})
+  expect(await one.visit('/old')).toBe('404')
+})
+
+test('the sign-in page of a train never comes in the place of a picture', async () => {
+  const { worker, one, connect } = await withOne()
+  await one.keep('/art/x.webp')
+  const two = worker('2', TWO)
+  connect({ '/art/x.webp': SIGN_IN })
+  expect(await two.get('/art/x.webp')).toBe('x1')
+})
+
+test('two wishes at once fetch each picture once, and stop where there is no connection', async () => {
+  const all = phone()
+  const pictures = { '/art/a/pawn-1.webp': '1', '/art/b.webp': '1', '/art/c.webp': '1' }
+  const one = all.worker('1', { ...ONE, pictures })
+  all.connect({ '/art/a/pawn-1.webp': 'a', '/art/b.webp': 'b', '/art/c.webp': SIGN_IN })
+  await Promise.all([one.keep('/art/b.webp'), one.keep('/art/b.webp')])
+  expect(all.asks).toEqual(['/art/a/pawn-1.webp', '/art/b.webp'])
+  all.connect({ '/art/c.webp': SIGN_IN })
+  await one.keep('/art/c.webp')
+  all.connect(null)
+  expect(await one.get('/art/a/pawn-1.webp')).toBe('a')
+  expect(await one.get('/art/c.webp')).toContain('<svg')
 })
