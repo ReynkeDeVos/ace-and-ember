@@ -8,6 +8,7 @@ import { heedSignals, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
 import { card } from '#/games/cards'
 import { TABLE_GAMES, type TableGame } from '#/games/catalog'
+import { chooseRemark, type Remark } from '#/games/chatter'
 import { createInferno } from '#/games/inferno'
 import { createRegicide, type RegicideState } from '#/games/regicide'
 import { TABLES } from '#/games/tables'
@@ -130,3 +131,41 @@ test.each(IMAGINE)(
     expect(remarks).toBeGreaterThan(3)
   },
 )
+
+test.each(['gin', 'cuttle', 'duel52'] as const)(
+  '%s for four: the computers of the game beside yours are heard, but not their small talk',
+  (game) => {
+    const rules = TABLES[game]
+    let heard = 0
+    for (const seed of [1, 2, 3, 4]) {
+      let state = rules.create(seed, 4, { ...rules.options(null), cup: 'single' })
+      for (let i = 0; i < 150; i++) {
+        const turns = rules.turnsOf(state)
+        const seat = turns.find((one) => !rules.sharesTable(state, 0, one)) ?? turns[0]
+        if (seat === undefined) break
+        const result = rules.play(state, seat, think(game, state, 'easy', { seat, most: 6 }))
+        if (!result.ok) throw new Error(result.reason)
+        if (!rules.sharesTable(state, 0, seat))
+          for (const remark of tableTalk(game, [state, result.state], seat, 4, Boolean)) {
+            expect(rules.sharesTable(state, seat, remark.seat)).toBe(true)
+            expect(remark.weight).toBeGreaterThan(1)
+            heard += 1
+          }
+        state = result.state
+      }
+    }
+    expect(heard).toBeGreaterThan(0)
+  },
+)
+
+test('among equal remarks anybody may speak up, and what was just said gives way', () => {
+  const remarks = [
+    { seat: 3, weight: 3, lines: ['Gin? Respect.'] },
+    { seat: 2, weight: 3, lines: ['Gin!'] },
+    { seat: 1, weight: 1, lines: ['Hm.'] },
+  ] as const satisfies Remark[]
+  const said = (lines: string[]) =>
+    new Set(Array.from({ length: 200 }, () => chooseRemark(remarks, { at: 0, lines }, 1e6)?.remark))
+  expect(said([])).toEqual(new Set([0, 1, undefined]))
+  expect(said(['Gin? Respect.'])).toEqual(new Set([1, undefined]))
+})

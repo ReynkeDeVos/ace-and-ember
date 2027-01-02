@@ -108,7 +108,8 @@ function Bubble({
       const left = Math.max(8, Math.min(seat.left + (narrow ? 0 : 4), right))
       own.style.left = `${left}px`
       own.style.top = `${high ? seat.top - height - 6 : seat.bottom + 8}px`
-      own.style.setProperty('--tail', `${Math.max(14, seat.left + 24 - left)}px`)
+      const tail = seat.left + Math.min(24, seat.width / 2) - left
+      own.style.setProperty('--tail', `${Math.max(14, Math.min(tail, width - 26))}px`)
       own.style.visibility = 'visible'
       setAbove(high)
     }

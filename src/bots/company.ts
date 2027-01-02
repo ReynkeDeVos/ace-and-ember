@@ -69,8 +69,9 @@ export function timeToChoose(
 }
 
 /**
- * What the computers could say about a move at a table with several people. A remark is always meant
- * for one of them, whoever moved first. The others hear it as well.
+ * What the computers could say about a move. A remark is always meant for one of the people at the
+ * table, whoever moved first. The others hear it as well. Where computers play each other beside
+ * them, they talk to each other, but keep their small talk to themselves.
  */
 export function tableTalk(
   game: TableGame,
@@ -79,12 +80,14 @@ export function tableTalk(
   seats: number,
   isComputer: IsComputer,
 ): Remark[] {
-  const { talk, viewFor } = TABLES[game]
+  const { talk, viewFor, sharesTable } = TABLES[game]
   const around = Array.from({ length: seats }, (_, i) => (mover + i) % seats)
   const mate = around.find(isComputer)
-  return around
-    .filter((seat) => !isComputer(seat))
-    .flatMap((person) => talk(viewFor(before, person), viewFor(after, person)))
+  const there = around.filter((seat) => sharesTable(before, mover, seat))
+  const people = there.filter((seat) => !isComputer(seat))
+  return (people.length > 0 ? people : there)
+    .flatMap((seat) => talk(viewFor(before, seat), viewFor(after, seat)))
+    .filter(({ weight }) => people.length > 0 || weight > 1)
     .flatMap((remark) => {
       if (isComputer(remark.seat)) return [remark]
       // In Regicide and Inferno all are on one side, so a computer may say what the next person keeps quiet about.

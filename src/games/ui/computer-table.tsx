@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { levelOf, NAMES, nextComputer, timeToChoose } from '#/bots/company'
+import { levelOf, NAMES, nextComputer, tableTalk, timeToChoose } from '#/bots/company'
 import { pick } from '#/bots/search'
 import { choosingNext, heedSignals, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
@@ -26,6 +26,10 @@ import { you } from './table-parts'
 
 /** The first computer looks at its cards. */
 const FIRST_LOOK = 1000
+/** During my turn a game beside mine goes on at about this pace, so it lasts as long as mine. */
+const BESIDE_ME = 3000
+/** Even when it is late, it leaves me a moment to see what I did. */
+const BESIDE_LEAST = 600
 /** After this long somebody says that there is no hurry. */
 const LONG_THOUGHT = 40_000
 
@@ -100,7 +104,7 @@ export function ComputerTable({
   const { state, play, set, board } = useLocalTable(game, save.state, me, names, (next) =>
     withSignals(game, next, isComputer),
   )
-  // With two games at once, only those at your own table can be seen talking.
+  // With two games at once, somebody at your own greets you and waits for you.
   const neighbourIn = (now: object) =>
     names.findIndex((_, seat) => seat !== me && TABLES[game].sharesTable(now, me, seat))
   const [hello] = useState(() => (automaton ? [] : greeting(game, neighbourIn(save.state))))
@@ -110,10 +114,13 @@ export function ComputerTable({
   const [spot, setSpot] = useState<(Spot & { state: object; go: () => void }) | null>(null)
   /** How long the last move has to be looked at. */
   const follow = useRef(FIRST_LOOK)
+  /** When the game beside mine last moved. My own moves do not start its time again. */
+  const aside = useRef(0)
   const over = TABLES[game].isDone(state, me)
   // Where two games run at once, the one beside me goes on during my turn.
   const { seat: mover, beside = false } =
     (over ? null : nextComputer(game, state, players, isComputer)) ?? {}
+  const myTurn = TABLES[game].turnsOf(state).includes(me)
 
   function move(action: object, seat: number) {
     play(
@@ -132,8 +139,7 @@ export function ComputerTable({
           signal ? [{ seat: from, text: pick(SIGNALS()[signal], Math.random) }] : [],
         )
         if (answers.length > 0) void speak(answers)
-        else
-          hear(TABLES[game].talk(TABLES[game].viewFor(state, me), TABLES[game].viewFor(next, me)))
+        else hear(tableTalk(game, [state, next], seat, players, isComputer))
       },
       seat,
     )
@@ -173,8 +179,11 @@ export function ComputerTable({
         level: levelOf(game, level, beside),
       },
       (action) => {
-        // Fast answers wait, so everybody can follow what happens. Nobody watches a game beside this one.
-        const pause = Math.max(choice, beside ? 120 : follow.current) - (performance.now() - start)
+        // Fast answers wait, so everybody can follow what happens. A game beside this one goes along
+        // with it, and only hurries when I have to wait for it.
+        const late = Math.max(BESIDE_LEAST, aside.current + BESIDE_ME - start)
+        const rest = !beside ? follow.current : myTurn ? late : 120
+        const pause = Math.max(choice, rest) - (performance.now() - start)
         const heeded = heedSignals(game, state, action, (seat) => seat !== me)
         let dealing = false
         const act = () => {
@@ -191,6 +200,7 @@ export function ComputerTable({
               if (gone) return
               gone = true
               clearTimeout(timer)
+              if (beside) aside.current = performance.now()
               latest.current.move(heeded, mover)
             }
             const wait = latest.current.present(heeded, mover, go)
@@ -205,7 +215,7 @@ export function ComputerTable({
       cancel()
       clearTimeout(timer)
     }
-  }, [beside, game, level, me, mover, players, state])
+  }, [beside, game, level, me, mover, myTurn, players, state])
   useEffect(() => {
     if (over || automaton || mover !== undefined || !state) return
     const timer = setTimeout(
