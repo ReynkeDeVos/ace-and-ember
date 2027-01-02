@@ -6,12 +6,7 @@ import type { Level } from '#/bots/levels'
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
 import { friendsFor, GAME_INFO, isLocked, TABLE_GAMES, type TableGame } from '#/games/catalog'
-import { SIMPLE } from '#/games/collapsi'
-import { PLAIN_CROWN } from '#/games/crown'
-import { PLAIN_CUTTLE } from '#/games/cuttle-cup'
-import { PLAIN_TABLE } from '#/games/duel52-cup'
-import { PLAIN_DUEL } from '#/games/duels'
-import { PLAIN_GIN } from '#/games/gin'
+import { TABLES } from '#/games/tables'
 import { spoken, t } from '#/lib/language'
 import { useLock } from '#/lib/lock'
 
@@ -53,7 +48,9 @@ const fourPlayers = (): Setting => ({
   when: t('only with four', 'nur zu viert'),
 })
 
-const CHOICES = spoken((): Partial<Record<TableGame, Setting[]>> => ({
+const CHOICES = spoken((): Record<TableGame, Setting[]> => ({
+  regicide: [],
+  inferno: [],
   gin: [
     {
       key: 'mode',
@@ -319,14 +316,7 @@ const CLOSED = spoken((): Partial<Record<TableGame, string>> => ({
   duel52: t('None with three.', 'Zu dritt gibt es keine.'),
   duels: t('Only against the Nemesis.', 'Nur gegen die Nemesis.'),
 }))
-const PLAINS: Partial<Record<TableGame, Options>> = {
-  gin: { ...PLAIN_GIN },
-  cuttle: { ...PLAIN_CUTTLE },
-  crown: { ...PLAIN_CROWN },
-  duel52: { ...PLAIN_TABLE },
-  duels: { ...PLAIN_DUEL },
-  collapsi: { ...SIMPLE },
-}
+const plainOf = (game: TableGame): Options => ({ ...TABLES[game].options(null) })
 
 /** The same word in both languages. */
 const STANDARD = 'Standard'
@@ -451,12 +441,12 @@ export function TableSetup({
   disabled?: boolean
   onChange: (game: TableGame, options: Options) => void
 }) {
-  const settings = CHOICES()[game] ?? []
+  const settings = CHOICES()[game]
   const choices = settings.filter(({ alone: hidden }) => alone || !hidden)
   const closed = useLock('duels')
   /** Alone, the page of the game asks for the password itself. */
   const needsPassword = (id: TableGame) => !alone && closed && isLocked(id)
-  const plain = PLAINS[game] ?? {}
+  const plain = plainOf(game)
   const open = ({ only }: Setting) => only?.(players, options) ?? true
   /** What the game is played with: the choice, or what the rules set. */
   const valueOf = (setting: Setting) =>
@@ -510,7 +500,7 @@ export function TableSetup({
                         variant={id === game ? 'glow' : 'quiet'}
                         aria-pressed={id === game}
                         disabled={disabled || needsPassword(id)}
-                        onClick={() => id !== game && onChange(id, PLAINS[id] ?? {})}
+                        onClick={() => id !== game && onChange(id, plainOf(id))}
                       >
                         <span>
                           {GAME_INFO[id].name}

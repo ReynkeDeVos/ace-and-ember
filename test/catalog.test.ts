@@ -1,4 +1,4 @@
-import { statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 
 import { expect, test } from 'vitest'
 
@@ -48,4 +48,11 @@ test.each(GAMES)('the info about %s is short and has whole links', (game) => {
     // A booklet of our own is small enough for a phone on the road.
     if (url.startsWith('/')) expect(statSync(`public${url.split('#')[0]}`).size).toBeLessThan(2e6)
     else expect(URL.canParse(url), url).toBe(true)
+})
+
+test.each(GAMES)('%s has its own colours, its back and its pace', (game) => {
+  const css = readFileSync('src/styles.css', 'utf8')
+  const block = css.split(`[data-game='${game}'] {`).find((part) => part.startsWith('\n  --ground'))
+  for (const name of ['ground', 'panel', 'mid', 'accent', 'light', 'night', 'back', 'edge', 'beat'])
+    expect(block?.split('}')[0]).toContain(`--${name}: `)
 })

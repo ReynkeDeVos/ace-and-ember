@@ -1,6 +1,9 @@
 import { expect } from 'vitest'
 
-import type { Random } from '#/bots/search'
+import { imagineDuel } from '#/bots/duels'
+import { infernoMind } from '#/bots/inferno'
+import { collapsiMind, crownMind, cuttleMind, duel52Mind, regicideMind } from '#/bots/minds'
+import type { Mind, Random } from '#/bots/search'
 import { isTeam, TABLE_GAMES, type TableGame } from '#/games/catalog'
 import { PLAIN } from '#/games/duel52'
 import { TABLES } from '#/games/tables'
@@ -15,36 +18,73 @@ export function dice(seed: number): Random {
 }
 const BIG = { board: 'big', shift: true, choice: true, match: true }
 const ALL = { ...PLAIN, length: 'standard', heroes: true, banners: true, forts: true }
-export const GAMES: [game: TableGame, players: number, options: object][] = [
-  ['regicide', 2, {}],
-  ['regicide', 4, {}],
-  ['inferno', 2, {}],
-  ['inferno', 3, {}],
-  ['gin', 2, { mode: 'classic' }],
-  ['gin', 3, { mode: 'oklahoma' }],
-  ['gin', 2, { eleven: true, putBack: true, lastChance: true, dealer: 'turns' }],
-  ['gin', 2, { mode: 'oklahoma', aceGin: true, moreBoxes: true, lastChance: true }],
-  ['gin', 4, {}],
-  ['cuttle', 2, {}],
-  ['cuttle', 2, { jokers: true }],
-  ['cuttle', 3, {}],
-  ['cuttle', 4, {}],
-  ['cuttle', 2, { cup: 'none', match: true }],
-  ['cuttle', 4, { cup: 'double', match: false }],
-  ['crown', 2, {}],
-  ['crown', 2, { standAside: true }],
-  ['duel52', 2, { ...PLAIN, length: 'quick' }],
-  ['duel52', 2, ALL],
-  ['duel52', 3, {}],
-  ['duel52', 4, {}],
-  ['duel52', 4, { ...PLAIN, cup: 'double' }],
-  ['duels', 2, { rival: 'hero' }],
-  ['duels', 2, { rival: 'nemesis', start: 2 }],
-  ['duels', 2, { rival: 'nemesis', start: 8 }],
-  ['collapsi', 2, {}],
-  ['collapsi', 2, { ...BIG, choice: false }],
-  ['collapsi', 4, BIG],
-]
+type Setup = [game: TableGame, players: number, options: object]
+/** A list for the tests. The type check asks for every game, so none is passed over in silence. */
+export const setups = (each: Record<TableGame, [players: number, options: object][]>) =>
+  TABLE_GAMES.flatMap((game) => each[game].map((setup): Setup => [game, ...setup]))
+export const GAMES = setups({
+  regicide: [
+    [2, {}],
+    [4, {}],
+  ],
+  inferno: [
+    [2, {}],
+    [3, {}],
+  ],
+  gin: [
+    [2, { mode: 'classic' }],
+    [3, { mode: 'oklahoma' }],
+    [2, { eleven: true, putBack: true, lastChance: true, dealer: 'turns' }],
+    [2, { mode: 'oklahoma', aceGin: true, moreBoxes: true, lastChance: true }],
+    [4, {}],
+  ],
+  cuttle: [
+    [2, {}],
+    [2, { jokers: true }],
+    [3, {}],
+    [4, {}],
+    [2, { cup: 'none', match: true }],
+    [4, { cup: 'double', match: false }],
+  ],
+  crown: [
+    [2, {}],
+    [2, { standAside: true }],
+  ],
+  duel52: [
+    [2, { ...PLAIN, length: 'quick' }],
+    [2, ALL],
+    [3, {}],
+    [4, {}],
+    [4, { ...PLAIN, cup: 'double' }],
+  ],
+  duels: [
+    [2, { rival: 'hero' }],
+    [2, { rival: 'nemesis', start: 2 }],
+    [2, { rival: 'nemesis', start: 8 }],
+  ],
+  collapsi: [
+    [2, {}],
+    [2, { ...BIG, choice: false }],
+    [4, BIG],
+  ],
+})
+
+/**
+ * How each computer thinks up the cards that it cannot see. Null for Gin, where it only counts its own
+ * hand.
+ */
+// The states are typed where they are made, and each mind only meets its own.
+// oxlint-disable-next-line typescript/no-explicit-any
+export const IMAGINE: Record<TableGame, Mind<any, any>['imagine'] | null> = {
+  regicide: regicideMind.imagine,
+  inferno: infernoMind.imagine,
+  gin: null,
+  cuttle: cuttleMind.imagine,
+  duel52: duel52Mind.imagine,
+  crown: crownMind.imagine,
+  duels: imagineDuel,
+  collapsi: collapsiMind.imagine,
+}
 
 /**
  * How many tables the computer looks at where any sensible game will do. Duel 52 is by far the

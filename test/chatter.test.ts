@@ -3,27 +3,39 @@ import { afterEach, expect, test } from 'vitest'
 import { heedSignals, signalFor, withSignals } from '#/bots/signals'
 import { think } from '#/bots/think'
 import { card } from '#/games/cards'
-import { isTeam, type TableGame } from '#/games/catalog'
+import { isTeam } from '#/games/catalog'
 import { createRegicide, type RegicideState } from '#/games/regicide'
 import { TABLES } from '#/games/tables'
 import { setLanguageSource } from '#/lib/language'
 
-const TABLE: [TableGame, number, object][] = [
-  ['regicide', 2, {}],
-  ['regicide', 4, {}],
-  ['inferno', 3, {}],
-  ['gin', 3, {}],
-  ['gin', 4, {}],
-  ['cuttle', 2, {}],
-  ['cuttle', 4, {}],
-  ['cuttle', 2, { match: true }],
-  ['crown', 2, { standAside: true }],
-  ['duel52', 2, {}],
-  ['duel52', 4, { cup: 'single' }],
-  ['duels', 2, { rival: 'hero', start: 0 }],
-  ['collapsi', 2, {}],
-  ['collapsi', 4, { board: 'big' }],
-]
+import { setups } from './bot-games'
+
+const TABLE = setups({
+  regicide: [
+    [2, {}],
+    [4, {}],
+  ],
+  inferno: [[3, {}]],
+  gin: [
+    [3, {}],
+    [4, {}],
+  ],
+  cuttle: [
+    [2, {}],
+    [4, {}],
+    [2, { match: true }],
+  ],
+  crown: [[2, { standAside: true }]],
+  duel52: [
+    [2, {}],
+    [4, { cup: 'single' }],
+  ],
+  duels: [[2, { rival: 'hero', start: 0 }]],
+  collapsi: [
+    [2, {}],
+    [4, { board: 'big' }],
+  ],
+})
 
 test.each(TABLE)(
   'the others at a table of %s for %i have something to say',

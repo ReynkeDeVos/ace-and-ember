@@ -1,9 +1,6 @@
 import { expect, test } from 'vitest'
 
 import { companyAt, TIME_TO_ANSWER } from '#/bots/company'
-import { imagineDuel } from '#/bots/duels'
-import { infernoMind } from '#/bots/inferno'
-import { crownMind, cuttleMind, duel52Mind, regicideMind } from '#/bots/minds'
 import { think } from '#/bots/think'
 import { card } from '#/games/cards'
 import { TABLE_GAMES, type TableGame } from '#/games/catalog'
@@ -12,6 +9,8 @@ import { createInferno } from '#/games/inferno'
 import { createRegicide, type RegicideState } from '#/games/regicide'
 import { TABLES } from '#/games/tables'
 import { setLanguageSource } from '#/lib/language'
+
+import { IMAGINE } from './bot-games'
 
 test.each(TABLE_GAMES)('%s: a table of people and computers plays to the end', (game) => {
   const rules = TABLES[game]
@@ -107,19 +106,10 @@ test('only whoever is asked after a Jester can answer', () => {
   expect(words.remarks.map(({ seat }) => seat)).toEqual([3])
 })
 
-// The states are typed where they are made, and each game only meets its own.
-// oxlint-disable-next-line typescript/no-explicit-any
-const IMAGINE: [TableGame, (state: any, seat: number, random: () => number) => object][] = [
-  ['regicide', regicideMind.imagine],
-  ['inferno', infernoMind.imagine],
-  ['cuttle', cuttleMind.imagine],
-  ['crown', crownMind.imagine],
-  ['duel52', duel52Mind.imagine],
-  ['duels', imagineDuel],
-]
-test.each(IMAGINE)(
+test.each(TABLE_GAMES.filter((game) => IMAGINE[game]))(
   '%s: a computer only says what it can know from its own seat',
-  (game, imagine) => {
+  (game) => {
+    const imagine = IMAGINE[game]!
     const rules = TABLES[game]
     const seats = Math.max(...rules.seats)
     const isComputer = (seat: number) => seat >= seats / 2

@@ -141,7 +141,11 @@ function statusOf(game: GameId, { saves, records }: Profile): string | null {
             `${records.duel52.won} of ${records.duel52.played} bets won`,
             `${records.duel52.won} von ${records.duel52.played} Wetten gewonnen`,
           )
-    default: {
+    case 'gin':
+    case 'cuttle':
+    case 'crown':
+    case 'duels':
+    case 'collapsi': {
       const { played, won } = records[game]
       return played === 0
         ? null

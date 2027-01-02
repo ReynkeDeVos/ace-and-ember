@@ -410,7 +410,9 @@ export function valueFor(game: GameId, { rank, suit }: AnyCard): number | null {
     case 'dead':
     case 'emissary':
       return rank === 1 ? 1 : null
-    default:
+    case 'loop':
+    case 'duel52':
+    case 'collapsi':
       return null
   }
 }
