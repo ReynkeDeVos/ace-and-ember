@@ -11,7 +11,7 @@ const WALK_NEXT: LoopAction = { type: 'explore', from: 1 }
 
 /** A small temple with 18 rooms, raided from the first look to the way out. */
 export const lesson = () =>
-  teach<LoopState, LoopAction>('loop', [
+  teach<LoopState, LoopAction>([
     {
       title: t('Look and walk', 'Umsehen, gehen'),
       kit: {

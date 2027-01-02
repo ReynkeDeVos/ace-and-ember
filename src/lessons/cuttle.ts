@@ -28,7 +28,7 @@ function table(hands: string, top: string): CuttleState {
 }
 
 export const lesson = () =>
-  teach<CuttleState, CuttleAction>('cuttle', [
+  teach<CuttleState, CuttleAction>([
     {
       title: t('First points', 'Erste Punkte'),
       kit: {

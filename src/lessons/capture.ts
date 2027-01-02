@@ -21,7 +21,7 @@ const capture = (enemy: string, cards: string): CaptureAction => ({
 })
 
 export const lesson = () =>
-  teach<CaptureState, CaptureAction>('capture', [
+  teach<CaptureState, CaptureAction>([
     {
       title: t('Catching beasts', 'Wesen fangen'),
       kit: {

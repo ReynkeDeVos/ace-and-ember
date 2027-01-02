@@ -49,7 +49,7 @@ const HELP = spoken(() => t('[aria-label="Your helpers"]', '[aria-label="Deine H
 const ZONE = '[data-zone]'
 
 export const lesson = () =>
-  teach<InfernoState, InfernoAction>('inferno', [
+  teach<InfernoState, InfernoAction>([
     {
       title: t('The first Jack', 'Der erste Bube'),
       kit: {

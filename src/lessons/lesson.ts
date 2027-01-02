@@ -89,22 +89,18 @@ export interface Lesson {
 
 /** Chapters without a topic belong to the base game. */
 export const teach = <State extends object, Action extends object>(
-  game: GameId,
   chapters: (Omit<Chapter<State, Action>, 'topic'> & { topic?: TopicId })[],
-): Lesson => ({
-  game,
-  topic: 'base',
+) =>
   // Each game has its own state, and only its own rules ever change it.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  chapters: chapters.map((chapter) => ({
+  chapters.map((chapter) => ({
     topic: 'base',
     ...chapter,
     // The player tells moves apart by their object, so one written once and used twice is copied.
     steps: chapter.steps.map((step) =>
       step.auto ? { ...step, auto: step.auto.map((move) => ({ ...move })) } : step,
     ),
-  })) as unknown as Chapter[],
-})
+  })) as unknown as Chapter[]
 
 const plain = (value: unknown, ordered: boolean): unknown =>
   Array.isArray(value)

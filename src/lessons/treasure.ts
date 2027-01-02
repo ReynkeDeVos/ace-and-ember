@@ -31,7 +31,7 @@ const both = (row: number, column: number) => [dig(row, column), clear(row, colu
 
 /** One dig, from the first shovel to the way back up. */
 export const lesson = () =>
-  teach<TreasureState, TreasureAction>('treasure', [
+  teach<TreasureState, TreasureAction>([
     {
       title: t('Digging', 'Graben'),
       kit: {
