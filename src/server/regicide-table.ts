@@ -17,11 +17,17 @@ import type { TableGame } from '#/games/catalog'
 import { chooseRemark, greetings, SIGNALS, type Remark, type Talked } from '#/games/chatter'
 import { DEAL_TIME, shownOf, timeToFollow, timeToShow } from '#/games/follow'
 import { regicideSchema } from '#/games/regicide'
-import { clientMessageSchema, type ClientMessage, type ServerMessage } from '#/games/table-protocol'
+import {
+  clientMessageSchema,
+  noTablesToday,
+  type ClientMessage,
+  type ServerMessage,
+} from '#/games/table-protocol'
 import { isAcross, TABLES } from '#/games/tables'
 import { LANGUAGES, languageOf, t, type Language } from '#/lib/language'
 
 import { speaking } from './language'
+import { isUsedUp } from './used-up'
 
 interface Seat {
   /** Known to one phone only. Nobody knows that of a computer player. */
@@ -152,7 +158,8 @@ export class RegicideTable extends DurableObject<Env> {
 
   /**
    * Moves for the computers until a person has to decide. The phones get every move by itself and
-   * when to show it, so everybody sees it and hears the words to it at the same time. `due` is for the one that has waited long enough.
+   * when to show it, so everybody sees it and hears the words to it at the same time. `due` is for
+   * the one that has waited long enough.
    */
   async #moveComputers(due = false) {
     const table = this.#load()
@@ -200,8 +207,15 @@ export class RegicideTable extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client })
   }
 
-  override webSocketMessage(ws: WebSocket, data: string | ArrayBuffer) {
-    return speaking(attachmentOf(ws).language, () => this.#receive(ws, data))
+  override async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer) {
+    try {
+      await speaking(attachmentOf(ws).language, () => this.#receive(ws, data))
+    } catch (error) {
+      if (!isUsedUp(error)) throw error
+      // Nobody can go on today, so nobody is left waiting. The table is still there tomorrow.
+      for (const each of this.ctx.getWebSockets())
+        speaking(attachmentOf(each).language, () => this.#turnAway(each, noTablesToday()))
+    }
   }
 
   async #receive(ws: WebSocket, data: string | ArrayBuffer) {
@@ -229,6 +243,7 @@ export class RegicideTable extends DurableObject<Env> {
       await scheduler.wait(0)
       await this.#moveComputers()
     } catch (error) {
+      if (isUsedUp(error)) throw error
       console.error(error)
       await this.ctx.storage.setAlarm(Date.now() + PAUSE)
     }
@@ -398,7 +413,12 @@ export class RegicideTable extends DurableObject<Env> {
         computer && seats.some((s, j) => !s.computer && rulesOf(table).sharesTable(game, i, j)),
     )
     if (seat === -1 || Math.random() < 0.4) return
-    this.#say(table, game, () => [{ seat, weight: 1, lines: greetings(gameOf(table)) }])
+    this.#say(
+      table,
+      game,
+      () => [{ seat, weight: 1, lines: greetings(gameOf(table)) }],
+      this.#followed,
+    )
   }
 
   /** After a Jester all computers answer. After other moves one of them may have something to say. */
@@ -421,7 +441,7 @@ export class RegicideTable extends DurableObject<Env> {
    * The words are chosen once, so everybody hears the same, each in their own language. Where two games
    * run at once, only those in the same game hear them.
    */
-  #say(table: Table, game: unknown, remarks: () => Remark[], at = Date.now(), line?: number) {
+  #say(table: Table, game: unknown, remarks: () => Remark[], at: number, line?: number) {
     const [en, de] = [speaking('en', remarks), speaking('de', remarks)]
     const words = en.map(({ seat, lines }, i) => {
       const n = line ?? Math.floor(Math.random() * lines.length)

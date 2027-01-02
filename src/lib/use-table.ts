@@ -53,6 +53,8 @@ export function useTable(code: string, name: string): TableConnection {
     let latest: TableState | null = null
     let retry: ReturnType<typeof setTimeout> | undefined
     let queue = Promise.resolve()
+    /** Somebody ended the game here, and what was still to be shown of it is dropped. */
+    let ended = 0
     /** Ends the time that a move is given. */
     let hurry = () => {}
     const pause = (time: number) =>
@@ -71,7 +73,8 @@ export function useTable(code: string, name: string): TableConnection {
       came: number,
     ) {
       // After the phone was locked there is a new socket, and it brings the whole table at once.
-      const isStale = () => done || socket.current !== ws
+      const isStale = () =>
+        done || socket.current !== ws || (message.type === 'state' && message.rev < ended)
       const own = acted.current
       if (!own) await whenDealt()
       if (isStale()) return
@@ -88,7 +91,6 @@ export function useTable(code: string, name: string): TableConnection {
         const early = came + message.wait - performance.now()
         if (!across && early > 0 && document.visibilityState === 'visible') {
           await pause(early)
-          await whenDealt()
         }
         if (isStale()) return
         if (!across) setRefusal(null)
@@ -137,6 +139,8 @@ export function useTable(code: string, name: string): TableConnection {
       url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
       const ws = new WebSocket(url)
       socket.current = ws
+      // What the old socket still had to show is dropped.
+      hurry()
       answered = true
       ws.addEventListener('open', () => {
         failures = 0
@@ -157,9 +161,14 @@ export function useTable(code: string, name: string): TableConnection {
           void Promise.all([queue, new Promise((resolve) => setTimeout(resolve, message.wait))])
             .then(whenDealt)
             .then(() => !done && socket.current === ws && latest?.game && setSaid(message.said))
-        else if (message)
+        else if (message) {
+          if (message.type === 'state' && !message.game) {
+            ended = message.rev
+            hurry()
+          }
           // One broken message must not stop the ones after it.
           queue = queue.then(() => show(message, ws, came)).catch(reportError)
+        }
       })
       ws.addEventListener('close', () => {
         if (socket.current !== ws) return
@@ -185,7 +194,6 @@ export function useTable(code: string, name: string): TableConnection {
       socket.current = null
       old?.close()
       setOnline(false)
-      hurry()
       connect()
     }
 

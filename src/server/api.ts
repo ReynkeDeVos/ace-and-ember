@@ -6,6 +6,7 @@ import { codeSchema, createCode, noTablesToday, type ServerMessage } from '#/gam
 import { languageOf } from '#/lib/language'
 
 import { speaking } from './language'
+import { isUsedUp } from './used-up'
 
 const VAULT_COOKIE = 'vault'
 /** Browsers refuse a cookie of more than 4096 bytes, with its name and its attributes. */
@@ -13,9 +14,6 @@ const MAX_COOKIE = 3800
 const COOKIE_AGE = 400 * 24 * 60 * 60
 
 const problem = (status: number, message: string) => Response.json({ message }, { status })
-
-/** What the tables throw when the free share of the day is used up. */
-const isUsedUp = (error: unknown) => error instanceof Error && /free tier/i.test(error.message)
 
 export async function handleApi(request: Request, url: URL): Promise<Response> {
   try {

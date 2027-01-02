@@ -57,7 +57,7 @@ export const tableStateSchema = z.object({
   type: z.literal('state'),
   rev: z.int(),
   /** Milliseconds until the phones show this. The moves of computers come early, and all show them together. */
-  wait: z.int().default(0),
+  wait: z.number().default(0),
   me: z.int(),
   seats: z.array(z.object({ name: z.string(), online: z.boolean(), computer: z.boolean() })),
   level: z.enum(LEVELS),
@@ -83,7 +83,7 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('said'),
     said: z.array(saidSchema),
     /** Milliseconds until everybody hears it. */
-    wait: z.int().default(0),
+    wait: z.number().default(0),
   }),
   /** This phone cannot sit here. The client stops reconnecting. */
   z.object({ type: z.literal('closed'), reason: z.string() }),
