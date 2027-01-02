@@ -160,7 +160,7 @@ test('whoever waits for the password comes to the table when it plays an open ga
   // A phone that loses its socket opens a new one.
   expect([ada.socket.closed, bo.socket.closed]).toEqual([false, true])
   expect(bo.last(), 'it was not sent away').toMatchObject({ type: 'locked' })
-  await phone('Bo', bo.token)
+  const again = await phone('Bo', bo.token)
   expect(order(ada.state())).toEqual(['Ada', 'Bo'])
   // The others play the locked game without Bo, who has no seat afterwards.
   const cy = await phone('Cy', undefined, 'sesame')
@@ -168,7 +168,6 @@ test('whoever waits for the password comes to the table when it plays an open ga
   await ada.send({ type: 'start' })
   await ada.send({ type: 'finish', after: false })
   expect(order(cy.state())).toEqual(['Ada', 'Cy'])
-  const again = sockets.at(-2)!
   await ada.send({ type: 'setup', game: 'gin', options: {} })
-  expect([again.closed, cy.socket.closed]).toEqual([true, false])
+  expect([again.socket.closed, cy.socket.closed]).toEqual([true, false])
 })
