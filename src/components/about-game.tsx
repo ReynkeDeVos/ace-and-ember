@@ -105,6 +105,7 @@ function Facts({ facts }: { facts: [name: string, value: string][] }) {
 /** The booklet of the author, below our own rules at a table. It opens beside the game. */
 export function Rulebook({ game }: { game: GameId }) {
   const { rules } = ABOUT[game]().links
+  if (!rules.en) return null
   return (
     <ul className="mt-5">
       <Both name={t('Original rulebook', 'Original-Regelheft')} links={rules} />

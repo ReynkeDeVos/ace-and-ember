@@ -140,6 +140,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   function repeat() {
     goTo(0, 0)
     setAbout(chapters[0]?.kit ? 0 : null)
+    setHeard(false)
     setTable(({ number }) => ({ number: number + 1, part: 0, start: tableAt(lesson, 0) }))
     setClear(true)
   }
