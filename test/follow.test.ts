@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
-import { joker, type AnySuit, type Card } from '#/games/cards'
+import { cardsOf, joker, type AnySuit, type Card } from '#/games/cards'
 import { TABLE_GAMES } from '#/games/catalog'
 import { cuttle, type CuttleState } from '#/games/cuttle'
 import { shownOf, timeToFollow, timeToShow } from '#/games/follow'
@@ -89,6 +89,21 @@ describe('following the others', () => {
     }
     expect(shown([two])).toBeNull()
     expect(shown([])).toEqual({ seat: 0, cards: [ace] })
+  })
+
+  it('does not show a card large that lies open after a Seven', () => {
+    const shown = cardsOf([8, 4], ['diamonds'])
+    const before: CuttleState = {
+      ...cuttle.create(1, 2, { jokers: false }),
+      turn: 0,
+      step: 'seven',
+      shown,
+    }
+    const result = cuttle.play(before, 0, { type: 'points', cardId: shown[0]!.id })
+    if (!result.ok) throw new Error(result.reason)
+    const views = [cuttle.viewFor(before, 1), cuttle.viewFor(result.state, 1)] as const
+    expect(views[1].events[0]).toMatchObject({ type: 'points', card: shown[0] })
+    expect(shownOf('cuttle', ...views)).toBeNull()
   })
 })
 

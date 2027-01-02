@@ -84,9 +84,12 @@ export function cuttleShown(before: CuttleTable | undefined, after: CuttleTable)
   const waiting = after.pending ? [after.pending.card, ...after.pending.twos] : []
   if (!waiting.some(({ id }) => id === event.card?.id)) plays.push('oneOff', 'counter', 'returned')
   if (!plays.includes(event.type)) return null
-  // Whoever wears glasses has seen the card in the hand, and it flies from there.
-  const open = before && !isCupView(before) && before.players[event.seat]?.hand
-  return open ? null : { seat: event.seat, cards: [event.card] }
+  const old = before && !isCupView(before) ? before : null
+  // Whoever wears glasses has seen the card in the hand, and it flies from there. After a Seven it lies
+  // open in the middle already.
+  const isOpen =
+    old?.players[event.seat]?.hand || old?.shown.some(({ id }) => id === event.card?.id)
+  return isOpen ? null : { seat: event.seat, cards: [event.card] }
 }
 
 /** Both place their cards in secret. Only a royal that stands aside is news for everybody. */
