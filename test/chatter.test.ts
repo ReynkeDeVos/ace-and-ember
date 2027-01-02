@@ -8,6 +8,8 @@ import { createRegicide, type RegicideState } from '#/games/regicide'
 import { TABLES } from '#/games/tables'
 import { setLanguageSource } from '#/lib/language'
 
+import { dice } from './bot-games'
+
 const TABLE: [TableGame, number, object][] = [
   ['regicide', 2, {}],
   ['regicide', 4, {}],
@@ -30,12 +32,13 @@ test.each(TABLE)(
   (game, players, options) => {
     const rules = TABLES[game]
     const lines = new Set<string>()
+    const random = dice(7)
     for (let seed = 1; seed <= 8; seed++) {
       let state = rules.create(seed, players, options)
       for (let i = 0; i < 150; i++) {
         const seat = rules.turnsOf(state)[0]
         if (seat === undefined) break
-        const action = think(game, state, 'easy', { seat, most: 6 })
+        const action = think(game, state, 'easy', { seat, random, most: 6 })
         const result = rules.play(state, seat, action)
         if (!result.ok) throw new Error(result.reason)
         const remarks = rules.talk(rules.viewFor(state, 0), rules.viewFor(result.state, 0))

@@ -13,6 +13,8 @@ import { createRegicide, type RegicideState } from '#/games/regicide'
 import { TABLES } from '#/games/tables'
 import { setLanguageSource } from '#/lib/language'
 
+import { dice } from './bot-games'
+
 test.each(TABLE_GAMES)('%s: a table of people and computers plays to the end', (game) => {
   const rules = TABLES[game]
   const seats = Math.max(...rules.seats)
@@ -20,13 +22,14 @@ test.each(TABLE_GAMES)('%s: a table of people and computers plays to the end', (
   const company = companyAt({ game, seats, isComputer, level: 'easy' })
   let state = rules.create(4, seats, null)
   let computers = 0
+  const random = dice(7)
   for (let i = 0; i < 4000 && rules.turnOf(state) !== null; i++) {
     const next = company.next(state)
     // The people play at random moments, also while a computer could move.
     const person = rules.turnsOf(state).find((seat) => !isComputer(seat))
     const seat = next && (person === undefined || i % 2) ? next.seat : person!
     if (isComputer(seat)) computers += 1
-    const thought = think(game, state, 'easy', { seat, most: 6 })
+    const thought = think(game, state, 'easy', { seat, random, most: 6 })
     const result = company.play(state, seat, thought)
     if (!result.ok) throw new Error(result.reason)
     ;({ state } = result)
@@ -125,18 +128,23 @@ test.each(IMAGINE)(
     const isComputer = (seat: number) => seat >= seats / 2
     const company = companyAt({ game, seats, isComputer, level: 'easy' })
     let remarks = 0
+    const random = dice(7)
     for (const seed of [1, 2, 3, 4]) {
       let state = rules.create(seed, seats, null)
       for (let i = 0; i < 150; i++) {
         const seat = rules.turnOf(state)
         if (seat === null) break
-        const result = rules.play(state, seat, think(game, state, 'easy', { seat, most: 6 }))
+        const result = rules.play(
+          state,
+          seat,
+          think(game, state, 'easy', { seat, random, most: 6 }),
+        )
         if (!result.ok) throw new Error(result.reason)
         const change: [object, object] = [state, result.state]
         const said = company.words(change, seat).remarks
         for (const remark of said) {
           // All cards that the speaker cannot see are dealt anew, and it still says the same.
-          const seen = change.map((table) => imagine(table, remark.seat, Math.random))
+          const seen = change.map((table) => imagine(table, remark.seat, random))
           expect(isComputer(remark.seat)).toBe(true)
           expect(company.words([seen[0]!, seen[1]!], seat).remarks).toContainEqual(remark)
         }
@@ -161,13 +169,18 @@ test.each(['gin', 'cuttle', 'duel52'] as const)(
     const rules = TABLES[game]
     const company = companyAt({ game, seats: 4, isComputer: Boolean, level: 'easy' })
     let heard = 0
+    const random = dice(7)
     for (const seed of [1, 2, 3, 4]) {
       let state = rules.create(seed, 4, { ...rules.options(null), cup: 'single' })
       for (let i = 0; i < 150; i++) {
         const turns = rules.turnsOf(state)
         const seat = turns.find((one) => !rules.sharesTable(state, 0, one)) ?? turns[0]
         if (seat === undefined) break
-        const result = rules.play(state, seat, think(game, state, 'easy', { seat, most: 6 }))
+        const result = rules.play(
+          state,
+          seat,
+          think(game, state, 'easy', { seat, random, most: 6 }),
+        )
         if (!result.ok) throw new Error(result.reason)
         if (!rules.sharesTable(state, 0, seat))
           for (const remark of company.words([state, result.state], seat).remarks) {
