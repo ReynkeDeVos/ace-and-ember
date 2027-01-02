@@ -66,8 +66,8 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const [run, setRun] = useState(() => begin(lesson))
   const { table, now } = run
   const shown = shownAt(lesson, run)
-  /** The part whose cards are shuffled right now. */
-  const shuffled = now.at === 'shuffle' ? table.part : null
+  /** The table whose cards are shuffled right now. */
+  const shuffled = now.at === 'shuffle' ? table.number : null
 
   useEffect(() => {
     if (shuffled === null) return

@@ -101,6 +101,12 @@ function walk(lesson: Lesson, from: Run) {
     seen.push(shown)
     expect(seen.length, `${where} comes to an end`).toBeLessThan(500)
     expect(shown.progress, where).toBeLessThanOrEqual(1)
+    // The bar is empty before the very first table.
+    if (now.at === 'scene' || now.at === 'shuffle')
+      expect(shown.progress > 0, where).toBe(table.part > 0)
+    // Whoever opens this part from the menu sees the same table.
+    if (now.at === 'step' && now.step === 0 && now.moved === 0)
+      expect(tableAt(lesson, shown.part), where).toEqual(state)
     if (shown.next?.ready) {
       read.push(shown.say)
       run = goOn(lesson, run)
@@ -112,8 +118,6 @@ function walk(lesson: Lesson, from: Run) {
       run = dealt(run)
       continue
     }
-    // Whoever opens this part from the menu sees the same table.
-    if (now.step === 0 && now.moved === 0) expect(tableAt(lesson, shown.part), where).toEqual(state)
     const step = chapters[shown.part]!.steps[now.step]!
     if (shown.auto && !ALONE[game] && now.moved === 0) {
       expect(shown.glow, `${where} gives nothing away before the others play`).toEqual([])
@@ -150,7 +154,6 @@ test.each(TOPICS)(
     const { chapters } = lesson
     const first = walk(lesson, begin(lesson))
     expect(first.read).toEqual(textsOf(chapters))
-    // Only the bar differs: it is empty before the very first table.
     expect(walk(lesson, openPart(lesson, first.run, 0)).seen, 'repeated').toEqual(first.seen)
     for (const part of chapters.keys())
       expect(walk(lesson, openPart(lesson, first.run, part)).read, 'opened from the menu').toEqual(
