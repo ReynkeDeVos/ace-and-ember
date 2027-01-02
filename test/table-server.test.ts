@@ -9,7 +9,10 @@ import { passOf } from '#/server/pass'
 
 // The server runs at Cloudflare. Here it gets the few things that it uses of it.
 vi.mock('cloudflare:workers', () => ({
-  env: { DUELS_PASSWORD: 'sesame' },
+  env: {
+    DUELS_PASSWORD: 'sesame',
+    PASSWORD_TRIES: { limit: () => Promise.resolve({ success: true }) },
+  },
   DurableObject: class {
     ctx: unknown
     constructor(ctx: unknown) {
@@ -40,10 +43,13 @@ const { RegicideTable } = await import('#/server/regicide-table')
 
 let sockets: Socket[]
 let stored: Map<string, unknown>
+/** How often the table was written. The free plan counts that. */
+let writes: number
 let table: InstanceType<typeof RegicideTable>
 beforeEach(() => {
   sockets = []
   stored = new Map()
+  writes = 0
   let alarm: number | null = null
   const ctx = {
     setWebSocketAutoResponse() {},
@@ -52,10 +58,16 @@ beforeEach(() => {
     storage: {
       kv: {
         get: (key: string) => structuredClone(stored.get(key)),
-        put: (key: string, value: unknown) => stored.set(key, structuredClone(value)),
+        put(key: string, value: unknown) {
+          writes += 1
+          stored.set(key, structuredClone(value))
+        },
       },
       getAlarm: async () => alarm,
-      setAlarm: async (at: number) => void (alarm = at),
+      async setAlarm(at: number) {
+        writes += 1
+        alarm = at
+      },
       sync: async () => {},
     },
   }
@@ -123,6 +135,56 @@ test('a phone that was away gets its seat back, and nobody else joins a running 
   expect(ada!.state()!.seats[1]!.online).toBe(true)
   const late = await phone('Cy')
   expect(late.last()).toMatchObject({ type: 'closed' })
+})
+
+test('a phone that comes back writes only what changed, and once a day keeps the table', async () => {
+  const [ada, bo] = await sit('gin', 'Ada', 'Bo')
+  await ada!.send({ type: 'start' })
+  const before = writes
+  bo!.leave()
+  const back = await phone('Bo', bo!.token)
+  expect(back.state()).toMatchObject({ me: 1, rev: ada!.state()!.rev })
+  expect(writes).toBe(before)
+  await phone('Bob', bo!.token)
+  expect(order(ada!.state())).toEqual(['Ada', 'Bob'])
+  expect(writes).toBe(before + 1)
+  vi.useFakeTimers({ now: Date.now() + 2 * 24 * 60 * 60 * 1000, toFake: ['Date'] })
+  await phone('Bob', bo!.token)
+  vi.useRealTimers()
+  expect(writes, 'the table and its alarm').toBe(before + 3)
+})
+
+test('before a game somebody gets their own seat back in another browser', async () => {
+  const [ada, bo, cy] = await sit('regicide', 'Ada', 'Bo', 'Cy', 'Di')
+  bo!.leave()
+  const safari = await phone('Bo')
+  expect(safari.state()).toMatchObject({ me: 1, seats: [{}, { online: true }, {}, {}] })
+  expect(order(ada!.state())).toEqual(['Ada', 'Bo', 'Cy', 'Di'])
+  // Somebody else with the same name takes no seat from a phone that is there.
+  expect((await phone('Bo')).last()).toMatchObject({ type: 'closed' })
+  expect(safari.socket.closed).toBe(false)
+  // While a game runs, and until its result is put away, only the phone itself gets the seat.
+  await ada!.send({ type: 'start' })
+  cy!.leave()
+  expect((await phone('Cy')).last()).toMatchObject({ type: 'closed' })
+  lose()
+  expect((await phone('Cy')).last()).toMatchObject({ type: 'closed' })
+  expect((await phone('Cy', cy!.token)).state()).toMatchObject({ me: 2 })
+})
+
+test('a name opens no seat at a table that needs the password', async () => {
+  await table.open('gin')
+  const ada = await phone('Ada', undefined, 'sesame')
+  const bo = await phone('Bo')
+  await ada.send({ type: 'setup', game: 'duels', options: {} })
+  expect(bo.last()).toMatchObject({ type: 'locked' })
+  // Bo is still there and types the password, so nobody else gets the seat.
+  const other = await phone('Bo', undefined, 'sesame')
+  expect(stored.get('table')).toMatchObject({ seats: [{}, { token: bo.token }] })
+  expect(other.last()).toMatchObject({ type: 'closed' })
+  bo.leave()
+  expect((await phone('Bo')).last()).toMatchObject({ type: 'locked' })
+  expect((await phone('Bo', undefined, 'sesame')).state()).toMatchObject({ me: 1 })
 })
 
 test('the computers move until a person has to decide', async () => {

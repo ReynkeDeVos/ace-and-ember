@@ -39,7 +39,7 @@ function TogetherGame({ game }: { game: TableGame }) {
   const navigate = useNavigate()
   const [name, setName] = useState(() => getProfile().name)
   const [code, setCode] = useState('')
-  const [error, setError] = useState<'name' | 'code' | 'open' | 'full' | null>(null)
+  const [error, setError] = useState<'name' | 'code' | 'open' | 'full' | 'often' | null>(null)
   const [busy, setBusy] = useState(false)
 
   function ready() {
@@ -62,7 +62,7 @@ function TogetherGame({ game }: { game: TableGame }) {
         body: JSON.stringify({ game }),
       })
       if (response.status === 429) {
-        setError('full')
+        setError(response.headers.has('retry-after') ? 'often' : 'full')
         setBusy(false)
         return
       }
@@ -145,6 +145,11 @@ function TogetherGame({ game }: { game: TableGame }) {
                 {error === 'code' &&
                   t('Check the code in your invitation.', 'Prüfe den Code in deiner Einladung.')}
                 {error === 'full' && noTablesToday()}
+                {error === 'often' &&
+                  t(
+                    'Many new tables were just opened from your connection. Please wait a minute.',
+                    'Von deinem Anschluss wurden gerade viele neue Tische geöffnet. Warte bitte eine Minute.',
+                  )}
                 {error === 'open' &&
                   t(
                     'No connection. Please try again.',
