@@ -274,12 +274,12 @@ function Arena({
       {mat ? (
         <div
           className={cn(
-            'grid min-h-0 gap-2.5 px-4',
+            // Every word and card stays readable. Where that needs more room, the hand gets lower.
+            'grid min-h-min gap-2.5 px-4',
             mat === 'wide'
-              ? 'flex-[2.7] grid-cols-[17.5rem_repeat(4,minmax(0,1fr))] grid-rows-[minmax(0,1fr)_minmax(0,1.05fr)]'
+              ? 'flex-[2.7] grid-cols-[17.5rem_repeat(4,minmax(0,1fr))] grid-rows-[repeat(2,minmax(min-content,auto))]'
               : cn(
-                  // Every word stays readable. Where that needs more room, the hand gets lower.
-                  'min-h-min gap-y-2 [@media(max-height:1060px)]:gap-y-1 grid-cols-2 grid-rows-[min-content_repeat(4,minmax(min-content,auto))_min-content]',
+                  'gap-y-2 [@media(max-height:1060px)]:gap-y-1 grid-cols-2 grid-rows-[min-content_repeat(4,minmax(min-content,auto))_min-content]',
                   coached ? 'flex-[6]' : 'flex-[4.6]',
                 ),
           )}
@@ -936,7 +936,8 @@ function AbilityField({
             </span>
           )}
         </span>
-        <span className="flex min-h-0 items-end gap-1 wide:w-full wide:flex-1 tall:max-w-3/5 tall:justify-end">
+        {/* Across they lie below the words. Their room is kept from the start, so no row jumps later. */}
+        <span className="flex min-h-0 items-end gap-1 wide:min-h-13 wide:w-full wide:flex-1 tall:max-w-3/5 tall:justify-end">
           {cards.map(({ card, wild }, i) => (
             <span
               key={card?.id ?? `${owner}-${i}`}
