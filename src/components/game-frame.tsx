@@ -182,6 +182,8 @@ export function ActionPanel({
           'relative mx-auto max-w-lg px-4 pt-4.5 pb-safe',
           // A play mat needs the height, so words and moves lie side by side.
           'mat:wide:grid mat:wide:max-w-5xl mat:wide:grid-cols-[minmax(0,1fr)_auto] mat:wide:items-center mat:wide:gap-6',
+          coach &&
+            'mat:tall:grid mat:tall:max-w-none mat:tall:grid-cols-[minmax(0,1fr)_13rem] mat:tall:items-center mat:tall:gap-4 mat:tall:has-[button:nth-of-type(3)]:grid-cols-[minmax(0,1fr)_18rem]',
         )}
       >
         {coach && <CoachSays coach={coach} />}
@@ -190,7 +192,7 @@ export function ActionPanel({
           className={cn(
             'flex min-h-12 items-center justify-center text-center text-lg leading-tight font-bold text-balance',
             coach && hint === null && 'hidden',
-            coach && 'min-h-10 text-base font-medium tight:hidden mat:wide:hidden',
+            coach && 'min-h-10 text-base font-medium tight:hidden mat:hidden',
             'mat:wide:justify-start mat:wide:text-left mat:wide:text-xl mat:wide:leading-tight',
             aside && (coach ? 'pl-21' : 'pl-28'),
           )}
@@ -200,6 +202,8 @@ export function ActionPanel({
         <div
           className={cn(
             'mt-1 grid auto-cols-fr grid-flow-col gap-3 mat:wide:mt-0 mat:wide:auto-cols-[minmax(13rem,auto)] mat:wide:has-[>:nth-child(4)]:auto-cols-[8.5rem]',
+            coach &&
+              'mat:tall:mt-0 mat:tall:grid-flow-row mat:tall:gap-2 mat:tall:has-[>:nth-child(3)]:grid-cols-2',
             aside && (coach ? 'pl-21 tight:pl-15' : 'pl-28'),
           )}
         >
@@ -219,7 +223,7 @@ export function ActionPanel({
 /** The Jester who runs the lesson, and what they say. */
 function CoachSays({ coach: { say, nudged } }: { coach: Coach }) {
   return (
-    <div className="relative mb-1.5 flex min-h-26 items-center rounded-card bg-paper py-2 pr-3 pl-14 text-ink shadow-paper tight:min-h-22 mat:wide:mb-0">
+    <div className="relative mb-1.5 flex min-h-26 items-center rounded-card bg-paper py-2 pr-3 pl-14 text-ink shadow-paper tight:min-h-22 mat:mb-0">
       <img
         src="/art/regicide/crew/jester.webp"
         alt=""
