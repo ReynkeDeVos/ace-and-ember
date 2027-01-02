@@ -141,7 +141,7 @@ export function shownAt(lesson: Lesson, { table, now }: Run): Shown | null {
     progress:
       now.at === 'kit' && kit
         ? (now.word + 1) / kit.steps.length
-        : table.number === 0
+        : table.part === 0
           ? 0
           : first.progress,
   }

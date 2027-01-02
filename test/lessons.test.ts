@@ -97,11 +97,10 @@ function walk(lesson: Lesson, from: Run) {
   let state = from.table.start
   for (let shown = shownAt(lesson, run); shown; shown = shownAt(lesson, run)) {
     const { table, now } = run
-    const { progress, ...rest } = shown
     const where = `${shown.title}: ${shown.say}`
-    seen.push(rest)
+    seen.push(shown)
     expect(seen.length, `${where} comes to an end`).toBeLessThan(500)
-    expect(progress, where).toBeLessThanOrEqual(1)
+    expect(shown.progress, where).toBeLessThanOrEqual(1)
     if (shown.next?.ready) {
       read.push(shown.say)
       run = goOn(lesson, run)
