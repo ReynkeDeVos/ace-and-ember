@@ -4,12 +4,12 @@ import { think } from '#/bots/think'
 import { TABLES } from '#/games/tables'
 import { looksSame, tableTale } from '#/games/ui/table-tale'
 
-import { dice, GAMES, run } from './bot-games'
+import { dice, fewFor, GAMES, run } from './bot-games'
 
 const NAMES = ['You', 'Mia', 'Argos', 'Lena']
 
 test.each(GAMES)(
-  'every move of %s with %i players can be told afterwards',
+  '%s with %i players %o: the computer plays to the end, and every move can be told afterwards',
   (game, players, options) => {
     const rules = TABLES[game]
     const tales: string[] = []
@@ -23,15 +23,15 @@ test.each(GAMES)(
       before = view
     }
     const random = dice(3)
-    look(
-      run(
-        [game, players, options],
-        11,
-        (state) => think(game, state, 'easy', { random, most: 20 }),
-        400,
-        look,
-      ),
+    const end = run(
+      [game, players, options],
+      11,
+      (state) => think(game, state, 'easy', { random, most: fewFor(game) }),
+      game === 'gin' || 'cup' in options ? 4000 : 1500,
+      look,
     )
+    look(end)
+    expect(rules.turnOf(end)).toBeNull()
     expect(tales.length).toBeGreaterThan(3)
     // In Duel 52 the same thing really happens several times in a turn.
     if (game !== 'duel52')

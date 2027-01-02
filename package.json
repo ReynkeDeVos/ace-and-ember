@@ -12,12 +12,12 @@
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "vite build && cf deploy --prebuilt",
-    "typecheck": "tsrs --noEmit",
+    "typecheck": "cf workers types -q && tsrs --noEmit",
     "lint": "oxlint --type-aware",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "vitest run",
-    "check": "oxfmt --check && oxlint --type-aware && tsrs --noEmit && vitest run"
+    "check": "cf workers types -q && oxfmt --check && oxlint --type-aware && tsrs --noEmit && vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
