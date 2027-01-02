@@ -15,8 +15,10 @@ import { Route as CreditsRouteImport } from './routes/credits'
 import { Route as DeadRouteImport } from './routes/dead'
 import { Route as Duel52RouteImport } from './routes/duel52'
 import { Route as EmissaryRouteImport } from './routes/emissary'
+import { Route as ImprintRouteImport } from './routes/imprint'
 import { Route as InfernoRouteImport } from './routes/inferno'
 import { Route as LoopRouteImport } from './routes/loop'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegicideRouteImport } from './routes/regicide'
 import { Route as ScoundrelRouteImport } from './routes/scoundrel'
 import { Route as TogetherRouteImport } from './routes/together'
@@ -56,6 +58,11 @@ const EmissaryRoute = EmissaryRouteImport.update({
   path: '/emissary',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImprintRoute = ImprintRouteImport.update({
+  id: '/imprint',
+  path: '/imprint',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InfernoRoute = InfernoRouteImport.update({
   id: '/inferno',
   path: '/inferno',
@@ -64,6 +71,11 @@ const InfernoRoute = InfernoRouteImport.update({
 const LoopRoute = LoopRouteImport.update({
   id: '/loop',
   path: '/loop',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegicideRoute = RegicideRouteImport.update({
@@ -114,8 +126,10 @@ export interface FileRoutesByFullPath {
   '/dead': typeof DeadRoute
   '/duel52': typeof Duel52Route
   '/emissary': typeof EmissaryRoute
+  '/imprint': typeof ImprintRoute
   '/inferno': typeof InfernoRoute
   '/loop': typeof LoopRoute
+  '/privacy': typeof PrivacyRoute
   '/regicide': typeof RegicideRoute
   '/scoundrel': typeof ScoundrelRoute
   '/together': typeof TogetherRoute
@@ -132,8 +146,10 @@ export interface FileRoutesByTo {
   '/dead': typeof DeadRoute
   '/duel52': typeof Duel52Route
   '/emissary': typeof EmissaryRoute
+  '/imprint': typeof ImprintRoute
   '/inferno': typeof InfernoRoute
   '/loop': typeof LoopRoute
+  '/privacy': typeof PrivacyRoute
   '/regicide': typeof RegicideRoute
   '/scoundrel': typeof ScoundrelRoute
   '/together': typeof TogetherRoute
@@ -151,8 +167,10 @@ export interface FileRoutesById {
   '/dead': typeof DeadRoute
   '/duel52': typeof Duel52Route
   '/emissary': typeof EmissaryRoute
+  '/imprint': typeof ImprintRoute
   '/inferno': typeof InfernoRoute
   '/loop': typeof LoopRoute
+  '/privacy': typeof PrivacyRoute
   '/regicide': typeof RegicideRoute
   '/scoundrel': typeof ScoundrelRoute
   '/together': typeof TogetherRoute
@@ -171,8 +189,10 @@ export interface FileRouteTypes {
     | '/dead'
     | '/duel52'
     | '/emissary'
+    | '/imprint'
     | '/inferno'
     | '/loop'
+    | '/privacy'
     | '/regicide'
     | '/scoundrel'
     | '/together'
@@ -189,8 +209,10 @@ export interface FileRouteTypes {
     | '/dead'
     | '/duel52'
     | '/emissary'
+    | '/imprint'
     | '/inferno'
     | '/loop'
+    | '/privacy'
     | '/regicide'
     | '/scoundrel'
     | '/together'
@@ -207,8 +229,10 @@ export interface FileRouteTypes {
     | '/dead'
     | '/duel52'
     | '/emissary'
+    | '/imprint'
     | '/inferno'
     | '/loop'
+    | '/privacy'
     | '/regicide'
     | '/scoundrel'
     | '/together'
@@ -226,8 +250,10 @@ export interface RootRouteChildren {
   DeadRoute: typeof DeadRoute
   Duel52Route: typeof Duel52Route
   EmissaryRoute: typeof EmissaryRoute
+  ImprintRoute: typeof ImprintRoute
   InfernoRoute: typeof InfernoRoute
   LoopRoute: typeof LoopRoute
+  PrivacyRoute: typeof PrivacyRoute
   RegicideRoute: typeof RegicideRoute
   ScoundrelRoute: typeof ScoundrelRoute
   TogetherRoute: typeof TogetherRoute
@@ -282,6 +308,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmissaryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/imprint': {
+      id: '/imprint'
+      path: '/imprint'
+      fullPath: '/imprint'
+      preLoaderRoute: typeof ImprintRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/inferno': {
       id: '/inferno'
       path: '/inferno'
@@ -294,6 +327,13 @@ declare module '@tanstack/react-router' {
       path: '/loop'
       fullPath: '/loop'
       preLoaderRoute: typeof LoopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/regicide': {
@@ -362,8 +402,10 @@ const rootRouteChildren: RootRouteChildren = {
   DeadRoute: DeadRoute,
   Duel52Route: Duel52Route,
   EmissaryRoute: EmissaryRoute,
+  ImprintRoute: ImprintRoute,
   InfernoRoute: InfernoRoute,
   LoopRoute: LoopRoute,
+  PrivacyRoute: PrivacyRoute,
   RegicideRoute: RegicideRoute,
   ScoundrelRoute: ScoundrelRoute,
   TogetherRoute: TogetherRoute,
