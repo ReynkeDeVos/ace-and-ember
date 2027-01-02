@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { Droplet, Hand, Heart, Shield, TrendingUp } from 'lucide-react'
-import { useState, type ReactElement } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
 
 import { CardButton } from '#/components/card-button'
 import { CardBack, CardFace } from '#/components/card-face'
@@ -770,18 +770,49 @@ const lyingText = (cards: Lain) =>
     .map(({ card }) => `, ${card ? cardName(card) : t('a hidden card', 'eine verborgene Karte')}`)
     .join('')
 
+/** A card at an ability, with what the card motion has to know about it. */
+function LaidCard({
+  card,
+  i,
+  owner,
+  seat,
+  className,
+  children,
+}: {
+  card: Card | null
+  i: number
+  /** Closed cards get their name from it. */
+  owner: string
+  seat: number
+  className: string
+  children: ReactNode
+}) {
+  const id = card?.id ?? `${owner}-${i}`
+  return (
+    <span
+      data-card={id}
+      data-from={`hand-${seat}`}
+      data-to={`seat-${seat}`}
+      data-closed={card ? undefined : ''}
+      style={travels(id)}
+      className={className}
+    >
+      {children}
+    </span>
+  )
+}
+
 /** Cards at an ability. Each covers the one before, but not its number and suit. */
 function Lying({ cards, owner, seat }: { cards: Lain; owner: string; seat: number }) {
   return (
     <span className="mt-1 flex min-h-0 w-full flex-1 flex-col short:mt-0.5">
       {cards.map(({ card, wild }, i) => (
-        <span
+        <LaidCard
           key={card?.id ?? `${owner}-${i}`}
-          data-card={card?.id ?? `${owner}-${i}`}
-          data-from={`hand-${seat}`}
-          data-to={`seat-${seat}`}
-          data-closed={card ? undefined : ''}
-          style={travels(card?.id ?? `${owner}-${i}`)}
+          card={card}
+          i={i}
+          owner={owner}
+          seat={seat}
           className={cn(
             'relative h-12 min-h-5 w-full shrink short:h-10',
             i > 0 && '-mt-5 short:-mt-3',
@@ -793,7 +824,7 @@ function Lying({ cards, owner, seat }: { cards: Lain; owner: string; seat: numbe
               {t('Any', 'Joker')}
             </span>
           )}
-        </span>
+        </LaidCard>
       ))}
     </span>
   )
@@ -804,13 +835,12 @@ function LyingFar({ cards, owner, seat }: { cards: Lain; owner: string; seat: nu
   return (
     <span className="mt-1 grid min-h-0 w-full flex-1 auto-rows-fr grid-cols-2 gap-0.5 short:mt-0.5">
       {cards.map(({ card }, i) => (
-        <span
+        <LaidCard
           key={card?.id ?? `${owner}-${i}`}
-          data-card={card?.id ?? `${owner}-${i}`}
-          data-from={`hand-${seat}`}
-          data-to={`seat-${seat}`}
-          data-closed={card ? undefined : ''}
-          style={travels(card?.id ?? `${owner}-${i}`)}
+          card={card}
+          i={i}
+          owner={owner}
+          seat={seat}
           className="relative min-h-0 min-w-0"
         >
           {!card ? (
@@ -820,7 +850,7 @@ function LyingFar({ cards, owner, seat }: { cards: Lain; owner: string; seat: nu
           ) : (
             <CardFace card={card} game="duels" />
           )}
-        </span>
+        </LaidCard>
       ))}
     </span>
   )
@@ -939,13 +969,12 @@ function AbilityField({
         {/* Across they lie below the words. Their room is kept from the start, so no row jumps later. */}
         <span className="flex min-h-0 items-end gap-1 wide:min-h-13 wide:w-full wide:flex-1 tall:max-w-3/5 tall:justify-end">
           {cards.map(({ card, wild }, i) => (
-            <span
+            <LaidCard
               key={card?.id ?? `${owner}-${i}`}
-              data-card={card?.id ?? `${owner}-${i}`}
-              data-from={`hand-${seat}`}
-              data-to={`seat-${seat}`}
-              data-closed={card ? undefined : ''}
-              style={travels(card?.id ?? `${owner}-${i}`)}
+              card={card}
+              i={i}
+              owner={owner}
+              seat={seat}
               // Upright the width is fixed, so the words beside it know how much is theirs.
               className="relative aspect-[5/7] h-full max-h-28 min-w-5 shrink tall:h-auto tall:max-h-full tall:w-10 [@media(max-height:1060px)]:tall:w-8"
             >
@@ -955,7 +984,7 @@ function AbilityField({
                   {t('Any', 'Joker')}
                 </span>
               )}
-            </span>
+            </LaidCard>
           ))}
         </span>
       </span>
@@ -963,160 +992,7 @@ function AbilityField({
   )
 }
 
-/** A hero on the play mat, with everything that counts for them: life, wounds, hand, defence and level. */
-function HeroPost({
-  tight,
-  mat,
-  fighter,
-  name,
-  active,
-  online,
-  foe = false,
-  events,
-  seat,
-  shown,
-}: Parameters<typeof FighterBar>[0] & { mat: Mat; tight: boolean }) {
-  const savings = savingsOf(fighter)
-  const ward = wardOf(fighter)
-  const { hero, level, woundCount, handCount, deckCount } = fighter
-  const life = lifeOf(fighter)
-  const happened = (type: DuelsEvent['type']) =>
-    events.some((event) => event.type === type && event.seat === seat)
-  const hurt = happened('hit')
-  const struck = events.findLast(
-    (event) => event.seat === seat && event.type === (hurt ? 'hit' : 'ward'),
-  )
-  return (
-    <SheetDrawer
-      fighter={fighter}
-      trigger={
-        <button
-          type="button"
-          data-pile={`hand-${seat}`}
-          data-holds={foe ? handCount : undefined}
-          data-draws={`seat-${seat}`}
-          data-voice={name}
-          aria-label={t(
-            `${name}: ${plainName(fighter)}, ${life} life. Show abilities`,
-            `${name}: ${plainName(fighter)}, ${life} Leben. Fähigkeiten zeigen`,
-          )}
-          className={cn(
-            'relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 rounded-card p-2 text-left transition-[filter] duration-150 hover:brightness-110',
-            mat === 'wide' ? 'min-h-0 grid-rows-[minmax(0,1fr)_auto_auto]' : 'col-span-2',
-            active ? 'bg-paper text-ink [&_[role=meter]]:bg-ink/60' : 'bg-panel',
-          )}
-        >
-          {hurt && !foe && <HitFlash key={woundCount} />}
-          {struck && (
-            <SeatGlow key={JSON.stringify(events)} n={struck.n} stopped={struck.type === 'ward'} />
-          )}
-          <span
-            key={`${woundCount} ${happened('fire') ? events.length : 0}`}
-            className={cn(
-              'relative w-22 overflow-hidden rounded-card',
-              mat === 'wide' ? 'min-h-0' : cn('row-span-3', tight ? 'h-20' : 'h-24'),
-              foe ? 'bg-night' : 'bg-light',
-              hurt ? 'animate-recoil' : happened('fire') && 'animate-lunge',
-            )}
-          >
-            <img
-              src={`/art/duels/${hero}${foe ? '-dark' : ''}.webp`}
-              alt=""
-              className={cn(
-                'absolute max-w-none',
-                foe
-                  ? 'inset-0 size-full object-cover object-[60%_30%]'
-                  : 'top-0 left-1/2 w-[125%] -translate-x-1/2',
-              )}
-            />
-          </span>
-          <span
-            className={cn(
-              'flex min-w-0 gap-0.5 text-base leading-tight',
-              mat === 'wide' ? 'flex-col' : 'flex-wrap items-baseline gap-x-3',
-            )}
-          >
-            <strong className="truncate text-lg leading-tight">
-              {online ? name : `${name}, offline`}
-            </strong>
-            <span className="truncate">{plainName(fighter)}</span>
-            {level > 0 && <span>{t(`Level ${level}`, `Stufe ${level}`)}</span>}
-            <span
-              className={cn(
-                'flex flex-wrap gap-x-3 gap-y-0.5 text-lg leading-none font-bold lining-nums',
-                mat === 'wide' ? 'mt-auto' : 'ml-auto',
-              )}
-            >
-              <Count Icon={Heart} n={life} label={t('life', 'Leben')} />
-              <Count Icon={Droplet} n={woundCount} label={t('wounds', 'Wunden')} />
-              <Count Icon={Hand} n={handCount} label={t('cards in hand', 'Karten auf der Hand')} />
-              {savings && (
-                <Count
-                  Icon={TrendingUp}
-                  n={`${savings.has}/${savings.goal}`}
-                  label={t('saved for the next level', 'gespart für die nächste Stufe')}
-                />
-              )}
-            </span>
-          </span>
-          <Pile
-            game="duels"
-            name={`seat-${seat}`}
-            empty={deckCount === 0}
-            className={cn(
-              'aspect-[5/7] self-start',
-              mat === 'wide' ? 'h-20 max-h-full' : cn('row-span-3', tight ? 'h-20' : 'h-24'),
-            )}
-          />
-          <span className={cn(mat === 'wide' ? 'col-span-3' : 'col-start-2')}>
-            {shown && shown.length > 0 ? (
-              <span
-                role="img"
-                aria-label={t(
-                  `Open hand: ${shown.map(cardName).join(', ')}`,
-                  `Offene Hand: ${shown.map(cardName).join(', ')}`,
-                )}
-                className="flex gap-0.5"
-              >
-                {sorted(shown).map((card) => (
-                  <Strip
-                    key={card.id}
-                    card={card}
-                    className="outline-1 -outline-offset-1 outline-ink/40"
-                  />
-                ))}
-              </span>
-            ) : (
-              <Meter value={life} max={DECK} label={t(`${name}: life`, `${name}: Leben`)} />
-            )}
-          </span>
-          {ward && (
-            <span
-              className={cn(
-                'flex gap-1.5 text-base leading-[1.15]',
-                mat === 'wide' ? 'col-span-3' : 'col-start-2',
-              )}
-            >
-              <Shield className="mt-px size-4.5 shrink-0" aria-hidden="true" />
-              {wardText(ward)}
-            </span>
-          )}
-        </button>
-      }
-    />
-  )
-}
-
-function FighterBar({
-  fighter,
-  name,
-  active,
-  online,
-  foe = false,
-  events,
-  seat,
-  shown,
-}: {
+interface FighterProps {
   fighter: DuelsFighter
   name: string
   active: boolean
@@ -1126,9 +1002,28 @@ function FighterBar({
   seat: number
   /** The open hand of a Nemesis. */
   shown?: readonly Card[]
+}
+
+/**
+ * What both panels of a fighter share: a touch shows the abilities, the data tells the card motion
+ * which piles lie here, and a hit shows on the portrait and around the panel.
+ */
+function FighterTrigger({
+  fighter,
+  name,
+  foe = false,
+  events,
+  seat,
+  portrait,
+  className,
+  children,
+}: Pick<FighterProps, 'fighter' | 'name' | 'foe' | 'events' | 'seat'> & {
+  /** The size and place of the portrait. */
+  portrait: string
+  className: string
+  children: ReactNode
 }) {
-  const savings = savingsOf(fighter)
-  const { hero, level, woundCount, handCount, deckCount } = fighter
+  const { hero, woundCount, handCount } = fighter
   const life = lifeOf(fighter)
   const happened = (type: DuelsEvent['type']) =>
     events.some((event) => event.type === type && event.seat === seat)
@@ -1150,10 +1045,7 @@ function FighterBar({
             `${name}: ${plainName(fighter)}, ${life} life. Show abilities`,
             `${name}: ${plainName(fighter)}, ${life} Leben. Fähigkeiten zeigen`,
           )}
-          className={cn(
-            'relative mx-3 mb-2 flex h-17 shrink-0 items-stretch gap-2.5 rounded-card pr-2 text-left short:h-11 short:gap-1.5',
-            active ? 'bg-paper text-ink' : 'bg-panel',
-          )}
+          className={className}
         >
           {hurt && !foe && <HitFlash key={woundCount} />}
           {struck && (
@@ -1162,7 +1054,8 @@ function FighterBar({
           <span
             key={`${woundCount} ${happened('fire') ? events.length : 0}`}
             className={cn(
-              'relative w-14 shrink-0 overflow-hidden rounded-card short:w-11',
+              'relative overflow-hidden rounded-card',
+              portrait,
               foe ? 'bg-night' : 'bg-light',
               hurt ? 'animate-recoil' : happened('fire') && 'animate-lunge',
             )}
@@ -1178,76 +1071,174 @@ function FighterBar({
               )}
             />
           </span>
-          <span className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-base leading-tight short:grid short:grid-cols-[minmax(0,1fr)_auto] short:content-center short:items-center">
-            <span className="flex items-baseline gap-2 short:gap-1">
-              <strong className="truncate">{online ? name : `${name}, offline`}</strong>
-              <span className="truncate text-sm">
-                <span className="short:hidden">
-                  {plainName(fighter)}
-                  {level > 0 && ', '}
-                </span>
-                {level > 0 && t(`level ${level}`, `Stufe ${level}`)}
-              </span>
-            </span>
-            <span
-              className={cn(
-                'block short:order-last short:col-span-2',
-                active && '[&_[role=meter]]:bg-ink/60',
-              )}
-            >
-              {shown && shown.length > 0 ? (
-                <span
-                  role="img"
-                  aria-label={t(
-                    `Open hand: ${shown.map(cardName).join(', ')}`,
-                    `Offene Hand: ${shown.map(cardName).join(', ')}`,
-                  )}
-                  className="flex gap-0.5"
-                >
-                  {sorted(shown).map((card) => (
-                    <Strip
-                      key={card.id}
-                      card={card}
-                      // The bar is as light as the cards while it is active.
-                      className={cn(
-                        'outline-1 -outline-offset-1 outline-ink/40',
-                        shown.length > 5 && 'px-0.5 text-sm',
-                      )}
-                    />
-                  ))}
-                </span>
-              ) : (
-                <Meter value={life} max={DECK} label={t(`${name}: life`, `${name}: Leben`)} />
-              )}
-            </span>
-            <span className="flex gap-3 text-sm leading-none font-bold lining-nums short:gap-1.5">
-              <Count Icon={Heart} n={life} label={t('life', 'Leben')} />
-              <Count Icon={Droplet} n={woundCount} label={t('wounds', 'Wunden')} />
-              {!shown?.length && (
-                <Count
-                  Icon={Hand}
-                  n={handCount}
-                  label={t('cards in hand', 'Karten auf der Hand')}
-                />
-              )}
-              {savings && savings.has > 0 && (
-                <Count
-                  Icon={TrendingUp}
-                  n={`${savings.has}/${savings.goal}`}
-                  label={t('saved for the next level', 'gespart für die nächste Stufe')}
-                />
-              )}
-            </span>
-          </span>
-          <Pile
-            game="duels"
-            name={`seat-${seat}`}
-            empty={deckCount === 0}
-            className="my-auto h-12 w-8.5 short:h-9 short:w-6.5"
-          />
+          {children}
         </button>
       }
     />
+  )
+}
+
+/** The life that is left, or the open hand of a Nemesis. */
+function LifeLine({
+  life,
+  name,
+  shown,
+  narrow = false,
+}: Pick<FighterProps, 'name' | 'shown'> & { life: number; narrow?: boolean }) {
+  if (!shown || shown.length === 0)
+    return <Meter value={life} max={DECK} label={t(`${name}: life`, `${name}: Leben`)} />
+  return (
+    <span
+      role="img"
+      aria-label={t(
+        `Open hand: ${shown.map(cardName).join(', ')}`,
+        `Offene Hand: ${shown.map(cardName).join(', ')}`,
+      )}
+      className="flex gap-0.5"
+    >
+      {sorted(shown).map((card) => (
+        <Strip
+          key={card.id}
+          card={card}
+          // The panel is as light as the cards while it is active.
+          className={cn(
+            'outline-1 -outline-offset-1 outline-ink/40',
+            narrow && shown.length > 5 && 'px-0.5 text-sm',
+          )}
+        />
+      ))}
+    </span>
+  )
+}
+
+/** A hero on the play mat, with everything that counts for them: life, wounds, hand, defence and level. */
+function HeroPost({ tight, mat, ...props }: FighterProps & { mat: Mat; tight: boolean }) {
+  const { fighter, name, active, online, seat, shown } = props
+  const savings = savingsOf(fighter)
+  const ward = wardOf(fighter)
+  const { level, woundCount, handCount, deckCount } = fighter
+  const life = lifeOf(fighter)
+  return (
+    <FighterTrigger
+      {...props}
+      portrait={cn('w-22', mat === 'wide' ? 'min-h-0' : cn('row-span-3', tight ? 'h-20' : 'h-24'))}
+      className={cn(
+        'relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 rounded-card p-2 text-left transition-[filter] duration-150 hover:brightness-110',
+        mat === 'wide' ? 'min-h-0 grid-rows-[minmax(0,1fr)_auto_auto]' : 'col-span-2',
+        active ? 'bg-paper text-ink [&_[role=meter]]:bg-ink/60' : 'bg-panel',
+      )}
+    >
+      <span
+        className={cn(
+          'flex min-w-0 gap-0.5 text-base leading-tight',
+          mat === 'wide' ? 'flex-col' : 'flex-wrap items-baseline gap-x-3',
+        )}
+      >
+        <strong className="truncate text-lg leading-tight">
+          {online ? name : `${name}, offline`}
+        </strong>
+        <span className="truncate">{plainName(fighter)}</span>
+        {level > 0 && <span>{t(`Level ${level}`, `Stufe ${level}`)}</span>}
+        <span
+          className={cn(
+            'flex flex-wrap gap-x-3 gap-y-0.5 text-lg leading-none font-bold lining-nums',
+            mat === 'wide' ? 'mt-auto' : 'ml-auto',
+          )}
+        >
+          <Count Icon={Heart} n={life} label={t('life', 'Leben')} />
+          <Count Icon={Droplet} n={woundCount} label={t('wounds', 'Wunden')} />
+          <Count Icon={Hand} n={handCount} label={t('cards in hand', 'Karten auf der Hand')} />
+          {savings && (
+            <Count
+              Icon={TrendingUp}
+              n={`${savings.has}/${savings.goal}`}
+              label={t('saved for the next level', 'gespart für die nächste Stufe')}
+            />
+          )}
+        </span>
+      </span>
+      <Pile
+        game="duels"
+        name={`seat-${seat}`}
+        empty={deckCount === 0}
+        className={cn(
+          'aspect-[5/7] self-start',
+          mat === 'wide' ? 'h-20 max-h-full' : cn('row-span-3', tight ? 'h-20' : 'h-24'),
+        )}
+      />
+      <span className={cn(mat === 'wide' ? 'col-span-3' : 'col-start-2')}>
+        <LifeLine life={life} name={name} shown={shown} />
+      </span>
+      {ward && (
+        <span
+          className={cn(
+            'flex gap-1.5 text-base leading-[1.15]',
+            mat === 'wide' ? 'col-span-3' : 'col-start-2',
+          )}
+        >
+          <Shield className="mt-px size-4.5 shrink-0" aria-hidden="true" />
+          {wardText(ward)}
+        </span>
+      )}
+    </FighterTrigger>
+  )
+}
+
+function FighterBar(props: FighterProps) {
+  const { fighter, name, active, online, seat, shown } = props
+  const savings = savingsOf(fighter)
+  const { level, woundCount, handCount, deckCount } = fighter
+  const life = lifeOf(fighter)
+  return (
+    <FighterTrigger
+      {...props}
+      portrait="w-14 shrink-0 short:w-11"
+      className={cn(
+        'relative mx-3 mb-2 flex h-17 shrink-0 items-stretch gap-2.5 rounded-card pr-2 text-left short:h-11 short:gap-1.5',
+        active ? 'bg-paper text-ink' : 'bg-panel',
+      )}
+    >
+      <span className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-base leading-tight short:grid short:grid-cols-[minmax(0,1fr)_auto] short:content-center short:items-center">
+        <span className="flex items-baseline gap-2 short:gap-1">
+          <strong className="truncate">{online ? name : `${name}, offline`}</strong>
+          <span className="truncate text-sm">
+            <span className="short:hidden">
+              {plainName(fighter)}
+              {level > 0 && ', '}
+            </span>
+            {level > 0 && t(`level ${level}`, `Stufe ${level}`)}
+          </span>
+        </span>
+        <span
+          className={cn(
+            'block short:order-last short:col-span-2',
+            active && '[&_[role=meter]]:bg-ink/60',
+          )}
+        >
+          <LifeLine life={life} name={name} shown={shown} narrow />
+        </span>
+        <span className="flex gap-3 text-sm leading-none font-bold lining-nums short:gap-1.5">
+          <Count Icon={Heart} n={life} label={t('life', 'Leben')} />
+          <Count Icon={Droplet} n={woundCount} label={t('wounds', 'Wunden')} />
+          {!shown?.length && (
+            <Count Icon={Hand} n={handCount} label={t('cards in hand', 'Karten auf der Hand')} />
+          )}
+          {savings && savings.has > 0 && (
+            <Count
+              Icon={TrendingUp}
+              n={`${savings.has}/${savings.goal}`}
+              label={t('saved for the next level', 'gespart für die nächste Stufe')}
+            />
+          )}
+        </span>
+      </span>
+      <Pile
+        game="duels"
+        name={`seat-${seat}`}
+        empty={deckCount === 0}
+        className="my-auto h-12 w-8.5 short:h-9 short:w-6.5"
+      />
+    </FighterTrigger>
   )
 }
 function Count({ Icon, n, label }: { Icon: typeof Heart; n: number | string; label: string }) {
