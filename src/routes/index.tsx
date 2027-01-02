@@ -38,7 +38,9 @@ import { setScene } from '#/lib/music'
 import { useRun } from '#/lib/phone-runs'
 import { useProfile, type Profile } from '#/lib/profile'
 
+// Only the phone knows its language and the game it played last.
 export const Route = createFileRoute('/')({
+  ssr: false,
   loader: () => ({ front: lastGame() }),
   component: Home,
 })

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { shownOf, timeToShow } from '#/games/follow'
 import {
+  noTablesToday,
   serverMessageSchema,
   type ClientMessage,
   type ServerMessage,
@@ -52,12 +53,34 @@ export function useTable(code: string, name: string): TableConnection {
     let latest: TableState | null = null
     let retry: ReturnType<typeof setTimeout> | undefined
     let queue = Promise.resolve()
+    /** Somebody ended the game here, and what was still to be shown of it is dropped. */
+    let ended = 0
+    /** Counts the games, so words from one never come up in the next. */
+    let round = 0
+    let over = false
+    /** Ends the time that a move is given. */
+    let hurry = () => {}
+    const pause = (time: number) =>
+      new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, time)
+        hurry = () => {
+          clearTimeout(timer)
+          resolve()
+        }
+      })
 
     /** The next move of somebody else waits until everybody has their cards. */
-    async function show(message: Exclude<ServerMessage, { type: 'closed' | 'said' }>) {
+    async function show(
+      message: Exclude<ServerMessage, { type: 'closed' | 'said' }>,
+      ws: WebSocket,
+      came: number,
+    ) {
+      // After the phone was locked there is a new socket, and it brings the whole table at once.
+      const isStale = () =>
+        done || socket.current !== ws || (message.type === 'state' && message.rev < ended)
       const own = acted.current
       if (!own) await whenDealt()
-      if (done) return
+      if (isStale()) return
       if (message.type === 'refused') {
         acted.current = false
         setRefusal(message.reason)
@@ -68,6 +91,11 @@ export function useTable(code: string, name: string): TableConnection {
         if (!message.game) setSaid(null)
         const across =
           latest !== null && latest.rev !== message.rev && isAcross(latest.game, message.game)
+        const early = came + message.wait - performance.now()
+        if (!across && early > 0 && document.visibilityState === 'visible') {
+          await pause(early)
+        }
+        if (isStale()) return
         if (!across) setRefusal(null)
         // Coming to a running table is not a move.
         const moved = latest !== null && latest.rev !== message.rev && !across
@@ -87,14 +115,10 @@ export function useTable(code: string, name: string): TableConnection {
             : null
         if (shown) {
           withCardMotion(() => setSpot({ shown, before: old, after: message.game }))
-          await new Promise<void>((resolve) => {
-            const timer = setTimeout(resolve, timeToShow(shown))
-            skip.current = () => {
-              clearTimeout(timer)
-              resolve()
-            }
-          })
-          if (done) return
+          const looked = pause(timeToShow(shown))
+          skip.current = hurry
+          await looked
+          if (isStale()) return setSpot(null)
         }
         const change = () => {
           setSpot(null)
@@ -118,6 +142,8 @@ export function useTable(code: string, name: string): TableConnection {
       url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
       const ws = new WebSocket(url)
       socket.current = ws
+      // What the old socket still had to show is dropped.
+      hurry()
       answered = true
       ws.addEventListener('open', () => {
         failures = 0
@@ -129,23 +155,55 @@ export function useTable(code: string, name: string): TableConnection {
         answered = true
         if (event.data === 'pong') return
         const message = serverMessageSchema.safeParse(JSON.parse(String(event.data))).data
+        const came = performance.now()
         if (message?.type === 'closed') {
           done = true
           setClosed(message.reason)
-        } else if (message?.type === 'said')
+        } else if (message?.type === 'said') {
+          const spokenIn = round
           // Words hold up no move.
-          void queue.then(whenDealt).then(() => !done && latest?.game && setSaid(message.said))
-        else if (message)
+          void Promise.all([queue, new Promise((resolve) => setTimeout(resolve, message.wait))])
+            .then(whenDealt)
+            .then(
+              () =>
+                !done &&
+                socket.current === ws &&
+                spokenIn === round &&
+                latest?.game &&
+                !isOver(latest.game) &&
+                setSaid(message.said),
+            )
+        } else if (message) {
+          if (message.type === 'state') {
+            if (!message.game) {
+              ended = message.rev
+              hurry()
+            }
+            const overNow = !!message.game && isOver(message.game)
+            if (!message.game || (over && !overNow)) round += 1
+            over = overNow
+          }
           // One broken message must not stop the ones after it.
-          queue = queue.then(() => show(message)).catch(reportError)
+          queue = queue.then(() => show(message, ws, came)).catch(reportError)
+        }
       })
       ws.addEventListener('close', () => {
         if (socket.current !== ws) return
         setOnline(false)
         if (done) return
         failures += 1
+        // A socket does not say why it was refused. A plain request does.
+        if (failures === 3) void askWhy()
         retry = setTimeout(connect, Math.min(8000, 400 * 2 ** failures))
       })
+    }
+
+    async function askWhy() {
+      const response = await fetch('/api/tables').catch(() => null)
+      if (response?.status !== 429 || done) return
+      done = true
+      clearTimeout(retry)
+      setClosed(noTablesToday())
     }
 
     function reconnect() {

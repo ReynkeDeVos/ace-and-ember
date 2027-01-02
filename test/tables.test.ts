@@ -23,6 +23,7 @@ test.each(duels)('a table for %s runs with what the network and the storage carr
     const message = {
       type: 'state',
       rev: i,
+      wait: 0,
       me: seat,
       seats: [],
       level: 'easy',

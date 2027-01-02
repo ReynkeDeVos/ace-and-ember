@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { LEVELS } from '#/bots/levels'
+import { t } from '#/lib/language'
 
 import { TABLE_GAMES } from './catalog'
 
@@ -55,6 +56,8 @@ export type ClientMessage = z.infer<typeof clientMessageSchema>
 export const tableStateSchema = z.object({
   type: z.literal('state'),
   rev: z.int(),
+  /** Milliseconds until the phones show this. The moves of computers come early, and all show them together. */
+  wait: z.number().default(0),
   me: z.int(),
   seats: z.array(z.object({ name: z.string(), online: z.boolean(), computer: z.boolean() })),
   level: z.enum(LEVELS),
@@ -76,8 +79,19 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   /** The move was refused. The table goes on. */
   z.object({ type: z.literal('refused'), reason: z.string() }),
   /** Computer players say something, the same for everybody. */
-  z.object({ type: z.literal('said'), said: z.array(saidSchema) }),
+  z.object({
+    type: z.literal('said'),
+    said: z.array(saidSchema),
+    /** Milliseconds until everybody hears it. */
+    wait: z.number().default(0),
+  }),
   /** This phone cannot sit here. The client stops reconnecting. */
   z.object({ type: z.literal('closed'), reason: z.string() }),
 ])
+/** For when the free share of the day is used up. Everything without a shared table still works. */
+export const noTablesToday = () =>
+  t(
+    'All shared tables are taken for today. Come back tomorrow, or play with the computer now.',
+    'Alle gemeinsamen Tische sind für heute vergeben. Komm morgen wieder, oder spiel jetzt mit dem Computer.',
+  )
 export type ServerMessage = z.infer<typeof serverMessageSchema>

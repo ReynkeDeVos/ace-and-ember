@@ -13,7 +13,11 @@ export default defineConfig({
   plugins: [
     cloudflare({ viteEnvironment: { name: 'ssr' } }),
     tailwindcss(),
-    tanstackStart(),
+    // One finished page for every address. Cloudflare hands it out for free, without the Worker.
+    tanstackStart({
+      spa: { prerender: { outputPath: '/index.html' } },
+      prerender: { enabled: true, crawlLinks: false, autoSubfolderIndex: false },
+    }),
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     redact(),

@@ -3,14 +3,14 @@ import { useSyncExternalStore } from 'react'
 export const LANGUAGES = ['en', 'de'] as const
 export type Language = (typeof LANGUAGES)[number]
 
-/** Kept in a cookie, so the server already writes the page in the right language. */
+/** Kept in a cookie, because the server speaks as well: at a shared table. */
 const COOKIE = 'language'
 const COOKIE_AGE = 400 * 24 * 60 * 60
 
 const isLanguage = (value: unknown): value is Language =>
   LANGUAGES.some((language) => language === value)
 
-/** The server writes the language into the page, so both always agree. */
+/** `CHOOSE_LANGUAGE` writes it into the page before anything is drawn. */
 let current = (): Language =>
   typeof document !== 'undefined' && document.documentElement.lang === 'de' ? 'de' : 'en'
 /** The server speaks with many people at once and looks up the language of each request. */
@@ -37,6 +37,12 @@ export function languageOf(headers: Headers): Language {
   if (isLanguage(chosen)) return chosen
   return /^de\b/i.test(headers.get('accept-language') ?? '') ? 'de' : 'en'
 }
+
+/**
+ * Everybody gets the same file, so the page itself finds out what to speak, by the same rule as
+ * `languageOf`. It runs in the head, before the first text.
+ */
+export const CHOOSE_LANGUAGE = `document.documentElement.lang=/(?:^|; )${COOKIE}=(en|de)(?:;|$)/.exec(document.cookie)?.[1]??(/^de\\b/i.test(navigator.language)?'de':'en')`
 
 /** Texts outside a function. They are built once for each language, when somebody first reads them. */
 export function spoken<T>(build: () => T): () => T {

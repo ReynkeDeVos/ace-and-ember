@@ -7,6 +7,7 @@ import { TRACKS } from '#/lib/music'
 import { SOUND_SOURCES } from '#/lib/sound'
 
 export const Route = createFileRoute('/credits')({
+  ssr: false,
   head: () => ({
     meta: [{ title: t('Credits and data | Ace & Ember', 'Quellen und Daten | Ace & Ember') }],
   }),
@@ -195,8 +196,8 @@ function Credits() {
       <h2 className="mt-8 text-3xl">{t('Your data', 'Deine Daten')}</h2>
       <p className="mt-3 text-lg">
         {t(
-          'Your games, records and table name are stored on this phone. A copy is kept on the server under a random number in a cookie, so nothing is lost when the browser cleans up. Other cookies remember the language and the game played last. There is no account and no tracking.',
-          'Deine Spiele, Rekorde und dein Name am Tisch liegen auf diesem Handy. Eine Kopie liegt auf dem Server unter einer Zufallszahl in einem Cookie, damit nichts verloren geht, wenn der Browser aufräumt. Weitere Cookies merken sich die Sprache und das zuletzt gespielte Spiel. Es gibt kein Konto und kein Tracking.',
+          'Your games, records and table name are stored on this phone. A cookie keeps a copy of your records, name and settings, so they are not lost when the browser cleans up. An unfinished game has no copy. Copies that were kept on the server before delete themselves within 400 days. Other cookies remember the language and the game played last. There is no account and no tracking.',
+          'Deine Spiele, Rekorde und dein Name am Tisch liegen auf diesem Handy. Ein Cookie behält eine Kopie deiner Rekorde, deines Namens und deiner Einstellungen, damit sie nicht verloren gehen, wenn der Browser aufräumt. Ein angefangenes Spiel hat keine Kopie. Kopien, die früher auf dem Server lagen, löschen sich innerhalb von 400 Tagen selbst. Weitere Cookies merken sich die Sprache und das zuletzt gespielte Spiel. Es gibt kein Konto und kein Tracking.',
         )}
       </p>
     </main>
