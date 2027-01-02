@@ -150,7 +150,7 @@ export class RegicideTable extends DurableObject<Env> {
     const table = this.#load()
     if (table?.until && Date.now() < table.until)
       return computerTurn(table)
-        ? this.#moveComputers(true)
+        ? this.#moveComputers(true).catch(this.#pause)
         : this.ctx.storage.setAlarm(table.until)
     for (const ws of this.ctx.getWebSockets()) ws.close(1000, 'This table was closed.')
     await this.ctx.storage.deleteAll()
@@ -207,15 +207,15 @@ export class RegicideTable extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client })
   }
 
-  override async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer) {
-    try {
-      await speaking(attachmentOf(ws).language, () => this.#receive(ws, data))
-    } catch (error) {
-      if (!isUsedUp(error)) throw error
-      // Nobody can go on today, so nobody is left waiting. The table is still there tomorrow.
-      for (const each of this.ctx.getWebSockets())
-        speaking(attachmentOf(each).language, () => this.#turnAway(each, noTablesToday()))
-    }
+  override webSocketMessage(ws: WebSocket, data: string | ArrayBuffer) {
+    return speaking(attachmentOf(ws).language, () => this.#receive(ws, data)).catch(this.#pause)
+  }
+
+  /** Nobody can go on today, so nobody is left waiting. The table is still there tomorrow. */
+  #pause = (error: unknown) => {
+    if (!isUsedUp(error)) throw error
+    for (const ws of this.ctx.getWebSockets())
+      speaking(attachmentOf(ws).language, () => this.#turnAway(ws, noTablesToday()))
   }
 
   async #receive(ws: WebSocket, data: string | ArrayBuffer) {

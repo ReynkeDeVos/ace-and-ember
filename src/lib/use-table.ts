@@ -156,12 +156,20 @@ export function useTable(code: string, name: string): TableConnection {
         if (message?.type === 'closed') {
           done = true
           setClosed(message.reason)
-        } else if (message?.type === 'said')
+        } else if (message?.type === 'said') {
+          const game = ended
           // Words hold up no move.
           void Promise.all([queue, new Promise((resolve) => setTimeout(resolve, message.wait))])
             .then(whenDealt)
-            .then(() => !done && socket.current === ws && latest?.game && setSaid(message.said))
-        else if (message) {
+            .then(
+              () =>
+                !done &&
+                socket.current === ws &&
+                game === ended &&
+                latest?.game &&
+                setSaid(message.said),
+            )
+        } else if (message) {
           if (message.type === 'state' && !message.game) {
             ended = message.rev
             hurry()
