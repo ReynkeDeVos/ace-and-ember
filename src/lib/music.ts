@@ -89,12 +89,15 @@ function player() {
   return audio
 }
 
+/** A track that did not load is asked for again once there is a connection. */
+const hasFailed = () => !!audio?.error && navigator.onLine
+
 function start() {
   const list = TRACKS[scene]
   const next = list[index % list.length]
   if (!next) return
   const element = player()
-  if (playing !== next) element.src = next.file
+  if (playing !== next || hasFailed()) element.src = next.file
   else if (element.ended) element.currentTime = 0
   playing = next
   tries += 1
@@ -146,7 +149,8 @@ export function nextTrack() {
 
 function resume() {
   if (hushed) return
-  if (getProfile().music && document.visibilityState === 'visible' && player().paused) start()
+  if (!getProfile().music || document.visibilityState !== 'visible') return
+  if (player().paused || hasFailed()) start()
 }
 
 export function hushMusic() {
