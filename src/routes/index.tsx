@@ -192,12 +192,24 @@ function Home() {
         data-game="home"
         className="col-span-full mx-auto w-full max-w-lg px-5 pt-2 pb-safe sm:max-w-240"
       >
-        <Link
-          to="/credits"
-          className="flex min-h-12 items-center text-lg underline decoration-paper/50 underline-offset-4 hover:decoration-current"
-        >
-          {t('Credits and data', 'Quellen und Daten')}
-        </Link>
+        <ul className="flex flex-wrap gap-x-6">
+          {(
+            [
+              ['/imprint', t('Imprint', 'Impressum')],
+              ['/privacy', t('Privacy', 'Datenschutz')],
+              ['/credits', t('Credits', 'Quellen')],
+            ] as const
+          ).map(([to, name]) => (
+            <li key={to}>
+              <Link
+                to={to}
+                className="flex min-h-12 items-center text-lg underline decoration-paper/50 underline-offset-4 hover:decoration-current"
+              >
+                {name}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </footer>
     </main>
   )

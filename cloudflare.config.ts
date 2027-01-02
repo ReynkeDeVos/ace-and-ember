@@ -11,7 +11,8 @@ export default defineConfig({
     // The Worker only answers /api. Pages are finished files, and they keep coming when the free
     // requests of the day are used up.
     assets: { notFoundHandling: 'single-page-application' },
-    observability: { enabled: true },
+    // Only errors are kept. A log of every request would hold addresses of visitors.
+    observability: { enabled: true, logs: { invocationLogs: false } },
     exports: {
       RegicideTable: exports.durableObject({ storage: 'sqlite' }),
       Vault: exports.durableObject({ storage: 'sqlite' }),
