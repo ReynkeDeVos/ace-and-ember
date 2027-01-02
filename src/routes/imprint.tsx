@@ -15,7 +15,7 @@ export const Route = createFileRoute('/imprint')({
 function Imprint() {
   return (
     <TextPage title={t('Imprint', 'Impressum')}>
-      <Section title={t('Who runs this site', 'Angaben nach § 5 DDG und § 18 MStV')}>
+      <Section title={t('Who runs this site', 'Wer diese Seite betreibt')}>
         <Operator />
       </Section>
       <Section title={t('About this site', 'Über diese Seite')}>

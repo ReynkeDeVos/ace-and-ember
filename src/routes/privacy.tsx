@@ -75,8 +75,8 @@ function Privacy() {
           </li>
           <li>
             {t(
-              'vault: a copy of your records, name, settings and that random number, for 400 days. It brings them back when your browser has cleared its storage. The server only reads it for that and does not keep it.',
-              'vault: eine Kopie deiner Rekorde, deines Namens, deiner Einstellungen und der Zufallszahl, 400 Tage. Sie bringt alles zurück, wenn dein Browser seinen Speicher geleert hat. Der Server liest sie nur dafür und behält sie nicht.',
+              'vault: a copy of your records, name, settings and that random number, for 400 days. It brings them back when your browser has cleared its storage. The server sets it when something changes and reads it back for that, but does not store it.',
+              'vault: eine Kopie deiner Rekorde, deines Namens, deiner Einstellungen und der Zufallszahl, 400 Tage. Sie bringt alles zurück, wenn dein Browser seinen Speicher geleert hat. Der Server setzt sie, wenn sich etwas ändert, und liest sie dafür wieder aus, speichert sie aber nicht.',
             )}
           </li>
         </ul>
@@ -105,8 +105,8 @@ function Privacy() {
         </p>
         <p>
           {t(
-            'Without this nobody could play together (Art. 6(1)(b) GDPR). A table is deleted at the latest 14 days after it was last used.',
-            'Ohne das könnte niemand zusammen spielen (Art. 6 Abs. 1 lit. b DSGVO). Ein Tisch wird spätestens 14 Tage nach der letzten Nutzung gelöscht.',
+            'Without this nobody could play together (Art. 6(1)(b) GDPR). A table is normally deleted at the latest 14 days after it was last used.',
+            'Ohne das könnte niemand zusammen spielen (Art. 6 Abs. 1 lit. b DSGVO). Ein Tisch wird in der Regel spätestens 14 Tage nach der letzten Nutzung gelöscht.',
           )}
         </p>
       </Section>
@@ -114,8 +114,8 @@ function Privacy() {
       <Section title={t('When you write to us', 'Wenn du uns schreibst')}>
         <p>
           {t(
-            'We use your message and your address only to answer you, and delete them when they are no longer needed (Art. 6(1)(f) GDPR).',
-            'Wir nutzen deine Nachricht und deine Adresse nur, um dir zu antworten, und löschen sie, wenn sie nicht mehr gebraucht werden (Art. 6 Abs. 1 lit. f DSGVO).',
+            'We use your message and your email address only to answer you, and delete them when they are no longer needed (Art. 6(1)(f) GDPR).',
+            'Wir nutzen deine Nachricht und deine E-Mail-Adresse nur, um dir zu antworten, und löschen sie, wenn sie nicht mehr gebraucht werden (Art. 6 Abs. 1 lit. f DSGVO).',
           )}
         </p>
       </Section>
