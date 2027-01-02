@@ -116,8 +116,6 @@ function Table({ code, name }: { code: string; name: string }) {
   )
 }
 
-/** Every game says in its view whether it is over. */
-
 function Playing({
   state,
   spot,

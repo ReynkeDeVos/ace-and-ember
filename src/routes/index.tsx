@@ -11,7 +11,7 @@ import { PaperEdge } from '#/components/paper-edge'
 import { PlayButton } from '#/components/play-button'
 import { describeScore } from '#/games/best-score'
 import { ROYALS, royalsWon } from '#/games/capture'
-import { cardName } from '#/games/cards'
+import { cardName, type AnyCard } from '#/games/cards'
 import {
   GAME_INFO,
   GAMES,
@@ -47,43 +47,32 @@ export const Route = createFileRoute('/')({
 const bestOf = (best: number | null, what: string = t('Best score', 'Bestes Ergebnis')) =>
   best === null ? null : `${what} ${best}`
 
+/** Regicide and Inferno: the enemy of the running game, or else the best one so far. */
+function royalStatus<C extends AnyCard>(
+  run: { enemy: C; damage: number } | null,
+  health: (enemy: C) => number,
+  best: number | null,
+  enemies: number,
+): string | null {
+  if (run) {
+    const [name, all] = [cardName(run.enemy), health(run.enemy)]
+    return t(
+      `${name}, ${all - run.damage} of ${all} health left`,
+      `${name}, noch ${all - run.damage} von ${all} Leben`,
+    )
+  }
+  return best === null
+    ? null
+    : t(`Best: ${describeScore(best, enemies)}`, `Bestes Ergebnis: ${describeScore(best, enemies)}`)
+}
+
 /** What is going on in a game right now: the running game first, then the record. */
 function statusOf(game: GameId, { saves, records }: Profile): string | null {
   switch (game) {
-    case 'regicide': {
-      const { enemy, damage } = saves.regicide ?? {}
-      if (enemy) {
-        const health = healthOf(enemy)
-        return t(
-          `${cardName(enemy)}, ${health - (damage ?? 0)} of ${health} health left`,
-          `${cardName(enemy)}, noch ${health - (damage ?? 0)} von ${health} Leben`,
-        )
-      }
-      const { best } = records.regicide
-      return best === null
-        ? null
-        : t(
-            `Best: ${describeScore(best, ENEMIES)}`,
-            `Bestes Ergebnis: ${describeScore(best, ENEMIES)}`,
-          )
-    }
-    case 'inferno': {
-      const { enemy, damage } = saves.inferno ?? {}
-      if (enemy) {
-        const health = infernoHealth(enemy)
-        return t(
-          `${cardName(enemy)}, ${health - (damage ?? 0)} of ${health} health left`,
-          `${cardName(enemy)}, noch ${health - (damage ?? 0)} von ${health} Leben`,
-        )
-      }
-      const { best } = records.inferno
-      return best === null
-        ? null
-        : t(
-            `Best: ${describeScore(best, INFERNO_ENEMIES)}`,
-            `Bestes Ergebnis: ${describeScore(best, INFERNO_ENEMIES)}`,
-          )
-    }
+    case 'regicide':
+      return royalStatus(saves.regicide, healthOf, records.regicide.best, ENEMIES)
+    case 'inferno':
+      return royalStatus(saves.inferno, infernoHealth, records.inferno.best, INFERNO_ENEMIES)
     case 'scoundrel': {
       const run = saves.scoundrel
       if (run)

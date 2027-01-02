@@ -3,6 +3,7 @@ import { BANNER_POWERS, HERO_POWERS, ROLES } from '#/games/duel52'
 import { spoken, t } from '#/lib/language'
 
 import { CardRules, Part, SuitRule } from './rules-parts'
+import { textLink } from './text-page'
 
 const RANKS = spoken(() => [
   t('Ace', 'Ass'),
@@ -21,6 +22,26 @@ const RANKS = spoken(() => [
 ])
 const listed = (rules: Record<number, string>) =>
   RANKS().map((name, i) => [name, rules[i + 1] ?? ''] as const)
+
+/** Duel 52 and Cuttle have the same long cup. */
+function LongCup() {
+  return (
+    <p>
+      {t(
+        <>
+          <strong>Long cup:</strong> only a second loss puts you out. The losers play on among
+          themselves, and the best of them comes back into the final. If the other one loses there
+          for the first time, one last duel decides.
+        </>,
+        <>
+          <strong>Langer Pokal:</strong> Erst nach zwei Niederlagen scheidest du aus. Alle mit einer
+          Niederlage spielen untereinander um den zweiten Finalplatz. Verliert die bisher
+          ungeschlagene Seite im Finale, entscheidet ein letztes Duell.
+        </>,
+      )}
+    </p>
+  )
+}
 
 export function Duel52Rules() {
   return (
@@ -166,20 +187,7 @@ export function Duel52Rules() {
             'Zu viert könnt ihr auch einen Pokal aus normalen Duellen zu zweit spielen. Zwei Duelle laufen gleichzeitig. Wer gewinnt, kommt ins Finale. Ein Unentschieden wird wiederholt.',
           )}
         </p>
-        <p>
-          {t(
-            <>
-              <strong>Long cup:</strong> only a second loss puts you out. The losers play on among
-              themselves, and the best of them comes back into the final. If the other one loses
-              there for the first time, one last duel decides.
-            </>,
-            <>
-              <strong>Langer Pokal:</strong> Erst nach zwei Niederlagen scheidest du aus. Alle mit
-              einer Niederlage spielen untereinander um den zweiten Finalplatz. Verliert die bisher
-              ungeschlagene Seite im Finale, entscheidet ein letztes Duell.
-            </>,
-          )}
-        </p>
+        <LongCup />
       </Part>
       <Part title={t('Heroes', 'Helden')}>
         <p>
@@ -473,20 +481,7 @@ export function CuttleRules() {
             </>,
           )}
         </p>
-        <p>
-          {t(
-            <>
-              <strong>Long cup:</strong> only a second loss puts you out. The losers play on among
-              themselves, and the best of them comes back into the final. If the other one loses
-              there for the first time, one last duel decides.
-            </>,
-            <>
-              <strong>Langer Pokal:</strong> Erst nach zwei Niederlagen scheidest du aus. Alle mit
-              einer Niederlage spielen untereinander um den zweiten Finalplatz. Verliert die bisher
-              ungeschlagene Seite im Finale, entscheidet ein letztes Duell.
-            </>,
-          )}
-        </p>
+        <LongCup />
       </Part>
       <Part title={t('Origin', 'Herkunft')}>
         <p>
@@ -978,6 +973,17 @@ export function CollapsiRules() {
   )
 }
 
+const postmark = (
+  <a
+    href="https://www.postmarkgames.com/52-duels"
+    target="_blank"
+    rel="noreferrer"
+    className={textLink}
+  >
+    Postmark Games
+  </a>
+)
+
 export function DuelsRules() {
   return (
     <>
@@ -1122,29 +1128,11 @@ export function DuelsRules() {
           {t(
             <>
               The rules are by Matthew Dunstan and Rory Muldoon. The six heroes here are our own.
-              The original ones are printed sheets that you can buy from{' '}
-              <a
-                href="https://www.postmarkgames.com/52-duels"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-11 items-center font-bold underline decoration-paper/50 underline-offset-4 hover:decoration-current"
-              >
-                Postmark Games
-              </a>
-              .
+              The original ones are printed sheets that you can buy from {postmark}.
             </>,
             <>
               Die Regeln sind von Matthew Dunstan und Rory Muldoon. Die sechs Helden hier sind
-              unsere eigenen. Die Originale bekommst du als Druckbögen bei{' '}
-              <a
-                href="https://www.postmarkgames.com/52-duels"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-11 items-center font-bold underline decoration-paper/50 underline-offset-4 hover:decoration-current"
-              >
-                Postmark Games
-              </a>
-              .
+              unsere eigenen. Die Originale bekommst du als Druckbögen bei {postmark}.
             </>,
           )}
         </p>
