@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { cn } from 'cn'
 import { GraduationCap } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 
@@ -353,15 +352,7 @@ function Graduation({ lesson, onRepeat }: { lesson: Lesson; onRepeat: () => void
           topic === 'base' ? GAME_INFO[game].name : `${GAME_INFO[game].name}: ${nameOf(lesson)}`
         }
         actions={
-          <div
-            className={cn(
-              'contents',
-              // Three in a row are too narrow for a phone.
-              isSolo(game) &&
-                isTableGame(game) &&
-                'max-sm:col-span-full max-sm:grid max-sm:grid-cols-2 max-sm:gap-3 max-sm:px-0! max-sm:*:px-2 max-sm:*:last:col-span-2',
-            )}
-          >
+          <>
             {topic === 'nemesis' ? (
               <Link
                 to="/computer/$game"
@@ -397,7 +388,7 @@ function Graduation({ lesson, onRepeat }: { lesson: Lesson; onRepeat: () => void
                 {t('Other lessons', 'Andere Lektionen')}
               </LearnButton>
             )}
-          </div>
+          </>
         }
       >
         {count > 1 && (

@@ -192,7 +192,7 @@ function Out({
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="flex min-h-11 items-center gap-1.5 font-bold underline decoration-paper/50 underline-offset-4 hover:decoration-current"
+      className="flex min-h-11 items-center gap-1.5 font-bold whitespace-nowrap underline decoration-paper/50 underline-offset-4 hover:decoration-current"
     >
       {about && <span className="sr-only">{about}: </span>}
       <span>
