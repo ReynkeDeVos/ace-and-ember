@@ -83,6 +83,9 @@ test('after a Jester a computer waits for the people and heeds them', () => {
   expect(play(asked([null, 'ready', null, 'ready']), 2)).toMatchObject(goes(1))
   expect(play(asked(['pass', null, null, null]), 0)).toMatchObject(goes(2))
   expect(play(asked(['pass', null, null, null]), 3)).toMatchObject(goes(3))
+  // A person who chooses is free, whatever a computer would like.
+  const people = four('regicide', 3)
+  expect(people.play(asked([null, null, null, 'ready']), 2, choose(0))).toMatchObject(goes(0))
   // The chooser has no cards and the other computer would rather not, so the silent person goes.
   const stuck = asked(['pass', null, null, 'pass'])
   stuck.hands[2] = []
@@ -99,9 +102,9 @@ test('only whoever is asked after a Jester can answer', () => {
   expect(company.signal(state, 2, 'ready'), 'it chooses').toBeNull()
   expect(company.signal(createRegicide(1, 4), 1, 'ready'), 'nobody is asked').toBeNull()
   // The answers of all are said at once.
-  const words = company.words([state, asked([null, 'pass', null, 'ready'])], 2)
+  const words = company.words([state, asked([null, null, null, 'ready'])], 2)
   expect(words.all).toBe(true)
-  expect(words.remarks.map(({ seat }) => seat)).toEqual([1, 3])
+  expect(words.remarks.map(({ seat }) => seat)).toEqual([3])
 })
 
 // The states are typed where they are made, and each game only meets its own.
