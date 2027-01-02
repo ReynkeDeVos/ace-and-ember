@@ -774,7 +774,9 @@ function Helpers({
       dim={playing && !choice.fits(card)}
       disabled={disabled || !playing}
       onClick={() => choice.toggle(card)}
-      className={mat ? 'aspect-[5/7] h-full min-w-[44px] shrink' : 'h-full w-11 min-w-[44px]'}
+      className={
+        mat ? 'aspect-[5/7] max-h-full max-w-15.5 min-w-[44px] flex-1' : 'h-full w-11 min-w-[44px]'
+      }
     />
   ))
   if (mat)
@@ -787,7 +789,7 @@ function Helpers({
       >
         <div className="flex h-22 min-h-0 items-center gap-1.5">
           {dealt && helpers}
-          <span className="flex-1" />
+          <span className="w-4" />
           {dealt && jesters}
         </div>
       </Field>
@@ -841,7 +843,7 @@ function JesterButton({
         disabled={disabled}
         aria-label={t('Attack with a Jester', 'Mit einem Narren angreifen')}
         data-jester="any"
-        className="h-full w-11 shrink-0 max-[460px]:w-[44px] mat:aspect-[5/7] mat:w-auto mat:min-w-[44px] mat:shrink"
+        className="h-full w-11 shrink-0 max-[460px]:w-[44px] mat:aspect-[5/7] mat:h-auto mat:max-h-full mat:w-auto mat:max-w-15.5 mat:min-w-[44px] mat:flex-1"
       >
         <CardFace card={joker()} game="inferno" />
       </DrawerTrigger>

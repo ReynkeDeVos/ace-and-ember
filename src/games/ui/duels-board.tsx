@@ -278,7 +278,7 @@ function Arena({
             mat === 'wide'
               ? 'flex-[2.7] grid-cols-[17.5rem_repeat(4,minmax(0,1fr))] grid-rows-[minmax(0,1fr)_minmax(0,1.05fr)]'
               : cn(
-                  'gap-y-2 grid-cols-2 grid-rows-[auto_repeat(4,minmax(min-content,1fr))_auto]',
+                  'gap-y-2 [@media(max-height:1060px)]:gap-y-1 grid-cols-2 grid-rows-[auto_repeat(4,minmax(min-content,1fr))_auto]',
                   coached ? 'flex-[6]' : 'flex-[4.6]',
                 ),
           )}
@@ -876,7 +876,7 @@ function AbilityField({
       disabled={!open}
       {...button}
       className={cn(
-        'flex min-h-0 min-w-0 flex-col gap-1.5 overflow-hidden rounded-card bg-black/35 px-2.5 pt-2 pb-2.5 text-left outline-1 -outline-offset-1 outline-paper/12 tall:gap-1 tall:pt-1.5 tall:pb-1.5 [@media(max-width:1100px)]:wide:px-2',
+        'flex min-h-0 min-w-0 flex-col gap-1.5 overflow-hidden rounded-card bg-black/35 px-2.5 pt-2 pb-2.5 text-left outline-1 -outline-offset-1 outline-paper/12 tall:gap-1 tall:pt-1.5 tall:pb-1.5 [@media(max-height:1060px)]:tall:py-1 [@media(max-width:1100px)]:wide:px-2',
         open && 'bg-mid outline-3 outline-light hover:brightness-110',
         chosen && 'outline-5',
       )}
@@ -998,8 +998,8 @@ function HeroPost({
             `${name}: ${plainName(fighter)}, ${life} Leben. Fähigkeiten zeigen`,
           )}
           className={cn(
-            'relative grid min-h-0 grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 rounded-card p-2 text-left transition-[filter] duration-150 hover:brightness-110',
-            mat === 'wide' ? 'grid-rows-[minmax(0,1fr)_auto_auto]' : 'col-span-2',
+            'relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 rounded-card p-2 text-left transition-[filter] duration-150 hover:brightness-110',
+            mat === 'wide' ? 'min-h-0 grid-rows-[minmax(0,1fr)_auto_auto]' : 'col-span-2',
             active ? 'bg-paper text-ink [&_[role=meter]]:bg-ink/60' : 'bg-panel',
           )}
         >

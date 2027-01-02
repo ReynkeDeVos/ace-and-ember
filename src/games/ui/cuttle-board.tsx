@@ -224,7 +224,7 @@ export function CuttleBoard({
           'flex min-h-0 flex-col px-3 pt-2 short:pt-1',
           foes.length > 1 ? 'flex-4' : 'flex-5 wide:flex-4',
           source && mine && 'short:flex-6',
-          'mat:h-[min(14rem,27dvh)] mat:flex-none tall:h-[min(14rem,23dvh)]',
+          'mat:h-[min(14rem,27dvh)] mat:flex-none mat:tall:h-[min(14rem,23dvh)]',
         )}
       >
         {source && mine && (
@@ -599,7 +599,7 @@ function Realm({
         // Every suit stays in sight, in two rows or, where more of you share the mat, as flat cards.
         view.seats === 2
           ? 'mat:@container-size mat:flex-wrap mat:content-start mat:gap-1'
-          : 'mat:grid mat:auto-rows-[minmax(0,1.75rem)] mat:grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] mat:gap-1',
+          : 'mat:grid mat:auto-rows-[minmax(1.25rem,1.75rem)] mat:grid-cols-[repeat(auto-fill,minmax(2rem,1fr))] mat:overflow-y-auto mat:gap-1',
       )}
     >
       {sorted(player.hand ?? []).map((card) => (
@@ -675,14 +675,15 @@ function Realm({
       </button>
       {mat ? (
         <div
-          className={cn(
-            'grid min-h-0 flex-1 gap-2',
+          style={
             open
-              ? shares
-                ? 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)]'
-                : 'grid-cols-3'
-              : 'grid-cols-[minmax(0,3fr)_minmax(0,2fr)]',
-          )}
+              ? {
+                  // With many points that place gets wider, as far as the names of the others stay whole.
+                  gridTemplateColumns: `minmax(0,${Math.max(1, player.points.length / 2.5)}fr) minmax(${view.seats > 2 ? 5.75 : 11}rem,1fr) minmax(0,${shares ? 1.5 : 1}fr)`,
+                }
+              : undefined
+          }
+          className="grid min-h-0 flex-1 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2"
         >
           <Field title={t('Points', 'Punkte')}>
             <PlacesRow places={player.points}>{player.points.map(placed)}</PlacesRow>
@@ -744,7 +745,7 @@ const PlacesRow = ({
   <div
     style={{ '--each': fitting(places.length, '8.5rem') }}
     className={cn(
-      '@container-size -m-1 flex min-h-0 flex-1 flex-wrap content-end gap-1 overflow-y-auto p-1',
+      '@container-size -m-1 flex min-h-0 flex-1 flex-wrap content-start gap-1 overflow-y-auto p-1',
       // A thief sticks out below.
       places.some(({ thieves }) => thieves.length > 0) && 'pb-3',
     )}
@@ -777,6 +778,8 @@ function Place({
     cn(
       aims.has(id) &&
         'min-h-[44px] min-w-[44px] animate-beckon text-danger outline-3 outline-danger',
+      // On the mat every target stays in sight instead of growing out of its place.
+      !both && 'mat:min-h-0 mat:min-w-0',
       aim === id && 'outline-4 outline-light',
     )
   const count = place.thieves.length
@@ -808,7 +811,7 @@ function Place({
       className={cn(
         'relative h-full max-h-28 shrink mat:h-[calc(var(--each)*1.4)] mat:max-h-full mat:shrink-0',
         both ? 'flex min-w-[92px] items-end gap-1' : 'block aspect-[5/7] min-w-8',
-        !both && aims.has(target) && 'min-w-[44px]',
+        !both && aims.has(target) && 'min-w-[44px] mat:min-w-8',
       )}
     >
       <button

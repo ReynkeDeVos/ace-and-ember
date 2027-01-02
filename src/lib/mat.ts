@@ -16,7 +16,7 @@ export const hasMat = (game: GameId) => MATS.has(game)
 /** The same as the variants `mat` and `tall` in styles.css. */
 const QUERIES = {
   wide: '(min-width: 1000px) and (min-height: 640px) and (min-aspect-ratio: 5 / 4)',
-  tall: '(min-width: 740px) and (min-height: 900px) and (aspect-ratio < 5 / 4)',
+  tall: '(min-width: 740px) and (min-height: 940px) and (aspect-ratio < 5 / 4)',
 }
 export type Mat = keyof typeof QUERIES
 
