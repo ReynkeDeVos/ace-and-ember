@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { chooseRemark, type Remark, type Talked } from '#/games/chatter'
 import type { Said } from '#/games/table-protocol'
 import { beatLength } from '#/lib/beat'
+import { matNow } from '#/lib/mat'
 import { isDealing, whenDealt, whenStill } from '#/lib/motion'
 
 const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time))
@@ -103,7 +104,10 @@ function Bubble({
       const { offsetWidth: width, offsetHeight: height } = own
       // At the top it covers the title of the game. Further down it hangs below the name.
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-      const high = seat.top < 8.5 * rem && seat.top - height - 8 >= 4
+      // On a play mat the seats lie right above the hand, which must stay free.
+      const overHand =
+        !!matNow() && !!own.closest('[data-mat]') && seat.bottom > window.innerHeight * 0.4
+      const high = overHand || (seat.top < 8.5 * rem && seat.top - height - 8 >= 4)
       const right = (frame?.right ?? window.innerWidth) - width - 8
       const left = Math.max(8, Math.min(seat.left + (narrow ? 0 : 4), right))
       own.style.left = `${left}px`
@@ -122,7 +126,7 @@ function Bubble({
       ref={bubble}
       style={{ visibility: 'hidden', viewTransitionName: `says-${name}` }}
       className={cn(
-        'pointer-events-none fixed z-20 max-w-64 animate-speak rounded-card bg-paper px-3 py-1.5 text-lg leading-tight font-bold text-ink shadow-lift',
+        'pointer-events-none fixed z-20 max-w-64 mat:max-w-sm animate-speak rounded-card bg-paper px-3 py-1.5 text-lg leading-tight font-bold text-ink shadow-lift',
         above ? 'origin-bottom-left' : 'origin-top-left',
       )}
     >

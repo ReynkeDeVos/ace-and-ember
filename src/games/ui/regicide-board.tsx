@@ -3,14 +3,14 @@ import { Shield, Swords } from 'lucide-react'
 import { useState } from 'react'
 
 import { CardButton } from '#/components/card-button'
-import { CardFace } from '#/components/card-face'
+import { CardBack, CardFace } from '#/components/card-face'
 import { Change } from '#/components/change'
 import { Deck, Pile } from '#/components/deck'
 import { ActionPanel, BackToTable, ConfirmButton, Meter } from '#/components/game-frame'
 import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
-import { cardName, suitName, type Card } from '#/games/cards'
+import { cardName, joker, suitName, type Card } from '#/games/cards'
 import {
   attackOf,
   canYield,
@@ -34,10 +34,24 @@ import {
 } from '#/games/regicide'
 import { useCoach } from '#/lib/coach'
 import { capital, t } from '#/lib/language'
+import { useMat } from '#/lib/mat'
 import { travels } from '#/lib/motion'
 import { useDeal } from '#/lib/use-deal'
 
-import { After, Castle, hitOn, PassOn, recovers, RoyalCard, sorted } from './royal-parts'
+import { Field } from './mat-parts'
+import {
+  After,
+  Castle,
+  CastleField,
+  hitOn,
+  PassOn,
+  PilesField,
+  PlayedField,
+  recovers,
+  RoyalCard,
+  RoyalMat,
+  sorted,
+} from './royal-parts'
 import { cardsText, namesOf, Players, tut, type BoardProps } from './table-parts'
 
 type RegicideProps = Omit<BoardProps<RegicideView, RegicideAction>, 'moves'> & {
@@ -64,6 +78,7 @@ export function RegicideBoard(props: RegicideProps) {
   const { view, seats, result } = props
   const dealt = useDeal(view.events.length === 0 && view.played.length === 0)
   const coached = useCoach() !== null
+  const mat = useMat()
   /** A royal that fell before this page was opened does not fall again. */
   const [first] = useState(view.enemy.id)
   /** The hand keeps its places, so everybody sees how many cards they could still draw. */
@@ -95,6 +110,36 @@ export function RegicideBoard(props: RegicideProps) {
     setChoice({ moment, ids: next.map((c) => c.id) })
   }
 
+  const enemy = dealt ? (
+    <Enemy
+      key={view.enemy.id}
+      view={view}
+      preview={preview}
+      fallen={view.enemy.id === first && view.phase !== 'won' ? null : fallenIn(view)}
+    />
+  ) : (
+    <div className="h-46 shrink-0 short:h-38 wide:h-56 mat:h-full" />
+  )
+  const players = seats.length > 0 && (
+    <Players
+      seats={seats}
+      me={view.me}
+      turn={view.turn}
+      holds={view.handCounts}
+      hit={hitOn(view, incomingDamage(view))}
+      stacked={mat === 'wide'}
+      className={mat ? 'p-0' : 'mt-2 px-4 pb-0'}
+    >
+      {(seat) =>
+        view.signals[seat] === 'ready'
+          ? t('Good play', 'Guter Zug da')
+          : view.signals[seat] === 'pass'
+            ? t('Rather not', 'Lieber nicht')
+            : cardsText(view.handCounts[seat])
+      }
+    </Players>
+  )
+
   return (
     <>
       {suffering && (
@@ -104,39 +149,34 @@ export function RegicideBoard(props: RegicideProps) {
           className="pointer-events-none fixed inset-0 z-20 animate-threat shadow-[inset_0_0_2.25rem_var(--color-danger),inset_0_0_0.6rem_var(--color-danger)] wide:shadow-[inset_0_0_5rem_var(--color-danger),inset_0_0_1rem_var(--color-danger)]"
         />
       )}
-      {dealt ? (
-        <Enemy
-          key={view.enemy.id}
-          view={view}
-          preview={preview}
-          fallen={view.enemy.id === first && view.phase !== 'won' ? null : fallenIn(view)}
+      {mat ? (
+        <RoyalMat
+          mat={mat}
+          castle={<CastleField {...view} mat={mat} game="regicide" all={ROYALS} />}
+          enemy={enemy}
+          played={
+            <PlayedField
+              title={t('Played against this enemy', 'Gegen diesen Gegner gespielt')}
+              cards={view.played.flatMap(({ cards }) => cards)}
+              game="regicide"
+              nameOf={cardName}
+              empty={t('Nothing yet', 'Noch nichts')}
+            />
+          }
+          piles={<Piles view={view} dealt={dealt} chosen={chosen} preview={preview} />}
+          beside={players || <Jesters used={view.jestersUsed} />}
         />
       ) : (
-        <div className="h-46 shrink-0 short:h-38 wide:h-56" />
+        <>
+          {enemy}
+          {players}
+          <Played view={view} dealt={dealt} chosen={chosen} preview={preview} />
+        </>
       )}
-      {seats.length > 0 && (
-        <Players
-          seats={seats}
-          me={view.me}
-          turn={view.turn}
-          holds={view.handCounts}
-          hit={hitOn(view, incomingDamage(view))}
-          className="mt-2 px-4 pb-0"
-        >
-          {(seat) =>
-            view.signals[seat] === 'ready'
-              ? t('Good play', 'Guter Zug da')
-              : view.signals[seat] === 'pass'
-                ? t('Rather not', 'Lieber nicht')
-                : cardsText(view.handCounts[seat])
-          }
-        </Players>
-      )}
-      <Played view={view} dealt={dealt} chosen={chosen} preview={preview} />
 
       <div
         className={cn(
-          'relative grid min-h-0 flex-1 card-row gap-2 px-3 pt-4 pb-3 [--fit:8.5rem]',
+          'relative grid min-h-0 flex-1 card-row mat-row gap-2 px-3 pt-4 pb-3 [--fit:8.5rem] mat:[--fit:9.5rem]',
           'grid-cols-4 grid-rows-[repeat(2,minmax(0,auto))] content-center',
           // With a coach and other players there is only room for one row on a short screen.
           coached && seats.length > 0 && 'tight:grid-cols-7 tight:grid-rows-1 tight:gap-1',
@@ -216,11 +256,12 @@ function Enemy({
   const blow = view.events.find((event) => event.type === 'attack')
   const strikes = view.phase === 'suffer' || view.phase === 'lost'
   const threatens = view.phase === 'suffer' && view.turn === view.me
+  const mat = useMat()
 
   return (
     <section
       aria-label={t('Enemy', 'Gegner')}
-      className="flex h-46 shrink-0 gap-4 px-4 max-[420px]:gap-2 short:h-38 wide:h-56"
+      className="flex h-46 shrink-0 gap-4 px-4 max-[420px]:gap-2 short:h-38 wide:h-56 mat:h-full mat:min-h-0 mat:gap-6 mat:px-2"
     >
       <RoyalCard
         game="regicide"
@@ -269,11 +310,13 @@ function Enemy({
             preview={preview?.damage ?? 0}
           />
         </div>
-        <p className="flex items-center gap-2 text-lg leading-tight whitespace-nowrap max-[420px]:gap-1 max-[420px]:text-base">
+        <p className="flex items-center gap-2 text-lg leading-tight whitespace-nowrap max-[420px]:gap-1 max-[420px]:text-base mat:text-2xl">
           <Swords className="size-5 shrink-0 text-light max-[420px]:size-4" aria-hidden="true" />
           <span>
             {t('Hits for', 'Trifft für')}{' '}
-            <strong className="text-xl leading-none lining-nums tabular-nums">{hit}</strong>
+            <strong className="text-xl leading-none lining-nums tabular-nums mat:text-3xl">
+              {hit}
+            </strong>
             {hitAfter !== hit && <After value={hitAfter} />}
           </span>
           <span className="relative">
@@ -288,7 +331,7 @@ function Enemy({
         </p>
         <p
           className={cn(
-            'flex items-center gap-2 text-base leading-tight max-[420px]:gap-1 short:text-sm',
+            'flex items-center gap-2 text-base leading-tight max-[420px]:gap-1 short:text-sm mat:text-xl',
             // This is why the chosen card does not do what it does elsewhere.
             preview?.blocked.includes(suit) && 'font-extrabold text-light',
           )}
@@ -298,15 +341,17 @@ function Enemy({
             ? t(`Immune to ${suitName(suit)}`, `Immun gegen ${suitName(suit)}`)
             : t('Immunity is broken', 'Immunität gebrochen')}
         </p>
-        <Castle
-          game="regicide"
-          {...view}
-          all={ROYALS}
-          description={t(
-            'The bright cards are still in play. Jacks come first, then Queens, then Kings. Suits come in random order.',
-            'Die hellen Karten sind noch im Spiel. Erst kommen die Buben, dann die Damen, dann die Könige. Die Reihenfolge der Farben ist zufällig.',
-          )}
-        />
+        {!mat && (
+          <Castle
+            game="regicide"
+            {...view}
+            all={ROYALS}
+            description={t(
+              'The bright cards are still in play. Jacks come first, then Queens, then Kings. Suits come in random order.',
+              'Die hellen Karten sind noch im Spiel. Erst kommen die Buben, dann die Damen, dann die Könige. Die Reihenfolge der Farben ist zufällig.',
+            )}
+          />
+        )}
       </div>
     </section>
   )
@@ -385,34 +430,95 @@ function Played({
             </span>
           </span>
         </DrawerTrigger>
-        <DrawerContent
-          title={t('The piles', 'Die Stapel')}
-          description={t(
-            `${view.castleCount} in the castle, ${view.tavernCount} in the tavern.`,
-            `${view.castleCount} im Schloss, ${view.tavernCount} in der Taverne.`,
-          )}
-          footer={<BackToTable />}
-        >
-          <h3 className="mt-5 text-2xl">{t('Discarded', 'Abgelegt')}</h3>
-          {view.discard.length === 0 ? (
-            <p className="mt-1 text-lg">
-              {t(
-                'Nothing yet. Hearts bring cards back from here.',
-                'Noch nichts. Herz holt Karten von hier zurück.',
-              )}
-            </p>
-          ) : (
-            <ul className="mt-2 grid grid-cols-6 gap-2">
-              {sorted(view.discard).map((card) => (
-                <li key={card.id} aria-label={cardName(card)} className="aspect-[5/7]">
-                  <CardFace card={card} game="regicide" />
-                </li>
-              ))}
-            </ul>
-          )}
-        </DrawerContent>
+        <PilesDrawer view={view} />
       </Drawer>
     </div>
+  )
+}
+
+/** The same piles on the play mat. */
+function Piles({
+  view,
+  dealt,
+  chosen,
+  preview,
+}: {
+  view: RegicideView
+  dealt: boolean
+  chosen: Card[]
+  preview: AttackPreview | null
+}) {
+  const blow = view.events.find((event) => event.type === 'attack')
+  return (
+    <PilesField
+      game="regicide"
+      dealt={dealt}
+      tavern={view.tavernCount}
+      discard={view.discard}
+      next={preview && previewPiles(view, chosen, preview)}
+      back={
+        blow && blow.healed > 0 ? { key: JSON.stringify(view.events), count: blow.healed } : null
+      }
+    >
+      <PilesDrawer view={view} />
+    </PilesField>
+  )
+}
+
+/** Alone: both Jesters beside the table. One that was used is turned over. */
+function Jesters({ used }: { used: number }) {
+  return (
+    <Field
+      title={t('Your Jesters', 'Deine Narren')}
+      aside={t(`${SOLO_JESTERS - used} left`, `noch ${SOLO_JESTERS - used}`)}
+    >
+      <span className="flex gap-2">
+        {Array.from({ length: SOLO_JESTERS }, (_, i) => (
+          <span
+            // oxlint-disable-next-line react/no-array-index-key
+            key={i}
+            className={cn('aspect-[5/7] h-24 tight:h-16', i >= SOLO_JESTERS - used && 'opacity-40')}
+          >
+            {i < SOLO_JESTERS - used ? (
+              <CardFace card={joker()} game="regicide" />
+            ) : (
+              <CardBack game="regicide" />
+            )}
+          </span>
+        ))}
+      </span>
+    </Field>
+  )
+}
+
+function PilesDrawer({ view }: { view: RegicideView }) {
+  return (
+    <DrawerContent
+      title={t('The piles', 'Die Stapel')}
+      description={t(
+        `${view.castleCount} in the castle, ${view.tavernCount} in the tavern.`,
+        `${view.castleCount} im Schloss, ${view.tavernCount} in der Taverne.`,
+      )}
+      footer={<BackToTable />}
+    >
+      <h3 className="mt-5 text-2xl">{t('Discarded', 'Abgelegt')}</h3>
+      {view.discard.length === 0 ? (
+        <p className="mt-1 text-lg">
+          {t(
+            'Nothing yet. Hearts bring cards back from here.',
+            'Noch nichts. Herz holt Karten von hier zurück.',
+          )}
+        </p>
+      ) : (
+        <ul className="mt-2 grid grid-cols-6 gap-2">
+          {sorted(view.discard).map((card) => (
+            <li key={card.id} aria-label={cardName(card)} className="aspect-[5/7]">
+              <CardFace card={card} game="regicide" />
+            </li>
+          ))}
+        </ul>
+      )}
+    </DrawerContent>
   )
 }
 

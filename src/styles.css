@@ -108,6 +108,19 @@
     --to-tavern: 44.5rem;
   }
 }
+/* A play mat takes the whole screen, and the piles lie closer to the royal. */
+:root:has([data-mat]) {
+  @variant wide {
+    --stage: 84rem;
+    --to-tavern: 26rem;
+    --to-tavern-down: 0rem;
+  }
+  @variant tall {
+    --stage: 100vw;
+    --to-tavern: 21rem;
+    --to-tavern-down: 24rem;
+  }
+}
 /* A square or upright ground stays compact. */
 [data-game='dead'],
 [data-game='treasure'] {
@@ -297,6 +310,12 @@
       font-size: max(93.75%, min(2dvh, 3dvw));
     }
   }
+  /* An upright tablet shows more of a play mat, not a larger phone. */
+  @variant tall {
+    html:has([data-mat]) {
+      font-size: max(106.25%, min(1.6dvh, 2.25dvw));
+    }
+  }
   /* The home page is no table: a large screen shows more games, not larger ones. */
   @media (min-width: 640px) {
     html:has([data-home]) {
@@ -347,6 +366,18 @@
 /* A desktop, or a tablet on its side: the table spreads out instead of standing upright. */
 @custom-variant wide (@media (min-width: 900px) and (min-height: 600px) and (min-aspect-ratio: 5 / 4));
 
+/* A tablet held upright. Keep `wide` and `tall` the same as in lib/mat.ts. */
+@custom-variant tall (@media (min-width: 700px) and (min-height: 900px) and (max-aspect-ratio: 1249 / 1000));
+/* Either of them, in a game with a play mat. */
+@custom-variant mat {
+  @media (min-width: 900px) and (min-height: 600px) and (min-aspect-ratio: 5 / 4),
+    (min-width: 700px) and (min-height: 900px) and (max-aspect-ratio: 1249 / 1000) {
+    &:where([data-mat] *) {
+      @slot;
+    }
+  }
+}
+
 /* Wide and low, as in two rows on a small phone. The picture stands between number and suit there. */
 @custom-variant flat-card (@container (min-aspect-ratio: 5 / 3));
 
@@ -373,6 +404,15 @@
 /* On a wide screen the hand is one row in the middle. No card gets wider than --fit there. */
 @utility card-row {
   @variant wide {
+    grid-template: minmax(0, 1fr) / none !important;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, var(--fit));
+    justify-content: center;
+  }
+}
+/* The same on an upright play mat, where there is as much width. */
+@utility mat-row {
+  @variant mat {
     grid-template: minmax(0, 1fr) / none !important;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, var(--fit));
@@ -726,7 +766,7 @@
   to {
     opacity: 0;
     /* Where the tavern lies. */
-    translate: var(--to-tavern) 12rem;
+    translate: var(--to-tavern) var(--to-tavern-down, 12rem);
     rotate: 14deg;
     scale: 0.25;
   }

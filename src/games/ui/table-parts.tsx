@@ -51,6 +51,7 @@ export function Players({
   turn,
   holds,
   hit,
+  stacked = false,
   className,
   children,
 }: {
@@ -61,18 +62,27 @@ export function Players({
   holds?: readonly number[]
   /** Who is hit, and for how much until it is paid. Without a number the hit was stopped. */
   hit?: { seat: number; n?: number } | null
+  /** They sit beside the play mat, the next one on top and you at the bottom, near your hand. */
+  stacked?: boolean
   className?: string
   /** The line below the name. */
   children: (seat: number) => ReactNode
 }) {
   return (
-    <ul className={cn('flex shrink-0 gap-2 px-3 pb-2', className)}>
+    <ul
+      className={cn(
+        'flex shrink-0 gap-2 px-3 pb-2',
+        stacked && (seats.length > 2 ? 'grid grid-cols-2' : 'flex-col *:flex-none'),
+        className,
+      )}
+    >
       {seats.map((seat, i) => (
         <li
           // Two friends may share a name, their seat is unique.
           // oxlint-disable-next-line react/no-array-index-key
           key={i}
           aria-current={turn === i}
+          style={stacked ? { order: (i - me - 1 + seats.length) % seats.length } : undefined}
           data-pile={`seat-${i}`}
           data-holds={i === me ? undefined : holds?.[i]}
           data-voice={seat.name}

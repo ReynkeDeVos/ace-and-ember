@@ -29,9 +29,11 @@ import {
 import { isCalm } from '#/lib/beat'
 import { useCoach } from '#/lib/coach'
 import { spoken, t } from '#/lib/language'
+import { useMat, type Mat } from '#/lib/mat'
 import { changeWaits, travels, withCardMotion } from '#/lib/motion'
 import { useReplayed } from '#/lib/replay'
 
+import { Field, FieldName } from './mat-parts'
 import { cardsText, does, tut, you, namesOf, Waiting, type BoardProps } from './table-parts'
 
 const ZONE = spoken(() => ({
@@ -96,6 +98,7 @@ export function CrownBoard({
   /** The round whose report was put away. */
   const [read, setRead] = useState(view.report ? view.round : 1)
   const coach = useCoach()
+  const mat = useMat()
   // The next round may start with a move by the coach.
   if (coach && (coach.auto || !coach.next) && view.report && read !== view.round)
     setRead(view.round)
@@ -125,128 +128,157 @@ export function CrownBoard({
 
   return (
     <>
-      <Royal
-        side={theirs}
-        hit={hitOn(foe)}
-        seat={foe}
-        name={nameOf(foe)}
-        online={seats[foe]?.online ?? true}
-        foe
-        active={!result && view.turn === foe}
-        jester={view.jester === foe}
-        cards={theirs.handCount}
-        holds={showsReport ? 0 : theirs.handCount}
-        corruption={theirs.corruption}
-      />
-      <div
-        aria-label={t(`${nameOf(foe)} placed`, `${nameOf(foe)} hat gelegt`)}
-        className="grid shrink-0 grid-cols-4 gap-2 px-3 py-2 short:py-1"
-      >
-        {ZONES.map((zone) => (
-          <Backs
-            key={zone}
-            count={zone === 'corruption' ? theirs.corruption : theirs.placed[zone]}
-            zone={zone}
-            id={`foe-${zone}`}
-            seat={foe}
-          />
-        ))}
-      </div>
-
-      {showsReport && view.report ? (
-        <Report view={view} nameOf={nameOf} />
+      {mat ? (
+        <CrownMat
+          mat={mat}
+          view={view}
+          nameOf={nameOf}
+          report={showsReport}
+          hitOn={hitOn}
+          online={seats[foe]?.online ?? true}
+          over={!!result}
+          chosen={active ? chosen : null}
+          isOpen={(zone) =>
+            active &&
+            !!chosen &&
+            moves.some((m) => m.type === 'place' && m.zone === zone && m.cardId === chosen.id)
+          }
+          onPlace={(zone) => {
+            if (chosen) onAction({ type: 'place', cardId: chosen.id, zone })
+            setChosenId(null)
+          }}
+        />
       ) : (
-        <div className="grid min-h-0 flex-4 grid-cols-4 gap-2 px-3 pb-2">
-          {ZONES.map((zone) => {
-            const { name, Icon } = ZONE()[zone]
-            const open =
-              active &&
-              !!chosen &&
-              moves.some((m) => m.type === 'place' && m.zone === zone && m.cardId === chosen.id)
-            const stack = zone === 'attack' ? mine.weapons : zone === 'defense' ? mine.armor : []
-            const cards = zone === 'corruption' ? mine.corruption : mine.placed[zone]
-            return (
-              <button
+        <>
+          <Royal
+            side={theirs}
+            hit={hitOn(foe)}
+            seat={foe}
+            name={nameOf(foe)}
+            online={seats[foe]?.online ?? true}
+            foe
+            active={!result && view.turn === foe}
+            jester={view.jester === foe}
+            cards={theirs.handCount}
+            holds={showsReport ? 0 : theirs.handCount}
+            corruption={theirs.corruption}
+          />
+          <div
+            aria-label={t(`${nameOf(foe)} placed`, `${nameOf(foe)} hat gelegt`)}
+            className="grid shrink-0 grid-cols-4 gap-2 px-3 py-2 short:py-1"
+          >
+            {ZONES.map((zone) => (
+              <Backs
                 key={zone}
-                type="button"
-                data-spot={zone}
-                disabled={!open}
-                onClick={() => {
-                  if (chosen) onAction({ type: 'place', cardId: chosen.id, zone })
-                  setChosenId(null)
-                }}
-                className={cn(
-                  'flex min-h-0 min-w-0 flex-col items-center gap-1 rounded-card bg-black/30 p-1.5 text-center short:gap-0.5 short:p-0.5',
-                  open && 'bg-mid outline-3 outline-light',
-                )}
-              >
-                <span className="flex flex-col items-center gap-0.5 text-sm leading-tight font-extrabold">
-                  <Icon className="size-4 shrink-0 short:hidden" aria-hidden="true" /> {name}
-                </span>
-                <span className="relative flex min-h-0 w-full flex-1 flex-col items-center justify-end">
-                  {chosen && active && (
-                    <span className="absolute inset-0 grid place-items-center text-base leading-tight font-bold text-balance text-light short:text-sm short:leading-[1.15]">
-                      {effectOf(view, chosen, zone)}
-                    </span>
-                  )}
-                  {/* The cards stay where they are, so a new one can join them from the hand. */}
-                  <span
+                count={zone === 'corruption' ? theirs.corruption : theirs.placed[zone]}
+                zone={zone}
+                id={`foe-${zone}`}
+                seat={foe}
+              />
+            ))}
+          </div>
+
+          {showsReport && view.report ? (
+            <Report view={view} nameOf={nameOf} />
+          ) : (
+            <div className="grid min-h-0 flex-4 grid-cols-4 gap-2 px-3 pb-2">
+              {ZONES.map((zone) => {
+                const { name, Icon } = ZONE()[zone]
+                const open =
+                  active &&
+                  !!chosen &&
+                  moves.some((m) => m.type === 'place' && m.zone === zone && m.cardId === chosen.id)
+                const stack =
+                  zone === 'attack' ? mine.weapons : zone === 'defense' ? mine.armor : []
+                const cards = zone === 'corruption' ? mine.corruption : mine.placed[zone]
+                return (
+                  <button
+                    key={zone}
+                    type="button"
+                    data-spot={zone}
+                    disabled={!open}
+                    onClick={() => {
+                      if (chosen) onAction({ type: 'place', cardId: chosen.id, zone })
+                      setChosenId(null)
+                    }}
                     className={cn(
-                      'flex size-full flex-col items-center justify-end',
-                      chosen && active && 'opacity-0',
+                      'flex min-h-0 min-w-0 flex-col items-center gap-1 rounded-card bg-black/30 p-1.5 text-center short:gap-0.5 short:p-0.5',
+                      open && 'bg-mid outline-3 outline-light',
                     )}
                   >
-                    <Stack cards={[...stack, ...cards]} fresh={stack.length} />
-                  </span>
-                </span>
-                <span className={cn('text-sm leading-tight', chosen && active && 'short:hidden')}>
-                  {zone === 'attack'
-                    ? t(
-                        `Counts ${zoneValue(growStackSafe(mine.weapons, mine.placed.attack, 'clubs'), mine.placed.attack)}`,
-                        `Zählt ${zoneValue(growStackSafe(mine.weapons, mine.placed.attack, 'clubs'), mine.placed.attack)}`,
-                      )
-                    : zone === 'defense'
-                      ? t(
-                          `Counts ${zoneValue(growStackSafe(mine.armor, mine.placed.defense, 'spades'), mine.placed.defense)}`,
-                          `Zählt ${zoneValue(growStackSafe(mine.armor, mine.placed.defense, 'spades'), mine.placed.defense)}`,
-                        )
-                      : zone === 'corruption'
+                    <span className="flex flex-col items-center gap-0.5 text-sm leading-tight font-extrabold">
+                      <Icon className="size-4 shrink-0 short:hidden" aria-hidden="true" /> {name}
+                    </span>
+                    <span className="relative flex min-h-0 w-full flex-1 flex-col items-center justify-end">
+                      {chosen && active && (
+                        <span className="absolute inset-0 grid place-items-center text-base leading-tight font-bold text-balance text-light short:text-sm short:leading-[1.15]">
+                          {effectOf(view, chosen, zone)}
+                        </span>
+                      )}
+                      {/* The cards stay where they are, so a new one can join them from the hand. */}
+                      <span
+                        className={cn(
+                          'flex size-full flex-col items-center justify-end',
+                          chosen && active && 'opacity-0',
+                        )}
+                      >
+                        <Stack cards={[...stack, ...cards]} fresh={stack.length} />
+                      </span>
+                    </span>
+                    <span
+                      className={cn('text-sm leading-tight', chosen && active && 'short:hidden')}
+                    >
+                      {zone === 'attack'
                         ? t(
-                            `${mine.corruption.length} of ${vitalityOf(mine)}`,
-                            `${mine.corruption.length} von ${vitalityOf(mine)}`,
+                            `Counts ${zoneValue(growStackSafe(mine.weapons, mine.placed.attack, 'clubs'), mine.placed.attack)}`,
+                            `Zählt ${zoneValue(growStackSafe(mine.weapons, mine.placed.attack, 'clubs'), mine.placed.attack)}`,
                           )
-                        : t(
-                            `${mine.placed.spell.length} cast`,
-                            `${mine.placed.spell.length} gewirkt`,
-                          )}
-                </span>
-              </button>
-            )
-          })}
-        </div>
+                        : zone === 'defense'
+                          ? t(
+                              `Counts ${zoneValue(growStackSafe(mine.armor, mine.placed.defense, 'spades'), mine.placed.defense)}`,
+                              `Zählt ${zoneValue(growStackSafe(mine.armor, mine.placed.defense, 'spades'), mine.placed.defense)}`,
+                            )
+                          : zone === 'corruption'
+                            ? t(
+                                `${mine.corruption.length} of ${vitalityOf(mine)}`,
+                                `${mine.corruption.length} von ${vitalityOf(mine)}`,
+                              )
+                            : t(
+                                `${mine.placed.spell.length} cast`,
+                                `${mine.placed.spell.length} gewirkt`,
+                              )}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          <Royal
+            side={mine}
+            hit={hitOn(view.me)}
+            seat={view.me}
+            name={you()}
+            online
+            active={!result && view.turn === view.me}
+            jester={view.jester === view.me}
+            cards={mine.hand.length}
+            corruption={mine.corruption.length}
+          />
+        </>
       )}
-      <Royal
-        side={mine}
-        hit={hitOn(view.me)}
-        seat={view.me}
-        name={you()}
-        online
-        active={!result && view.turn === view.me}
-        jester={view.jester === view.me}
-        cards={mine.hand.length}
-        corruption={mine.corruption.length}
-      />
+      {/* The mat keeps its size. */}
+      {mat && showsReport && <div className="min-h-0 flex-1" />}
       {/* The new cards are dealt once the report was read. */}
       {!showsReport && (
         <div
           style={{ flexGrow: [3, 3, 5, 7][rows] }}
-          className="flex min-h-0 shrink basis-0 items-stretch gap-2 px-2 py-3 sm:px-3 short:pb-1.5 wide:grow-3!"
+          className="flex min-h-0 shrink basis-0 items-stretch gap-2 px-2 py-3 sm:px-3 short:pb-1.5 wide:grow-3! mat:grow-1! mat:px-4"
         >
           <div
             style={{
               gridTemplateColumns: `repeat(${Math.max(5, Math.ceil(mine.hand.length / rows))}, minmax(0, 1fr))`,
             }}
-            className="grid min-h-0 min-w-0 flex-1 card-row auto-rows-fr gap-1 [--fit:6.5rem] sm:gap-1.5"
+            className="grid min-h-0 min-w-0 flex-1 card-row mat-row auto-rows-fr gap-1 [--fit:6.5rem] sm:gap-1.5 mat:gap-2 mat:[--fit:8rem]"
           >
             {sorted(mine.hand).map((card) => (
               <CardButton
@@ -260,17 +292,19 @@ export function CrownBoard({
               />
             ))}
           </div>
-          <span className="flex shrink-0 flex-col items-center justify-center text-sm leading-tight">
-            <Pile
-              game="crown"
-              empty={view.deckCount === 0}
-              className="mb-1 h-12 w-8.5 short:h-9 short:w-6.5"
-            />
-            {t(`${view.deckCount} left`, `noch ${view.deckCount}`)}
-            <span data-pile="discard" className="text-paper-dim">
-              {t(`${view.discardCount} out`, `${view.discardCount} weg`)}
+          {mat !== 'wide' && (
+            <span className="flex shrink-0 flex-col items-center justify-center text-sm leading-tight mat:pr-2 mat:text-base">
+              <Pile
+                game="crown"
+                empty={view.deckCount === 0}
+                className="mb-1 h-12 w-8.5 short:h-9 short:w-6.5 mat:h-24 mat:w-17"
+              />
+              {t(`${view.deckCount} left`, `noch ${view.deckCount}`)}
+              <span data-pile="discard" className="text-paper-dim">
+                {t(`${view.discardCount} out`, `${view.discardCount} weg`)}
+              </span>
             </span>
-          </span>
+          )}
         </div>
       )}
 
@@ -344,6 +378,370 @@ export function CrownBoard({
   )
 }
 
+const WIDE =
+  'flex-[2.5] grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_12.5rem_minmax(0,1fr)_minmax(0,1.35fr)_8rem] grid-rows-2 [grid-template-areas:"fa_fc_fr_fs_fd_side""md_ms_mr_mc_ma_side"]'
+const TALL =
+  'flex-[3.6] grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)_minmax(0,1fr)] grid-rows-[minmax(0,1.2fr)_minmax(0,2.7fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,2.7fr)_minmax(0,1.2fr)] [grid-template-areas:"fa_fc_fd""fa_fr_fd""fa_fs_fd""md_ms_ma""md_mr_ma""md_mc_ma"]'
+/** Every attack lies across from the defence that it meets, so each half of the mat is one fight. */
+const FIGHT = {
+  wide: ['col-[1/3] row-[1/-1]', 'col-[4/6] row-[1/-1]'],
+  tall: ['col-1 row-[1/-1]', 'col-3 row-[1/-1]'],
+}
+const AREA: Record<'mine' | 'theirs', Record<Zone, string>> = {
+  mine: {
+    attack: '[grid-area:ma]',
+    defense: '[grid-area:md]',
+    spell: '[grid-area:ms]',
+    corruption: '[grid-area:mc]',
+  },
+  theirs: {
+    attack: '[grid-area:fa]',
+    defense: '[grid-area:fd]',
+    spell: '[grid-area:fs]',
+    corruption: '[grid-area:fc]',
+  },
+}
+
+/** The play mat from the rulebook: four zones around each royal, and both sides face each other. */
+function CrownMat({
+  mat,
+  view,
+  nameOf,
+  report,
+  hitOn,
+  online,
+  over,
+  chosen,
+  isOpen,
+  onPlace,
+}: {
+  mat: Mat
+  view: CrownView
+  nameOf: (seat: number) => string
+  /** The round has just been fought. */
+  report: boolean
+  hitOn: (seat: 0 | 1) => string | null
+  online: boolean
+  over: boolean
+  chosen: Card | null
+  isOpen: (zone: Zone) => boolean
+  onPlace: (zone: Zone) => void
+}) {
+  const { mine, theirs, me } = view
+  const foe = me === 0 ? 1 : 0
+  const fights = report && view.report
+  const shown = ZONES.filter(
+    (zone) => !fights || (mat === 'tall' && (zone === 'spell' || zone === 'corruption')),
+  )
+  return (
+    <div className={cn('grid min-h-0 gap-2.5 px-4', mat === 'wide' ? WIDE : TALL)}>
+      {shown.map((zone) => (
+        <FoeZone key={`foe-${zone}`} zone={zone} side={theirs} seat={foe} name={nameOf(foe)} />
+      ))}
+      <RoyalPost
+        side={theirs}
+        hit={hitOn(foe)}
+        seat={foe}
+        name={nameOf(foe)}
+        online={online}
+        foe
+        active={!over && view.turn === foe}
+        jester={view.jester === foe}
+        cards={theirs.handCount}
+        holds={fights ? 0 : theirs.handCount}
+        className="[grid-area:fr]"
+      />
+      <RoyalPost
+        side={mine}
+        hit={hitOn(me)}
+        seat={me}
+        name={you()}
+        online
+        active={!over && view.turn === me}
+        jester={view.jester === me}
+        cards={mine.hand.length}
+        className="[grid-area:mr]"
+      />
+      {shown.map((zone) => (
+        <MyZone
+          key={zone}
+          zone={zone}
+          side={mine}
+          effect={chosen && effectOf(view, chosen, zone)}
+          open={isOpen(zone)}
+          onPlace={() => onPlace(zone)}
+        />
+      ))}
+      {fights && (
+        <>
+          <Clash
+            upright
+            title={t(`${nameOf(foe)} against you`, `${nameOf(foe)} gegen dich`)}
+            attacker={fights[foe]}
+            defender={fights[me]}
+            seats={[foe, me]}
+            keeps={[...theirs.weapons, ...mine.armor]}
+            bad
+            closed="attack"
+            className={FIGHT[mat][0]}
+          />
+          <Clash
+            upright
+            title={t(`You against ${nameOf(foe)}`, `Du gegen ${nameOf(foe)}`)}
+            attacker={fights[me]}
+            defender={fights[foe]}
+            seats={[me, foe]}
+            keeps={[...mine.weapons, ...theirs.armor]}
+            closed="defense"
+            className={FIGHT[mat][1]}
+          />
+        </>
+      )}
+      {mat === 'wide' && (
+        <div className="grid min-h-0 grid-rows-2 gap-2.5 [grid-area:side]">
+          <Field title={t('Discard', 'Ablage')}>
+            <span
+              data-pile="discard"
+              className="mx-auto grid aspect-[5/7] min-h-0 max-w-full flex-1 place-items-center rounded-card border-2 border-dashed border-paper/20 font-display text-3xl lining-nums"
+            >
+              {view.discardCount}
+            </span>
+          </Field>
+          <Field title={t('Deck', 'Stapel')}>
+            <Pile
+              game="crown"
+              empty={view.deckCount === 0}
+              className="mx-auto aspect-[5/7] min-h-0 max-w-full flex-1"
+            />
+            <span className="text-center text-lg leading-none lining-nums">
+              {t(`${view.deckCount} left`, `noch ${view.deckCount}`)}
+            </span>
+          </Field>
+        </div>
+      )}
+    </div>
+  )
+}
+
+const ZoneName = ({ zone }: { zone: Zone }) => {
+  const { name, Icon } = ZONE()[zone]
+  return (
+    <span className="flex items-center gap-1 text-lg leading-none">
+      <Icon className="size-4.5 shrink-0" aria-hidden="true" />
+      {name}
+    </span>
+  )
+}
+
+/** Cards in a zone of the play mat. They only overlap when the zone gets full. */
+const LANE = 'flex min-h-0 w-full min-w-0 flex-1 items-center justify-center gap-1'
+const LAID = 'aspect-[5/7] h-full max-h-32 min-w-5 shrink'
+
+function FoeZone({
+  zone,
+  side,
+  seat,
+  name,
+}: {
+  zone: Zone
+  side: CrownView['theirs']
+  seat: number
+  name: string
+}) {
+  const gear = zone === 'attack' ? side.weapons : zone === 'defense' ? side.armor : []
+  const count = zone === 'corruption' ? side.corruption : side.placed[zone]
+  return (
+    <Field
+      title={<ZoneName zone={zone} />}
+      aside={
+        gear.length > 0
+          ? t(`Counts ${stackValue(gear)}`, `Zählt ${stackValue(gear)}`)
+          : zone === 'corruption' && `${side.corruption}/${VITALITY[side.royal] ?? 3}`
+      }
+      aria-label={`${name}: ${ZONE()[zone].name}`}
+      className={AREA.theirs[zone]}
+    >
+      <span className={LANE}>
+        {gear.map((card) => (
+          <span
+            key={card.id}
+            role="img"
+            aria-label={cardName(card)}
+            data-card={card.id}
+            style={travels(card.id)}
+            className={LAID}
+          >
+            <CardFace card={card} game="crown" />
+          </span>
+        ))}
+        {Array.from({ length: count }, (_, i) => (
+          <span
+            // Closed cards have no name, only a number.
+            // oxlint-disable-next-line react/no-array-index-key
+            key={i}
+            data-card={`foe-${zone}-${i}`}
+            data-from={`seat-${seat}`}
+            // When corruption breaks out, they take these cards up.
+            data-to={zone === 'corruption' ? `gear-${seat}` : undefined}
+            data-closed=""
+            style={travels(`foe-${zone}-${i}`)}
+            className={LAID}
+          >
+            <CardBack game="crown" />
+          </span>
+        ))}
+      </span>
+    </Field>
+  )
+}
+
+function MyZone({
+  zone,
+  side,
+  effect,
+  open,
+  onPlace,
+}: {
+  zone: Zone
+  side: CrownView['mine']
+  /** What the chosen card would do here. */
+  effect: string | null
+  open: boolean
+  onPlace: () => void
+}) {
+  const gear = zone === 'attack' ? side.weapons : zone === 'defense' ? side.armor : []
+  const placed = zone === 'corruption' ? side.corruption : side.placed[zone]
+  const counts =
+    zone === 'attack'
+      ? zoneValue(growStackSafe(side.weapons, side.placed.attack, 'clubs'), side.placed.attack)
+      : zone === 'defense'
+        ? zoneValue(growStackSafe(side.armor, side.placed.defense, 'spades'), side.placed.defense)
+        : null
+  return (
+    <button
+      type="button"
+      data-spot={zone}
+      disabled={!open}
+      onClick={onPlace}
+      className={cn(
+        'flex min-h-0 min-w-0 flex-col gap-1.5 rounded-card bg-black/30 px-2.5 pt-2 pb-2.5 text-left outline-1 -outline-offset-1 outline-paper/12',
+        open && 'bg-mid outline-3 outline-light hover:brightness-110',
+        AREA.mine[zone],
+      )}
+    >
+      <FieldName
+        aside={
+          counts !== null
+            ? t(`Counts ${counts}`, `Zählt ${counts}`)
+            : zone === 'corruption' && `${side.corruption.length}/${vitalityOf(side)}`
+        }
+      >
+        <ZoneName zone={zone} />
+      </FieldName>
+      <span className="relative flex min-h-0 w-full flex-1">
+        {/* The cards stay where they are, so a new one can join them from the hand. */}
+        <span className={cn(LANE, effect && 'opacity-20')}>
+          {[...gear, ...placed].map((card, i) => (
+            <span
+              key={card?.id ?? `secret-${i}`}
+              data-card={card?.id}
+              style={card ? travels(card.id) : undefined}
+              className={LAID}
+            >
+              {card ? <CardFace card={card} game="crown" /> : <CardBack game="crown" />}
+            </span>
+          ))}
+        </span>
+        {effect && (
+          <span className="absolute inset-0 grid place-items-center text-center text-lg leading-tight font-bold text-balance text-light tall:text-base tall:leading-tight">
+            {effect}
+          </span>
+        )}
+      </span>
+    </button>
+  )
+}
+
+/** A royal in the middle of its zones, with its name above and its health below. */
+function RoyalPost({
+  side,
+  hit,
+  seat,
+  name,
+  online,
+  foe = false,
+  active,
+  jester,
+  cards,
+  holds,
+  className,
+}: Omit<Parameters<typeof Royal>[0], 'corruption'> & { className: string }) {
+  const card = royalCard(side)
+  const health = VITALITY[side.royal] ?? 3
+  return (
+    <section
+      aria-label={name}
+      className={cn('flex min-h-0 min-w-0 flex-col items-center gap-1.5', className)}
+    >
+      {hit && !foe && <HitFlash key={hit} />}
+      <p
+        data-voice={name}
+        data-pile={`seat-${seat}`}
+        data-holds={holds}
+        className={cn(
+          'relative flex w-full shrink-0 justify-between gap-2 rounded-sm px-2 py-1 text-base leading-tight',
+          active ? 'bg-paper text-ink' : 'bg-panel',
+        )}
+      >
+        {hit && <SeatGlow key={hit} />}
+        <strong className="truncate">{name}</strong>
+        <span className="shrink-0">
+          {online ? `${cardsText(cards)}${jester ? t(', Jester', ', Narr') : ''}` : 'Offline'}
+        </span>
+      </p>
+      <span
+        data-pile={`gear-${seat}`}
+        className="aspect-[5/7] min-h-0 max-w-full flex-1"
+        style={travels(card.id, 'royal')}
+      >
+        <span key={side.damage} className={cn('block h-full', side.damage > 0 && 'animate-recoil')}>
+          {/* Dark paper means the other side, as in Regicide. */}
+          <CardFace card={card} game={foe ? 'regicide' : 'crown'} className="shadow-lift" />
+        </span>
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        <Hearts health={health} damage={side.damage} />
+        {side.corrupt && <strong className="text-base">{t('Corrupt!', 'Verdorben!')}</strong>}
+      </span>
+    </section>
+  )
+}
+
+function Hearts({ health, damage }: { health: number; damage: number }) {
+  return (
+    <span
+      role="img"
+      aria-label={t(
+        `${Math.max(0, health - damage)} of ${health} health`,
+        `${Math.max(0, health - damage)} von ${health} Leben`,
+      )}
+      className="flex gap-1"
+    >
+      {Array.from({ length: health }, (_, i) => (
+        <Heart
+          // oxlint-disable-next-line react/no-array-index-key
+          key={i}
+          aria-hidden="true"
+          className={cn(
+            'size-6 short:size-5',
+            i < health - damage ? 'fill-glow-hearts text-glow-hearts' : 'text-paper/40',
+          )}
+        />
+      ))}
+    </span>
+  )
+}
+
 /** The stack as it will be once the placed cards of its suit join it. */
 function growStackSafe(stack: readonly Card[], placed: readonly Card[], suit: Card['suit']) {
   const added = placed.filter((card) => card.suit === suit)
@@ -405,26 +803,7 @@ function Royal({
           </span>
         </p>
         <p className="flex">
-          <span
-            role="img"
-            aria-label={t(
-              `${Math.max(0, health - side.damage)} of ${health} health`,
-              `${Math.max(0, health - side.damage)} von ${health} Leben`,
-            )}
-            className="flex gap-1"
-          >
-            {Array.from({ length: health }, (_, i) => (
-              <Heart
-                // oxlint-disable-next-line react/no-array-index-key
-                key={i}
-                aria-hidden="true"
-                className={cn(
-                  'size-6 short:size-5',
-                  i < health - side.damage ? 'fill-glow-hearts text-glow-hearts' : 'text-paper/40',
-                )}
-              />
-            ))}
-          </span>
+          <Hearts health={health} damage={side.damage} />
           <span className="ml-auto pl-1 text-sm">
             {side.corrupt
               ? t('Corrupt!', 'Verdorben!')
@@ -641,7 +1020,12 @@ function Clash({
   keeps,
   bad = false,
   closed,
+  upright = false,
+  className,
 }: {
+  /** Both sides stand where they sit: the other side above, you below. */
+  upright?: boolean
+  className?: string | undefined
   title: string
   attacker: CrownReport
   defender: CrownReport
@@ -664,7 +1048,13 @@ function Clash({
     ...(attacker.turnedCorrupt ? [t('Corruption breaks out.', 'Die Verderbnis bricht aus.')] : []),
   ]
   return (
-    <section className="rounded-card bg-panel px-3 py-2 short:py-1">
+    <section
+      className={cn(
+        'rounded-card bg-panel px-3 py-2 short:py-1',
+        upright && 'flex min-h-0 flex-col justify-between gap-3 overflow-y-auto p-4',
+        className,
+      )}
+    >
       <h3 className="flex items-baseline justify-between text-xl short:text-lg short:leading-tight">
         {title}
         <span className={cn(hit ? (bad ? 'text-glow-hearts' : 'text-light') : 'text-paper-dim')}>
@@ -673,7 +1063,12 @@ function Clash({
             : t('Blocked', 'Abgewehrt')}
         </span>
       </h3>
-      <div className="mt-1 flex items-center justify-between gap-3 short:mt-0">
+      <div
+        className={cn(
+          'mt-1 flex items-center justify-between gap-3 short:mt-0',
+          upright && ['min-h-0 flex-1 items-start *:flex-1', bad ? 'flex-col' : 'flex-col-reverse'],
+        )}
+      >
         <Force
           Icon={Sword}
           value={attacker.strength}
@@ -681,9 +1076,12 @@ function Clash({
           keeps={keeps}
           placed={attacker.placed.attack}
           lay={closed === 'attack' ? 'foe-attack' : undefined}
+          large={upright}
           cards={[...attacker.weapons, ...attacker.placed.attack.filter((c) => c.suit !== 'clubs')]}
         />
-        <span className="text-base">{t('against', 'gegen')}</span>
+        <span className={cn('text-base', upright && 'flex-none! text-lg text-paper-dim')}>
+          {t('against', 'gegen')}
+        </span>
         <Force
           Icon={Shield}
           value={defender.block}
@@ -691,6 +1089,7 @@ function Clash({
           keeps={keeps}
           placed={defender.placed.defense}
           lay={closed === 'defense' ? 'foe-defense' : undefined}
+          large={upright}
           cards={[...defender.armor, ...defender.placed.defense.filter((c) => c.suit !== 'spades')]}
         />
       </div>
@@ -714,7 +1113,9 @@ function Force({
   placed,
   lay,
   cards,
+  large,
 }: {
+  large: boolean
   Icon: typeof Sword
   value: number
   seat: number
@@ -726,11 +1127,23 @@ function Force({
   cards: Card[]
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <Icon className="size-5 shrink-0 text-light" aria-hidden="true" />
-      <strong className="font-display text-3xl leading-none font-normal lining-nums short:text-2xl">
-        {value}
-      </strong>
+    <div
+      className={cn(
+        'flex min-w-0 items-center gap-2',
+        large && 'tall:flex-col tall:items-start tall:justify-center',
+      )}
+    >
+      <span className="flex shrink-0 items-center gap-2">
+        <Icon className={cn('size-5 shrink-0 text-light', large && 'size-8')} aria-hidden="true" />
+        <strong
+          className={cn(
+            'font-display text-3xl leading-none font-normal lining-nums short:text-2xl',
+            large && 'min-w-12 text-5xl',
+          )}
+        >
+          {value}
+        </strong>
+      </span>
       <span className="flex min-w-0 flex-wrap gap-0.5 short:flex-nowrap">
         {cards.map((card) => {
           const nth = placed.findIndex(({ id }) => id === card.id)
@@ -745,7 +1158,10 @@ function Force({
               data-from={`${nth >= 0 ? 'seat' : 'gear'}-${seat}`}
               data-to={keeps.some(({ id }) => id === card.id) ? `gear-${seat}` : undefined}
               style={travels(card.id, ...(nth >= 0 ? ['turned'] : []))}
-              className="h-12 w-8 min-w-0 short:h-9 short:w-6"
+              className={cn(
+                'h-12 w-8 min-w-0 short:h-9 short:w-6',
+                large && 'h-24 w-17 tight:h-20 tight:w-14 tall:h-20 tall:w-14',
+              )}
             >
               <TurnedCard game="crown" turns={!isCalm() && nth >= 0}>
                 <CardFace card={card} game="crown" />

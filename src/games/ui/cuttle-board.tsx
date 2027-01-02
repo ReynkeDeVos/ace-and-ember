@@ -25,9 +25,11 @@ import {
   type CuttleView,
 } from '#/games/cuttle'
 import { spoken, t } from '#/lib/language'
+import { useMat, type Mat } from '#/lib/mat'
 import { listOf, travels } from '#/lib/motion'
 import { useQuietPass } from '#/lib/use-quiet-pass'
 
+import { Field } from './mat-parts'
 import { does, tut, you, namesOf, Waiting, type BoardProps } from './table-parts'
 
 /** What each card does as a spell or as a lasting card, in a few words. */
@@ -83,6 +85,7 @@ export function CuttleBoard({
   onAction,
   result,
 }: BoardProps<CuttleView, CuttleAction>) {
+  const mat = useMat()
   const [ids, setIds] = useState<string[]>([])
   const [target, setTarget] = useState<string | null>(null)
   const nameOf = namesOf(seats, view.me)
@@ -146,6 +149,7 @@ export function CuttleBoard({
   const realm = (seat: number) => (
     <Realm
       key={seat}
+      mat={mat}
       view={view}
       seat={seat}
       name={nameOf(seat)}
@@ -160,28 +164,55 @@ export function CuttleBoard({
       onAim={(id) => setTarget(id === aim ? null : id)}
     />
   )
+  const middle = (
+    <Middle
+      mat={mat}
+      view={view}
+      nameOf={nameOf}
+      // Everybody sees what a Seven or a Four turns up, not only whoever chooses from it.
+      shown={
+        source && mine ? [] : view.shown.filter((c) => !me.hand?.some(({ id }) => id === c.id))
+      }
+    />
+  )
   return (
     <>
-      <div
-        className={cn(
-          'flex min-h-0 flex-col gap-2 px-3',
-          partner !== null ? 'flex-7' : foes.length > 1 ? 'flex-4' : 'flex-3',
-        )}
-      >
-        {partner !== null && realm(partner)}
-        <div className={cn('grid min-h-0 flex-1 gap-2', foes.length > 1 && 'grid-cols-2')}>
-          {foes.map(realm)}
+      {mat ? (
+        // Your side lies below and the other side above, also in teams.
+        <div
+          className={cn(
+            'grid min-h-0 flex-1 gap-3 px-3',
+            mat === 'wide'
+              ? 'grid-cols-[minmax(0,1fr)_20rem] grid-rows-2'
+              : 'grid-rows-[minmax(0,1fr)_11.5rem_minmax(0,1fr)]',
+          )}
+        >
+          <div className={cn('grid min-h-0 gap-3', foes.length > 1 && 'grid-cols-2')}>
+            {foes.map(realm)}
+          </div>
+          {middle}
+          <div className={cn('grid min-h-0 gap-3', partner !== null && 'grid-cols-2')}>
+            {partner !== null && realm(partner)}
+            {realm(view.me)}
+          </div>
         </div>
-      </div>
-      <Middle
-        view={view}
-        nameOf={nameOf}
-        // Everybody sees what a Seven or a Four turns up, not only whoever chooses from it.
-        shown={
-          source && mine ? [] : view.shown.filter((c) => !me.hand?.some(({ id }) => id === c.id))
-        }
-      />
-      <div className={'flex min-h-0 flex-3 flex-col px-3'}>{realm(view.me)}</div>
+      ) : (
+        <>
+          <div
+            className={cn(
+              'flex min-h-0 flex-col gap-2 px-3',
+              partner !== null ? 'flex-7' : foes.length > 1 ? 'flex-4' : 'flex-3',
+            )}
+          >
+            {partner !== null && realm(partner)}
+            <div className={cn('grid min-h-0 flex-1 gap-2', foes.length > 1 && 'grid-cols-2')}>
+              {foes.map(realm)}
+            </div>
+          </div>
+          {middle}
+          <div className="flex min-h-0 flex-3 flex-col px-3">{realm(view.me)}</div>
+        </>
+      )}
 
       <section
         aria-label={
@@ -193,6 +224,7 @@ export function CuttleBoard({
           'flex min-h-0 flex-col px-3 pt-2 short:pt-1',
           foes.length > 1 ? 'flex-4' : 'flex-5 wide:flex-4',
           source && mine && 'short:flex-6',
+          'mat:h-[min(14rem,27dvh)] mat:flex-none',
         )}
       >
         {source && mine && (
@@ -208,14 +240,14 @@ export function CuttleBoard({
           // Your own hand waits while you choose from other cards.
           data-kept={source && mine ? me.hand?.map(({ id }) => id).join(' ') : undefined}
           style={{
-            gridTemplateColumns: `repeat(${Math.max(4, Math.ceil(pool.length / (pool.length > 14 ? 4 : 2)))}, minmax(0, 1fr))`,
+            gridTemplateColumns: `repeat(${Math.max(4, Math.ceil(pool.length / (pool.length > 14 && !mat ? 4 : 2)))}, minmax(0, 1fr))`,
           }}
           className={cn(
             'grid min-h-0 flex-1 auto-rows-fr gap-2 pt-1.5 pb-3 [--fit:7rem] short:gap-1.5 short:pb-2',
             pool.length === 5 && 'short:grid-cols-5!',
             pool.length === 6 && 'short:grid-cols-6!',
             // The scrap pile is too large for one row.
-            !(mine && view.step === 'three') && 'card-row',
+            !(mine && view.step === 'three') && 'card-row mat-row mat:[--fit:8rem]',
           )}
         >
           {(source && mine ? pool : sorted(pool)).map((c) => (
@@ -512,6 +544,7 @@ function Answer({
 
 /** The cards that one player has on the table, with points, goal and hand. */
 function Realm({
+  mat,
   view,
   seat,
   name,
@@ -521,6 +554,7 @@ function Realm({
   aim,
   onAim,
 }: {
+  mat: Mat | null
   view: CuttleView
   seat: number
   name: string
@@ -541,9 +575,51 @@ function Realm({
   const open = seat !== view.me && player.hand
   /** Two enemies share the width. */
   const small = foe && view.seats > 2
+  const twoRows = view.seats === 2
   const cards = [...player.points, ...player.royals]
+  const placed = (place: CuttlePlace) => (
+    <Place
+      key={place.card.id}
+      place={place}
+      guarded={isGuarded(player, place)}
+      aims={aims}
+      aim={aim}
+      from={`seat-${place.thieves.at(-1)?.seat ?? place.owner}`}
+      onAim={onAim}
+    />
+  )
+  const hand = open && (
+    <ul
+      aria-label={t(`${name} holds`, `${name}: Handkarten`)}
+      className={cn(
+        'ml-auto flex min-w-0 pl-3 mat:ml-0 mat:min-h-0 mat:flex-1 mat:pl-0',
+        // Two rows, so that every suit stays in sight.
+        twoRows && 'mat:flex-wrap mat:content-start mat:gap-1',
+      )}
+    >
+      {sorted(player.hand ?? []).map((card) => (
+        <li
+          key={card.id}
+          aria-label={nameOfCard(card)}
+          className={cn(
+            'aspect-[5/7] h-full max-h-14 min-w-3 shrink self-end last:shrink-0 mat:max-h-32',
+            twoRows && 'mat:h-[calc(50%-0.125rem)] mat:shrink-0',
+          )}
+        >
+          <span
+            // Cards that a Four has turned up already lie below.
+            data-card={isShown(card) ? undefined : card.id}
+            style={isShown(card) ? undefined : travels(card.id)}
+            className="block aspect-[5/7] h-full"
+          >
+            <CardFace card={card} game="cuttle" />
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
   return (
-    <section aria-label={name} className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <section aria-label={name} className="flex min-h-0 min-w-0 flex-1 flex-col mat:gap-2">
       <button
         type="button"
         data-pile={seatId}
@@ -559,7 +635,7 @@ function Realm({
         aria-pressed={aim === seatId}
         onClick={() => onAim(seatId)}
         className={cn(
-          'relative flex shrink-0 items-center gap-2 rounded-sm px-2 py-1 text-left text-base leading-5',
+          'relative flex shrink-0 items-center gap-2 rounded-sm px-2 py-1 text-left text-base leading-5 mat:px-3 mat:py-1.5 mat:text-lg',
           active ? 'bg-paper text-ink' : foe ? 'bg-panel' : 'bg-mid',
           aims.has(seatId) && 'min-h-[44px] animate-beckon outline-3 outline-danger',
           aim === seatId && 'outline-4 outline-light',
@@ -590,59 +666,57 @@ function Realm({
           </span>
         </span>
       </button>
-      <div
-        className={cn(
-          'flex min-h-0 flex-1 gap-1.5 py-1.5',
-          // With many targets the row moves sideways instead of reaching into the next one.
-          cards.length + cards.filter(({ thieves }) => thieves.length > 0).length >
-            (small ? 2 : 6) && '-mx-1 overflow-x-auto px-1',
-        )}
-      >
-        {cards.length === 0 && !open && (
-          <p className="self-center text-base text-paper-dim">
-            {small
-              ? t('Nothing yet', 'Noch nichts')
-              : t('Nothing on the table yet', 'Noch nichts auf dem Tisch')}
-          </p>
-        )}
-        {cards.map((place) => (
-          <Place
-            key={place.card.id}
-            place={place}
-            guarded={isGuarded(player, place)}
-            aims={aims}
-            aim={aim}
-            from={`seat-${place.thieves.at(-1)?.seat ?? place.owner}`}
-            onAim={onAim}
-          />
-        ))}
-        {open && (
-          <ul
-            aria-label={t(`${name} holds`, `${name}: Handkarten`)}
-            className="ml-auto flex min-w-0 pl-3"
+      {mat ? (
+        <div
+          className={cn(
+            'grid min-h-0 flex-1 gap-2',
+            open ? 'grid-cols-3' : 'grid-cols-[minmax(0,3fr)_minmax(0,2fr)]',
+          )}
+        >
+          <Field title={t('Points', 'Punkte')}>
+            <PlacesRow count={player.points.length}>{player.points.map(placed)}</PlacesRow>
+          </Field>
+          <Field
+            title={
+              view.seats > 2 ? t('Lasting', 'Bleibend') : t('Lasting cards', 'Bleibende Karten')
+            }
           >
-            {sorted(player.hand ?? []).map((card) => (
-              <li
-                key={card.id}
-                aria-label={nameOfCard(card)}
-                className="aspect-[5/7] h-full max-h-14 min-w-3 shrink self-end last:shrink-0"
-              >
-                <span
-                  // Cards that a Four has turned up already lie below.
-                  data-card={isShown(card) ? undefined : card.id}
-                  style={isShown(card) ? undefined : travels(card.id)}
-                  className="block aspect-[5/7] h-full"
-                >
-                  <CardFace card={card} game="cuttle" />
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+            <PlacesRow count={player.royals.length}>{player.royals.map(placed)}</PlacesRow>
+          </Field>
+          {open && <Field title={t('Open hand', 'Offene Hand')}>{hand}</Field>}
+        </div>
+      ) : (
+        <div
+          className={cn(
+            'flex min-h-0 flex-1 gap-1.5 py-1.5',
+            // With many targets the row moves sideways instead of reaching into the next one.
+            cards.length + cards.filter(({ thieves }) => thieves.length > 0).length >
+              (small ? 2 : 6) && '-mx-1 overflow-x-auto px-1',
+          )}
+        >
+          {cards.length === 0 && !open && (
+            <p className="self-center text-base text-paper-dim">
+              {small
+                ? t('Nothing yet', 'Noch nichts')
+                : t('Nothing on the table yet', 'Noch nichts auf dem Tisch')}
+            </p>
+          )}
+          {cards.map(placed)}
+          {hand}
+        </div>
+      )}
     </section>
   )
 }
+
+/** Places side by side on the play mat. With many of them the row moves sideways. */
+const PlacesRow = ({ count, children }: { count: number; children: ReactNode }) => (
+  <div
+    className={cn('flex min-h-0 flex-1 items-end gap-2', count > 4 && '-m-1 overflow-x-auto p-1')}
+  >
+    {children}
+  </div>
+)
 
 function Place({
   place,
@@ -697,7 +771,7 @@ function Place({
   return (
     <span
       className={cn(
-        'relative h-full max-h-28 shrink',
+        'relative h-full max-h-28 shrink mat:max-h-48',
         both ? 'flex min-w-[92px] items-end gap-1' : 'block aspect-[5/7] min-w-8',
         !both && aims.has(target) && 'min-w-[44px]',
       )}
@@ -763,10 +837,12 @@ function Place({
 
 /** Deck and scrap pile, and between them the spell that everybody may still answer. */
 function Middle({
+  mat,
   view,
   nameOf,
   shown,
 }: {
+  mat: Mat | null
   view: CuttleView
   nameOf: (seat: number) => string
   shown: readonly Card[]
@@ -775,6 +851,139 @@ function Middle({
   const played = pending ? [pending.card, ...pending.twos] : []
   // A spell that still asks for a choice is scrapped already, but it lies in the middle.
   const top = scrap.findLast((card) => !played.some(({ id }) => id === card.id))
+  const cards = (
+    <>
+      {shown.map((card, i) => (
+        <span
+          key={card.id}
+          role="img"
+          aria-label={nameOfCard(card)}
+          data-card={card.id}
+          data-from={view.step === 'four' ? `seat-${pending?.seat ?? view.turn}` : ''}
+          data-to={view.step === 'four' ? `seat-${pending?.seat ?? view.turn}` : ''}
+          style={travels(card.id, 'played')}
+          className={cn(
+            'aspect-[5/7] h-full rounded-card shadow-lift',
+            // Three of them overlap, so they fit beside both piles.
+            i > 0 && (shown.length > 2 ? '-ml-4' : 'ml-1'),
+          )}
+        >
+          <CardFace card={card} game="cuttle" />
+        </span>
+      ))}
+      {pending &&
+        shown.length === 0 &&
+        played.map((card, i) => (
+          <span
+            key={card.id}
+            data-card={card.id}
+            data-from={`seat-${i === 0 ? view.turn : pending.by}`}
+            // With a Nine, a partner sends it back to the hand.
+            data-to={`seat-${view.turn}`}
+            style={{ ...travels(card.id, 'played'), rotate: `${i * 9 - 4}deg` }}
+            className={cn(
+              'aspect-[5/7] h-full rounded-card shadow-lift outline-3 outline-light',
+              i > 0 && '-ml-6',
+            )}
+          >
+            <CardFace card={card} game="cuttle" />
+          </span>
+        ))}
+      {pending && (
+        <span className="sr-only">
+          {t(
+            `${does(nameOf(view.turn), 'play')} it`,
+            `${tut(nameOf(view.turn), 'spielst', 'spielt')} das`,
+          )}
+        </span>
+      )}
+    </>
+  )
+  const all = (
+    <DrawerContent
+      title={t('The scrap pile', 'Der Ablagestapel')}
+      description={t(
+        'A Three brings one of these cards back, but never another Three.',
+        'Eine Drei holt eine dieser Karten zurück, aber nie eine andere Drei.',
+      )}
+      footer={<BackToTable />}
+    >
+      <ul className="mt-3 grid grid-cols-6 gap-2">
+        {sorted(scrap).map((card) => (
+          <li key={card.id} aria-label={nameOfCard(card)} className="aspect-[5/7]">
+            <CardFace card={card} game="cuttle" />
+          </li>
+        ))}
+      </ul>
+    </DrawerContent>
+  )
+  const topCard = top && (
+    <span
+      key={top.id}
+      data-to={`seat-${view.turn}`}
+      // Whoever plays a Three sees the whole pile spread out below, with this card in it.
+      style={view.step === 'three' && view.turn === view.me ? undefined : travels(top.id, 'still')}
+      className="block size-full"
+    >
+      <CardFace card={top} game="cuttle" />
+    </span>
+  )
+  if (mat) {
+    const space = 'relative mx-auto block aspect-[5/7] min-h-0 max-w-full flex-1'
+    return (
+      <div
+        className={cn(
+          'grid min-h-0 gap-3',
+          mat === 'wide'
+            ? 'col-start-2 row-span-2 row-start-1 grid-cols-2 grid-rows-[minmax(0,1fr)_minmax(0,13.5rem)]'
+            : 'grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]',
+        )}
+      >
+        <Field
+          title={t('In play', 'Gespielt')}
+          className={mat === 'wide' ? 'col-span-2' : 'col-start-2 row-start-1'}
+        >
+          <div className="flex min-h-0 flex-1 items-center justify-center px-2 py-1 *:max-h-52">
+            {cards}
+          </div>
+        </Field>
+        <Field
+          title={t('Deck', 'Deck')}
+          className={mat === 'wide' ? undefined : 'col-start-1 row-start-1'}
+        >
+          <span className={space}>
+            <Pile game="cuttle" empty={view.deckCount === 0} className="size-full" />
+          </span>
+          <span className="text-center text-base leading-tight">
+            {t(`${view.deckCount} left`, `noch ${view.deckCount}`)}
+          </span>
+        </Field>
+        <Drawer>
+          <DrawerTrigger className="grid min-h-0 text-left">
+            <Field
+              title={t('Scrap pile', 'Ablage')}
+              className="transition-[filter] duration-150 hover:brightness-125"
+            >
+              <span
+                data-pile="discard"
+                data-cards={listOf(scrap)}
+                className={cn(space, 'rounded-card border-2 border-dashed border-paper/20')}
+              >
+                {topCard && <span className="absolute -inset-0.5">{topCard}</span>}
+              </span>
+              <span className="text-center text-base leading-tight underline decoration-paper/50 underline-offset-3">
+                {t(
+                  `${scrap.length} ${scrap.length === 1 ? 'card' : 'cards'}`,
+                  `${scrap.length} ${scrap.length === 1 ? 'Karte' : 'Karten'}`,
+                )}
+              </span>
+            </Field>
+          </DrawerTrigger>
+          {all}
+        </Drawer>
+      </div>
+    )
+  }
   return (
     <div className="flex h-18 shrink-0 items-center gap-3 px-3 text-base leading-tight short:h-14">
       <Pile game="cuttle" empty={view.deckCount === 0} className="h-14 w-10 short:h-11 short:w-8" />
@@ -788,52 +997,7 @@ function Middle({
           </>,
         )}
       </span>
-      <div className="flex h-full flex-1 items-center justify-center">
-        {shown.map((card, i) => (
-          <span
-            key={card.id}
-            role="img"
-            aria-label={nameOfCard(card)}
-            data-card={card.id}
-            data-from={view.step === 'four' ? `seat-${pending?.seat ?? view.turn}` : ''}
-            data-to={view.step === 'four' ? `seat-${pending?.seat ?? view.turn}` : ''}
-            style={travels(card.id, 'played')}
-            className={cn(
-              'aspect-[5/7] h-full rounded-card shadow-lift',
-              // Three of them overlap, so they fit beside both piles.
-              i > 0 && (shown.length > 2 ? '-ml-4' : 'ml-1'),
-            )}
-          >
-            <CardFace card={card} game="cuttle" />
-          </span>
-        ))}
-        {pending &&
-          shown.length === 0 &&
-          played.map((card, i) => (
-            <span
-              key={card.id}
-              data-card={card.id}
-              data-from={`seat-${i === 0 ? view.turn : pending.by}`}
-              // With a Nine, a partner sends it back to the hand.
-              data-to={`seat-${view.turn}`}
-              style={{ ...travels(card.id, 'played'), rotate: `${i * 9 - 4}deg` }}
-              className={cn(
-                'aspect-[5/7] h-full rounded-card shadow-lift outline-3 outline-light',
-                i > 0 && '-ml-6',
-              )}
-            >
-              <CardFace card={card} game="cuttle" />
-            </span>
-          ))}
-        {pending && (
-          <span className="sr-only">
-            {t(
-              `${does(nameOf(view.turn), 'play')} it`,
-              `${tut(nameOf(view.turn), 'spielst', 'spielt')} das`,
-            )}
-          </span>
-        )}
-      </div>
+      <div className="flex h-full flex-1 items-center justify-center">{cards}</div>
       <Drawer>
         <DrawerTrigger className="h-full text-right">
           <span className="underline decoration-paper/50 underline-offset-3">
@@ -841,41 +1005,14 @@ function Middle({
             {t('scrapped', 'abgelegt')}
           </span>
         </DrawerTrigger>
-        <DrawerContent
-          title={t('The scrap pile', 'Der Ablagestapel')}
-          description={t(
-            'A Three brings one of these cards back, but never another Three.',
-            'Eine Drei holt eine dieser Karten zurück, aber nie eine andere Drei.',
-          )}
-          footer={<BackToTable />}
-        >
-          <ul className="mt-3 grid grid-cols-6 gap-2">
-            {sorted(scrap).map((card) => (
-              <li key={card.id} aria-label={nameOfCard(card)} className="aspect-[5/7]">
-                <CardFace card={card} game="cuttle" />
-              </li>
-            ))}
-          </ul>
-        </DrawerContent>
+        {all}
       </Drawer>
       <span
         data-pile="discard"
         data-cards={listOf(scrap)}
         className="h-14 w-10 shrink-0 rounded-card bg-black/25 short:h-11 short:w-8"
       >
-        {top && (
-          <span
-            key={top.id}
-            data-to={`seat-${view.turn}`}
-            // Whoever plays a Three sees the whole pile spread out below, with this card in it.
-            style={
-              view.step === 'three' && view.turn === view.me ? undefined : travels(top.id, 'still')
-            }
-            className="block size-full"
-          >
-            <CardFace card={top} game="cuttle" />
-          </span>
-        )}
+        {topCard}
       </span>
     </div>
   )

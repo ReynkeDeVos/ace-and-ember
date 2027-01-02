@@ -1,16 +1,22 @@
 import { cn } from 'cn'
-import { X } from 'lucide-react'
+import { Swords, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import { CardBack, CardFace } from '#/components/card-face'
+import { Change } from '#/components/change'
+import { Pile } from '#/components/deck'
 import { BackToTable } from '#/components/game-frame'
 import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
-import { cardName, suitName, type AnyCard, type AnySuit } from '#/games/cards'
+import { cardName, rankLabel, suitName, type AnyCard, type AnySuit } from '#/games/cards'
 import type { GameId } from '#/games/catalog'
 import type { InfernoView } from '#/games/inferno'
 import type { RegicideView } from '#/games/regicide'
 import { t } from '#/lib/language'
+import type { Mat } from '#/lib/mat'
 import { travels } from '#/lib/motion'
+
+import { Field } from './mat-parts'
 
 /** What the boards of Regicide and Inferno have in common. */
 
@@ -271,4 +277,238 @@ export function hitOn(
   if (phase === 'suffer' || lost) return { seat: turn, n: damage }
   const stopped = events.find(({ type }) => type === 'blocked')
   return stopped ? { seat: stopped.player } : null
+}
+
+/**
+ * The play mat of Regicide and Inferno, as the rules lay it out: the castle, the enemy before it with
+ * the cards that fight it, and the tavern beside the discard pile. Your hand comes below.
+ */
+export function RoyalMat({
+  mat,
+  castle,
+  enemy,
+  played,
+  piles,
+  beside,
+  roomy = false,
+}: Record<'castle' | 'enemy' | 'played' | 'piles' | 'beside', ReactNode> & {
+  mat: Mat
+  /** There is more than names beside the cards that were played. */
+  roomy?: boolean
+}) {
+  return (
+    <div
+      className={cn(
+        'grid min-h-0 gap-3 px-4 *:min-h-0 *:min-w-0',
+        mat === 'wide'
+          ? 'flex-[1.55] grid-rows-[minmax(0,1.75fr)_minmax(0,1fr)] [grid-template-areas:"castle_enemy_piles""castle_played_beside"]'
+          : 'flex-[3.6] grid-cols-[minmax(0,1fr)_19rem] grid-rows-[minmax(0,1.9fr)_minmax(0,0.9fr)_minmax(0,1.5fr)_auto] [grid-template-areas:"enemy_enemy""castle_castle""played_piles""beside_beside"]',
+        mat === 'wide' &&
+          (roomy
+            ? 'grid-cols-[17rem_minmax(0,1fr)_max(23rem,370px)]'
+            : 'grid-cols-[17rem_minmax(0,1fr)_19rem]'),
+      )}
+    >
+      <div className="grid [grid-area:enemy]">{enemy}</div>
+      <div className="grid [grid-area:castle]">{castle}</div>
+      <div className="grid [grid-area:played]">{played}</div>
+      <div className="grid [grid-area:piles]">{piles}</div>
+      <div className="grid content-start [grid-area:beside]">{beside}</div>
+    </div>
+  )
+}
+
+/** Who still waits in the castle. A place gets free when its royal comes out to fight. */
+export function CastleField({
+  mat,
+  game,
+  royals,
+  all,
+  enemy,
+  phase,
+}: {
+  mat: Mat
+  game: GameId
+  royals: readonly AnyCard[]
+  all: readonly AnyCard[]
+  enemy: AnyCard
+  phase: string
+}) {
+  return (
+    <Field
+      title={t('The castle', 'Das Schloss')}
+      aside={t(`${royals.length} to come`, `noch ${royals.length}`)}
+    >
+      <ul
+        style={
+          mat === 'wide'
+            ? {
+                gridTemplate: `repeat(3, minmax(0, 1fr)) / repeat(${all.length / 3}, minmax(0, 1fr))`,
+              }
+            : { gridTemplate: `minmax(0, 1fr) / repeat(${all.length}, minmax(0, 1fr))` }
+        }
+        className="grid min-h-0 flex-1 gap-1.5"
+      >
+        {all.map((card) => {
+          const waits = royals.some(({ id }) => id === card.id)
+          const fights = card.id === enemy.id && phase !== 'won'
+          return (
+            <li
+              key={card.id}
+              aria-label={`${cardName(card)}, ${waits ? t('can still come', 'kann noch kommen') : fights ? t('fighting now', 'kämpft gerade') : t('gone', 'weg')}`}
+              className="card-place min-h-0 min-w-0"
+            >
+              {waits ? (
+                <CardFace card={card} game={game} />
+              ) : (
+                <span
+                  className={cn(
+                    'flex size-full flex-col items-center justify-center gap-0.5 rounded-card bg-black/30 font-display text-xl leading-none',
+                    fights ? 'text-light' : 'text-paper/25',
+                  )}
+                >
+                  {fights ? (
+                    <Swords className="size-6" aria-hidden="true" />
+                  ) : (
+                    <>
+                      {rankLabel(card)}
+                      {card.suit && <SuitShape suit={card.suit} className="w-3.5" />}
+                    </>
+                  )}
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </Field>
+  )
+}
+
+/** The cards that fight this enemy, so large that everybody can count them again. */
+export function PlayedField({
+  title,
+  cards,
+  open,
+  game,
+  nameOf,
+  empty,
+}: {
+  title: string
+  cards: readonly AnyCard[]
+  /** These do not count yet. */
+  open?: readonly AnyCard[]
+  game: GameId
+  nameOf: (card: AnyCard) => string
+  empty: string
+}) {
+  const all = open ? [...cards, ...open] : cards
+  return (
+    <Field title={title} aria-label={title}>
+      <div className="flex min-h-0 flex-1 gap-1.5">
+        {all.length === 0 && <p className="text-lg leading-tight text-paper-dim">{empty}</p>}
+        {all.map((card) => (
+          <span
+            key={card.id}
+            role="img"
+            aria-label={nameOf(card)}
+            style={travels(card.id, 'played')}
+            className={cn(
+              'aspect-[5/7] h-full max-h-32 min-w-5 shrink rounded-card',
+              open?.includes(card) && 'outline-2 outline-light',
+            )}
+          >
+            <CardFace card={card} game={game} />
+          </span>
+        ))}
+      </div>
+    </Field>
+  )
+}
+
+/** The tavern and the discard pile beside each other. The discard pile can be looked through. */
+export function PilesField({
+  game,
+  dealt,
+  tavern,
+  discard,
+  next,
+  back,
+  children,
+}: {
+  game: GameId
+  dealt: boolean
+  tavern: number
+  discard: readonly AnyCard[]
+  /** What both become with the chosen cards. Null where that is not sure yet. */
+  next: { tavern: number; discard: number | null } | null | undefined
+  /** How many cards hearts have just brought back. The key starts it again. */
+  back: { key: string; count: number } | null
+  /** The drawer with everything that lies there. */
+  children: ReactNode
+}) {
+  const top = discard.at(-1)
+  const place = 'relative mx-auto block aspect-[5/7] min-h-0 max-w-full flex-1'
+  return (
+    <div className="grid min-h-0 grid-cols-2 gap-3">
+      <Field title={t('Tavern', 'Taverne')}>
+        <span className={place}>
+          {dealt && <Pile game={game} empty={tavern === 0} className="size-full" />}
+          {back && (
+            <PassOn
+              key={back.key}
+              game={game}
+              count={back.count}
+              suit="hearts"
+              from="10rem 0"
+              to="0 0"
+            />
+          )}
+        </span>
+        <span className="relative shrink-0 text-center text-base leading-tight">
+          <Change value={tavern} className="-top-2 right-2" />
+          <strong className="text-xl lining-nums tabular-nums">{tavern}</strong>
+          {next && next.tavern !== tavern && <After value={next.tavern} />}{' '}
+          {t(tavern === 1 ? 'card' : 'cards', tavern === 1 ? 'Karte' : 'Karten')}
+        </span>
+      </Field>
+      <Drawer>
+        <DrawerTrigger className="grid min-h-0 text-left">
+          <Field
+            title={t('Discard', 'Ablage')}
+            className="transition-[filter] duration-150 hover:brightness-125"
+          >
+            <span
+              data-pile="discard"
+              className={cn(place, 'rounded-card border-2 border-dashed border-paper/20')}
+            >
+              {top && (
+                <span
+                  key={top.id}
+                  style={travels(top.id, 'played')}
+                  className="absolute -inset-0.5"
+                >
+                  <CardFace card={top} game={game} />
+                </span>
+              )}
+            </span>
+            <span className="relative shrink-0 text-center text-base leading-tight">
+              <Change value={discard.length} className="-top-2 right-2" />
+              <span className="underline decoration-paper/50 underline-offset-3">
+                <strong className="text-xl lining-nums tabular-nums">{discard.length}</strong>
+                {next?.discard != null && next.discard !== discard.length && (
+                  <After value={next.discard} />
+                )}{' '}
+                {t(
+                  discard.length === 1 ? 'card' : 'cards',
+                  discard.length === 1 ? 'Karte' : 'Karten',
+                )}
+              </span>
+            </span>
+          </Field>
+        </DrawerTrigger>
+        {children}
+      </Drawer>
+    </div>
+  )
 }
