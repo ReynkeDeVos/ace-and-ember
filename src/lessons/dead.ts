@@ -27,7 +27,7 @@ const plays = (pile: number, beaten?: number): DeadAction[] => [
 
 /** One night, from the first zombie to the last. */
 export const lesson = () =>
-  teach<DeadState, DeadAction>('dead', [
+  teach<DeadState, DeadAction>([
     {
       title: t('The cabin', 'Die Hütte'),
       kit: {

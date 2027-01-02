@@ -9,7 +9,7 @@ const stone = (row: number, column: number) =>
 const move = (tile: number): CollapsiAction => ({ type: 'move', tile, shift: null })
 
 export const lesson = () =>
-  teach<CollapsiState, CollapsiAction>('collapsi', [
+  teach<CollapsiState, CollapsiAction>([
     {
       title: t('Walking', 'Gehen'),
       kit: {

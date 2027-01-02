@@ -18,7 +18,7 @@ const put = (cardId: string, zone: Zone) => ({
 })
 
 export const lesson = () =>
-  teach<CrownState, CrownAction>('crown', [
+  teach<CrownState, CrownAction>([
     {
       title: t('A round', 'Eine Runde'),
       kit: {

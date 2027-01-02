@@ -54,7 +54,7 @@ function duel(): DuelsState {
 }
 
 export const lesson = () =>
-  teach<DuelsState, DuelsAction>('duels', [
+  teach<DuelsState, DuelsAction>([
     {
       title: t('Your hero', 'Dein Held'),
       kit: {

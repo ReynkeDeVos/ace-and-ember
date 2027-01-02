@@ -45,7 +45,7 @@ const lane = (n: number) => t(`[aria-label="Lane ${n}"]`, `[aria-label="Bahn ${n
 const card = (uid: number) => `[data-card="u${uid}"]`
 
 export const lesson = () =>
-  teach<Duel52State, Duel52Action>('duel52', [
+  teach<Duel52State, Duel52Action>([
     {
       title: t('Three lanes', 'Drei Bahnen'),
       kit: {

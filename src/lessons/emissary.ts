@@ -43,7 +43,7 @@ const nextHand = (hand: string, topics: string) => (state: EmissaryState) => ({
 })
 
 export const lesson = () =>
-  teach<EmissaryState, EmissaryAction>('emissary', [
+  teach<EmissaryState, EmissaryAction>([
     {
       title: t('A visit', 'Ein Besuch'),
       kit: {

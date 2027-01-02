@@ -12,7 +12,7 @@ const ENEMY = spoken(() => t('[aria-label="Enemy"]', '[aria-label="Gegner"]'))
 const FIRST_BUTTON = '.auto-cols-fr > button:first-child'
 
 export const lesson = () =>
-  teach<RegicideState, RegicideAction>('regicide', [
+  teach<RegicideState, RegicideAction>([
     {
       title: t('The first Jack', 'Der erste Bube'),
       kit: {

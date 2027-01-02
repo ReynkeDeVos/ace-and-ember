@@ -50,7 +50,7 @@ function duel(): DuelsState {
 
 /** How the automaton of the solo rules plays. Whoever opens it knows the duel already. */
 export const lesson = () =>
-  teach<DuelsState, DuelsAction>('duels', [
+  teach<DuelsState, DuelsAction>([
     {
       title: t('An automaton', 'Ein Automat'),
       topic: 'nemesis',

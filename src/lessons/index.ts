@@ -1,10 +1,10 @@
 import type { GameId } from '#/games/catalog'
 
-import type { Lesson } from './lesson'
+import type { Chapter, Lesson } from './lesson'
 import type { TopicId } from './topics'
 
 /** Loaded one by one, so a player only fetches the lesson they open. */
-const LESSONS: Record<GameId, (topic: TopicId) => Promise<Lesson>> = {
+const LESSONS: Record<GameId, (topic: TopicId) => Promise<Chapter[]>> = {
   regicide: () => import('./regicide').then((m) => m.lesson()),
   inferno: () => import('./inferno').then((m) => m.lesson()),
   scoundrel: () => import('./scoundrel').then((m) => m.lesson()),
@@ -26,6 +26,6 @@ const LESSONS: Record<GameId, (topic: TopicId) => Promise<Lesson>> = {
 
 /** The lesson about one topic of a game. Each one stands for itself. */
 export async function openLesson(game: GameId, topic: TopicId): Promise<Lesson> {
-  const { chapters } = await LESSONS[game](topic)
+  const chapters = await LESSONS[game](topic)
   return { game, topic, chapters: chapters.filter((chapter) => chapter.topic === topic) }
 }

@@ -18,7 +18,7 @@ const fists = (name: string): ScoundrelAction => ({
 
 /** A small dungeon of 17 cards, played from the first room to the way out. */
 export const lesson = () =>
-  teach<ScoundrelState, ScoundrelAction>('scoundrel', [
+  teach<ScoundrelState, ScoundrelAction>([
     {
       title: t('The first room', 'Der erste Raum'),
       kit: {

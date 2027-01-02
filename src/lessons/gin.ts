@@ -4,7 +4,7 @@ import { ginForAll, type GinTeamsState } from '#/games/gin-teams'
 import { spoken, t } from '#/lib/language'
 
 import { deal, without } from './cards'
-import { FOUR, tableFor, teach, THREE, type Lesson } from './lesson'
+import { FOUR, tableFor, teach, THREE } from './lesson'
 
 /** A new hand: the cards of each seat, the open card and the cards that come next. */
 function table(hands: string[], open: string, next: string) {
@@ -32,13 +32,10 @@ const OPEN = spoken(() => t('[aria-label^="Open card"]', '[aria-label^="Offene K
 /** The words about the other hand of the teams. */
 const BESIDE = '[data-across] > span:last-child'
 const HIDDEN = spoken(() => t('[aria-label^="Hidden cards"]', '[aria-label^="Verdeckte Karten"]'))
-export const lesson = (): Lesson => {
-  const base = forUpToThree()
-  return { ...base, chapters: [...base.chapters, ...forTeams().chapters] }
-}
+export const lesson = () => [...forUpToThree(), ...forTeams()]
 
 const forUpToThree = () =>
-  teach<GinState, GinAction>('gin', [
+  teach<GinState, GinAction>([
     {
       title: t('Sets and runs', 'Sätze und Folgen'),
       kit: {
@@ -555,7 +552,7 @@ const forUpToThree = () =>
   ])
 
 const forTeams = () =>
-  teach<GinState | GinTeamsState, GinAction>('gin', [
+  teach<GinState | GinTeamsState, GinAction>([
     {
       title: t('Four players', 'Zu viert'),
       topic: 'group',
