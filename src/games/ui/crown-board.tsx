@@ -527,7 +527,10 @@ const ZoneName = ({ zone }: { zone: Zone }) => {
   const { name, Icon } = ZONE()[zone]
   return (
     <span className="flex items-center gap-1 text-lg leading-none">
-      <Icon className="size-4.5 shrink-0 [@media(max-width:1100px)]:wide:hidden" aria-hidden="true" />
+      <Icon
+        className="size-4.5 shrink-0 [@media(max-width:1100px)]:wide:hidden"
+        aria-hidden="true"
+      />
       {name}
     </span>
   )
