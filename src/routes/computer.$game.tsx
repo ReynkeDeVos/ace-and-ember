@@ -10,6 +10,7 @@ import { newSeed } from '#/games/cards'
 import { GAME_INFO, isTableGame, isTeam, type TableGame } from '#/games/catalog'
 import { TABLES } from '#/games/tables'
 import { ComputerTable } from '#/games/ui/computer-table'
+import { loadLook } from '#/games/ui/looks'
 import { Choice, ComputerLevel, TableSetup } from '#/games/ui/table-setup'
 import { t } from '#/lib/language'
 import { changeWaits, withCardMotion } from '#/lib/motion'
@@ -24,7 +25,7 @@ export const Route = createFileRoute('/computer/$game')({
     search['rival'] === 'nemesis' ? { rival: 'nemesis' } : {},
   loader: async ({ params: { game } }) => {
     if (!isTableGame(game)) throw notFound()
-    await profileReady()
+    await Promise.all([profileReady(), loadLook(game)])
     return { game }
   },
   head: ({ params: { game } }) => ({

@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { think } from '#/bots/think'
 import { TABLES } from '#/games/tables'
 import { looksSame } from '#/games/ui/look-parts'
-import { LOOKS } from '#/games/ui/looks'
+import { loadLook } from '#/games/ui/looks'
 
 import { dice, fewFor, GAMES, run } from './bot-games'
 
@@ -11,17 +11,18 @@ const NAMES = ['You', 'Mia', 'Argos', 'Lena']
 
 test.each(GAMES)(
   '%s with %i players %o: the computer plays to the end, and every move can be told afterwards',
-  (game, players, options) => {
+  async (game, players, options) => {
     const rules = TABLES[game]
+    const { tell, caption } = await loadLook(game)
     const tales: string[] = []
     let before: unknown = null
     const look = (state: object) => {
       const view = rules.viewFor(state, 0)
       if (before !== null && looksSame(before, view)) return
-      const tale = LOOKS[game].tell(before, view, (seat) => NAMES[seat]!)
+      const tale = tell(before, view, (seat) => NAMES[seat]!)
       if (before !== null && rules.shown(before, view))
         expect(
-          LOOKS[game].caption?.(before, view, (seat) => NAMES[seat]!)[0],
+          caption?.(before, view, (seat) => NAMES[seat]!)[0],
           'cards that are shown large have words',
         ).toMatch(/\w/)
       expect(tale, JSON.stringify(view)).toMatch(/\w.*[.!?]$/)

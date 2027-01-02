@@ -1,7 +1,8 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 
-import { GAME_INFO } from '#/games/catalog'
+import { GAME_INFO, isTableGame } from '#/games/catalog'
 import { LessonPlayer } from '#/games/ui/lesson-player'
+import { loadLook } from '#/games/ui/looks'
 import { openLesson } from '#/lessons'
 import { isTopicId, topicOf, type TopicId } from '#/lessons/topics'
 import { t } from '#/lib/language'
@@ -19,9 +20,13 @@ export const Route = createFileRoute('/learn/$game')({
   validateSearch: ({ topic }: Record<string, unknown>): { topic?: TopicId } =>
     isTopicId(topic) && topic !== 'base' ? { topic } : {},
   loaderDeps: ({ search: { topic = 'base' } }) => ({ topic }),
-  loader: ({ params: { game }, deps: { topic } }) => {
+  loader: async ({ params: { game }, deps: { topic } }) => {
     if (!isGameId(game) || !topicOf(game, topic)) throw notFound()
-    return openLesson(game, topic)
+    const [lesson] = await Promise.all([
+      openLesson(game, topic),
+      isTableGame(game) && loadLook(game),
+    ])
+    return lesson
   },
   head: ({ params: { game }, match: { search } }) => ({
     meta: [{ title: `${titleOf(game, search.topic)} | Ace & Ember` }],

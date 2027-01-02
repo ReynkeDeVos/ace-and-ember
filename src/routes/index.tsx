@@ -23,6 +23,7 @@ import {
   sideOf,
   type GameId,
   isOpenGame,
+  isTableGame,
   isTeam,
 } from '#/games/catalog'
 import { killed, ZOMBIES } from '#/games/dead'
@@ -31,6 +32,7 @@ import { ENEMIES as INFERNO_ENEMIES, healthOf as infernoHealth } from '#/games/i
 import { jewelsIn } from '#/games/loop'
 import { ENEMIES, healthOf } from '#/games/regicide'
 import { DIAMONDS, found } from '#/games/treasure'
+import { loadLooks } from '#/games/ui/looks'
 import { t } from '#/lib/language'
 import { lastGame } from '#/lib/last-game'
 import { setScene } from '#/lib/music'
@@ -149,10 +151,12 @@ function statusOf(game: GameId, { saves, records }: Profile): string | null {
 }
 
 /** What the games share comes quietly once this page stands, so that the first game opens fast. */
-function warmUp() {
+function warmUp(front: GameId) {
   // Without a connection the game asks for it again.
-  const shared = [import('#/components/game-frame'), import('#/games/ui/looks')]
-  void Promise.allSettled(shared)
+  void Promise.allSettled([
+    import('#/components/game-frame'),
+    loadLooks(isTableGame(front) ? front : 'regicide'),
+  ])
 }
 
 /** The chosen number of players, still there after a game. Null shows every game. */
@@ -163,7 +167,7 @@ function Home() {
   const profile = useProfile()
   const [count, setCount] = useState(chosen)
   useEffect(() => setScene('home'), [])
-  useEffect(warmUp, [])
+  useEffect(() => warmUp(front), [front])
   const order = [front, ...GAMES.filter((game) => game !== front)].filter(
     (game) => count === null || GAME_INFO[game].players.includes(count),
   )

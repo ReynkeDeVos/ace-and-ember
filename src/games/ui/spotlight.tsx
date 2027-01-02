@@ -7,7 +7,7 @@ import type { Shown } from '#/games/shown'
 import { t } from '#/lib/language'
 import { changeWaits, ignoreTaps, travels } from '#/lib/motion'
 
-import { LOOKS } from './looks'
+import type { Caption } from './look-parts'
 
 /** A move of somebody else that is about to take effect. */
 export interface Spot {
@@ -22,13 +22,14 @@ export interface Spot {
  */
 export function Spotlight({
   game,
-  spot: { shown, before, after },
-  nameOf,
+  spot: { shown },
+  words,
   onSkip,
 }: {
   game: TableGame
   spot: Spot
-  nameOf: (seat: number) => string
+  /** What the cards do. */
+  words: Caption | undefined
   onSkip: (() => void) | undefined
 }) {
   // The cards come and go by themselves. A tap at that moment was meant for what was there before.
@@ -36,7 +37,7 @@ export function Spotlight({
     ignoreTaps()
     return () => ignoreTaps()
   }, [])
-  const [title, detail] = LOOKS[game].caption?.(before, after, nameOf) ?? ['']
+  const [title, detail] = words ?? ['']
   const told = [title, shown.cards.map(cardName).join(', '), detail].filter(Boolean).join('. ')
   return (
     <button

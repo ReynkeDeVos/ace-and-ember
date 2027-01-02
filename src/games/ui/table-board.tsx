@@ -3,25 +3,31 @@ import { z } from 'zod'
 import { isSolo, type TableGame } from '#/games/catalog'
 import { ReplayContext, useReplay } from '#/lib/replay'
 
-import { looksSame, type DuelTableProps } from './look-parts'
-import { LOOKS } from './looks'
+import { looksSame, type DuelTableProps, type TableLook } from './look-parts'
+import { useLook } from './looks'
 import { Spotlight, type Spot } from './spotlight'
 import { namesOf } from './table-parts'
 
 const seatSchema = z.looseObject({ me: z.int().catch(0) }).catch({ me: 0 })
 
-/** The board of any game for a table, with its last scene, and the cards somebody else plays now. */
-export function TableBoard({
-  game,
-  spot,
-  onSkip,
-  ...props
-}: DuelTableProps & {
+interface TableBoardProps extends DuelTableProps {
   game: TableGame
   spot?: Spot | null
   onSkip?: () => void
-}) {
-  const { Table, tell } = LOOKS[game]
+}
+/** The board of any game for a table, with its last scene, and the cards somebody else plays now. */
+export function TableBoard(props: TableBoardProps) {
+  const look = useLook(props.game)
+  return look && <LoadedBoard {...props} look={look} />
+}
+
+function LoadedBoard({
+  game,
+  look: { Table, tell, caption },
+  spot,
+  onSkip,
+  ...props
+}: TableBoardProps & { look: TableLook }) {
   const { me } = seatSchema.parse(props.view)
   const replay = useReplay(
     props.view,
@@ -40,7 +46,12 @@ export function TableBoard({
       <Table {...table} />
       {spot && (
         // It is never your own move, so the seat of the player does not matter.
-        <Spotlight game={game} spot={spot} nameOf={namesOf(props.seats, -1)} onSkip={onSkip} />
+        <Spotlight
+          game={game}
+          spot={spot}
+          words={caption?.(spot.before, spot.after, namesOf(props.seats, -1))}
+          onSkip={onSkip}
+        />
       )}
     </ReplayContext>
   )

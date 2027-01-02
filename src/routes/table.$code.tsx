@@ -10,6 +10,7 @@ import { Button, buttonVariants } from '#/components/ui/button'
 import { friendsFor, GAME_INFO, isTeam } from '#/games/catalog'
 import { codeSchema, type TableState } from '#/games/table-protocol'
 import { isOver, TABLES } from '#/games/tables'
+import { loadLooks } from '#/games/ui/looks'
 import { Speeches, useSpeech } from '#/games/ui/speech'
 import { TableBoard } from '#/games/ui/table-board'
 import { ComputerLevel, Choice, TableSetup } from '#/games/ui/table-setup'
@@ -89,10 +90,16 @@ function Introduce() {
 
 function Table({ code, name }: { code: string; name: string }) {
   const { state, locked, spot, onSkip, online, said, refusal, closed, send } = useTable(code, name)
+  const gameId = state?.gameId
+  /** The board of this table is there. Those of other games come while everybody gathers. */
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    if (gameId) void loadLooks(gameId).then(() => setReady(true))
+  }, [gameId])
 
   if (closed)
     return <NoTable title={t('Can’t join this table', 'Beitritt nicht möglich')} reason={closed} />
-  if (!state) {
+  if (!state || !ready) {
     const connecting = (
       <NoTable
         title={t(`Table ${code}`, `Tisch ${code}`)}

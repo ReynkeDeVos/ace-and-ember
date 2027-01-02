@@ -10,6 +10,7 @@ import { GAME_INFO, isOpenGame, OPEN_GAMES, type OpenGame } from '#/games/catalo
 import { TABLES } from '#/games/tables'
 import { pawnArt } from '#/games/ui/collapsi-board'
 import { DeviceTable } from '#/games/ui/device-table'
+import { loadLook } from '#/games/ui/looks'
 import { Choice, TableSetup } from '#/games/ui/table-setup'
 import { t } from '#/lib/language'
 import { changeWaits, withCardMotion } from '#/lib/motion'
@@ -18,8 +19,9 @@ import { loadDevice, saveDevice, type DeviceSave, type Seating } from '#/lib/pho
 // The whole table lives on this device, so only the device can draw it.
 export const Route = createFileRoute('/one-device/$game')({
   ssr: false,
-  loader: ({ params: { game } }) => {
+  loader: async ({ params: { game } }) => {
     if (!isOpenGame(game)) throw notFound()
+    await loadLook(game)
     return { game }
   },
   head: ({ params: { game } }) => {
