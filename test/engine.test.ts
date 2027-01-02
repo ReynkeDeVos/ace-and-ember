@@ -16,7 +16,7 @@ beforeEach(async () => {
   visitor = `192.0.2.${++visitors}`
   // The limits start anew with each minute, which must not happen in the middle of a test.
   const left = 60_000 - (Date.now() % 60_000)
-  if (left < 2000) await scheduler.wait(left)
+  if (left < 5000) await scheduler.wait(left + 50)
 })
 
 interface Init {
@@ -93,6 +93,29 @@ test('wrong passwords in a cookie count as well, and right ones let a family com
   await Promise.all(Array.from({ length: 20 }, () => connect(code, wrong)))
   expect(await unlock('sesame')).toBe(429)
   await (await phone(code, 'Bo', right)).hears({ type: 'locked' })
+})
+
+test('after a new password the old one is taken from a browser, so it counts only once', async () => {
+  const code = await codeOf(await open('gin'))
+  const join = async (password: string) => {
+    const headers = { upgrade: 'websocket', cookie: await cookieOf(password) }
+    return (await ask(`tables/${code}/socket`, { headers })).headers.get('set-cookie')
+  }
+  expect([await join('before'), await join('sesame')]).toEqual([
+    'duels=; Path=/api; Max-Age=0',
+    null,
+  ])
+})
+
+test('one home is one visitor, however its IPv6 addresses are written', async () => {
+  const home = ['2001:db8::1', '2001:db8::2:0:0:1', '2001:db8:0:0:1:2:3:4', '2001:db8::5:6:7:8']
+  for (let i = 0; i < 20; i++) {
+    visitor = home[i % home.length]!
+    expect(await unlock(`wrong ${i}`)).toBe(403)
+  }
+  expect(await unlock('sesame')).toBe(429)
+  visitor = '2001:db8:0:1::1'
+  expect(await unlock('sesame')).toBe(204)
 })
 
 test('one visitor opens ten tables in a minute and not more', async () => {

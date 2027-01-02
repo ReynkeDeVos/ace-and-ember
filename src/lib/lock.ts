@@ -51,13 +51,13 @@ export const lock = () => setOpen(false)
 
 export async function unlock(password: string): Promise<'open' | 'wrong' | 'often' | 'offline'> {
   try {
-    const { status, headers } = await fetch('/api/unlock', {
+    const { status } = await fetch('/api/unlock', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ password }),
     })
     if (status === 403) return 'wrong'
-    if (headers.has('retry-after')) return 'often'
+    if (status === 429) return 'often'
     if (status !== 204) return 'offline'
     setOpen(true)
     return 'open'

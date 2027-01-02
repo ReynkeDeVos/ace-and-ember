@@ -46,8 +46,8 @@ function Privacy() {
         </p>
         <p>
           {t(
-            'So that nobody can guess the password of 52 Duels or use up all tables, it is counted how often your IP address tries a password or opens a table within a minute. We neither store nor log the address for this.',
-            'Damit niemand das Passwort von 52 Duels erraten oder alle Tische verbrauchen kann, wird gezählt, wie oft deine IP-Adresse innerhalb einer Minute ein Passwort probiert oder einen Tisch öffnet. Wir speichern und protokollieren die Adresse dafür nicht.',
+            'So that nobody can guess the password of 52 Duels or use up all tables, it is counted how often your IP address tries a password or opens a table within a minute. We do not log the address, and nothing of it is kept beyond that minute.',
+            'Damit niemand das Passwort von 52 Duels erraten oder alle Tische verbrauchen kann, wird gezählt, wie oft deine IP-Adresse innerhalb einer Minute ein Passwort probiert oder einen Tisch öffnet. Wir protokollieren die Adresse nicht, und nach dieser Minute bleibt nichts davon gespeichert.',
           )}
         </p>
         <p>

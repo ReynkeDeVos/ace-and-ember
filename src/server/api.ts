@@ -7,7 +7,7 @@ import { languageOf } from '#/lib/language'
 
 import { speaking } from './language'
 import { tooOften, visitorOf } from './limits'
-import { handleUnlock, isUnlocked } from './lock'
+import { checkCookie, handleUnlock } from './lock'
 import { isUsedUp } from './used-up'
 
 const VAULT_COOKIE = 'vault'
@@ -46,7 +46,8 @@ async function answer(request: Request, url: URL): Promise<Response> {
     const body: unknown = await request.json().catch(() => null)
     const wanted = z.object({ game: z.enum(TABLE_GAMES) }).safeParse(body).data
     const game = wanted?.game ?? 'regicide'
-    if (isLocked(game) && !(await isUnlocked(request))) return problem(403, 'This game is locked.')
+    if (isLocked(game) && !(await checkCookie(request)).unlocked)
+      return problem(403, 'This game is locked.')
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = createCode()
       // The next code is only tried when this one is taken.

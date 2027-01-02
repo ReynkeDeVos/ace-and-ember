@@ -18,7 +18,7 @@ import { isAcross, TABLES } from '#/games/tables'
 import { LANGUAGES, languageOf, t, type Language } from '#/lib/language'
 
 import { speaking } from './language'
-import { isUnlocked } from './lock'
+import { checkCookie } from './lock'
 import { isUsedUp } from './used-up'
 
 interface Seat {
@@ -197,12 +197,12 @@ export class RegicideTable extends DurableObject<Env> {
 
   override async fetch(request: Request): Promise<Response> {
     const language = languageOf(request.headers)
-    const unlocked = await isUnlocked(request)
+    const { unlocked, headers } = await checkCookie(request)
     const { 0: client, 1: server } = new WebSocketPair()
     this.ctx.acceptWebSocket(server)
     attach(server, { token: null, language, unlocked })
     if (!this.#load()) speaking(language, () => this.#turnAway(server, noTable()))
-    return new Response(null, { status: 101, webSocket: client })
+    return new Response(null, { status: 101, webSocket: client, headers })
   }
 
   override webSocketMessage(ws: WebSocket, data: string | ArrayBuffer) {

@@ -22,14 +22,22 @@ async function mayTry(request: Request, isRight: boolean): Promise<boolean> {
   return success
 }
 
-/** Whether this browser has shown the password before. A new password locks everybody out again. */
-export async function isUnlocked(request: Request): Promise<boolean> {
+/**
+ * Whether this browser has shown the password before. A new password locks everybody out again. The
+ * old one is taken from the browser then, or else it would count as a wrong try each time.
+ */
+export async function checkCookie(
+  request: Request,
+): Promise<{ unlocked: boolean; headers?: HeadersInit }> {
   const held = new RegExp(`(?:^|; )${COOKIE}=([^;]+)`).exec(
     request.headers.get('cookie') ?? '',
   )?.[1]
-  if (held === undefined) return false
+  if (held === undefined) return { unlocked: false }
   const isRight = held === (await wanted())
-  return (await mayTry(request, isRight)) && isRight
+  if (!(await mayTry(request, isRight))) return { unlocked: false }
+  return isRight
+    ? { unlocked: true }
+    : { unlocked: false, headers: { 'set-cookie': `${COOKIE}=; Path=/api; Max-Age=0` } }
 }
 
 export async function handleUnlock(request: Request, url: URL): Promise<Response> {
