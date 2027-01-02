@@ -2,7 +2,7 @@
 
 Only what the code does not say by itself. `PRODUCT.md` holds what each game does and which decisions are the owner's. `DESIGN.md` holds the look: read it before changing anything visible.
 
-- Packages come from `aube`. `aube run check` is the whole check, `aube run build` the other half. Tests draw nothing, so look at a visible change in a browser: phone, tablet and desktop, English and German.
+- Packages come from `aube`. `aube run check` is the whole check, and `aube run browser` builds the site and plays a stretch of every game in Chrome. It notices errors, missing pictures and buttons outside the screen, but not ugly ones, so look at a visible change yourself: phone, tablet and desktop, English and German.
 - React is replaced by `@tanstack/redact` in the build. If something works in React's documentation and not here, suspect that first.
 - TanStack Router and Start bring their own guides, in `skills/` inside their packages.
 
