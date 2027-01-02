@@ -151,6 +151,39 @@ test('a phone that comes back writes only what changed, and once a day keeps the
   expect(writes, 'the table and its alarm').toBe(before + 3)
 })
 
+test('before a game somebody gets their own seat back in another browser', async () => {
+  const [ada, bo, cy] = await sit('regicide', 'Ada', 'Bo', 'Cy', 'Di')
+  bo!.leave()
+  const safari = await phone('Bo')
+  expect(safari.state()).toMatchObject({ me: 1, seats: [{}, { online: true }, {}, {}] })
+  expect(order(ada!.state())).toEqual(['Ada', 'Bo', 'Cy', 'Di'])
+  // Somebody else with the same name takes no seat from a phone that is there.
+  expect((await phone('Bo')).last()).toMatchObject({ type: 'closed' })
+  expect(safari.socket.closed).toBe(false)
+  // While a game runs, and until its result is put away, only the phone itself gets the seat.
+  await ada!.send({ type: 'start' })
+  cy!.leave()
+  expect((await phone('Cy')).last()).toMatchObject({ type: 'closed' })
+  lose()
+  expect((await phone('Cy')).last()).toMatchObject({ type: 'closed' })
+  expect((await phone('Cy', cy!.token)).state()).toMatchObject({ me: 2 })
+})
+
+test('a name opens no seat at a table that needs the password', async () => {
+  await table.open('gin')
+  const ada = await phone('Ada', undefined, 'sesame')
+  const bo = await phone('Bo')
+  await ada.send({ type: 'setup', game: 'duels', options: {} })
+  expect(bo.last()).toMatchObject({ type: 'locked' })
+  // Bo is still there and types the password, so nobody else gets the seat.
+  const other = await phone('Bo', undefined, 'sesame')
+  expect(stored.get('table')).toMatchObject({ seats: [{}, { token: bo.token }] })
+  expect(other.last()).toMatchObject({ type: 'closed' })
+  bo.leave()
+  expect((await phone('Bo')).last()).toMatchObject({ type: 'locked' })
+  expect((await phone('Bo', undefined, 'sesame')).state()).toMatchObject({ me: 1 })
+})
+
 test('the computers move until a person has to decide', async () => {
   const [ada] = await sit('cuttle', 'Ada')
   await ada!.send({ type: 'computers', count: 1, level: 'easy' })

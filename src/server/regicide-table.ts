@@ -257,7 +257,10 @@ export class RegicideTable extends DurableObject<Env> {
   }
 
   async #join(ws: WebSocket, table: Table, { token, name }: ClientMessage & { type: 'join' }) {
-    const seat = table.seats.find((s) => s.token === token)
+    // Before a game, whoever comes back in another browser gets the seat that waits under their name.
+    const seat =
+      table.seats.find((s) => s.token === token) ??
+      table.seats.find((s) => !table.game && s.name === name && this.#isEmpty(s))
     if (!seat && table.game)
       return this.#turnAway(
         ws,
@@ -274,7 +277,7 @@ export class RegicideTable extends DurableObject<Env> {
         ws,
         t('All seats at this table are taken.', 'Alle Plätze an diesem Tisch sind besetzt.'),
       )
-    if (seat) seat.name = name
+    if (seat) Object.assign(seat, { token, name })
     else table.seats[place] = { token, name }
     // Two seats with one name could not be told apart, so a computer takes another one.
     const namesake = table.seats.find((s) => s.computer && s.name === name)
@@ -449,6 +452,10 @@ export class RegicideTable extends DurableObject<Env> {
       lines: [...(table.talked?.lines ?? []), ...words.map(({ text }) => text.en)].slice(-6),
     }
   }
+
+  /** Whether no phone is there for this seat, not even one that still has to enter the password. */
+  #isEmpty = ({ token, computer }: Seat) =>
+    !computer && this.ctx.getWebSockets().every((ws) => tokenOf(ws) !== token)
 
   /** Whoever still has to enter the password is not at the table yet. */
   #online(table: Table, except?: WebSocket) {
