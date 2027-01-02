@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { chooseRemark, type Remark, type Talked } from '#/games/chatter'
 import type { Said } from '#/games/table-protocol'
 import { beatLength } from '#/lib/beat'
+import { matNow } from '#/lib/mat'
 import { isDealing, whenDealt, whenStill } from '#/lib/motion'
 
 const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time))
@@ -94,20 +95,29 @@ function Bubble({
   const [above, setAbove] = useState(false)
   useLayoutEffect(() => {
     const own = bubble.current
-    const speaker = document.querySelector(`[data-voice="${CSS.escape(name)}"]`)
-    if (!own || !speaker) return
+    if (!own) return
+    // A tablet that is turned gets another table. Its old seat shrinks to nothing, which calls this too.
+    const watcher = new ResizeObserver(() => place())
+    let watched: Element | null = null
     const place = () => {
+      const speaker = document.querySelector(`[data-voice="${CSS.escape(name)}"]`)
+      if (!speaker) return
+      if (speaker !== watched) watcher.observe((watched = speaker))
       const seat = speaker.getBoundingClientRect()
       const frame = own.parentElement?.parentElement?.getBoundingClientRect()
       if (narrow) own.style.maxWidth = `${seat.width}px`
+      // Close to the edge it would measure too narrow.
+      own.style.left = '0'
       const { offsetWidth: width, offsetHeight: height } = own
       // At the top it covers the title of the game. Further down it hangs below the name.
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-      const high = seat.top < 8.5 * rem && seat.top - height - 8 >= 4
+      // On a play mat there is always something to see below a seat, such as the hand or a royal.
+      const onMat = !!matNow() && !!own.closest('[data-mat]')
+      const high = onMat || (seat.top < 8.5 * rem && seat.top - height - 8 >= 4)
       const right = (frame?.right ?? window.innerWidth) - width - 8
       const left = Math.max(8, Math.min(seat.left + (narrow ? 0 : 4), right))
       own.style.left = `${left}px`
-      own.style.top = `${high ? seat.top - height - 6 : seat.bottom + 8}px`
+      own.style.top = `${high ? Math.max(4, seat.top - height - 6) : seat.bottom + 8}px`
       const tail = seat.left + Math.min(24, seat.width / 2) - left
       own.style.setProperty('--tail', `${Math.max(14, Math.min(tail, width - 26))}px`)
       own.style.visibility = 'visible'
@@ -115,14 +125,17 @@ function Bubble({
     }
     place()
     window.addEventListener('resize', place)
-    return () => window.removeEventListener('resize', place)
+    return () => {
+      watcher.disconnect()
+      window.removeEventListener('resize', place)
+    }
   }, [name, narrow])
   return (
     <p
       ref={bubble}
       style={{ visibility: 'hidden', viewTransitionName: `says-${name}` }}
       className={cn(
-        'pointer-events-none fixed z-20 max-w-64 animate-speak rounded-card bg-paper px-3 py-1.5 text-lg leading-tight font-bold text-ink shadow-lift',
+        'pointer-events-none fixed z-20 max-w-64 mat:max-w-xl animate-speak rounded-card bg-paper px-3 py-1.5 text-lg leading-tight font-bold text-ink shadow-lift',
         above ? 'origin-bottom-left' : 'origin-top-left',
       )}
     >

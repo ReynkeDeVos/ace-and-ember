@@ -43,11 +43,25 @@ import {
 import { valueOf } from '#/games/regicide'
 import { useCoach } from '#/lib/coach'
 import { capital, t } from '#/lib/language'
+import { useMat } from '#/lib/mat'
 import { travels } from '#/lib/motion'
 import { useDeal } from '#/lib/use-deal'
 
 import { TopChoice } from './inferno-choices'
-import { After, Castle, hitOn, PassOn, recovers, RoyalCard, sorted } from './royal-parts'
+import { Field } from './mat-parts'
+import {
+  After,
+  Castle,
+  CastleField,
+  hitOn,
+  PassOn,
+  PilesField,
+  PlayedField,
+  recovers,
+  RoyalCard,
+  RoyalMat,
+  sorted,
+} from './royal-parts'
 import { does, cardsText, namesOf, Players, tut, type BoardProps } from './table-parts'
 
 type InfernoProps = Omit<BoardProps<InfernoView, InfernoAction>, 'moves'> & {
@@ -168,6 +182,7 @@ export function InfernoBoard(props: InfernoProps) {
   const { view, seats, result } = props
   const dealt = useDeal(view.events.length === 0 && view.played.length === 0 && !view.forming)
   const coached = useCoach() !== null
+  const mat = useMat()
   /** A royal that fell before this page was opened does not fall again. */
   const [first] = useState(view.enemy.id)
   const choice = useChoice(view)
@@ -178,6 +193,48 @@ export function InfernoBoard(props: InfernoProps) {
   const shown = looks ? view.seen : sorted(view.hand)
   const last = suffering ? chosen.at(-1) : undefined
 
+  const enemy = dealt ? (
+    <Enemy
+      key={view.enemy.id}
+      view={view}
+      preview={choice.preview}
+      fallen={view.enemy.id === first && view.phase !== 'won' ? null : fallenIn(view)}
+    />
+  ) : (
+    <div className="h-50 shrink-0 short:h-44 wide:h-60 mat:h-full" />
+  )
+  const players = seats.length > 0 && (
+    <Players
+      seats={seats}
+      me={view.me}
+      turn={view.turn}
+      holds={view.handCounts}
+      hit={hitOn(view, incomingDamage(view))}
+      stacked={mat === 'wide'}
+      className={mat ? 'p-0' : 'mt-2 px-4 pb-0'}
+    >
+      {(seat) =>
+        view.phase === 'claim' && view.handCounts[seat]
+          ? view.waiting.includes(seat)
+            ? // Four seats leave room for one short word on a small screen.
+              t('Hmm …', 'Hm …')
+            : t('No', 'Nein')
+          : cardsText(view.handCounts[seat])
+      }
+    </Players>
+  )
+  // They cannot help against a hit or with what a mage finds, and the cards need the room.
+  const helpers = seats.length === 0 && (mat || !looks) && (
+    <Helpers
+      {...props}
+      dealt={dealt}
+      choice={choice}
+      disabled={!!result}
+      mat={mat !== null}
+      className={suffering ? 'short:hidden' : undefined}
+    />
+  )
+
   return (
     <>
       {suffering && (
@@ -187,45 +244,32 @@ export function InfernoBoard(props: InfernoProps) {
           className="pointer-events-none fixed inset-0 z-20 animate-threat shadow-[inset_0_0_2.25rem_var(--color-danger),inset_0_0_0.6rem_var(--color-danger)] wide:shadow-[inset_0_0_5rem_var(--color-danger),inset_0_0_1rem_var(--color-danger)]"
         />
       )}
-      {dealt ? (
-        <Enemy
-          key={view.enemy.id}
-          view={view}
-          preview={choice.preview}
-          fallen={view.enemy.id === first && view.phase !== 'won' ? null : fallenIn(view)}
+      {mat ? (
+        <RoyalMat
+          mat={mat}
+          castle={<CastleField {...view} mat={mat} game="inferno" all={ROYALS} />}
+          enemy={enemy}
+          played={
+            <PlayedField
+              title={t('Played against this enemy', 'Gegen diesen Gegner gespielt')}
+              cards={view.played.flatMap(({ cards }) => cards)}
+              open={[...(view.forming?.cards ?? []), ...(view.jester ? [view.jester] : [])]}
+              game="inferno"
+              nameOf={nameOfCard}
+              empty={t('Nothing yet', 'Noch nichts')}
+            />
+          }
+          piles={<Piles view={view} dealt={dealt} choice={choice} />}
+          beside={players || helpers}
+          roomy={seats.length === 0}
         />
       ) : (
-        <div className="h-50 shrink-0 short:h-44 wide:h-60" />
-      )}
-      {seats.length > 0 && (
-        <Players
-          seats={seats}
-          me={view.me}
-          turn={view.turn}
-          holds={view.handCounts}
-          hit={hitOn(view, incomingDamage(view))}
-          className="mt-2 px-4 pb-0"
-        >
-          {(seat) =>
-            view.phase === 'claim' && view.handCounts[seat]
-              ? view.waiting.includes(seat)
-                ? // Four seats leave room for one short word on a small screen.
-                  t('Hmm …', 'Hm …')
-                : t('No', 'Nein')
-              : cardsText(view.handCounts[seat])
-          }
-        </Players>
-      )}
-      <Played view={view} dealt={dealt} choice={choice} />
-      {/* They cannot help against a hit or with what a mage finds, and the cards need the room. */}
-      {seats.length === 0 && !looks && (
-        <Helpers
-          {...props}
-          dealt={dealt}
-          choice={choice}
-          disabled={!!result}
-          className={suffering ? 'short:hidden' : undefined}
-        />
+        <>
+          {enemy}
+          {players}
+          <Played view={view} dealt={dealt} choice={choice} />
+          {helpers}
+        </>
       )}
       {looks && view.hand.length > 0 && (
         <div className="mt-2 flex h-9 shrink-0 items-center gap-0.5 px-4 short:h-7">
@@ -248,7 +292,8 @@ export function InfernoBoard(props: InfernoProps) {
         // Your hand waits while you choose from the cards that a mage has found.
         data-kept={looks ? view.hand.map(({ id }) => id).join(' ') : undefined}
         className={cn(
-          'relative grid min-h-0 flex-1 card-row gap-2 px-3 pt-4 pb-3 [--fit:8.5rem]',
+          'relative grid min-h-0 flex-1 card-row gap-2 px-3 pt-4 pb-3 [--fit:8.5rem] mat:[--fit:9.5rem]',
+          shown.length <= 8 && 'mat-row',
           'content-center short:pt-3 short:pb-2',
           shown.length > 15
             ? 'grid-cols-7 grid-rows-[repeat(3,minmax(0,auto))] gap-1 [--fit:5rem]'
@@ -340,6 +385,7 @@ function Enemy({
   const blow = attackIn(view)
   const suits = blow ? (blow.as ? [blow.as] : blow.cards.flatMap(({ suit }) => suit ?? [])) : []
   const immune = immunitiesOf(view)
+  const mat = useMat()
   // While somebody thinks about the Jester, immunity does not count.
   const broken =
     view.jester !== null || (view.forming?.cards.some(({ rank }) => rank === 0) ?? false)
@@ -347,7 +393,7 @@ function Enemy({
   return (
     <section
       aria-label={t('Enemy', 'Gegner')}
-      className="flex h-50 shrink-0 gap-4 px-4 max-[420px]:gap-2 short:h-44 wide:h-60"
+      className="flex h-50 shrink-0 gap-4 px-4 max-[420px]:gap-2 short:h-44 wide:h-60 mat:h-full mat:min-h-0 mat:gap-6 mat:px-2"
     >
       <RoyalCard
         game="inferno"
@@ -396,11 +442,13 @@ function Enemy({
             preview={preview?.damage ?? 0}
           />
         </div>
-        <p className="flex items-center gap-2 text-lg leading-none max-[420px]:gap-1 max-[420px]:text-base">
+        <p className="flex items-center gap-2 text-lg leading-none max-[420px]:gap-1 max-[420px]:text-base mat:text-2xl">
           <Swords className="size-5 shrink-0 text-light max-[420px]:size-4" aria-hidden="true" />
           <span className="whitespace-nowrap">
             {t('Hits for', 'Trifft für')}{' '}
-            <strong className="text-xl leading-none lining-nums tabular-nums">{hit}</strong>
+            <strong className="text-xl leading-none lining-nums tabular-nums mat:text-3xl">
+              {hit}
+            </strong>
             {hitAfter !== hit && <After value={hitAfter} />}
           </span>
           <span className="relative">
@@ -416,7 +464,7 @@ function Enemy({
         </p>
         <p
           className={cn(
-            'flex items-center gap-1 text-base leading-none max-[420px]:gap-0.5 short:text-sm',
+            'flex items-center gap-1 text-base leading-none max-[420px]:gap-0.5 short:text-sm mat:text-xl',
             // This is why the chosen card does not do what it does elsewhere.
             preview && preview.blocked.length > 0 && 'font-extrabold text-light',
           )}
@@ -438,16 +486,18 @@ function Enemy({
           )}
         </p>
         <Zone zone={zone} />
-        <Castle
-          game="inferno"
-          {...view}
-          all={ROYALS}
-          columns="max-w-96 grid-cols-5"
-          description={t(
-            'The bright cards are still in play. Jacks come first, then Queens, then Kings. Suits come in random order, except Stars always come last in each rank.',
-            'Die hellen Karten sind noch im Spiel. Erst kommen die Buben, dann die Damen, dann die Könige. Die Reihenfolge der Farben ist zufällig, nur Stern kommt in jedem Rang zuletzt.',
-          )}
-        />
+        {!mat && (
+          <Castle
+            game="inferno"
+            {...view}
+            all={ROYALS}
+            columns="max-w-96 grid-cols-5"
+            description={t(
+              'The bright cards are still in play. Jacks come first, then Queens, then Kings. Suits come in random order, except Stars always come last in each rank.',
+              'Die hellen Karten sind noch im Spiel. Erst kommen die Buben, dann die Damen, dann die Könige. Die Reihenfolge der Farben ist zufällig, nur Stern kommt in jedem Rang zuletzt.',
+            )}
+          />
+        )}
       </div>
     </section>
   )
@@ -463,17 +513,17 @@ function Zone({ zone }: { zone: InfernoCard[] }) {
         `Flames of the enemy: ${sumOf(zone)} more`,
         `Flammen des Gegners: ${sumOf(zone)} mehr`,
       )}
-      className="relative flex h-10 items-center gap-0.5 rounded-sm bg-black/35 px-1.5 short:h-8"
+      className="relative flex h-10 items-center gap-0.5 rounded-sm bg-black/35 px-1.5 short:h-8 mat:h-[30%] mat:max-h-24 mat:gap-1 mat:px-2.5"
     >
       <Change value={zone.length === 0 ? 0 : sumOf(zone)} good="down" className="-top-3 left-6" />
-      <Flame className="size-5 shrink-0 text-accent" aria-hidden="true" />
+      <Flame className="size-5 shrink-0 text-accent mat:size-7" aria-hidden="true" />
       {zone.length === 0 ? (
         <span className="ml-1 text-base leading-none text-paper-dim short:text-sm">
           {t('No card yet', 'Noch keine Karte')}
         </span>
       ) : (
         <>
-          <strong className="mr-1 text-lg leading-none lining-nums tabular-nums">
+          <strong className="mr-1 text-lg leading-none lining-nums tabular-nums mat:text-2xl">
             +{sumOf(zone)}
           </strong>
           {zone.map((card) => (
@@ -482,7 +532,7 @@ function Zone({ zone }: { zone: InfernoCard[] }) {
               role="img"
               aria-label={nameOfCard(card)}
               style={travels(card.id, 'played')}
-              className="h-9 w-6.5 min-w-3.5 shrink short:h-7 short:w-5"
+              className="h-9 w-6.5 min-w-3.5 shrink short:h-7 short:w-5 mat:aspect-[5/7] mat:h-[84%] mat:w-auto"
             >
               <CardFace card={card} game="inferno" />
             </span>
@@ -594,34 +644,60 @@ function Played({ view, dealt, choice }: { view: InfernoView; dealt: boolean; ch
             </span>
           </span>
         </DrawerTrigger>
-        <DrawerContent
-          title={t('The piles', 'Die Stapel')}
-          description={t(
-            `${view.castleCount} in the castle, ${view.tavernCount} in the tavern.`,
-            `${view.castleCount} im Schloss, ${view.tavernCount} in der Taverne.`,
-          )}
-          footer={<BackToTable />}
-        >
-          <PileList
-            title={t('Discarded', 'Abgelegt')}
-            empty={t(
-              'Nothing yet. Hearts bring cards back from here.',
-              'Noch nichts. Herz holt Karten von hier zurück.',
-            )}
-            cards={view.discard}
-            top
-          />
-          <PileList
-            title={t('Banished', 'Verbannt')}
-            empty={t(
-              'Nothing yet. Attacks with a mage end here and never come back.',
-              'Noch nichts. Angriffe mit einem Magier landen hier und kommen nie zurück.',
-            )}
-            cards={view.banished}
-          />
-        </DrawerContent>
+        <PilesDrawer view={view} />
       </Drawer>
     </div>
+  )
+}
+
+/** The same piles on the play mat. */
+function Piles({ view, dealt, choice }: { view: InfernoView; dealt: boolean; choice: Choice }) {
+  const blow = attackIn(view)
+  return (
+    <PilesField
+      game="inferno"
+      dealt={dealt}
+      tavern={view.tavernCount}
+      discard={view.discard}
+      fallen={fallenIn(view)}
+      next={previewPiles(view, choice)}
+      back={
+        blow && blow.healed > 0 ? { key: JSON.stringify(view.events), count: blow.healed } : null
+      }
+    >
+      <PilesDrawer view={view} />
+    </PilesField>
+  )
+}
+
+function PilesDrawer({ view }: { view: InfernoView }) {
+  return (
+    <DrawerContent
+      title={t('The piles', 'Die Stapel')}
+      description={t(
+        `${view.castleCount} in the castle, ${view.tavernCount} in the tavern.`,
+        `${view.castleCount} im Schloss, ${view.tavernCount} in der Taverne.`,
+      )}
+      footer={<BackToTable />}
+    >
+      <PileList
+        title={t('Discarded', 'Abgelegt')}
+        empty={t(
+          'Nothing yet. Hearts bring cards back from here.',
+          'Noch nichts. Herz holt Karten von hier zurück.',
+        )}
+        cards={view.discard}
+        top
+      />
+      <PileList
+        title={t('Banished', 'Verbannt')}
+        empty={t(
+          'Nothing yet. Attacks with a mage end here and never come back.',
+          'Noch nichts. Angriffe mit einem Magier landen hier und kommen nie zurück.',
+        )}
+        cards={view.banished}
+      />
+    </DrawerContent>
   )
 }
 
@@ -671,13 +747,54 @@ function Helpers({
   disabled,
   onAction,
   className,
+  mat,
 }: InfernoProps & {
   dealt: boolean
   choice: Choice
   disabled: boolean
   className: string | undefined
+  /** They lie in a place of the play mat. */
+  mat: boolean
 }) {
   const playing = choice.question === 'play'
+  const jesters = Array.from({ length: SOLO_JESTERS - view.jestersUsed }, (_, i) => (
+    <JesterButton
+      // oxlint-disable-next-line react/no-array-index-key
+      key={i}
+      view={view}
+      disabled={disabled || !playing}
+      onPlay={(as) => onAction({ type: 'jester', as })}
+    />
+  ))
+  const helpers = view.helpers.map((card) => (
+    <CardButton
+      key={card.id}
+      card={card}
+      game="inferno"
+      chosen={choice.chosen.includes(card)}
+      dim={playing && !choice.fits(card)}
+      disabled={disabled || !playing}
+      onClick={() => choice.toggle(card)}
+      className={
+        mat ? 'aspect-[5/7] max-h-full max-w-15.5 min-w-[44px] flex-1' : 'h-full w-11 min-w-[44px]'
+      }
+    />
+  ))
+  if (mat)
+    return (
+      <Field
+        role="group"
+        title={t('Your helpers', 'Deine Helfer')}
+        aside={t('Jesters', 'Narren')}
+        aria-label={t('Your helpers', 'Deine Helfer')}
+      >
+        <div className="flex h-22 min-h-0 items-center gap-1.5">
+          {dealt && helpers}
+          <span className="ml-auto w-4" />
+          {dealt && jesters}
+        </div>
+      </Field>
+    )
   return (
     <div
       role="group"
@@ -692,28 +809,9 @@ function Helpers({
           <span className="w-13 shrink-0 self-center text-base leading-tight max-[460px]:absolute max-[460px]:bottom-full max-[460px]:mb-3 max-[460px]:w-auto max-[460px]:leading-none">
             {t('Your helpers', 'Deine Helfer')}
           </span>
-          {view.helpers.map((card) => (
-            <CardButton
-              key={card.id}
-              card={card}
-              game="inferno"
-              chosen={choice.chosen.includes(card)}
-              dim={playing && !choice.fits(card)}
-              disabled={disabled || !playing}
-              onClick={() => choice.toggle(card)}
-              className="h-full w-11 min-w-[44px]"
-            />
-          ))}
+          {helpers}
           <span className="flex-1" />
-          {Array.from({ length: SOLO_JESTERS - view.jestersUsed }, (_, i) => (
-            <JesterButton
-              // oxlint-disable-next-line react/no-array-index-key
-              key={i}
-              view={view}
-              disabled={disabled || !playing}
-              onPlay={(as) => onAction({ type: 'jester', as })}
-            />
-          ))}
+          {jesters}
         </>
       )}
     </div>
@@ -746,7 +844,7 @@ function JesterButton({
         disabled={disabled}
         aria-label={t('Attack with a Jester', 'Mit einem Narren angreifen')}
         data-jester="any"
-        className="h-full w-11 shrink-0 max-[460px]:w-[44px]"
+        className="h-full w-11 shrink-0 max-[460px]:w-[44px] mat:aspect-[5/7] mat:h-auto mat:max-h-full mat:w-auto mat:max-w-15.5 mat:min-w-[44px] mat:flex-1"
       >
         <CardFace card={joker()} game="inferno" />
       </DrawerTrigger>

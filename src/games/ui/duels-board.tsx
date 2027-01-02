@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { Droplet, Hand, Heart, TrendingUp } from 'lucide-react'
+import { Droplet, Hand, Heart, Shield, TrendingUp } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
 import { CardButton } from '#/components/card-button'
@@ -24,10 +24,12 @@ import {
   type DuelsEvent,
   type DuelsFighter,
   type DuelsView,
+  mostAt,
 } from '#/games/duels'
 import { HERO_IDS, HEROES, NEMESIS_SUITS, type HeroId } from '#/games/duels-heroes'
 import { useCoach } from '#/lib/coach'
 import { t } from '#/lib/language'
+import { useMat, type Mat } from '#/lib/mat'
 import { travels } from '#/lib/motion'
 import { useQuietPass } from '#/lib/use-quiet-pass'
 
@@ -41,6 +43,7 @@ import {
   savingsOf,
   wardText,
 } from './duels-sheet'
+import { FieldName } from './mat-parts'
 import { cardsText, does, tut, you, namesOf, Waiting, type BoardProps } from './table-parts'
 
 const SLOTS = [0, 1, 2, 3]
@@ -207,6 +210,7 @@ function Arena({
   const foe = view.me === 0 ? 1 : 0
   // The coach needs room, and the abilities say more than the pictures of the hand.
   const coached = useCoach() !== null
+  const mat = useMat()
   const active = moves.length > 0 && !result
   const defends = active && view.step === 'defend'
   const [only] = moves
@@ -252,126 +256,210 @@ function Arena({
   )
   const targets = spot === null ? [] : bombs.filter((move) => move.slot === spot)
   const added = item ? 1 : ids.length
+  const own = (lies: Mat) => (
+    <HeroPost
+      tight={coached}
+      mat={lies}
+      fighter={mine}
+      name={you()}
+      active={!result && deciding(view) === view.me}
+      online
+      events={view.events}
+      seat={view.me}
+    />
+  )
 
   return (
     <>
-      <FighterBar
-        fighter={theirs}
-        name={nameOf(foe)}
-        active={!result && deciding(view) === foe}
-        online={seats[foe]?.online ?? true}
-        events={view.events}
-        seat={foe}
-        foe
-        shown={view.shown}
-      />
-      <div
-        className={cn(
-          'grid h-24 shrink-0 grid-cols-4 gap-2 px-3 pb-2 short:h-17',
-          coached && 'tight:wide:h-17',
-        )}
-      >
-        {SLOTS.map((slot) => (
-          <button
-            key={slot}
-            type="button"
-            aria-label={`${nameOf(foe)}: ${abilityOf(theirs, slot).name}${lyingText(theirs.slots[slot]!)}`}
-            disabled={!bombs.some((move) => move.slot === slot)}
-            onClick={() => setSpot(slot)}
+      {mat ? (
+        <div
+          className={cn(
+            // Every word and card stays readable. Where that needs more room, the hand gets lower.
+            'grid min-h-min gap-2.5 px-4',
+            mat === 'wide'
+              ? 'flex-[2.7] grid-cols-[17.5rem_repeat(4,minmax(0,1fr))] grid-rows-[repeat(2,minmax(min-content,auto))]'
+              : cn(
+                  'gap-y-2 [@media(max-height:1060px)]:gap-y-1 grid-cols-2 grid-rows-[min-content_repeat(4,minmax(min-content,auto))_min-content]',
+                  coached ? 'flex-[6]' : 'flex-[4.6]',
+                ),
+          )}
+        >
+          <HeroPost
+            tight={coached}
+            mat={mat}
+            fighter={theirs}
+            name={nameOf(foe)}
+            active={!result && deciding(view) === foe}
+            online={seats[foe]?.online ?? true}
+            events={view.events}
+            seat={foe}
+            foe
+            shown={view.shown}
+          />
+          {SLOTS.map((slot) => {
+            const open = bombs.some((move) => move.slot === slot)
+            return (
+              <AbilityField
+                tight={coached}
+                key={`foe-${slot}`}
+                fighter={theirs}
+                slot={slot}
+                seat={foe}
+                owner={`foe-${slot}`}
+                count={theirs.slots[slot]!.length}
+                open={open}
+                chosen={targets.length > 0 && spot === slot}
+                aria-label={`${nameOf(foe)}: ${abilityOf(theirs, slot).name}${lyingText(theirs.slots[slot]!)}`}
+                onClick={() => setSpot(slot)}
+              />
+            )
+          })}
+          {mat === 'wide' && own(mat)}
+          {SLOTS.map((slot) => {
+            const options = at(slot)
+            const { name, need } = abilityOf(mine, slot)
+            const lying = mine.slots[slot]!
+            return (
+              <AbilityField
+                tight={coached}
+                key={slot}
+                data-spot={slot}
+                fighter={mine}
+                slot={slot}
+                seat={view.me}
+                owner={`mine-${slot}`}
+                count={lying.length + (options.length > 0 ? added : 0)}
+                open={options.length > 0}
+                chosen={waiting.length > 0 && spot === slot}
+                aria-label={`${name}, ${NEED()[need].long}${lyingText(lying)}`}
+                onClick={() => (options.length === 1 ? onAction(options[0]!) : setSpot(slot))}
+              />
+            )
+          })}
+          {mat === 'tall' && own(mat)}
+        </div>
+      ) : (
+        <>
+          <FighterBar
+            fighter={theirs}
+            name={nameOf(foe)}
+            active={!result && deciding(view) === foe}
+            online={seats[foe]?.online ?? true}
+            events={view.events}
+            seat={foe}
+            foe
+            shown={view.shown}
+          />
+          <div
             className={cn(
-              'flex min-h-0 min-w-0 flex-col overflow-hidden rounded-card bg-black/35 p-1.5 text-left short:p-1',
-              bombs.some((move) => move.slot === slot) && 'bg-mid outline-3 outline-light',
-              targets.length > 0 && spot === slot && 'outline-5',
+              'grid h-24 shrink-0 grid-cols-4 gap-2 px-3 pb-2 short:h-17',
+              coached && 'tight:wide:h-17',
             )}
           >
-            <span className="flex w-full items-center gap-1 text-sm leading-tight font-bold">
-              {theirs.nemesis && (
-                <SuitShape
-                  suit={NEMESIS_SUITS[slot]!}
-                  className={cn('w-3.5', SUIT_GLOW[NEMESIS_SUITS[slot]!])}
-                />
-              )}
-              <span className="truncate">{abilityOf(theirs, slot).name}</span>
-            </span>
-            <LyingFar cards={theirs.slots[slot]!} owner={`foe-${slot}`} seat={foe} />
-          </button>
-        ))}
-      </div>
-
-      <div className="grid min-h-0 flex-1 grid-cols-4 gap-2 px-3 pb-2">
-        {SLOTS.map((slot) => {
-          const options = at(slot)
-          const { name, need, steps, while: lasting } = abilityOf(mine, slot)
-          const lying = mine.slots[slot]!
-          const count = lying.length + (options.length > 0 ? added : 0)
-          return (
-            <button
-              key={slot}
-              type="button"
-              data-spot={slot}
-              aria-label={`${name}, ${NEED()[need].long}${lyingText(lying)}`}
-              disabled={options.length === 0}
-              onClick={() => (options.length === 1 ? onAction(options[0]!) : setSpot(slot))}
-              className={cn(
-                'flex min-h-0 min-w-0 flex-col overflow-hidden rounded-card bg-black/35 p-1 text-left',
-                options.length > 0 && 'bg-mid outline-3 outline-light',
-                waiting.length > 0 && spot === slot && 'outline-5',
-              )}
-            >
-              <span className="text-sm leading-[1.05] font-extrabold">{name}</span>
-              <span
+            {SLOTS.map((slot) => (
+              <button
+                key={slot}
+                type="button"
+                aria-label={`${nameOf(foe)}: ${abilityOf(theirs, slot).name}${lyingText(theirs.slots[slot]!)}`}
+                disabled={!bombs.some((move) => move.slot === slot)}
+                onClick={() => setSpot(slot)}
                 className={cn(
-                  'text-sm leading-tight text-light',
-                  lying.length > (coached ? 0 : 1) && 'short:hidden',
+                  'flex min-h-0 min-w-0 flex-col overflow-hidden rounded-card bg-black/35 p-1.5 text-left short:p-1',
+                  bombs.some((move) => move.slot === slot) && 'bg-mid outline-3 outline-light',
+                  targets.length > 0 && spot === slot && 'outline-5',
                 )}
               >
-                {NEED()[need].short}
-              </span>
-              <span className="mt-0.5 grid w-full gap-px text-base leading-tight short:text-sm">
-                {/* Cards only get more here, so a number that has been passed cannot come again. */}
-                {steps
-                  .filter(({ at: step }) => step > lying.length)
-                  .map(({ at: step }, i) => (
-                    <span
-                      key={step}
-                      className={cn(
-                        'flex items-center gap-1 rounded-sm',
-                        step === count && 'bg-light text-ink',
-                        coached && lying.length > 0 && i > 0 && 'short:hidden',
-                      )}
-                    >
-                      <span className="lining-nums opacity-80">{step}</span>
-                      <Effects effect={effectAt(mine, slot, step) ?? {}} />
-                    </span>
-                  ))}
-                {lasting && (
-                  <span className={cn('text-sm', coached && 'short:hidden')}>
-                    {lasting.shield
-                      ? t(`Hits −${lasting.shield}`, `Treffer −${lasting.shield}`)
-                      : t(`Others +${lasting.fury}`, `Andere +${lasting.fury}`)}
-                  </span>
-                )}
-              </span>
-              <Lying cards={lying} owner={`mine-${slot}`} seat={view.me} />
-            </button>
-          )
-        })}
-      </div>
+                <span className="flex w-full items-center gap-1 text-sm leading-tight font-bold">
+                  {theirs.nemesis && (
+                    <SuitShape
+                      suit={NEMESIS_SUITS[slot]!}
+                      className={cn('w-3.5', SUIT_GLOW[NEMESIS_SUITS[slot]!])}
+                    />
+                  )}
+                  <span className="truncate">{abilityOf(theirs, slot).name}</span>
+                </span>
+                <LyingFar cards={theirs.slots[slot]!} owner={`foe-${slot}`} seat={foe} />
+              </button>
+            ))}
+          </div>
 
-      <FighterBar
-        fighter={mine}
-        name={you()}
-        active={!result && deciding(view) === view.me}
-        online
-        events={view.events}
-        seat={view.me}
-      />
+          <div className="grid min-h-0 flex-1 grid-cols-4 gap-2 px-3 pb-2">
+            {SLOTS.map((slot) => {
+              const options = at(slot)
+              const { name, need, steps, while: lasting } = abilityOf(mine, slot)
+              const lying = mine.slots[slot]!
+              const count = lying.length + (options.length > 0 ? added : 0)
+              return (
+                <button
+                  key={slot}
+                  type="button"
+                  data-spot={slot}
+                  aria-label={`${name}, ${NEED()[need].long}${lyingText(lying)}`}
+                  disabled={options.length === 0}
+                  onClick={() => (options.length === 1 ? onAction(options[0]!) : setSpot(slot))}
+                  className={cn(
+                    'flex min-h-0 min-w-0 flex-col overflow-hidden rounded-card bg-black/35 p-1 text-left',
+                    options.length > 0 && 'bg-mid outline-3 outline-light',
+                    waiting.length > 0 && spot === slot && 'outline-5',
+                  )}
+                >
+                  <span className="text-sm leading-[1.05] font-extrabold">{name}</span>
+                  <span
+                    className={cn(
+                      'text-sm leading-tight text-light',
+                      lying.length > (coached ? 0 : 1) && 'short:hidden',
+                    )}
+                  >
+                    {NEED()[need].short}
+                  </span>
+                  <span className="mt-0.5 grid w-full gap-px text-base leading-tight short:text-sm">
+                    {/* Cards only get more here, so a number that has been passed cannot come again. */}
+                    {steps
+                      .filter(({ at: step }) => step > lying.length)
+                      .map(({ at: step }, i) => (
+                        <span
+                          key={step}
+                          className={cn(
+                            'flex items-center gap-1 rounded-sm',
+                            step === count && 'bg-light text-ink',
+                            coached && lying.length > 0 && i > 0 && 'short:hidden',
+                          )}
+                        >
+                          <span className="lining-nums opacity-80">{step}</span>
+                          <Effects effect={effectAt(mine, slot, step) ?? {}} />
+                        </span>
+                      ))}
+                    {lasting && (
+                      <span className={cn('text-sm', coached && 'short:hidden')}>
+                        {lasting.shield
+                          ? t(`Hits −${lasting.shield}`, `Treffer −${lasting.shield}`)
+                          : t(`Others +${lasting.fury}`, `Andere +${lasting.fury}`)}
+                      </span>
+                    )}
+                  </span>
+                  <Lying cards={lying} owner={`mine-${slot}`} seat={view.me} />
+                </button>
+              )
+            })}
+          </div>
+
+          <FighterBar
+            fighter={mine}
+            name={you()}
+            active={!result && deciding(view) === view.me}
+            online
+            events={view.events}
+            seat={view.me}
+          />
+        </>
+      )}
       <div
         // Your hand waits while you choose what a bomb hits.
         data-kept={targets.length > 0 ? hand.map(({ id }) => id).join(' ') : undefined}
         style={{ gridTemplateColumns: `repeat(${Math.max(5, hand.length)}, minmax(0, 1fr))` }}
         className={cn(
-          'grid h-30 shrink-0 card-row gap-1.5 px-3 pt-2.5 pb-2 [--fit:6.5rem] short:h-22 wide:h-40 tight:wide:h-28',
+          'grid h-30 shrink-0 card-row mat-row gap-1.5 px-3 pt-2.5 pb-2 [--fit:6.5rem] short:h-22 wide:h-40 tight:wide:h-28',
+          'mat:h-auto! mat:min-h-0 mat:flex-1 mat:gap-2 mat:pt-3.5 mat:[--fit:8.5rem]',
           coached && 'tight:h-22 short:h-18',
         )}
       >
@@ -750,6 +838,272 @@ function Strip({ card, className }: { card: Card; className?: string }) {
       {rankLabel(card)}
       <SuitShape suit={card.suit!} className={cn('w-3.5', SUIT_INK[card.suit!])} />
     </span>
+  )
+}
+
+/** An ability as it is printed on the play mat: what it needs, what it does, and the cards on it. */
+function AbilityField({
+  tight,
+  fighter,
+  slot,
+  seat,
+  owner,
+  count,
+  open,
+  chosen,
+  ...button
+}: {
+  /** The words of the coach take room, so short steps share a line on an upright mat. */
+  tight: boolean
+  fighter: DuelsFighter
+  slot: number
+  seat: number
+  /** Closed cards get their name from it. */
+  owner: string
+  /** So many cards lie here, with those that are chosen. */
+  count: number
+  open: boolean
+  chosen: boolean
+  'data-spot'?: number
+  'aria-label': string
+  onClick: () => void
+}) {
+  const { name, need, steps, while: lasting } = abilityOf(fighter, slot)
+  const cards = fighter.slots[slot]!
+  const suit = NEMESIS_SUITS[slot]!
+  return (
+    <button
+      type="button"
+      disabled={!open}
+      {...button}
+      className={cn(
+        'flex min-h-0 min-w-0 flex-col gap-1.5 overflow-hidden rounded-card bg-black/35 px-2.5 pt-2 pb-2.5 text-left outline-1 -outline-offset-1 outline-paper/12 tall:gap-1 tall:pt-1.5 tall:pb-1.5 [@media(max-height:1060px)]:tall:py-1 slim:px-2',
+        open && 'bg-mid outline-3 outline-light hover:brightness-110',
+        chosen && 'outline-5',
+      )}
+    >
+      <FieldName
+        aside={
+          fighter.nemesis ? (
+            <SuitShape suit={suit} className={cn('w-4.5', SUIT_GLOW[suit])} />
+          ) : (
+            <span className="text-light slim:text-sm slim:tracking-tight">
+              {NEED()[need].short}
+            </span>
+          )
+        }
+      >
+        {name}
+      </FieldName>
+      {/* Upright the cards lie beside the words, because the places are flat there. */}
+      <span className="flex min-h-0 w-full flex-1 gap-1.5 wide:flex-col">
+        <span
+          className={cn(
+            'min-w-0 content-start gap-1 text-base leading-[1.1] wide:shrink-0 tall:flex-1 tall:gap-0.5',
+            tight
+              ? 'flex flex-wrap gap-x-3! wide:flex-col'
+              : // A lower tablet has no room for a line each either.
+                'grid [@media(max-height:1060px)]:tall:flex [@media(max-height:1060px)]:tall:flex-wrap [@media(max-height:1060px)]:tall:gap-x-3',
+          )}
+        >
+          {steps.map(({ at }) => (
+            <span
+              key={at}
+              className={cn(
+                'flex items-start gap-1.5 rounded-sm',
+                at === count && cards.length < at && 'bg-light text-ink',
+                // Cards only get more here, so a number that has been passed cannot come again.
+                at <= cards.length && !fighter.nemesis && 'opacity-45 tall:hidden',
+              )}
+            >
+              <span className="grid h-[1.15em] min-w-[1.15em] shrink-0 place-content-center rounded-xs font-extrabold lining-nums outline-1 outline-current/50">
+                {fighter.nemesis && at === mostAt(fighter, slot) ? `${at}+` : at}
+              </span>
+              <span>{effectText(effectAt(fighter, slot, at) ?? {})}</span>
+            </span>
+          ))}
+          {lasting && (
+            <span className="text-light">
+              {lasting.shield
+                ? t(
+                    `With cards here: hits −${lasting.shield}`,
+                    `Mit Karten hier: Treffer −${lasting.shield}`,
+                  )
+                : t(
+                    `With cards here: others +${lasting.fury}`,
+                    `Mit Karten hier: Andere +${lasting.fury}`,
+                  )}
+            </span>
+          )}
+        </span>
+        {/* Across they lie below the words. Their room is kept from the start, so no row jumps later. */}
+        <span className="flex min-h-0 items-end gap-1 wide:min-h-13 wide:w-full wide:flex-1 tall:max-w-3/5 tall:justify-end">
+          {cards.map(({ card, wild }, i) => (
+            <span
+              key={card?.id ?? `${owner}-${i}`}
+              data-card={card?.id ?? `${owner}-${i}`}
+              data-from={`hand-${seat}`}
+              data-to={`seat-${seat}`}
+              data-closed={card ? undefined : ''}
+              style={travels(card?.id ?? `${owner}-${i}`)}
+              // Upright the width is fixed, so the words beside it know how much is theirs.
+              className="relative aspect-[5/7] h-full max-h-28 min-w-5 shrink tall:h-auto tall:max-h-full tall:w-10 [@media(max-height:1060px)]:tall:w-8"
+            >
+              {card ? <CardFace card={card} game="duels" /> : <CardBack game="duels" />}
+              {wild && card && (
+                <span className="absolute inset-x-0 bottom-0 rounded-b-card bg-glow-spades/90 text-center text-sm font-extrabold text-ink">
+                  {t('Any', 'Joker')}
+                </span>
+              )}
+            </span>
+          ))}
+        </span>
+      </span>
+    </button>
+  )
+}
+
+/** A hero on the play mat, with everything that counts for them: life, wounds, hand, defence and level. */
+function HeroPost({
+  tight,
+  mat,
+  fighter,
+  name,
+  active,
+  online,
+  foe = false,
+  events,
+  seat,
+  shown,
+}: Parameters<typeof FighterBar>[0] & { mat: Mat; tight: boolean }) {
+  const savings = savingsOf(fighter)
+  const ward = wardOf(fighter)
+  const { hero, level, woundCount, handCount, deckCount } = fighter
+  const life = lifeOf(fighter)
+  const happened = (type: DuelsEvent['type']) =>
+    events.some((event) => event.type === type && event.seat === seat)
+  const hurt = happened('hit')
+  const struck = events.findLast(
+    (event) => event.seat === seat && event.type === (hurt ? 'hit' : 'ward'),
+  )
+  return (
+    <SheetDrawer
+      fighter={fighter}
+      trigger={
+        <button
+          type="button"
+          data-pile={`hand-${seat}`}
+          data-holds={foe ? handCount : undefined}
+          data-draws={`seat-${seat}`}
+          data-voice={name}
+          aria-label={t(
+            `${name}: ${plainName(fighter)}, ${life} life. Show abilities`,
+            `${name}: ${plainName(fighter)}, ${life} Leben. Fähigkeiten zeigen`,
+          )}
+          className={cn(
+            'relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 rounded-card p-2 text-left transition-[filter] duration-150 hover:brightness-110',
+            mat === 'wide' ? 'min-h-0 grid-rows-[minmax(0,1fr)_auto_auto]' : 'col-span-2',
+            active ? 'bg-paper text-ink [&_[role=meter]]:bg-ink/60' : 'bg-panel',
+          )}
+        >
+          {hurt && !foe && <HitFlash key={woundCount} />}
+          {struck && (
+            <SeatGlow key={JSON.stringify(events)} n={struck.n} stopped={struck.type === 'ward'} />
+          )}
+          <span
+            key={`${woundCount} ${happened('fire') ? events.length : 0}`}
+            className={cn(
+              'relative w-22 overflow-hidden rounded-card',
+              mat === 'wide' ? 'min-h-0' : cn('row-span-3', tight ? 'h-20' : 'h-24'),
+              foe ? 'bg-night' : 'bg-light',
+              hurt ? 'animate-recoil' : happened('fire') && 'animate-lunge',
+            )}
+          >
+            <img
+              src={`/art/duels/${hero}${foe ? '-dark' : ''}.webp`}
+              alt=""
+              className={cn(
+                'absolute max-w-none',
+                foe
+                  ? 'inset-0 size-full object-cover object-[60%_30%]'
+                  : 'top-0 left-1/2 w-[125%] -translate-x-1/2',
+              )}
+            />
+          </span>
+          <span
+            className={cn(
+              'flex min-w-0 gap-0.5 text-base leading-tight',
+              mat === 'wide' ? 'flex-col' : 'flex-wrap items-baseline gap-x-3',
+            )}
+          >
+            <strong className="truncate text-lg leading-tight">
+              {online ? name : `${name}, offline`}
+            </strong>
+            <span className="truncate">{plainName(fighter)}</span>
+            {level > 0 && <span>{t(`Level ${level}`, `Stufe ${level}`)}</span>}
+            <span
+              className={cn(
+                'flex flex-wrap gap-x-3 gap-y-0.5 text-lg leading-none font-bold lining-nums',
+                mat === 'wide' ? 'mt-auto' : 'ml-auto',
+              )}
+            >
+              <Count Icon={Heart} n={life} label={t('life', 'Leben')} />
+              <Count Icon={Droplet} n={woundCount} label={t('wounds', 'Wunden')} />
+              <Count Icon={Hand} n={handCount} label={t('cards in hand', 'Karten auf der Hand')} />
+              {savings && (
+                <Count
+                  Icon={TrendingUp}
+                  n={`${savings.has}/${savings.goal}`}
+                  label={t('saved for the next level', 'gespart für die nächste Stufe')}
+                />
+              )}
+            </span>
+          </span>
+          <Pile
+            game="duels"
+            name={`seat-${seat}`}
+            empty={deckCount === 0}
+            className={cn(
+              'aspect-[5/7] self-start',
+              mat === 'wide' ? 'h-20 max-h-full' : cn('row-span-3', tight ? 'h-20' : 'h-24'),
+            )}
+          />
+          <span className={cn(mat === 'wide' ? 'col-span-3' : 'col-start-2')}>
+            {shown && shown.length > 0 ? (
+              <span
+                role="img"
+                aria-label={t(
+                  `Open hand: ${shown.map(cardName).join(', ')}`,
+                  `Offene Hand: ${shown.map(cardName).join(', ')}`,
+                )}
+                className="flex gap-0.5"
+              >
+                {sorted(shown).map((card) => (
+                  <Strip
+                    key={card.id}
+                    card={card}
+                    className="outline-1 -outline-offset-1 outline-ink/40"
+                  />
+                ))}
+              </span>
+            ) : (
+              <Meter value={life} max={DECK} label={t(`${name}: life`, `${name}: Leben`)} />
+            )}
+          </span>
+          {ward && (
+            <span
+              className={cn(
+                'flex gap-1.5 text-base leading-[1.15]',
+                mat === 'wide' ? 'col-span-3' : 'col-start-2',
+              )}
+            >
+              <Shield className="mt-px size-4.5 shrink-0" aria-hidden="true" />
+              {wardText(ward)}
+            </span>
+          )}
+        </button>
+      }
+    />
   )
 }
 
