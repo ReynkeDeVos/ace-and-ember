@@ -332,7 +332,7 @@ function Nobles({ won }: { won: number }) {
       </p>
       <span
         aria-hidden="true"
-        className="mt-1 grid grid-cols-4 gap-1.5 tall:grid-flow-col tall:grid-cols-none tall:gap-1"
+        className="mt-1 grid grid-cols-4 gap-1.5 tall:mt-0 tall:grid-flow-col tall:grid-cols-none tall:gap-1"
       >
         {Array.from({ length: ROYALS }, (_, i) => (
           <span

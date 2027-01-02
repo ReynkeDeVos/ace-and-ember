@@ -76,7 +76,7 @@ export function GinBoard({
       )}
       onClick={() => onAction({ type: 'draw' })}
       className={cn(
-        'relative aspect-[5/7] h-full max-h-44 wide:max-h-56 mat:max-h-none max-w-full rounded-card text-light',
+        'relative aspect-[5/7] h-full max-h-44 wide:max-h-56 mat:h-auto mat:max-h-none mat:w-[min(100cqw,100cqh*5/7)] max-w-full rounded-card text-light',
         can('draw') && 'animate-beckon',
       )}
     >
@@ -97,7 +97,7 @@ export function GinBoard({
       }
       onClick={() => onAction({ type: 'take' })}
       className={cn(
-        'relative aspect-[5/7] h-full max-h-44 wide:max-h-56 mat:max-h-none max-w-full rounded-card bg-black/25 text-light',
+        'relative aspect-[5/7] h-full max-h-44 wide:max-h-56 mat:h-auto mat:max-h-none mat:w-[min(100cqw,100cqh*5/7)] max-w-full rounded-card bg-black/25 text-light',
         can('take') && 'animate-beckon',
       )}
     >
@@ -143,7 +143,7 @@ export function GinBoard({
       onChoose={(card) => setChosenId(card.id === chosenId ? null : card.id)}
     />
   )
-  const place = 'grid min-h-0 flex-1 place-items-center pb-1'
+  const place = '@container-size grid min-h-0 flex-1 place-items-center pb-1'
   return (
     <>
       {mat ? (
