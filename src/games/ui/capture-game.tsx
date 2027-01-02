@@ -24,10 +24,13 @@ import { cardName, newSeed, suitName, type Card } from '#/games/cards'
 import { captureCues } from '#/games/cues'
 import { captureTale } from '#/games/tales'
 import { t } from '#/lib/language'
+import { useMat } from '#/lib/mat'
 import { listOf, travels } from '#/lib/motion'
 import { useRounds } from '#/lib/use-rounds'
 
+import { Field } from './mat-parts'
 import { SoloEnding, SoloFrame, useSolo, type SoloRules } from './solo'
+import { cardsText } from './table-parts'
 
 const RULES: SoloRules<CaptureState, CaptureAction> = {
   create: () => createCapture(newSeed()),
@@ -49,6 +52,7 @@ export function CaptureGame() {
 
 function Hunt({ onRestart }: { onRestart: () => void }) {
   const { state, final, last, dealt, end, act, replay } = useSolo('capture', RULES)
+  const mat = useMat()
   const [ids, setIds] = useState<string[]>([])
   const [enemyId, setEnemyId] = useState<string | null>(null)
   const chosen = state.hand.filter((card) => ids.includes(card.id))
@@ -69,105 +73,175 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
   }
   const fits = (card: Card) => throwing || !enemy || isJoker(card) || card.suit === enemy.suit
 
+  const enemies = (
+    <ol
+      aria-label={t('Enemies', 'Gegner')}
+      className="grid min-h-0 flex-5 card-row mat-row grid-cols-4 gap-2 px-4 [--fit:8.5rem] wide:gap-4 mat:px-0 mat:[--fit:12rem]"
+    >
+      {[0, 1, 2, 3].map((place) => {
+        const card = dealt ? state.row[place] : undefined
+        return (
+          <li
+            key={card?.id ?? place}
+            className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)]"
+          >
+            <span
+              className={cn(
+                'mb-3 text-center text-sm leading-5',
+                place === 0 ? 'font-extrabold text-light' : 'text-paper-dim',
+              )}
+            >
+              {place === 0 ? t('Front', 'Vorn') : place + 1}
+            </span>
+            {card ? (
+              <CardButton
+                card={card}
+                game="capture"
+                foe
+                from="enemies"
+                to="enemies"
+                chosen={card.id === enemyId}
+                label={t(
+                  `${cardName(card)}${place === 0 ? ', in front' : ''}`,
+                  `${cardName(card)}${place === 0 ? ', ganz vorn' : ''}`,
+                )}
+                disabled={!!end || throwing}
+                onClick={() => setEnemyId(card.id === enemyId ? null : card.id)}
+                className="card-place self-start"
+              />
+            ) : (
+              <span className="card-place self-start rounded-card bg-black/25" />
+            )}
+          </li>
+        )
+      })}
+    </ol>
+  )
+  const own = (
+    <div className="relative grid min-h-0 flex-5 card-row mat-row grid-cols-4 gap-2 px-4 pt-2 pb-3 [--fit:8.5rem] wide:gap-4 mat:px-0 mat:py-0 mat:[--fit:12rem]">
+      {!dealt && <Deck game="capture" />}
+      {(dealt ? state.hand : []).map((card) => (
+        <CardButton
+          key={card.id}
+          card={card}
+          game="capture"
+          chosen={chosen.includes(card)}
+          dim={!fits(card) && !chosen.includes(card)}
+          label={nameOf(card)}
+          disabled={!!end}
+          onClick={() => toggle(card)}
+          className="card-place"
+        />
+      ))}
+    </div>
+  )
   return (
     <SoloFrame game="capture" what="hunt" over={!!end} replay={replay} onRestart={onRestart}>
-      <div className="flex shrink-0 items-center justify-between px-4 pb-2 text-base">
-        <span className="flex items-center gap-2">
-          {dealt ? (
-            <Pile
-              game="capture"
-              name="enemies"
-              // An enemy that is given up does not come back.
-              cards={state.enemies}
-              empty={state.enemies.length === 0}
-              className="h-9 w-6.5"
-            />
-          ) : (
-            <span className="h-9 w-6.5" />
+      {mat ? (
+        <div
+          className={cn(
+            'grid min-h-0 flex-1 gap-3 px-3 pb-3',
+            mat === 'wide'
+              ? 'grid-cols-[12rem_minmax(0,1fr)_12rem] grid-rows-[minmax(0,1.1fr)_minmax(0,1fr)]'
+              : 'grid-cols-2 grid-rows-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.8fr)]',
           )}
-          <span className="leading-tight">
-            {t(
-              <>
-                <strong className="lining-nums tabular-nums">{state.enemies.length}</strong>{' '}
-                {state.enemies.length === 1 ? 'beast' : 'beasts'} to come
-              </>,
-              <>
-                noch <strong className="lining-nums tabular-nums">{state.enemies.length}</strong>{' '}
-                Wesen
-              </>,
-            )}
-          </span>
-        </span>
-        <span className="relative text-right leading-tight">
-          <Change value={royalsWon(state)} good="up" className="-top-2 right-full mr-2" />
-          <strong className="font-display text-2xl leading-none font-normal lining-nums">
-            {royalsWon(state)}
-          </strong>{' '}
-          {t(`of ${ROYALS} nobles caught`, `von ${ROYALS} Adligen`)}
-        </span>
-      </div>
-
-      <ol
-        aria-label={t('Enemies', 'Gegner')}
-        className="grid min-h-0 flex-5 card-row grid-cols-4 gap-2 px-4 [--fit:8.5rem] wide:gap-4"
-      >
-        {[0, 1, 2, 3].map((place) => {
-          const card = dealt ? state.row[place] : undefined
-          return (
-            <li
-              key={card?.id ?? place}
-              className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)]"
-            >
-              <span
-                className={cn(
-                  'mb-3 text-center text-sm leading-5',
-                  place === 0 ? 'font-extrabold text-light' : 'text-paper-dim',
+        >
+          <Field title={t('To come', 'Es kommen')}>
+            <div className={LYING}>
+              <span className={PLACE}>
+                {dealt && (
+                  <Pile
+                    game="capture"
+                    name="enemies"
+                    cards={state.enemies}
+                    empty={state.enemies.length === 0}
+                    className="size-full"
+                  />
                 )}
-              >
-                {place === 0 ? t('Front', 'Vorn') : place + 1}
               </span>
-              {card ? (
-                <CardButton
-                  card={card}
+              <span className="text-center text-base leading-tight">
+                {t(
+                  `${state.enemies.length} ${state.enemies.length === 1 ? 'beast' : 'beasts'}`,
+                  `${state.enemies.length} Wesen`,
+                )}
+              </span>
+            </div>
+          </Field>
+          <div className="flex min-h-0 tall:order-1 tall:col-span-2">{enemies}</div>
+          <Nobles won={royalsWon(state)} />
+          <Field title={t('Deck', 'Deck')} className="tall:order-1">
+            <div className={LYING}>
+              <span className={PLACE}>
+                {dealt && (
+                  <Pile game="capture" empty={state.deck.length === 0} className="size-full" />
+                )}
+              </span>
+              <span className="relative text-center text-base leading-tight">
+                <Change value={state.deck.length} className="-top-2 right-2" />
+                {cardsText(state.deck.length)}
+              </span>
+            </div>
+          </Field>
+          <div className="flex min-h-0 tall:order-2 tall:col-span-2">{own}</div>
+          <Field title={t('Discard', 'Ablage')} className="tall:order-1">
+            <div className={LYING}>
+              <Discarded
+                state={state}
+                className={cn(PLACE, 'rounded-card border-2 border-dashed border-paper/20')}
+              />
+              <span className="text-center text-base leading-tight">
+                {cardsText(state.discard.length)}
+                <span className="block text-paper-dim">
+                  {state.lost.length} {t('lost for good', 'verloren')}
+                </span>
+              </span>
+            </div>
+          </Field>
+        </div>
+      ) : (
+        <>
+          <div className="flex shrink-0 items-center justify-between px-4 pb-2 text-base">
+            <span className="flex items-center gap-2">
+              {dealt ? (
+                <Pile
                   game="capture"
-                  foe
-                  from="enemies"
-                  to="enemies"
-                  chosen={card.id === enemyId}
-                  label={t(
-                    `${cardName(card)}${place === 0 ? ', in front' : ''}`,
-                    `${cardName(card)}${place === 0 ? ', ganz vorn' : ''}`,
-                  )}
-                  disabled={!!end || throwing}
-                  onClick={() => setEnemyId(card.id === enemyId ? null : card.id)}
-                  className="card-place self-start"
+                  name="enemies"
+                  // An enemy that is given up does not come back.
+                  cards={state.enemies}
+                  empty={state.enemies.length === 0}
+                  className="h-9 w-6.5"
                 />
               ) : (
-                <span className="card-place self-start rounded-card bg-black/25" />
+                <span className="h-9 w-6.5" />
               )}
-            </li>
-          )
-        })}
-      </ol>
+              <span className="leading-tight">
+                {t(
+                  <>
+                    <strong className="lining-nums tabular-nums">{state.enemies.length}</strong>{' '}
+                    {state.enemies.length === 1 ? 'beast' : 'beasts'} to come
+                  </>,
+                  <>
+                    noch{' '}
+                    <strong className="lining-nums tabular-nums">{state.enemies.length}</strong>{' '}
+                    Wesen
+                  </>,
+                )}
+              </span>
+            </span>
+            <span className="relative text-right leading-tight">
+              <Change value={royalsWon(state)} good="up" className="-top-2 right-full mr-2" />
+              <strong className="font-display text-2xl leading-none font-normal lining-nums">
+                {royalsWon(state)}
+              </strong>{' '}
+              {t(`of ${ROYALS} nobles caught`, `von ${ROYALS} Adligen`)}
+            </span>
+          </div>
 
-      <Piles state={state} dealt={dealt} />
-
-      <div className="relative grid min-h-0 flex-5 card-row grid-cols-4 gap-2 px-4 pt-2 pb-3 [--fit:8.5rem] wide:gap-4">
-        {!dealt && <Deck game="capture" />}
-        {(dealt ? state.hand : []).map((card) => (
-          <CardButton
-            key={card.id}
-            card={card}
-            game="capture"
-            chosen={chosen.includes(card)}
-            dim={!fits(card) && !chosen.includes(card)}
-            label={nameOf(card)}
-            disabled={!!end}
-            onClick={() => toggle(card)}
-            className="card-place"
-          />
-        ))}
-      </div>
+          {enemies}
+          <Piles state={state} dealt={dealt} />
+          {own}
+        </>
+      )}
 
       {end ? (
         <CaptureEnding state={final} won={end.won} last={last} onRestart={onRestart} />
@@ -185,7 +259,6 @@ function Hunt({ onRestart }: { onRestart: () => void }) {
  * A caught beast turns to your side here.
  */
 function Piles({ state, dealt }: { state: CaptureState; dealt: boolean }) {
-  const top = state.discard.at(-1)
   return (
     <div className="mt-2 flex h-16 shrink-0 items-center gap-3 px-4 text-base leading-tight short:h-12">
       {dealt ? (
@@ -209,19 +282,60 @@ function Piles({ state, dealt }: { state: CaptureState; dealt: boolean }) {
           {state.lost.length} {t('lost for good', 'verloren')}
         </span>
       </span>
-      <span
-        data-pile="discard"
-        // Everything else that leaves the hand is lost for good.
-        data-cards={listOf([...state.discard, ...state.deck])}
+      <Discarded
+        state={state}
         className="h-full w-11.5 shrink-0 rounded-card bg-black/25 short:w-9"
-      >
-        {top && (
-          <span key={top.id} style={travels(top.id, 'still')} className="block size-full">
-            <CardFace card={top} game="capture" />
-          </span>
-        )}
-      </span>
+      />
     </div>
+  )
+}
+
+const PLACE =
+  'relative mx-auto block aspect-[5/7] min-h-0 max-w-full flex-1 tall:mx-0 tall:h-full tall:flex-none'
+/** A pile with its number, which lies beside it where the place is wider than high. */
+const LYING =
+  'flex min-h-0 flex-1 flex-col gap-1.5 tall:flex-row tall:items-center tall:justify-center tall:gap-4'
+
+/** The cards you have thrown away. Only the last one is seen. */
+function Discarded({ state, className }: { state: CaptureState; className: string }) {
+  const top = state.discard.at(-1)
+  return (
+    <span
+      data-pile="discard"
+      // Everything else that leaves the hand is lost for good.
+      data-cards={listOf([...state.discard, ...state.deck])}
+      className={className}
+    >
+      {top && (
+        <span key={top.id} style={travels(top.id, 'still')} className="block size-full">
+          <CardFace card={top} game="capture" />
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** How many aces and court cards are on your side, one mark for each. */
+function Nobles({ won }: { won: number }) {
+  return (
+    <Field title={t('Nobles', 'Adlige')}>
+      <p className="relative text-lg leading-tight">
+        <Change value={won} good="up" className="-top-2 right-2" />
+        <strong className="font-display text-4xl leading-none font-normal lining-nums">
+          {won}
+        </strong>{' '}
+        {t(`of ${ROYALS} caught`, `von ${ROYALS} gefangen`)}
+      </p>
+      <span aria-hidden="true" className="mt-1 grid grid-cols-4 gap-1.5 tall:grid-cols-8">
+        {Array.from({ length: ROYALS }, (_, i) => (
+          <span
+            // oxlint-disable-next-line react/no-array-index-key
+            key={i}
+            className={cn('h-3 rounded-xs', i < won ? 'bg-light' : 'bg-paper/15')}
+          />
+        ))}
+      </span>
+    </Field>
   )
 }
 

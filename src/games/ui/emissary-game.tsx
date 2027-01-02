@@ -27,10 +27,13 @@ import {
 import { emissaryTale } from '#/games/tales'
 import { useCoach } from '#/lib/coach'
 import { spoken, t } from '#/lib/language'
+import { useMat, type Mat } from '#/lib/mat'
 import { travels } from '#/lib/motion'
 import { useRounds } from '#/lib/use-rounds'
 
+import { Field } from './mat-parts'
 import { SoloEnding, SoloFrame, useSolo, type SoloRules } from './solo'
+import { cardsText } from './table-parts'
 
 const RULES: SoloRules<EmissaryState, EmissaryAction> = {
   create: () => createEmissary(newSeed()),
@@ -77,6 +80,7 @@ export function EmissaryGame() {
 
 function Journey({ onRestart }: { onRestart: () => void }) {
   const { state, final, dealt, end, act, replay } = useSolo('emissary', RULES)
+  const mat = useMat()
   const [ids, setIds] = useState<string[]>([])
   const [place, setPlace] = useState<number | null>(null)
   const coached = useCoach() !== null
@@ -107,118 +111,147 @@ function Journey({ onRestart }: { onRestart: () => void }) {
     setIds(next)
   }
 
-  return (
-    <SoloFrame game="emissary" what="journey" over={!!end} replay={replay} onRestart={onRestart}>
-      <ol
-        aria-label={t('Kingdoms', 'Königreiche')}
-        className="grid h-21 shrink-0 card-row grid-cols-8 gap-1.5 px-3 [--fit:4.5rem] max-[430px]:gap-0 max-[430px]:px-0.5 wide:h-29 wide:gap-3 tight:wide:h-24"
-      >
-        {state.rulers.map((ruler, i) => {
-          const won = state.won.includes(i)
-          const spent = state.spent.includes(i)
-          const here = state.at === i
-          const asked = helper !== null && 'place' in helper && helper.place === i
-          const helps =
-            won && !spent && !helpBlocked(state) && (ruler.suit !== 'spades' || canSwap(state))
-          const open =
-            !end &&
-            // A ruler who was asked can be tapped again to think better of it.
-            (asked || (swaps ? !won && !here : state.at === null ? !won : helps))
-          return (
-            <li key={ruler.id} className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)]">
-              <span className="text-center text-base leading-5 font-extrabold lining-nums">
-                {goalOf(i)}
+  const courts = (
+    <ol
+      aria-label={t('Kingdoms', 'Königreiche')}
+      className="grid h-21 shrink-0 card-row mat-row grid-cols-8 gap-1.5 px-3 [--fit:4.5rem] max-[430px]:gap-0 max-[430px]:px-0.5 wide:h-29 wide:gap-3 tight:wide:h-24 mat:h-auto! mat:min-h-0 mat:flex-1 mat:gap-3 mat:px-0 mat:[--fit:7rem]"
+    >
+      {state.rulers.map((ruler, i) => {
+        const won = state.won.includes(i)
+        const spent = state.spent.includes(i)
+        const here = state.at === i
+        const asked = helper !== null && 'place' in helper && helper.place === i
+        const helps =
+          won && !spent && !helpBlocked(state) && (ruler.suit !== 'spades' || canSwap(state))
+        const open =
+          !end &&
+          // A ruler who was asked can be tapped again to think better of it.
+          (asked || (swaps ? !won && !here : state.at === null ? !won : helps))
+        return (
+          <li key={ruler.id} className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)]">
+            <span className="text-center text-base leading-5 font-extrabold lining-nums">
+              {goalOf(i)}
+            </span>
+            <button
+              type="button"
+              disabled={!open}
+              aria-pressed={place === i || asked}
+              aria-label={t(
+                `${cardName(ruler)}, wants ${times(goalOf(i), 'win')}${won ? (spent ? ', has helped' : ', supports you') : ''}`,
+                `${cardName(ruler)}, will ${mal(goalOf(i), 'Sieg', 'Siege')}${won ? (spent ? ', hat geholfen' : ', steht dir bei') : ''}`,
+              )}
+              onClick={() => {
+                setPlace(asked || place === i ? null : i)
+                if (won) setHelper(asked ? null : { place: i })
+              }}
+              className={cn(
+                'relative card-place min-h-0 self-start rounded-sm outline-light transition-[translate,opacity] duration-200 max-[430px]:px-0.5 max-[430px]:-outline-offset-2',
+                (place === i || asked || here) && 'translate-y-1 outline-3',
+                spent && 'opacity-40',
+              )}
+            >
+              <span style={travels(ruler.id)} className="block size-full">
+                <CardFace card={ruler} game="emissary" />
               </span>
-              <button
-                type="button"
-                disabled={!open}
-                aria-pressed={place === i || asked}
-                aria-label={t(
-                  `${cardName(ruler)}, wants ${times(goalOf(i), 'win')}${won ? (spent ? ', has helped' : ', supports you') : ''}`,
-                  `${cardName(ruler)}, will ${mal(goalOf(i), 'Sieg', 'Siege')}${won ? (spent ? ', hat geholfen' : ', steht dir bei') : ''}`,
-                )}
-                onClick={() => {
-                  setPlace(asked || place === i ? null : i)
-                  if (won) setHelper(asked ? null : { place: i })
-                }}
+              {won && (
+                <Check
+                  aria-hidden="true"
+                  className="absolute -right-1 -bottom-1 size-4.5 rounded-full bg-light p-0.5 text-ink max-[430px]:right-0"
+                />
+              )}
+            </button>
+          </li>
+        )
+      })}
+    </ol>
+  )
+  const advisors = (
+    <Advisors
+      mat={mat}
+      state={state}
+      over={!!end}
+      helper={helper}
+      onChoose={(from) => {
+        setHelper(
+          helper && suitOf(state, helper) === suitOf(state, from) && !('place' in helper)
+            ? null
+            : from,
+        )
+        setPlace(null)
+      }}
+    />
+  )
+  const own = (
+    <div
+      style={{
+        '--half': Math.min(7, Math.max(4, Math.ceil(state.hand.length / 2))),
+        '--all': Math.max(4, state.hand.length),
+      }}
+      className={cn(
+        'relative grid min-h-0 flex-1 card-row auto-rows-fr grid-cols-[repeat(var(--half),minmax(0,1fr))] gap-2 px-3 pt-4 pb-3 mat:px-0 mat:pt-2 short:pt-3 short:pb-2 [--fit:8rem] mat:[--fit:9.5rem]',
+        // Upright there is height for two rows, so the cards stay large.
+        state.hand.length <= (mat === 'wide' ? 12 : 5) && 'mat-row',
+        state.hand.length > 12 && 'gap-x-1 short:gap-y-1.5',
+        // Below the coach there is only room for one row on a taller screen too.
+        coached && 'tight:grid-cols-[repeat(var(--all),minmax(0,1fr))] tight:gap-1',
+      )}
+    >
+      {!dealt && <Deck game="emissary" />}
+      {(dealt ? state.hand : [])
+        .toSorted((a, b) => (a.suit ?? '').localeCompare(b.suit ?? '') || a.rank - b.rank)
+        .map((card) => (
+          <CardButton
+            key={card.id}
+            card={card}
+            game="emissary"
+            chosen={chosen.includes(card)}
+            dim={!!topic && !isPlayable(state, card)}
+            disabled={!!end || (!topic && !state.discarding)}
+            onClick={() => toggle(card)}
+            className="card-place"
+          >
+            {card.suit === trump && (
+              // Narrow cards mark trump with the same strip, without the word.
+              <span
                 className={cn(
-                  'relative card-place min-h-0 self-start rounded-sm outline-light transition-[translate,opacity] duration-200 max-[430px]:px-0.5 max-[430px]:-outline-offset-2',
-                  (place === i || asked || here) && 'translate-y-1 outline-3',
-                  spent && 'opacity-40',
+                  'absolute inset-x-0 -bottom-1.5 mx-auto w-fit overflow-hidden rounded-sm bg-light px-1 text-xs leading-4 font-extrabold text-ink short:h-1.5 short:w-full short:text-transparent',
+                  coached && 'tight:h-1.5 tight:w-full tight:text-transparent',
+                  state.hand.length > 12 && 'h-1.5 w-full text-transparent',
                 )}
               >
-                <span style={travels(ruler.id)} className="block size-full">
-                  <CardFace card={ruler} game="emissary" />
-                </span>
-                {won && (
-                  <Check
-                    aria-hidden="true"
-                    className="absolute -right-1 -bottom-1 size-4.5 rounded-full bg-light p-0.5 text-ink max-[430px]:right-0"
-                  />
-                )}
-              </button>
-            </li>
-          )
-        })}
-      </ol>
-
-      <Court state={state} place={place} answered={answered} dealt={dealt} />
-
-      <Advisors
-        state={state}
-        over={!!end}
-        helper={helper}
-        onChoose={(from) => {
-          setHelper(
-            helper && suitOf(state, helper) === suitOf(state, from) && !('place' in helper)
-              ? null
-              : from,
-          )
-          setPlace(null)
-        }}
-      />
-
-      <div
-        style={{
-          '--half': Math.min(7, Math.max(4, Math.ceil(state.hand.length / 2))),
-          '--all': Math.max(4, state.hand.length),
-        }}
-        className={cn(
-          'relative grid min-h-0 flex-1 card-row auto-rows-fr grid-cols-[repeat(var(--half),minmax(0,1fr))] gap-2 px-3 pt-4 pb-3 short:pt-3 short:pb-2 [--fit:8rem]',
-          state.hand.length > 12 && 'gap-x-1 short:gap-y-1.5',
-          // Below the coach there is only room for one row on a taller screen too.
-          coached && 'tight:grid-cols-[repeat(var(--all),minmax(0,1fr))] tight:gap-1',
-        )}
-      >
-        {!dealt && <Deck game="emissary" />}
-        {(dealt ? state.hand : [])
-          .toSorted((a, b) => (a.suit ?? '').localeCompare(b.suit ?? '') || a.rank - b.rank)
-          .map((card) => (
-            <CardButton
-              key={card.id}
-              card={card}
-              game="emissary"
-              chosen={chosen.includes(card)}
-              dim={!!topic && !isPlayable(state, card)}
-              disabled={!!end || (!topic && !state.discarding)}
-              onClick={() => toggle(card)}
-              className="card-place"
-            >
-              {card.suit === trump && (
-                // Narrow cards mark trump with the same strip, without the word.
-                <span
-                  className={cn(
-                    'absolute inset-x-0 -bottom-1.5 mx-auto w-fit overflow-hidden rounded-sm bg-light px-1 text-xs leading-4 font-extrabold text-ink short:h-1.5 short:w-full short:text-transparent',
-                    coached && 'tight:h-1.5 tight:w-full tight:text-transparent',
-                    state.hand.length > 12 && 'h-1.5 w-full text-transparent',
-                  )}
-                >
-                  {t('Trump', 'Trumpf')}
-                </span>
-              )}
-            </CardButton>
-          ))}
-      </div>
+                {t('Trump', 'Trumpf')}
+              </span>
+            )}
+          </CardButton>
+        ))}
+    </div>
+  )
+  return (
+    <SoloFrame game="emissary" what="journey" over={!!end} replay={replay} onRestart={onRestart}>
+      {mat ? (
+        <div
+          className={cn(
+            'grid min-h-0 flex-1 gap-3 px-3',
+            mat === 'wide'
+              ? 'grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,1.5fr)] grid-rows-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1.35fr)]'
+              : 'grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_minmax(0,1.3fr)_auto_minmax(0,2.2fr)]',
+          )}
+        >
+          <Field title={t('Kingdoms', 'Königreiche')} className="col-span-full">
+            {courts}
+          </Field>
+          <MatCourt state={state} place={place} answered={answered} dealt={dealt} />
+          {mat === 'wide' ? <Field title={t('Advisors', 'Berater')}>{advisors}</Field> : advisors}
+          <div className="col-span-full flex min-h-0 flex-col">{own}</div>
+        </div>
+      ) : (
+        <>
+          {courts}
+          <Court state={state} place={place} answered={answered} dealt={dealt} />
+          {advisors}
+          {own}
+        </>
+      )}
 
       {end ? (
         <EmissaryEnding state={final} won={end.won} onRestart={onRestart} />
@@ -251,27 +284,10 @@ function Court({
 }) {
   const at = state.at ?? (place !== null && !state.won.includes(place) ? place : null)
   const ruler = at === null ? null : state.rulers[at]
-  const { topic, last } = state
-  const supporter = state.rulers[state.won.at(-1) ?? -1]
   if (at === null || !ruler)
     return (
       <section className="mt-3 flex h-40 shrink-0 items-center px-5 short:mt-2 short:h-28 wide:h-46 tight:wide:h-34">
-        <p className="flex-1 text-xl leading-tight text-balance">
-          {t(
-            <>
-              {supporter?.suit && (
-                <strong className="block">The {cardName(supporter)} supports you now.</strong>
-              )}
-              How many debates can you win with this hand?
-            </>,
-            <>
-              {supporter?.suit && (
-                <strong className="block">{cardName(supporter)} steht dir jetzt bei.</strong>
-              )}{' '}
-              Wie viele Debatten kannst du mit dieser Hand gewinnen?
-            </>,
-          )}
-        </p>
+        <Welcome state={state} />
         {dealt && <Pile game="emissary" empty={false} className="h-20 w-14" />}
       </section>
     )
@@ -296,24 +312,7 @@ function Court({
           {t(`${suitName(suit)} are trump`, `${suitName(suit)} ist Trumpf`)}
         </p>
         <div>
-          <p className="text-lg leading-tight">
-            <strong className="font-display text-3xl font-normal lining-nums">
-              {state.scored.length}
-            </strong>{' '}
-            {t(`of ${times(goal, 'win')}`, `von ${mal(goal, 'Sieg', 'Siegen')}`)}
-          </p>
-          <span aria-hidden="true" className="mt-1 flex gap-1">
-            {Array.from({ length: Math.max(goal, state.scored.length) }, (_, i) => (
-              <span
-                // oxlint-disable-next-line react/no-array-index-key
-                key={i}
-                className={cn(
-                  'h-2.5 min-w-1 flex-1 rounded-xs',
-                  i >= goal ? 'bg-danger' : i < state.scored.length ? 'bg-light' : 'bg-black/50',
-                )}
-              />
-            ))}
-          </span>
+          <Wins state={state} goal={goal} />
           <p className="mt-2 flex items-center gap-2 text-base leading-none text-paper-dim">
             {dealt && (
               <Pile game="emissary" empty={state.deck.length === 0} className="-my-1 h-7 w-5" />
@@ -323,58 +322,213 @@ function Court({
         </div>
       </div>
       <div className="flex h-full w-20 shrink-0 flex-col items-center justify-end gap-1.5 short:w-16">
-        {topic ? (
-          <>
-            <span className="text-base leading-4">{t('Topic', 'Thema')}</span>
-            <span
-              key={topic.id}
-              data-card={topic.id}
-              style={travels(topic.id)}
-              className="aspect-[5/7] min-h-0 w-full"
-            >
-              <CardFace card={topic} game="emissary" className="shadow-lift" />
-            </span>
-          </>
-        ) : last && answered ? (
-          <>
-            <span
-              className={cn(
-                'text-base leading-4 font-extrabold',
-                last.won ? 'text-light' : 'text-glow-hearts',
-              )}
-            >
-              {last.won ? t('Won', 'Gewonnen') : t('Lost', 'Verloren')}
-            </span>
-            <span className="relative aspect-[5/7] min-h-0 w-full">
-              <span
-                style={travels(last.topic.id)}
-                className="absolute inset-0 origin-bottom-left -rotate-8"
-              >
-                <CardFace card={last.topic} game="emissary" />
-              </span>
-              <span
-                style={travels(last.answer.id)}
-                className={cn(
-                  'absolute inset-0 translate-x-2 rotate-6',
-                  !last.won && 'brightness-60',
-                )}
-              >
-                <CardFace card={last.answer} game="emissary" className="shadow-lift" />
-              </span>
-            </span>
-          </>
-        ) : null}
+        <Debate state={state} answered={answered} />
       </div>
     </section>
   )
 }
 
+/** Between two visits. */
+function Welcome({ state }: { state: EmissaryState }) {
+  const supporter = state.rulers[state.won.at(-1) ?? -1]
+  return (
+    <p className="flex-1 text-xl leading-tight text-balance">
+      {t(
+        <>
+          {supporter?.suit && (
+            <strong className="block">The {cardName(supporter)} supports you now.</strong>
+          )}
+          How many debates can you win with this hand?
+        </>,
+        <>
+          {supporter?.suit && (
+            <strong className="block">{cardName(supporter)} steht dir jetzt bei.</strong>
+          )}{' '}
+          Wie viele Debatten kannst du mit dieser Hand gewinnen?
+        </>,
+      )}
+    </p>
+  )
+}
+
+function Wins({ state, goal }: { state: EmissaryState; goal: number }) {
+  return (
+    <>
+      <p className="text-lg leading-tight">
+        <strong className="font-display text-3xl font-normal lining-nums">
+          {state.scored.length}
+        </strong>{' '}
+        {t(`of ${times(goal, 'win')}`, `von ${mal(goal, 'Sieg', 'Siegen')}`)}
+      </p>
+      <span aria-hidden="true" className="mt-1 flex gap-1">
+        {Array.from({ length: Math.max(goal, state.scored.length) }, (_, i) => (
+          <span
+            // oxlint-disable-next-line react/no-array-index-key
+            key={i}
+            className={cn(
+              'h-2.5 min-w-1 flex-1 rounded-xs',
+              i >= goal
+                ? 'bg-danger'
+                : i < state.scored.length
+                  ? 'bg-light'
+                  : 'bg-black/50 mat:bg-paper/15',
+            )}
+          />
+        ))}
+      </span>
+    </>
+  )
+}
+
+/** The topic that waits for an answer, or the debate that is just over. */
+function Debate({ state: { topic, last }, answered }: { state: EmissaryState; answered: boolean }) {
+  return topic ? (
+    <>
+      <span className="text-base leading-4">{t('Topic', 'Thema')}</span>
+      <span
+        key={topic.id}
+        data-card={topic.id}
+        style={travels(topic.id)}
+        className="aspect-[5/7] min-h-0 w-full"
+      >
+        <CardFace card={topic} game="emissary" className="shadow-lift" />
+      </span>
+    </>
+  ) : last && answered ? (
+    <>
+      <span
+        className={cn(
+          'text-base leading-4 font-extrabold',
+          last.won ? 'text-light' : 'text-glow-hearts',
+        )}
+      >
+        {last.won ? t('Won', 'Gewonnen') : t('Lost', 'Verloren')}
+      </span>
+      <span className="relative aspect-[5/7] min-h-0 w-full">
+        <span
+          style={travels(last.topic.id)}
+          className="absolute inset-0 origin-bottom-left -rotate-8"
+        >
+          <CardFace card={last.topic} game="emissary" />
+        </span>
+        <span
+          style={travels(last.answer.id)}
+          className={cn('absolute inset-0 translate-x-2 rotate-6', !last.won && 'brightness-60')}
+        >
+          <CardFace card={last.answer} game="emissary" className="shadow-lift" />
+        </span>
+      </span>
+    </>
+  ) : null
+}
+
+/** One side of a debate on the play mat, with an empty place until the card is played. */
+function Said({ what, card, dim }: { what: string; card?: Card; dim?: boolean }) {
+  return (
+    <div className="flex min-h-0 flex-col items-center gap-1">
+      <span className="text-base leading-tight text-paper-dim">{what}</span>
+      <span className="grid min-h-0 w-full max-w-32 flex-1 grid-rows-[minmax(0,1fr)]">
+        {card ? (
+          <span
+            key={card.id}
+            data-card={card.id}
+            style={travels(card.id)}
+            className={cn('card-place', dim && 'brightness-60')}
+          >
+            <CardFace card={card} game="emissary" className="shadow-lift" />
+          </span>
+        ) : (
+          <span className="card-place rounded-card border-2 border-dashed border-paper/20" />
+        )}
+      </span>
+    </div>
+  )
+}
+
+/** The same on a play mat, where the court, the debate and the deck have places of their own. */
+function MatCourt({
+  state,
+  place,
+  answered,
+  dealt,
+}: {
+  state: EmissaryState
+  place: number | null
+  answered: boolean
+  dealt: boolean
+}) {
+  const at = state.at ?? (place !== null && !state.won.includes(place) ? place : null)
+  const ruler = at === null ? null : state.rulers[at]
+  const suit = ruler?.suit ?? 'clubs'
+  const over = !state.topic && answered ? state.last : null
+  return (
+    <>
+      <Field title={t('Court', 'Hof')} aria-label={t('Court', 'Hof')}>
+        {at === null || !ruler ? (
+          <div className="flex flex-1 items-center px-2">
+            <Welcome state={state} />
+          </div>
+        ) : (
+          <div className="flex min-h-0 flex-1 gap-4">
+            <div className="aspect-[5/7] h-full">
+              <CardFace
+                key={ruler.id}
+                card={ruler}
+                game="emissary"
+                className="animate-lift-up shadow-lift"
+              />
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col justify-evenly">
+              <p className="flex items-center gap-2 text-xl leading-tight font-bold">
+                <SuitShape suit={suit} className={cn('w-8 shrink-0', SUIT_GLOW[suit])} />
+                {t(`${suitName(suit)} are trump`, `${suitName(suit)} ist Trumpf`)}
+              </p>
+              <div>
+                <Wins state={state} goal={goalOf(at)} />
+              </div>
+            </div>
+          </div>
+        )}
+      </Field>
+      <div className="grid min-h-0 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-3">
+        <Field
+          title={t('Debate', 'Debatte')}
+          aside={
+            over && (
+              <strong className={over.won ? 'text-light' : 'text-glow-hearts'}>
+                {over.won ? t('Won', 'Gewonnen') : t('Lost', 'Verloren')}
+              </strong>
+            )
+          }
+        >
+          <div className="grid min-h-0 flex-1 grid-cols-2 gap-2">
+            <Said what={t('Topic', 'Thema')} card={state.topic ?? over?.topic} />
+            <Said what={t('Answer', 'Antwort')} card={over?.answer} dim={over?.won === false} />
+          </div>
+        </Field>
+        <Field title={t('Deck', 'Deck')}>
+          <span className="relative mx-auto block aspect-[5/7] min-h-0 max-w-full flex-1">
+            {dealt && (
+              <Pile game="emissary" empty={state.deck.length === 0} className="size-full" />
+            )}
+          </span>
+          <span className="text-center text-base leading-tight">
+            {cardsText(state.deck.length)}
+          </span>
+        </Field>
+      </div>
+    </>
+  )
+}
+
 function Advisors({
+  mat,
   state,
   over,
   helper,
   onChoose,
 }: {
+  mat: Mat | null
   state: EmissaryState
   over: boolean
   helper: Helper | null
@@ -386,7 +540,7 @@ function Advisors({
     <div
       role="group"
       aria-label={t('Advisors', 'Berater')}
-      className="mt-3 grid shrink-0 grid-cols-4 gap-1 px-2 sm:gap-2 sm:px-3 short:mt-2"
+      className="mt-3 grid shrink-0 grid-cols-4 gap-1 px-2 sm:gap-2 sm:px-3 short:mt-2 tall:col-span-full mat:mt-0 mat:gap-3 mat:px-0 mat:wide:flex-1 mat:wide:grid-cols-2"
     >
       {SUITS.map((suit) => {
         const tired = state.tired.includes(suit)
@@ -406,13 +560,17 @@ function Advisors({
             )}
             onClick={() => onChoose({ suit })}
           >
-            <span className="grid justify-items-center gap-0.5 text-sm leading-tight whitespace-nowrap">
+            <span className="grid justify-items-center gap-0.5 text-sm leading-tight whitespace-nowrap mat:text-base mat:leading-tight mat:wide:grid-cols-[auto_1fr] mat:wide:items-center mat:wide:gap-2.5 mat:wide:text-left mat:wide:whitespace-normal">
               <SuitShape
                 suit={suit}
                 className={cn('size-5', chosen ? SUIT_INK[suit] : SUIT_GLOW[suit])}
               />
-              <span className={cn(coached && 'tight:hidden')}>
-                {tired ? t('Used', 'Genutzt') : HELP()[suit].short}
+              <span className={cn(coached && !mat && 'tight:hidden')}>
+                {tired
+                  ? t('Used', 'Genutzt')
+                  : mat === 'wide'
+                    ? HELP()[suit].long
+                    : HELP()[suit].short}
               </span>
             </span>
           </Button>
