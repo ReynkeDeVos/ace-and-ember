@@ -119,9 +119,10 @@ export function CollapsiBoard({
   const crowded = seats.length > 3
 
   /** Of the round, or of the whole game once that is over, also while somebody looks back. */
-  const winner = champion ?? view.scores.findIndex((_, seat) => !view.out.includes(seat))
+  const standing = view.scores.findIndex((_, seat) => !view.out.includes(seat))
+  const winner = champion ?? standing
   /** Whose seat stays lit once the round or the game is over. An earlier move lights nobody. */
-  const lit = view.winner ?? (view.step === 'scored' ? winner : null)
+  const lit = view.winner ?? (view.step === 'scored' ? standing : null)
   const pointsOf = (seat: number) =>
     t(`${view.scores[seat]} of ${TARGET} points`, `${view.scores[seat]} von ${TARGET} Punkten`)
 
@@ -395,9 +396,15 @@ export function CollapsiBoard({
             />
           )}
           {view.pawns.map((_, seat) => (
-            // A pawn belongs to its seat for the whole game.
-            // oxlint-disable-next-line react/no-array-index-key
-            <Pawn key={seat} view={view} seat={seat} turned={turned} place={place} />
+            <Pawn
+              // A pawn belongs to its seat. In the next round it stands on other stones.
+              // oxlint-disable-next-line react/no-array-index-key
+              key={`${view.round}-${seat}`}
+              view={view}
+              seat={seat}
+              turned={turned}
+              place={place}
+            />
           ))}
         </div>
       </div>

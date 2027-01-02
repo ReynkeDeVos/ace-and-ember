@@ -88,33 +88,31 @@ function Introduce() {
 }
 
 function Table({ code, name }: { code: string; name: string }) {
-  const { state, spot, onSkip, online, said, refusal, closed, send } = useTable(code, name)
+  const { state, locked, spot, onSkip, online, said, refusal, closed, send } = useTable(code, name)
 
   if (closed)
     return <NoTable title={t('Can’t join this table', 'Beitritt nicht möglich')} reason={closed} />
-  if (!state)
-    return (
+  if (!state) {
+    const connecting = (
       <NoTable
         title={t(`Table ${code}`, `Tisch ${code}`)}
         reason={t('Connecting…', 'Verbindung wird aufgebaut…')}
       />
     )
-  return (
-    <PasswordGate game={state.gameId}>
-      {state.game ? (
-        <Playing
-          state={state}
-          spot={spot}
-          onSkip={onSkip}
-          online={online}
-          said={said}
-          refusal={refusal}
-          send={send}
-        />
-      ) : (
-        <Lobby code={code} state={state} online={online} refusal={refusal} send={send} />
-      )}
-    </PasswordGate>
+    return locked ? <PasswordGate game={locked}>{connecting}</PasswordGate> : connecting
+  }
+  return state.game ? (
+    <Playing
+      state={state}
+      spot={spot}
+      onSkip={onSkip}
+      online={online}
+      said={said}
+      refusal={refusal}
+      send={send}
+    />
+  ) : (
+    <Lobby code={code} state={state} online={online} refusal={refusal} send={send} />
   )
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import type { TableGame } from '#/games/catalog'
 import { shownOf, timeToShow } from '#/games/follow'
 import {
   noTablesToday,
@@ -12,11 +13,14 @@ import {
 import { isAcross, isExactKill, isOver, TABLES } from '#/games/tables'
 import type { Spot } from '#/games/ui/spotlight'
 
+import { lock, useUnlocked } from './lock'
 import { whenDealt, withCardMotion } from './motion'
 import { getProfile } from './profile'
 
 export interface TableConnection {
   state: TableState | null
+  /** The game of the table, while this phone still has to enter its password. */
+  locked: TableGame | null
   online: boolean
   /** The cards that somebody else plays, before their move takes effect. */
   spot: Spot | null
@@ -36,6 +40,9 @@ const HEARTBEAT = 20_000
 /** Keeps one socket to the table open, also after the phone was locked. */
 export function useTable(code: string, name: string): TableConnection {
   const [state, setState] = useState<TableState | null>(null)
+  const [locked, setLocked] = useState<TableGame | null>(null)
+  /** The server looks at the password only when a socket opens, so a right one needs a new socket. */
+  const unlocked = useUnlocked()
   const [online, setOnline] = useState(false)
   const [said, setSaid] = useState<Said[] | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
@@ -84,8 +91,14 @@ export function useTable(code: string, name: string): TableConnection {
       if (message.type === 'refused') {
         acted.current = false
         setRefusal(message.reason)
+      } else if (message.type === 'locked') {
+        latest = null
+        setState(null)
+        setLocked(message.gameId)
+        lock()
       } else {
         acted.current = false
+        setLocked(null)
         setOnline(true)
         // What was said in the last game is not said again in the next one.
         if (!message.game) setSaid(null)
@@ -235,12 +248,14 @@ export function useTable(code: string, name: string): TableConnection {
       document.removeEventListener('visibilitychange', onWake)
       socket.current?.close()
     }
-  }, [code, name])
+    // A right password opens a new socket.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
+  }, [code, name, unlocked])
 
   const send = (message: ClientMessage) => {
     if (socket.current?.readyState !== WebSocket.OPEN) return
     acted.current = message.type === 'move'
     socket.current.send(JSON.stringify(message))
   }
-  return { state, spot, onSkip: () => skip.current(), online, said, refusal, closed, send }
+  return { state, locked, spot, onSkip: () => skip.current(), online, said, refusal, closed, send }
 }

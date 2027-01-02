@@ -226,6 +226,7 @@ export class RegicideTable extends DurableObject<Env> {
     if (!table) return this.#turnAway(ws, noTable())
     const message = parseMessage(data)
     if (!message) return
+    if (isShut(table, ws)) return send(ws, { type: 'locked', gameId: gameOf(table) })
     if (message.type === 'join') return this.#join(ws, table, message)
 
     const seat = table.seats.findIndex((s) => s.token === tokenOf(ws))
@@ -346,7 +347,7 @@ export class RegicideTable extends DurableObject<Env> {
       case 'start': {
         if (running) return t('A game is running.', 'Es läuft schon ein Spiel.')
         // Someone who left without a word would block every turn.
-        const online = this.#online()
+        const online = this.#online(table)
         const [first, ...others] = table.seats.filter((s) => s.computer || online.has(s.token))
         const count = others.length + 1
         if (!first || !rules.seats.includes(count))
@@ -453,8 +454,9 @@ export class RegicideTable extends DurableObject<Env> {
     }
   }
 
-  #online(except?: WebSocket) {
-    const sockets = this.ctx.getWebSockets().filter((ws) => ws !== except)
+  /** Whoever still has to enter the password is not at the table yet. */
+  #online(table: Table, except?: WebSocket) {
+    const sockets = this.ctx.getWebSockets().filter((ws) => ws !== except && !isShut(table, ws))
     return new Set(sockets.map(tokenOf).filter((token) => token !== null))
   }
 
@@ -466,7 +468,7 @@ export class RegicideTable extends DurableObject<Env> {
   }: { table?: Table; words?: Words[]; at?: number; except?: WebSocket } = {}) {
     if (!table) return
     const rules = rulesOf(table)
-    const online = this.#online(except)
+    const online = this.#online(table, except)
     const seats = table.seats.map((s) => ({
       name: s.name,
       online: s.computer || online.has(s.token),
@@ -475,6 +477,10 @@ export class RegicideTable extends DurableObject<Env> {
     for (const ws of this.ctx.getWebSockets()) {
       const me = table.seats.findIndex((s) => s.token === tokenOf(ws))
       if (ws === except || me === -1) continue
+      if (isShut(table, ws)) {
+        send(ws, { type: 'locked', gameId: gameOf(table) })
+        continue
+      }
       const { game } = table
       send(ws, {
         type: 'state',
@@ -572,6 +578,8 @@ const attachmentOf = (ws: WebSocket): Attachment =>
 const attach = (ws: WebSocket, change: Partial<Attachment>) =>
   ws.serializeAttachment({ ...attachmentOf(ws), ...change })
 const tokenOf = (ws: WebSocket) => attachmentOf(ws).token
+const isShut = (table: Table, ws: WebSocket) =>
+  isLocked(gameOf(table)) && !attachmentOf(ws).unlocked
 
 function send(ws: WebSocket, message: ServerMessage) {
   try {

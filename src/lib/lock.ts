@@ -37,9 +37,12 @@ function subscribe(listener: () => void) {
   }
 }
 
+/** Whether the password was right on this device. */
+export const useUnlocked = () => useSyncExternalStore(subscribe, isOpen, () => false)
+
 /** Whether somebody has to enter the password before they play this game. */
 export function useLock(game: GameId): boolean {
-  const open = useSyncExternalStore(subscribe, isOpen, () => false)
+  const open = useUnlocked()
   return isLocked(game) && !open
 }
 
