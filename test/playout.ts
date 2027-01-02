@@ -20,29 +20,37 @@ export function playOut<S, A, V, O>(
   setup: Setup<O>,
   check: (state: S) => void,
 ) {
-  let played: A[] = []
+  const played: A[] = []
+  let end: S | null
   try {
-    const end = follow(rules, setup, check, 4000, played)
-    if (end) return end
+    end = follow(rules, setup, check, 3999, played)
   } catch (error) {
-    let shortest = { error, setup, played }
-    const until = Date.now() + 5000
-    for (let seed = 1; Date.now() < until; seed++) {
-      played = []
-      const other = { ...setup, seed }
-      try {
-        follow(rules, other, check, shortest.played.length - 1, played)
-      } catch (again) {
-        shortest = { error: again, setup: other, played }
-      }
-    }
-    const game = [shortest.setup, ...shortest.played].map((part) => JSON.stringify(part))
-    throw new Error(`${String(shortest.error)}\n${game.join('\n')}`, { cause: error })
+    throw inFewerMoves(rules, check, { error, setup, played })
   }
-  throw new Error('This game never ends.')
+  if (!end) throw new Error('This game never ends.')
+  return end
 }
 
-/** Returns the state at the end, or null if the game needs more moves. */
+function inFewerMoves<S, A, V, O>(
+  rules: DuelRules<S, A, V, O>,
+  check: (state: S) => void,
+  shortest: { error: unknown; setup: Setup<O>; played: A[] },
+) {
+  const until = Date.now() + 5000
+  for (let seed = 1; shortest.played.length > 0 && Date.now() < until; seed++) {
+    const setup = { ...shortest.setup, seed }
+    const played: A[] = []
+    try {
+      follow(rules, setup, check, shortest.played.length - 1, played)
+    } catch (error) {
+      shortest = { error, setup, played }
+    }
+  }
+  const game = [shortest.setup, ...shortest.played].map((part) => JSON.stringify(part))
+  return new Error(`${String(shortest.error)}\n${game.join('\n')}`, { cause: shortest.error })
+}
+
+/** Plays at most so many moves. Returns the state at the end, or null if the game goes on. */
 function follow<S, A, V, O>(
   rules: DuelRules<S, A, V, O>,
   { seed, seats, options }: Setup<O>,
@@ -52,7 +60,7 @@ function follow<S, A, V, O>(
 ) {
   let state = rules.create(seed, seats, options)
   let rng = seed
-  for (let i = 0; i <= most; i++) {
+  for (let i = 0; ; i++) {
     check(state)
     if (i % 7 === 0) {
       expect(rules.stateSchema.parse(reload(state))).toEqual(state)
@@ -67,6 +75,7 @@ function follow<S, A, V, O>(
       expect(outcomes).not.toContain(null)
       return state
     }
+    if (i === most) return null
     const moves = rules.movesOf(state)
     expect(moves.length).toBeGreaterThan(0)
     const [shuffled, next] = shuffle(moves, rng)
@@ -77,7 +86,6 @@ function follow<S, A, V, O>(
     if (!result.ok) throw new Error(`${result.reason} ${JSON.stringify(move)}`)
     state = result.state
   }
-  return null
 }
 
 export function mustPlay<S, A, V, O>(rules: DuelRules<S, A, V, O>, start: S, ...actions: A[]): S {
