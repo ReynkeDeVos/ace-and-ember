@@ -9,6 +9,7 @@ import {
   type CollapsiState,
   type Tile,
 } from '#/games/collapsi'
+import { newsOf, placeOf } from '#/games/ui/collapsi-board'
 
 import { expectComplete, ids, mustPlay, playOut } from './playout'
 
@@ -87,4 +88,19 @@ test('three players need the big board and one Jack collapses at once', () => {
   const s = start({}, 3)
   expect(s.tiles).toHaveLength(36)
   expect(s.tiles.filter((tile) => tile.down)).toHaveLength(1)
+})
+
+test('whoever falls first comes last, and the one left standing is first', () => {
+  const four = { out: [0, 1, 3], seats: 4 }
+  expect([0, 1, 2, 3].map((seat) => placeOf(four, seat))).toEqual([4, 3, 1, 2])
+  expect([0, 1].map((seat) => placeOf({ out: [1], seats: 2 }, seat))).toEqual([1, 2])
+})
+
+test('the sentence below the table names everybody who fell with this move, and nobody else', () => {
+  const state = { ...start({}, 4), me: 0, path: { seat: 0, tiles: [0, 1] }, out: [2, 3, 1] }
+  const fallen = (fell: number) =>
+    ['A', 'B', 'C', 'D'].filter((name) =>
+      newsOf({ ...state, fell }, (seat) => 'ABCD'[seat]!).includes(`${name} has nowhere`),
+    )
+  expect([0, 1, 2, 3].map(fallen)).toEqual([[], ['B'], ['B', 'D'], ['B', 'C', 'D']])
 })

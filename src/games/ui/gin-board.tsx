@@ -51,7 +51,7 @@ export function GinBoard({
         <Players
           seats={seats}
           me={view.me}
-          turn={result || view.step === 'scored' ? null : view.turn}
+          turn={result ? view.winner : view.step === 'scored' ? null : view.turn}
           holds={view.handCounts}
         >
           {(seat) => (

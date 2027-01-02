@@ -20,7 +20,7 @@ import { ginForAll, TEAM_TARGET, teamOf, type GinTeamsView } from '#/games/gin-t
 import { t } from '#/lib/language'
 import type { Seating } from '#/lib/phone-save'
 
-import { CollapsiBoard } from './collapsi-board'
+import { CollapsiBoard, placeOf } from './collapsi-board'
 import { CrownBoard } from './crown-board'
 import { CupEnding, withCup } from './cup-board'
 import { CuttleBoard, newsOf as cuttleNews } from './cuttle-board'
@@ -127,6 +127,14 @@ const wonBy = (name: string) => ({
   button: t(`${name} has won`, `${name} hat gewonnen`),
 })
 
+/** With more than one other side, “You have lost” does not tell who has won. */
+const lostTo = (
+  ended: Outcome,
+  sides: number,
+  winner: number | null,
+  nameOf: EndProps<never>['nameOf'],
+) => (ended === 'lost' && sides > 2 && winner !== null ? wonBy(nameOf(winner)) : {})
+
 const standing = ({ tiles }: CollapsiView) => tiles.filter(({ down }) => !down).length
 
 export const DUEL_TABLES: Record<
@@ -141,6 +149,7 @@ export const DUEL_TABLES: Record<
     End: ({ view, nameOf, shared, ...end }) => (
       <DuelEnding
         {...end}
+        {...lostTo(end.outcome, view.seats, view.winner, nameOf)}
         {...(shared && wonBy(nameOf(view.winner ?? view.me)))}
         scores={
           view.options.match
@@ -154,7 +163,16 @@ export const DUEL_TABLES: Record<
             className="size-full rounded-card bg-paper object-contain p-1 shadow-lift"
           />
         }
-      />
+      >
+        {end.outcome === 'lost' && view.seats > 2 && !view.options.match && (
+          <p>
+            {t(
+              `You finish in place ${placeOf(view, view.me)}.`,
+              `Du kommst auf Platz ${placeOf(view, view.me)}.`,
+            )}
+          </p>
+        )}
+      </DuelEnding>
     ),
   }),
   gin: duelTable({
@@ -191,6 +209,7 @@ export const DUEL_TABLES: Record<
       ) : (
         <DuelEnding
           {...end}
+          {...lostTo(end.outcome, view.scores.length, view.winner, nameOf)}
           last={resultText(view, nameOf)}
           scores={allScores(
             view.scores.length,
@@ -258,6 +277,8 @@ export const DUEL_TABLES: Record<
       return (
         <DuelEnding
           {...end}
+          // Four play as two teams.
+          {...lostTo(end.outcome, view.seats === 3 ? 3 : 2, view.winner, nameOf)}
           team={view.seats === 4}
           scores={allScores(view.players.length, view.me, nameOf, (seat) =>
             pointsOf(view.players[seat]!),
@@ -388,6 +409,7 @@ export const DUEL_TABLES: Record<
                 : t('You bet on the wrong side', 'Auf die falsche Seite gewettet')
               : undefined
           }
+          {...lostTo(end.outcome, view.seats === 3 ? 3 : 2, view.winner, nameOf)}
           scores={allScores(
             view.seats === 3 ? 3 : 2,
             solo ? (view.bet ?? 0) : sideOf(view, view.me),

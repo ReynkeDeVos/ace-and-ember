@@ -158,9 +158,11 @@ export function CuttleBoard({
       name={nameOf(seat)}
       online={seats[seat]?.online ?? true}
       active={
-        !result &&
-        (view.step === 'counter' || view.step === 'nine' ? view.pending?.asked[0] : view.turn) ===
-          seat
+        result
+          ? view.winner !== null && !areFoes(view.seats, view.winner, seat)
+          : (view.step === 'counter' || view.step === 'nine'
+              ? view.pending?.asked[0]
+              : view.turn) === seat
       }
       aims={aims}
       aim={aim}

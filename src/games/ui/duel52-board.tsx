@@ -253,7 +253,8 @@ export function Duel52Board({
             : seats
         }
         me={solo ? -1 : view.me}
-        turn={result ? null : view.turn}
+        // Four play as two teams, so a single lit seat would mislead.
+        turn={result ? (view.seats === 4 ? null : view.winner) : view.turn}
         holds={solo ? undefined : view.handCounts}
         className={cn('short:pb-1', seats.length === 4 && 'gap-1 px-2 *:px-1.5')}
       >

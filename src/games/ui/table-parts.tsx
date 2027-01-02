@@ -44,7 +44,7 @@ export const tut = (name: string, du: string, er: string) => `${name} ${name ===
 export const cardsText = (count = 0) =>
   `${count} ${count === 1 ? t('card', 'Karte') : t('cards', 'Karten')}`
 
-/** Everyone at the table. Whoever decides now stands on light paper. */
+/** Everyone at the table. Whoever decides now, or has won in the end, stands on light paper. */
 export function Players({
   seats,
   me,
