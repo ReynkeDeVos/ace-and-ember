@@ -32,8 +32,9 @@ export async function checkCookie(
   const held = new RegExp(`(?:^|; )${COOKIE}=([^;]+)`).exec(
     request.headers.get('cookie') ?? '',
   )?.[1]
-  if (held === undefined) return { unlocked: false }
-  const isRight = held === (await wanted())
+  const pass = await wanted()
+  if (held === undefined || !pass) return { unlocked: false }
+  const isRight = held === pass
   if (!(await mayTry(request, isRight))) return { unlocked: false }
   return isRight
     ? { unlocked: true }
