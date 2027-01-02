@@ -21,13 +21,14 @@ export interface Seen {
 }
 type Show = { [Part in keyof Seen]: (value: Seen[Part]) => void }
 
-/** The clock and the cards on the page. A test brings its own. */
+/** What the browser gives. A test brings its own. */
 export interface Page {
   now: () => number
   wait: (time: number) => Promise<void>
   isVisible: () => boolean
   whenDealt: () => Promise<void>
   withCardMotion: typeof withCardMotion
+  reportError: (error: unknown) => void
 }
 
 /** Decides when a phone shows each move, card and word that comes from its table. */
@@ -125,7 +126,7 @@ export function createShowing(
     if (message.type === 'said') {
       const spokenIn = round
       void Promise.all([queue, page.wait(message.wait)])
-        .then(page.whenDealt)
+        .then(() => page.whenDealt())
         .then(
           () =>
             socket === visit &&
@@ -147,7 +148,7 @@ export function createShowing(
     }
     const isStale = () => socket !== visit || (message.type === 'state' && message.rev < ended)
     // One broken message must not stop the ones after it.
-    queue = queue.then(() => present(message, came, isStale)).catch(reportError)
+    queue = queue.then(() => present(message, came, isStale)).catch(page.reportError)
   }
   /** Drops what is still to be shown. A new socket brings the whole table at once. */
   function drop() {

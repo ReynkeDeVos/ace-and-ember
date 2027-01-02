@@ -22,6 +22,7 @@ const PAGE: Page = {
   isVisible: () => document.visibilityState === 'visible',
   whenDealt,
   withCardMotion,
+  reportError: (error) => reportError(error),
 }
 
 /** Keeps one socket to the table open, also after the phone was locked. */

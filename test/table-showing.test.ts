@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
+import type { TableGame } from '#/games/catalog'
 import { timeToShow } from '#/games/follow'
 import { createRegicide, playRegicide, viewFor } from '#/games/regicide'
 import type { TableState } from '#/games/table-protocol'
@@ -9,10 +10,6 @@ import { createShowing } from '#/lib/table-showing'
 const LOOK = timeToShow({ seat: 0, cards: [{ id: 'clubs-2', rank: 2, suit: 'clubs' }] })
 const ME = 2
 
-// Node has no such function. Nothing may go wrong here without a word.
-vi.stubGlobal('reportError', (error: unknown) => {
-  throw error
-})
 // The clock stands still until a test lets time pass.
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
@@ -59,7 +56,7 @@ async function phone() {
   const began = performance.now()
   let log: string[] = []
   const write = (text: string) => log.push(`${performance.now() - began} ${text}`)
-  const page = { visible: true, dealt: Promise.resolve() }
+  const page = { visible: true, dealt: Promise.resolve(), broken: false }
   const acted = { current: false }
   const showing = createShowing(
     {
@@ -75,7 +72,9 @@ async function phone() {
       wait: (time) => new Promise((resolve) => setTimeout(resolve, time)),
       isVisible: () => page.visible,
       whenDealt: () => page.dealt,
+      reportError: (error) => write(String(error)),
       withCardMotion(change, { deals } = {}) {
+        if (page.broken) throw new Error('broken')
         write(deals ? 'deals' : 'moves')
         change()
       },
@@ -275,4 +274,64 @@ test('nobody looks at a phone that is put away, so a move takes effect at once',
   take(after(1, 5000))
   await pass(0)
   expect(log()).toEqual(['0 moves', '0 not large', '0 table 2'])
+})
+
+test('a move that waits for the cards never comes when the phone wakes up meanwhile', async () => {
+  const { take, drop, page, log } = await phone()
+  page.dealt = new Promise((resolve) => setTimeout(resolve, 4000))
+  take({ type: 'refused', reason: 'Not now' })
+  take(after(1))
+  drop()
+  await pass(4000 + LOOK)
+  expect(log()).toEqual([])
+})
+
+test('after a refused move, the next one of somebody else is shown again', async () => {
+  const { take, acted, log } = await phone()
+  acted.current = true
+  take({ type: 'refused', reason: 'Not now' })
+  take(after(1))
+  await pass(0)
+  expect(log()).toEqual(['0 refused Not now', '0 moves', '0 large'])
+})
+
+test('a friend who comes or goes is seen at once, and cuts off no animation', async () => {
+  const { take, log } = await phone()
+  take(after(0))
+  await pass(0)
+  expect(log()).toEqual(['0 not large', '0 table 1'])
+})
+
+test('a broken move does not stop the ones after it', async () => {
+  const { take, page, log } = await phone()
+  page.broken = true
+  take(after(1))
+  await pass(0)
+  page.broken = false
+  take(after(2))
+  await pass(0)
+  expect(log()).toEqual(['0 Error: broken', '0 moves', '0 large'])
+})
+
+test('nothing is said over a game that has ended, nor before its cards are dealt', async () => {
+  const { take, page, log } = await phone()
+  page.dealt = new Promise((resolve) => setTimeout(resolve, 4000))
+  take(words('Good luck'))
+  await pass(3999)
+  expect(log()).toEqual([])
+  await pass(1)
+  expect(log()).toEqual(['4000 says Good luck'])
+  take(at(2, { ...SEEN[0], phase: 'lost' }))
+  await pass(0)
+  log()
+  take(words('My turn'))
+  await pass(0)
+  expect(log()).toEqual([])
+})
+
+test('a move in the other game of a cup shows at once, without moving your cards', async () => {
+  const { take, log } = await phone()
+  take(at(2, { ...SEEN[0], across: ['one point more'] }, 5000))
+  await pass(0)
+  expect(log()).toEqual(['0 not large', '0 table 2'])
 })
