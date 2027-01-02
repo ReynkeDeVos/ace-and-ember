@@ -1,4 +1,4 @@
-import { exports } from 'cloudflare:workers'
+import { env, exports } from 'cloudflare:workers'
 import { z } from 'zod'
 
 import { isLocked, TABLE_GAMES } from '#/games/catalog'
@@ -6,6 +6,7 @@ import { codeSchema, createCode, noTablesToday, type ServerMessage } from '#/gam
 import { languageOf } from '#/lib/language'
 
 import { speaking } from './language'
+import { tooOften, visitorOf } from './limits'
 import { handleUnlock, isUnlocked } from './lock'
 import { isUsedUp } from './used-up'
 
@@ -41,6 +42,7 @@ async function answer(request: Request, url: URL): Promise<Response> {
   if (url.pathname === '/api/unlock' && request.method === 'POST') return handleUnlock(request, url)
 
   if (url.pathname === '/api/tables' && request.method === 'POST') {
+    if (!(await env.NEW_TABLES.limit({ key: visitorOf(request) })).success) return tooOften()
     const body: unknown = await request.json().catch(() => null)
     const wanted = z.object({ game: z.enum(TABLE_GAMES) }).safeParse(body).data
     const game = wanted?.game ?? 'regicide'

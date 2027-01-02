@@ -9,7 +9,10 @@ import { passOf } from '#/server/pass'
 
 // The server runs at Cloudflare. Here it gets the few things that it uses of it.
 vi.mock('cloudflare:workers', () => ({
-  env: { DUELS_PASSWORD: 'sesame' },
+  env: {
+    DUELS_PASSWORD: 'sesame',
+    PASSWORD_TRIES: { limit: () => Promise.resolve({ success: true }) },
+  },
   DurableObject: class {
     ctx: unknown
     constructor(ctx: unknown) {

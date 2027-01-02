@@ -15,7 +15,7 @@ export const whyLocked = () =>
 export function PasswordForm() {
   const id = useId()
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<'wrong' | 'offline' | null>(null)
+  const [error, setError] = useState<'wrong' | 'often' | 'offline' | null>(null)
   const [busy, setBusy] = useState(false)
   return (
     <form
@@ -57,6 +57,11 @@ export function PasswordForm() {
         >
           {error === 'wrong' &&
             t('That is not the password.', 'Das ist nicht das richtige Passwort.')}
+          {error === 'often' &&
+            t(
+              'Too many tries. Please wait a minute.',
+              'Zu viele Versuche. Warte bitte eine Minute.',
+            )}
           {error === 'offline' &&
             t('No connection. Please try again.', 'Keine Verbindung. Versuch es noch einmal.')}
         </p>
