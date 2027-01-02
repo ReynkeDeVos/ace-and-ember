@@ -502,7 +502,7 @@ function CrownMat({
           <Field title={t('Discard', 'Ablage')}>
             <span
               data-pile="discard"
-              className="mx-auto grid aspect-[5/7] min-h-0 max-w-full flex-1 place-items-center rounded-card border-2 border-dashed border-paper/20 font-display text-3xl lining-nums"
+              className="mx-auto grid aspect-[5/7] max-h-37.5 min-h-0 flex-1 place-items-center rounded-card border-2 border-dashed border-paper/20 font-display text-3xl lining-nums"
             >
               {view.discardCount}
             </span>
@@ -511,7 +511,7 @@ function CrownMat({
             <Pile
               game="crown"
               empty={view.deckCount === 0}
-              className="mx-auto aspect-[5/7] min-h-0 max-w-full flex-1"
+              className="mx-auto aspect-[5/7] max-h-37.5 min-h-0 flex-1"
             />
             <span className="text-center text-lg leading-none lining-nums">
               {t(`${view.deckCount} left`, `noch ${view.deckCount}`)}

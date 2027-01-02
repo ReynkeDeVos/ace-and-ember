@@ -876,7 +876,7 @@ function AbilityField({
       disabled={!open}
       {...button}
       className={cn(
-        'flex min-h-0 min-w-0 flex-col gap-1.5 overflow-hidden rounded-card bg-black/35 px-2.5 pt-2 pb-2.5 text-left outline-1 -outline-offset-1 outline-paper/12 tall:gap-1 tall:pt-1.5 tall:pb-1.5',
+        'flex min-h-0 min-w-0 flex-col gap-1.5 overflow-hidden rounded-card bg-black/35 px-2.5 pt-2 pb-2.5 text-left outline-1 -outline-offset-1 outline-paper/12 tall:gap-1 tall:pt-1.5 tall:pb-1.5 [@media(max-width:1100px)]:wide:px-2',
         open && 'bg-mid outline-3 outline-light hover:brightness-110',
         chosen && 'outline-5',
       )}
@@ -886,7 +886,9 @@ function AbilityField({
           fighter.nemesis ? (
             <SuitShape suit={suit} className={cn('w-4.5', SUIT_GLOW[suit])} />
           ) : (
-            <span className="text-light">{NEED()[need].short}</span>
+            <span className="text-light [@media(max-width:1100px)]:wide:text-sm [@media(max-width:1100px)]:wide:tracking-tight">
+              {NEED()[need].short}
+            </span>
           )
         }
       >
