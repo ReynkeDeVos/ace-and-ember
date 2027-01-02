@@ -23,7 +23,7 @@ import { CaptureGame } from './capture-game'
 import { DeadGame } from './dead-game'
 import { EmissaryGame } from './emissary-game'
 import { LessonKit } from './lesson-kit'
-import { useLocalTable } from './local-table'
+import { stacked, useLocalTable } from './local-table'
 import { LoopGame } from './loop-game'
 import { ScoundrelGame } from './scoundrel-game'
 import { TableBoard } from './table-board'
@@ -313,7 +313,13 @@ function Parts({
 function LessonTable({ game, start, names }: { game: GameId; start: object; names: string[] }) {
   const coach = useCoach()!
   if (!isTableGame(game)) throw new Error(`${game} has no table`)
-  const { state, turn, play, board } = useLocalTable(game, start, 0, names, coach.stack)
+  const { state, turn, play, board } = useLocalTable(
+    game,
+    start,
+    0,
+    names,
+    stacked(game, coach.stack),
+  )
   useCoachMoves((action) => play(action, coach.played))
   /** While the coach waits for a move, it is yours. Alone you also play the other side. */
   const mover = coach.next ? 0 : turn

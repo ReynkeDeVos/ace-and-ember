@@ -10,7 +10,7 @@ import { changeWaits } from '#/lib/motion'
 import { saveDevice, type DeviceSave } from '#/lib/phone-save'
 
 import { PAWNS } from './collapsi-board'
-import { useLocalTable } from './local-table'
+import { stacked, useLocalTable } from './local-table'
 import { TableBoard } from './table-board'
 
 /** The table belongs to whoever is on turn, and in the end to whoever has won. */
@@ -38,7 +38,7 @@ export function DeviceTable({
     save.state,
     (now) => holderOf(game, players, now),
     PAWNS().slice(0, players),
-    (next) => readyForAll(collapsiSchema.parse(next)),
+    stacked(game, (next) => readyForAll(collapsiSchema.parse(next))),
   )
   const over = TABLES[game].turnOf(state) === null
   return (

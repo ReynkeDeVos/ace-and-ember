@@ -28,7 +28,7 @@ export function signalFor(state: RegicideState, seat: number): Signal | null {
 }
 
 /** The table while somebody has to choose the next player in Regicide, otherwise null. */
-export function choosingNext(game: TableGame, state: object): RegicideState | null {
+export function choosingNext(game: TableGame, state: unknown): RegicideState | null {
   const table = game === 'regicide' ? regicideSchema.safeParse(state).data : null
   return table?.phase === 'chooseNext' ? table : null
 }
@@ -51,18 +51,18 @@ export function withSignals(
 }
 
 const choose = (player: number) => ({ type: 'chooseNext', player })
-const isChoice = (action: object | null, seat: number) =>
-  !!action && 'player' in action && action.player === seat
+const isChoice = (action: unknown, seat: number) =>
+  typeof action === 'object' && !!action && 'player' in action && action.player === seat
 /**
  * The move of a computer. After a Jester it heeds what everybody has signalled, people first. Whoever
  * would rather not go is only chosen when nobody else could go either.
  */
 export function heedSignals(
   game: TableGame,
-  state: object,
-  action: object | null,
+  state: unknown,
+  action: unknown,
   isComputer: (seat: number) => boolean,
-): object | null {
+): unknown {
   const table = choosingNext(game, state)
   if (!table) return action
   const { signals, turn } = table
