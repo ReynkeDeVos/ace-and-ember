@@ -77,8 +77,9 @@ async function phone(name: string, token: string = crypto.randomUUID(), password
     last: () => socket.sent.at(-1),
     state: () => socket.sent.findLast((message): message is TableState => message.type === 'state'),
     leave() {
-      socket.closed = true
+      // Cloudflare still counts the socket while it tells the table.
       table.webSocketClose(socket as never)
+      socket.closed = true
     },
   }
 }
@@ -158,6 +159,16 @@ test('whoever waits for the password comes to the table when it plays an open ga
   await ada.send({ type: 'setup', game: 'gin', options: {} })
   // A phone that loses its socket opens a new one.
   expect([ada.socket.closed, bo.socket.closed]).toEqual([false, true])
+  expect(bo.last(), 'it was not sent away').toMatchObject({ type: 'locked' })
   await phone('Bo', bo.token)
   expect(order(ada.state())).toEqual(['Ada', 'Bo'])
+  // The others play the locked game without Bo, who has no seat afterwards.
+  const cy = await phone('Cy', undefined, 'sesame')
+  await ada.send({ type: 'setup', game: 'duels', options: {} })
+  await ada.send({ type: 'start' })
+  await ada.send({ type: 'finish', after: false })
+  expect(order(cy.state())).toEqual(['Ada', 'Cy'])
+  const again = sockets.at(-2)!
+  await ada.send({ type: 'setup', game: 'gin', options: {} })
+  expect([again.closed, cy.socket.closed]).toEqual([true, false])
 })

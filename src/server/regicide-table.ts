@@ -313,7 +313,8 @@ export class RegicideTable extends DurableObject<Env> {
         // Whoever waits at the password has no seat. Their phone opens a new socket and sits down.
         if (isLocked(gameOf(table)) && !isLocked(message.game))
           for (const other of this.ctx.getWebSockets())
-            if (tokenOf(other) === null) other.close(1000, 'This game is open.')
+            if (!table.seats.some((s) => s.token === tokenOf(other)))
+              other.close(1000, 'This game is open.')
         table.gameId = message.game
         table.options = TABLES[message.game].sharedOptions(message.options)
         seatComputers(table, table.seats.filter(({ computer }) => computer).length)
