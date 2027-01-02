@@ -55,6 +55,9 @@ export function useTable(code: string, name: string): TableConnection {
     let queue = Promise.resolve()
     /** Somebody ended the game here, and what was still to be shown of it is dropped. */
     let ended = 0
+    /** Counts the games, so words from one never come up in the next. */
+    let round = 0
+    let over = false
     /** Ends the time that a move is given. */
     let hurry = () => {}
     const pause = (time: number) =>
@@ -157,7 +160,7 @@ export function useTable(code: string, name: string): TableConnection {
           done = true
           setClosed(message.reason)
         } else if (message?.type === 'said') {
-          const game = ended
+          const spokenIn = round
           // Words hold up no move.
           void Promise.all([queue, new Promise((resolve) => setTimeout(resolve, message.wait))])
             .then(whenDealt)
@@ -165,14 +168,20 @@ export function useTable(code: string, name: string): TableConnection {
               () =>
                 !done &&
                 socket.current === ws &&
-                game === ended &&
+                spokenIn === round &&
                 latest?.game &&
+                !isOver(latest.game) &&
                 setSaid(message.said),
             )
         } else if (message) {
-          if (message.type === 'state' && !message.game) {
-            ended = message.rev
-            hurry()
+          if (message.type === 'state') {
+            if (!message.game) {
+              ended = message.rev
+              hurry()
+            }
+            const overNow = !!message.game && isOver(message.game)
+            if (!message.game || (over && !overNow)) round += 1
+            over = overNow
           }
           // One broken message must not stop the ones after it.
           queue = queue.then(() => show(message, ws, came)).catch(reportError)
