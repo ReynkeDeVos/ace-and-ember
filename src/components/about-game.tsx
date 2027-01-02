@@ -128,7 +128,9 @@ function Links({ bgg, site, shop, rules, video, more }: About['links']) {
         )}
         <Both name={t('Rulebook', 'Regelheft')} links={rules} />
         <Both name={t('Video', 'Erklärvideo')} links={video} />
-        {more && <Both name={more.name} links={more} />}
+        {more?.map((links) => (
+          <Both key={links.name} name={links.name} links={links} />
+        ))}
       </ul>
       {!rules.de && !video.de && (
         <p className="text-base text-paper-dim">

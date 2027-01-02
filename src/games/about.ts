@@ -30,7 +30,7 @@ export interface About {
     rules: { en?: string; de?: string }
     video: { en?: string; de?: string }
     /** Anything else worth a look, and what it is called. */
-    more?: { name: string; en?: string; de?: string }
+    more?: { name: string; en?: string; de?: string }[]
   }
 }
 
@@ -258,10 +258,12 @@ export const ABOUT: Record<GameId, () => About> = {
       bgg: bgg('boardgame/115370/cuttle'),
       rules: { en: 'https://www.cuttle.cards/rules' },
       video: { en: youtube('qOqkNbhMdsI') },
-      more: {
-        name: t('Overview of the cards', 'Kartenübersicht'),
-        en: 'https://www.cuttle.cards/img/cuttle_rules_v7.pdf',
-      },
+      more: [
+        {
+          name: t('Overview of the cards', 'Kartenübersicht'),
+          en: 'https://www.cuttle.cards/img/cuttle_rules_v7.pdf',
+        },
+      ],
     },
   }),
   duel52: () => ({
@@ -300,10 +302,20 @@ export const ABOUT: Record<GameId, () => About> = {
       },
       rules: { en: 'https://juddmadden.com/duel52/pdf/duel52-instructions.pdf' },
       video: { en: youtube('ev7b5rEi10Q') },
-      more: {
-        name: t('Overview of the cards', 'Kartenübersicht'),
-        en: 'https://juddmadden.com/duel52/pdf/duel52-quickref.pdf',
-      },
+      more: [
+        {
+          name: t('Overview of the cards', 'Kartenübersicht'),
+          en: 'https://juddmadden.com/duel52/pdf/duel52-quickref.pdf',
+        },
+        {
+          name: t('Expansion: rules', 'Erweiterung: Regeln'),
+          en: 'https://juddmadden.com/duel52/pdf/duel52-hb-instructions.pdf',
+        },
+        {
+          name: t('Expansion: cards', 'Erweiterung: Karten'),
+          en: 'https://juddmadden.com/duel52/pdf/duel52-hb-quickref.pdf',
+        },
+      ],
     },
   }),
   crown: () => ({
@@ -373,10 +385,12 @@ export const ABOUT: Record<GameId, () => About> = {
       shop: { name: 'Postmark Games', url: 'https://www.postmarkgames.com/52-duels' },
       rules: {},
       video: { en: youtube('ciIa0usT7wM') },
-      more: {
-        name: t('Questions and answers', 'Fragen und Antworten'),
-        en: bgg('thread/3631580/official-52-duels-faq'),
-      },
+      more: [
+        {
+          name: t('Questions and answers', 'Fragen und Antworten'),
+          en: bgg('thread/3631580/official-52-duels-faq'),
+        },
+      ],
     },
   }),
   treasure: () => ({
@@ -538,10 +552,12 @@ export const ABOUT: Record<GameId, () => About> = {
       site: 'https://riffleshuffleandroll.itch.io/collapsi',
       rules: { en: '/rules/collapsi.pdf' },
       video: { en: youtube('6vYEHdjlw3g') },
-      more: {
-        name: t('Video: sliding stones', 'Video: rutschende Steine'),
-        en: youtube('Qu0ENQbLTjQ'),
-      },
+      more: [
+        {
+          name: t('Video: sliding stones', 'Video: rutschende Steine'),
+          en: youtube('Qu0ENQbLTjQ'),
+        },
+      ],
     },
   }),
 }

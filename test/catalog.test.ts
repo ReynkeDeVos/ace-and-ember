@@ -43,7 +43,7 @@ test.each(GAMES)('the info about %s is short and has whole links', (game) => {
     links.site ?? links.bgg,
     ...Object.values(links.rules),
     ...Object.values(links.video),
-    links.more?.en ?? links.bgg,
+    ...(links.more ?? []).flatMap(({ en, de }) => en ?? de ?? []),
   ])
     // A booklet of our own is small enough for a phone on the road.
     if (url.startsWith('/')) expect(statSync(`public${url.split('#')[0]}`).size).toBeLessThan(2e6)
