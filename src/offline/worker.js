@@ -15,8 +15,8 @@ const CODE_CACHE = `code ${VERSION}`
 const PICTURE_CACHE = 'pictures'
 /** How long the network may take to bring the page when there is a copy. */
 const PATIENCE = 3000
-/** What the start page shows, all sounds, and pictures without which a game cannot be played. */
-const BASIC = /\/(?:back|table|stage-wide|jester|pawn-\d|skull)\.webp$|^\/sfx\//
+/** What the start page shows, all sounds, and the cards that only their picture explains. */
+const BASIC = /\/(?:back|table|stage-wide|jester|pawn-\d|skull|trap|exit)\.webp$|^\/sfx\//
 
 self.addEventListener('install', (event) => event.waitUntil(keepCode()))
 self.addEventListener('activate', (event) => event.waitUntil(removeOld()))
@@ -48,6 +48,8 @@ async function keepCode() {
     )
     const headers = { 'content-type': 'text/html; charset=utf-8', kept: String(Date.now()) }
     await cache.put('/', new Response(PAGE, { headers }))
+    // A version that took over meanwhile has removed this one. The browser tries again later.
+    if (!(await caches.match('/', { cacheName: CODE_CACHE }))) throw new Error('removed')
   } catch (error) {
     // Half a version only takes room. A complete one can be here if the site went back to it.
     if (!(await cache.match('/'))) await caches.delete(CODE_CACHE)
@@ -106,37 +108,41 @@ const nothing = () =>
 
 async function picture(event, path, request) {
   const pictures = await caches.open(PICTURE_CACHE)
-  return (
-    (await pictures.match(`${path}?${PICTURES[path]}`)) ??
-    (await freshPicture(event, path, request)) ??
-    // Without a connection one from before a change is better than none.
-    (await pictures.match(path, { ignoreSearch: true })) ??
-    nothing()
-  )
+  const kept = await pictures.match(`${path}?${PICTURES[path]}`)
+  if (kept) return kept
+  const fresh = await freshPicture(request)
+  // Without a connection one from before a change is better than none.
+  if (!fresh) return (await pictures.match(path, { ignoreSearch: true })) ?? nothing()
+  // A full phone shows the picture all the same.
+  event.waitUntil(keepPicture(path, fresh.clone()).catch(() => undefined))
+  return fresh
 }
 
-/** From the network, and kept. Null if it brings no picture, like the sign-in page of a train. */
-async function freshPicture(event, path, request) {
+/** From the network. Null if it brings no picture, like the sign-in page of a train. */
+async function freshPicture(request) {
   // The browser may still hold the picture from before a change.
   const fresh = await fetch(request, { cache: 'no-cache' }).catch(() => null)
-  if (!fresh || !isFile(fresh)) return null
-  const copy = fresh.clone()
-  const store = async () => {
-    const pictures = await caches.open(PICTURE_CACHE)
-    await pictures.delete(path, { ignoreSearch: true })
-    await pictures.put(`${path}?${PICTURES[path]}`, copy)
-  }
-  // A full phone shows the picture all the same.
-  event.waitUntil(store().catch(() => undefined))
-  return fresh
+  return fresh && isFile(fresh) ? fresh : null
+}
+
+/** In the place of the one from before a change, which goes only once this one is there. */
+async function keepPicture(path, response) {
+  const pictures = await caches.open(PICTURE_CACHE)
+  const old = await pictures.keys(path, { ignoreSearch: true })
+  const name = `${path}?${PICTURES[path]}`
+  await pictures.put(name, response)
+  await Promise.all(
+    old.filter(({ url }) => !url.endsWith(name)).map((kept) => pictures.delete(kept)),
+  )
 }
 
 /**
  * Fetches quietly: what the start page shows and every game needs to be playable, what the page has
  * loaded already, and everything of the game that was opened.
  */
-async function keepPictures(event) {
-  const { game, paths } = event.data
+async function keepPictures({ data: { game, paths } }) {
+  // Whatever took all versions away, the next visit brings this one back.
+  if (!(await newestPage())) await keepCode()
   const wanted = new Set(paths)
   const own = `/art/${game}/`
   const pictures = await caches.open(PICTURE_CACHE)
@@ -147,9 +153,9 @@ async function keepPictures(event) {
     const isBasic = BASIC.test(path)
     const isWanted = isBasic || path.startsWith(own) || wanted.has(path)
     if (!isWanted || kept.has(`${path}?${number}`)) continue
-    const response = await freshPicture(event, path, new Request(path, { priority: 'low' }))
-    // The connection is gone. The next page asks again.
-    if (!response) return
-    await response.arrayBuffer()
+    const fresh = await freshPicture(new Request(path, { priority: 'low' }))
+    // The connection is gone. The next page asks again. A full phone ends this too, with an error.
+    if (!fresh) return
+    await keepPicture(path, fresh)
   }
 }

@@ -29,18 +29,27 @@ function phone() {
   let server: Server = null
   /** Every address that was asked for. */
   const asks: string[] = []
+  const disk = { full: false }
   const open = (name: string) => {
     const files = stored.get(name) ?? new Map<string, Response>()
     stored.set(name, files)
     const find = (path: string, loose?: boolean) =>
       [...files.keys()].find((key) => key === path || (loose && key.split('?')[0] === path))
     return {
-      put: async (path: string, file: Response) => void files.set(path, file),
+      async put(path: string, file: Response) {
+        // Writing takes a moment. Into something removed it also works, as in a browser.
+        await new Promise((resolve) => setTimeout(resolve, 1))
+        if (disk.full) throw new Error('full')
+        files.set(path, file)
+      },
       match: async (path: string, how?: { ignoreSearch?: boolean }) =>
         files.get(find(path, how?.ignoreSearch) ?? '')?.clone(),
       delete: async (asked: Asked, how?: { ignoreSearch?: boolean }) =>
         files.delete(find(address(asked), how?.ignoreSearch) ?? ''),
-      keys: async () => [...files.keys()].map((key) => ({ url: SITE + key })),
+      keys: async (path?: string) =>
+        [...files.keys()]
+          .filter((key) => !path || key.split('?')[0] === path)
+          .map((key) => ({ url: SITE + key })),
     }
   }
   const caches = {
@@ -111,7 +120,7 @@ function phone() {
         send('fetch', { request: { url: SITE + path, method: 'GET', mode: 'navigate' } }),
     }
   }
-  return { worker, caches, asks, connect: (next: Server) => (server = next) }
+  return { worker, caches, asks, disk, connect: (next: Server) => (server = next) }
 }
 
 const ONE = {
@@ -237,6 +246,9 @@ test('two wishes at once fetch each picture once, and stop where there is no con
   const all = phone()
   const pictures = { '/art/a/pawn-1.webp': '1', '/art/b.webp': '1', '/art/c.webp': '1' }
   const one = all.worker('1', { ...ONE, pictures })
+  all.connect(SERVER_ONE)
+  await one.install()
+  all.asks.length = 0
   all.connect({ '/art/a/pawn-1.webp': 'a', '/art/b.webp': 'b', '/art/c.webp': SIGN_IN })
   await Promise.all([one.keep('/art/b.webp'), one.keep('/art/b.webp')])
   expect(all.asks).toEqual(['/art/a/pawn-1.webp', '/art/b.webp'])
@@ -245,4 +257,32 @@ test('two wishes at once fetch each picture once, and stop where there is no con
   all.connect(null)
   expect(await one.get('/art/a/pawn-1.webp')).toBe('a')
   expect(await one.get('/art/c.webp')).toContain('<svg')
+})
+
+test('a version that is removed while it loads is not taken, and the next visit brings back a lost one', async () => {
+  const { worker, caches, one, connect } = await withOne()
+  connect(SERVER_TWO)
+  const loading = worker('2', TWO).install()
+  // The last old page closes, and the version that waited takes over.
+  await one.activate()
+  await expect(loading).rejects.toThrow('removed')
+  connect(SERVER_ONE)
+  await caches.delete('code 1')
+  await one.keep()
+  connect(null)
+  expect(await one.visit('/')).toBe('page 1')
+})
+
+test('a full phone keeps the old picture, and nothing more is fetched for it', async () => {
+  const { worker, asks, disk, one, connect } = await withOne()
+  await one.keep('/art/x.webp')
+  const two = worker('2', { ...TWO, pictures: { '/art/x.webp': '2', '/art/y.webp': '2' } })
+  connect({ ...SERVER_TWO, '/art/y.webp': 'y' })
+  disk.full = true
+  asks.length = 0
+  await two.keep('/art/x.webp', '/art/y.webp')
+  expect(asks).toEqual(['/art/x.webp'])
+  expect(await two.get('/art/x.webp')).toBe('x2')
+  connect(null)
+  expect(await two.get('/art/x.webp')).toBe('x1')
 })

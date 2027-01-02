@@ -1,4 +1,4 @@
-import { cardsOf, joker, range } from '#/games/cards'
+import { FIVE_SUITS, joker, range, SUITS, type AnyCard } from '#/games/cards'
 import { artFor, figureFor, type GameId } from '#/games/catalog'
 
 const isPossible = () => import.meta.env.PROD && 'serviceWorker' in navigator
@@ -29,9 +29,13 @@ export function startOffline() {
 /** Keeps all pictures of an open game. Whoever only looks in for a moment loads nothing more. */
 export function keepGame(game: GameId) {
   const timer = setTimeout(() => {
+    const suits = game === 'inferno' ? FIVE_SUITS : SUITS
+    const cards: AnyCard[] = suits.flatMap((suit) =>
+      range(1, 13).map((rank) => ({ id: `${suit}-${rank}`, rank, suit })),
+    )
     void keep(game, () =>
       // Many games borrow figures from others.
-      [...cardsOf(range(1, 13)), joker()].flatMap((card) =>
+      [...cards, joker()].flatMap((card) =>
         [false, true].flatMap((foe) => [figureFor(game, card, foe), artFor(game, card, foe)]),
       ),
     )
