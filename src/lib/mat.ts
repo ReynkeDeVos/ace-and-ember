@@ -10,6 +10,9 @@ const MATS: ReadonlySet<GameId> = new Set([
   'duel52',
   'duels',
   'crown',
+  'gin',
+  'capture',
+  'emissary',
 ])
 export const hasMat = (game: GameId) => MATS.has(game)
 
