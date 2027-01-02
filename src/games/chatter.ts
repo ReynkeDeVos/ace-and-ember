@@ -33,18 +33,20 @@ export interface Talked {
 const CHANCE = [0, 0.25, 0.5, 0.85]
 const QUIET = [0, 25_000, 14_000, 7000]
 
-/** The remark that is made, if any, and which of its lines. */
+/** The remark that is made, if any, and which of its lines. Among equals anybody may speak up. */
 export function chooseRemark(
   remarks: readonly Remark[],
   talked: Talked,
   now: number,
 ): { remark: number; line: number } | null {
-  const [best] = remarks.toSorted((a, b) => b.weight - a.weight)
-  if (!best || now - talked.at < QUIET[best.weight]! || Math.random() > CHANCE[best.weight]!)
-    return null
-  const fresh = best.lines.flatMap((text, line) => (talked.lines.includes(text) ? [] : [line]))
-  const line = fresh[Math.floor(Math.random() * fresh.length)]
-  return line === undefined ? null : { remark: remarks.indexOf(best), line }
+  const most = Math.max(0, ...remarks.map(({ weight }) => weight))
+  if (most === 0 || now - talked.at < QUIET[most]! || Math.random() > CHANCE[most]!) return null
+  const fresh = remarks.flatMap(({ weight, lines }, remark) =>
+    weight < most
+      ? []
+      : lines.flatMap((text, line) => (talked.lines.includes(text) ? [] : [{ remark, line }])),
+  )
+  return fresh[Math.floor(Math.random() * fresh.length)] ?? null
 }
 
 const say = (seat: number | undefined, weight: Remark['weight'], ...lines: string[]): Remark[] =>

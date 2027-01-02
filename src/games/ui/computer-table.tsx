@@ -28,6 +28,8 @@ import { you } from './table-parts'
 const FIRST_LOOK = 1000
 /** During my turn a game beside mine goes on at about this pace, so it lasts as long as mine. */
 const BESIDE_ME = 3000
+/** Even when it is late, it leaves me a moment to see what I did. */
+const BESIDE_LEAST = 600
 /** After this long somebody says that there is no hurry. */
 const LONG_THOUGHT = 40_000
 
@@ -112,6 +114,8 @@ export function ComputerTable({
   const [spot, setSpot] = useState<(Spot & { state: object; go: () => void }) | null>(null)
   /** How long the last move has to be looked at. */
   const follow = useRef(FIRST_LOOK)
+  /** When the game beside mine last moved. My own moves do not start its time again. */
+  const aside = useRef(0)
   const over = TABLES[game].isDone(state, me)
   // Where two games run at once, the one beside me goes on during my turn.
   const { seat: mover, beside = false } =
@@ -177,7 +181,8 @@ export function ComputerTable({
       (action) => {
         // Fast answers wait, so everybody can follow what happens. A game beside this one goes along
         // with it, and only hurries when I have to wait for it.
-        const rest = !beside ? follow.current : myTurn ? BESIDE_ME : 120
+        const late = Math.max(BESIDE_LEAST, aside.current + BESIDE_ME - start)
+        const rest = !beside ? follow.current : myTurn ? late : 120
         const pause = Math.max(choice, rest) - (performance.now() - start)
         const heeded = heedSignals(game, state, action, (seat) => seat !== me)
         let dealing = false
@@ -195,6 +200,7 @@ export function ComputerTable({
               if (gone) return
               gone = true
               clearTimeout(timer)
+              if (beside) aside.current = performance.now()
               latest.current.move(heeded, mover)
             }
             const wait = latest.current.present(heeded, mover, go)
