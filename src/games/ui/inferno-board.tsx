@@ -5,12 +5,12 @@ import { useState, type ReactNode } from 'react'
 import { CardButton } from '#/components/card-button'
 import { CardFace } from '#/components/card-face'
 import { Change } from '#/components/change'
-import { Deck, Pile } from '#/components/deck'
-import { ActionPanel, BackToTable, Meter } from '#/components/game-frame'
+import { Deck } from '#/components/deck'
+import { ActionPanel, Meter } from '#/components/game-frame'
 import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
-import { cardName, joker, suitName, type Suit } from '#/games/cards'
+import { cardName, joker, suitName, type AnyCard, type Suit } from '#/games/cards'
 import {
   canFeign,
   canJoin,
@@ -53,14 +53,20 @@ import {
   After,
   Castle,
   CastleField,
+  fallenIn,
+  FreePlaces,
+  gainsOf,
   hitOn,
-  PassOn,
+  PileList,
+  PilesDrawer,
   PilesField,
   PlayedField,
+  PlayedStrip,
   recovers,
   RoyalCard,
   RoyalMat,
   sorted,
+  ThreatEdge,
 } from './royal-parts'
 import { does, cardsText, namesOf, Players, tut, type BoardProps } from './table-parts'
 
@@ -237,13 +243,7 @@ export function InfernoBoard(props: InfernoProps) {
 
   return (
     <>
-      {suffering && (
-        <span
-          data-threat=""
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-20 animate-threat shadow-[inset_0_0_2.25rem_var(--color-danger),inset_0_0_0.6rem_var(--color-danger)] wide:shadow-[inset_0_0_5rem_var(--color-danger),inset_0_0_1rem_var(--color-danger)]"
-        />
-      )}
+      {suffering && <ThreatEdge />}
       {mat ? (
         <RoyalMat
           mat={mat}
@@ -329,24 +329,7 @@ export function InfernoBoard(props: InfernoProps) {
             )}
           </CardButton>
         ))}
-        {dealt &&
-          !looks &&
-          Array.from({ length: places - view.hand.length }, (_, i) => (
-            <span
-              key={`free-${i}`}
-              data-free=""
-              aria-hidden="true"
-              className="card-place rounded-card border-2 border-dashed border-paper/20"
-            />
-          ))}
-        {dealt && !looks && view.hand.length < places && (
-          <span className="sr-only">
-            {t(
-              `Room for ${places - view.hand.length} more`,
-              `Noch Platz für ${places - view.hand.length}`,
-            )}
-          </span>
-        )}
+        {dealt && !looks && <FreePlaces count={places - view.hand.length} />}
       </div>
 
       {result || (
@@ -359,12 +342,6 @@ export function InfernoBoard(props: InfernoProps) {
   )
 }
 
-/** Who was cut down by the last move. A royal that is hit exactly changes sides instead. */
-const fallenIn = ({ events, phase }: InfernoView) =>
-  events.flatMap((event) =>
-    event.type === 'defeated' && (!event.exact || phase === 'won') ? [event.enemy] : [],
-  )[0] ?? null
-
 const attackIn = ({ events }: InfernoView) => events.find((event) => event.type === 'attack')
 
 function Enemy({
@@ -374,7 +351,7 @@ function Enemy({
 }: {
   view: InfernoView
   preview: AttackPreview | null
-  fallen: InfernoCard | null
+  fallen: AnyCard | null
 }) {
   const { enemy, damage, zone } = view
   const health = Math.max(0, healthOf(enemy) - damage)
@@ -573,80 +550,18 @@ export function previewPiles(
 }
 
 function Played({ view, dealt, choice }: { view: InfernoView; dealt: boolean; choice: Choice }) {
-  const { forming, jester } = view
-  const done = view.played.flatMap(({ cards }) => cards)
-  /** They do not count yet, so they stand out. */
-  const open = [...(forming?.cards ?? []), ...(jester ? [jester] : [])]
-  const next = previewPiles(view, choice)
-  const blow = attackIn(view)
-  const moment = JSON.stringify(view.events)
   return (
-    <div className="mt-2 flex h-11 shrink-0 items-center gap-3 px-4">
-      <div
-        role="group"
-        aria-label={t('Played against this enemy', 'Gegen diesen Gegner gespielt')}
-        className="flex h-full min-w-0 flex-1 gap-0.5"
-      >
-        {done.length + open.length === 0 && (
-          <p className="self-center text-base leading-tight text-paper-dim">
-            {t('No cards played', 'Nichts gespielt')}
-          </p>
-        )}
-        {[...done, ...open].map((card) => (
-          <span
-            key={card.id}
-            role="img"
-            aria-label={nameOfCard(card)}
-            style={travels(card.id, 'played')}
-            className={cn(
-              'h-full w-8 min-w-4 shrink rounded-card',
-              open.includes(card) && 'outline-2 outline-light',
-            )}
-          >
-            <CardFace card={card} game="inferno" />
-          </span>
-        ))}
-      </div>
-      <Drawer>
-        <DrawerTrigger className="min-h-11 shrink-0 text-right text-base leading-tight">
-          <span className="grid grid-cols-[auto_auto] items-center gap-x-2.5">
-            <span className="relative row-span-2 h-10 w-7">
-              {dealt && (
-                <Pile game="inferno" empty={view.tavernCount === 0} className="size-full" />
-              )}
-              {blow && blow.healed > 0 && (
-                <PassOn
-                  key={`back ${moment}`}
-                  game="inferno"
-                  count={blow.healed}
-                  suit="hearts"
-                  from="6rem 2rem"
-                  to="0 0"
-                />
-              )}
-            </span>
-            <span className="relative block">
-              <Change value={view.tavernCount} className="-top-2 right-full mr-1" />
-              <strong className="lining-nums tabular-nums">{view.tavernCount}</strong>
-              {next && next.tavern !== view.tavernCount && <After value={next.tavern} />}{' '}
-              {t('in the tavern', 'in der Taverne')}
-            </span>
-            <span
-              data-pile="discard"
-              className="relative block underline decoration-paper/50 underline-offset-3"
-            >
-              <Change value={view.discard.length} className="-top-1 right-full mr-1" />
-              <strong className="lining-nums tabular-nums">{view.discard.length}</strong>
-              {next?.discard != null && next.discard !== view.discard.length && (
-                <After value={next.discard} />
-              )}{' '}
-              {t('discarded', 'abgelegt')}
-            </span>
-          </span>
-        </DrawerTrigger>
-        <PilesDrawer view={view} />
-      </Drawer>
-    </div>
+    <PlayedStrip
+      game="inferno"
+      cards={view.played.flatMap(({ cards }) => cards)}
+      open={[...(view.forming?.cards ?? []), ...(view.jester ? [view.jester] : [])]}
+      nameOf={nameOfCard}
+      view={view}
+      dealt={dealt}
+      next={previewPiles(view, choice)}
+    >
+      <AllPiles view={view} />
+    </PlayedStrip>
   )
 }
 
@@ -665,77 +580,26 @@ function Piles({ view, dealt, choice }: { view: InfernoView; dealt: boolean; cho
         blow && blow.healed > 0 ? { key: JSON.stringify(view.events), count: blow.healed } : null
       }
     >
-      <PilesDrawer view={view} />
+      <AllPiles view={view} />
     </PilesField>
   )
 }
 
-function PilesDrawer({ view }: { view: InfernoView }) {
+/** Inferno has a second pile that can be looked through. */
+function AllPiles({ view }: { view: InfernoView }) {
   return (
-    <DrawerContent
-      title={t('The piles', 'Die Stapel')}
-      description={t(
-        `${view.castleCount} in the castle, ${view.tavernCount} in the tavern.`,
-        `${view.castleCount} im Schloss, ${view.tavernCount} in der Taverne.`,
-      )}
-      footer={<BackToTable />}
-    >
+    <PilesDrawer game="inferno" view={view} nameOf={nameOfCard} top>
       <PileList
-        title={t('Discarded', 'Abgelegt')}
-        empty={t(
-          'Nothing yet. Hearts bring cards back from here.',
-          'Noch nichts. Herz holt Karten von hier zurück.',
-        )}
-        cards={view.discard}
-        top
-      />
-      <PileList
+        game="inferno"
         title={t('Banished', 'Verbannt')}
         empty={t(
           'Nothing yet. Attacks with a mage end here and never come back.',
           'Noch nichts. Angriffe mit einem Magier landen hier und kommen nie zurück.',
         )}
         cards={view.banished}
+        nameOf={nameOfCard}
       />
-    </DrawerContent>
-  )
-}
-
-function PileList({
-  title,
-  empty,
-  cards,
-  top = false,
-}: {
-  title: string
-  empty: string
-  cards: InfernoCard[]
-  /** Says which card lies on top, because the enemy takes that one. */
-  top?: boolean
-}) {
-  const first = cards.at(-1)
-  return (
-    <>
-      <h3 className="mt-5 text-2xl">{title}</h3>
-      {first ? (
-        <>
-          {top && (
-            <p className="text-lg">
-              {t(`On top: ${nameOfCard(first)}`, `Oben liegt: ${nameOfCard(first)}`)}
-            </p>
-          )}
-          <ul className="mt-2 grid grid-cols-6 gap-2">
-            {sorted(cards).map((card) => (
-              <li key={card.id} aria-label={nameOfCard(card)} className="aspect-[5/7]">
-                <CardFace card={card} game="inferno" />
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p className="mt-1 text-lg">{empty}</p>
-      )}
-    </>
+    </PilesDrawer>
   )
 }
 
@@ -1167,13 +1031,6 @@ export function effects(
   return text ? `${capital(text)}.` : t(`Deals ${damage}.`, `Macht ${damage} Schaden.`)
 }
 
-/** What an attack brings besides its damage. */
-const gainsOf = ({ healed, drawn, shield }: InfernoEvent & { type: 'attack' }) =>
-  [
-    healed > 0 && t(`recovered ${healed}`, `${healed} zurückgeholt`),
-    drawn > 0 && t(`drew ${drawn}`, `${drawn} gezogen`),
-    shield > 0 && t(`blocked ${shield}`, `${shield} abgewehrt`),
-  ].filter((part) => part !== false)
 const resultOf = (event: InfernoEvent & { type: 'attack' }) =>
   [t(`${event.damage} damage`, `${event.damage} Schaden`), ...gainsOf(event)].join(', ')
 

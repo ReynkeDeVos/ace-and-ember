@@ -5,12 +5,11 @@ import { useState } from 'react'
 import { CardButton } from '#/components/card-button'
 import { CardBack, CardFace } from '#/components/card-face'
 import { Change } from '#/components/change'
-import { Deck, Pile } from '#/components/deck'
-import { ActionPanel, BackToTable, ConfirmButton, Meter } from '#/components/game-frame'
+import { Deck } from '#/components/deck'
+import { ActionPanel, ConfirmButton, Meter } from '#/components/game-frame'
 import { SUIT_GLOW, SuitShape } from '#/components/suit-shape'
 import { Button } from '#/components/ui/button'
-import { Drawer, DrawerContent, DrawerTrigger } from '#/components/ui/drawer'
-import { cardName, joker, suitName, type Card } from '#/games/cards'
+import { cardName, joker, suitName, type AnyCard, type Card } from '#/games/cards'
 import {
   attackOf,
   canYield,
@@ -35,7 +34,6 @@ import {
 import { useCoach } from '#/lib/coach'
 import { capital, t } from '#/lib/language'
 import { useMat } from '#/lib/mat'
-import { travels } from '#/lib/motion'
 import { useDeal } from '#/lib/use-deal'
 
 import { Field } from './mat-parts'
@@ -43,14 +41,19 @@ import {
   After,
   Castle,
   CastleField,
+  fallenIn,
+  FreePlaces,
+  gainsOf,
   hitOn,
-  PassOn,
+  PilesDrawer,
   PilesField,
   PlayedField,
+  PlayedStrip,
   recovers,
   RoyalCard,
   RoyalMat,
   sorted,
+  ThreatEdge,
 } from './royal-parts'
 import { cardsText, namesOf, Players, tut, type BoardProps } from './table-parts'
 
@@ -142,13 +145,7 @@ export function RegicideBoard(props: RegicideProps) {
 
   return (
     <>
-      {suffering && (
-        <span
-          data-threat=""
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-20 animate-threat shadow-[inset_0_0_2.25rem_var(--color-danger),inset_0_0_0.6rem_var(--color-danger)] wide:shadow-[inset_0_0_5rem_var(--color-danger),inset_0_0_1rem_var(--color-danger)]"
-        />
-      )}
+      {suffering && <ThreatEdge />}
       {mat ? (
         <RoyalMat
           mat={mat}
@@ -196,23 +193,7 @@ export function RegicideBoard(props: RegicideProps) {
             className="card-place"
           />
         ))}
-        {dealt &&
-          Array.from({ length: places - view.hand.length }, (_, i) => (
-            <span
-              key={`free-${i}`}
-              data-free=""
-              aria-hidden="true"
-              className="card-place rounded-card border-2 border-dashed border-paper/20"
-            />
-          ))}
-        {dealt && view.hand.length < places && (
-          <span className="sr-only">
-            {t(
-              `Room for ${places - view.hand.length} more`,
-              `Noch Platz für ${places - view.hand.length}`,
-            )}
-          </span>
-        )}
+        {dealt && <FreePlaces count={places - view.hand.length} />}
       </div>
 
       {result || (
@@ -224,12 +205,6 @@ export function RegicideBoard(props: RegicideProps) {
     </>
   )
 }
-
-/** Who was cut down by the last move. A royal that is hit exactly changes sides instead. */
-const fallenIn = ({ events, phase }: RegicideView) =>
-  events.flatMap((event) =>
-    event.type === 'defeated' && (!event.exact || phase === 'won') ? [event.enemy] : [],
-  )[0] ?? null
 
 const suitsIn = ({ events }: RegicideView) =>
   events.flatMap((event) =>
@@ -243,7 +218,7 @@ function Enemy({
 }: {
   view: RegicideView
   preview: AttackPreview | null
-  fallen: Card | null
+  fallen: AnyCard | null
 }) {
   const { enemy, damage } = view
   const health = Math.max(0, healthOf(enemy) - damage)
@@ -368,72 +343,17 @@ function Played({
   chosen: Card[]
   preview: AttackPreview | null
 }) {
-  const cards = view.played.flatMap((play) => play.cards)
-  const next = preview && previewPiles(view, chosen, preview)
-  const blow = view.events.find((event) => event.type === 'attack')
-  const moment = JSON.stringify(view.events)
   return (
-    <div className="mt-2 flex h-11 shrink-0 items-center gap-3 px-4">
-      <div
-        role="group"
-        aria-label={t('Played against this enemy', 'Gegen diesen Gegner gespielt')}
-        className="flex h-full min-w-0 flex-1 gap-0.5"
-      >
-        {cards.length === 0 && (
-          <p className="self-center text-base leading-tight text-paper-dim">
-            {t('No cards played', 'Nichts gespielt')}
-          </p>
-        )}
-        {cards.map((card) => (
-          <span
-            key={card.id}
-            role="img"
-            aria-label={cardName(card)}
-            style={travels(card.id, 'played')}
-            className="h-full w-8 min-w-5 shrink"
-          >
-            <CardFace card={card} game="regicide" />
-          </span>
-        ))}
-      </div>
-      <Drawer>
-        <DrawerTrigger className="min-h-11 shrink-0 text-right text-base leading-tight">
-          <span className="grid grid-cols-[auto_auto] items-center gap-x-2.5">
-            <span className="relative row-span-2 h-10 w-7">
-              {dealt && (
-                <Pile game="regicide" empty={view.tavernCount === 0} className="size-full" />
-              )}
-              {blow && blow.healed > 0 && (
-                <PassOn
-                  game="regicide"
-                  key={`back ${moment}`}
-                  count={blow.healed}
-                  suit="hearts"
-                  from="6rem 2rem"
-                  to="0 0"
-                />
-              )}
-            </span>
-            <span className="relative block">
-              <Change value={view.tavernCount} className="-top-2 right-full mr-1" />
-              <strong className="lining-nums tabular-nums">{view.tavernCount}</strong>
-              {next && next.tavern !== view.tavernCount && <After value={next.tavern} />}{' '}
-              {t('in the tavern', 'in der Taverne')}
-            </span>
-            <span
-              data-pile="discard"
-              className="relative block underline decoration-paper/50 underline-offset-3"
-            >
-              <Change value={view.discard.length} className="-top-1 right-full mr-1" />
-              <strong className="lining-nums tabular-nums">{view.discard.length}</strong>
-              {next && next.discard !== view.discard.length && <After value={next.discard} />}{' '}
-              {t('discarded', 'abgelegt')}
-            </span>
-          </span>
-        </DrawerTrigger>
-        <PilesDrawer view={view} />
-      </Drawer>
-    </div>
+    <PlayedStrip
+      game="regicide"
+      cards={view.played.flatMap((play) => play.cards)}
+      nameOf={cardName}
+      view={view}
+      dealt={dealt}
+      next={preview && previewPiles(view, chosen, preview)}
+    >
+      <PilesDrawer game="regicide" view={view} nameOf={cardName} />
+    </PlayedStrip>
   )
 }
 
@@ -462,7 +382,7 @@ function Piles({
         blow && blow.healed > 0 ? { key: JSON.stringify(view.events), count: blow.healed } : null
       }
     >
-      <PilesDrawer view={view} />
+      <PilesDrawer game="regicide" view={view} nameOf={cardName} />
     </PilesField>
   )
 }
@@ -490,37 +410,6 @@ function Jesters({ used }: { used: number }) {
         ))}
       </span>
     </Field>
-  )
-}
-
-function PilesDrawer({ view }: { view: RegicideView }) {
-  return (
-    <DrawerContent
-      title={t('The piles', 'Die Stapel')}
-      description={t(
-        `${view.castleCount} in the castle, ${view.tavernCount} in the tavern.`,
-        `${view.castleCount} im Schloss, ${view.tavernCount} in der Taverne.`,
-      )}
-      footer={<BackToTable />}
-    >
-      <h3 className="mt-5 text-2xl">{t('Discarded', 'Abgelegt')}</h3>
-      {view.discard.length === 0 ? (
-        <p className="mt-1 text-lg">
-          {t(
-            'Nothing yet. Hearts bring cards back from here.',
-            'Noch nichts. Herz holt Karten von hier zurück.',
-          )}
-        </p>
-      ) : (
-        <ul className="mt-2 grid grid-cols-6 gap-2">
-          {sorted(view.discard).map((card) => (
-            <li key={card.id} aria-label={cardName(card)} className="aspect-[5/7]">
-              <CardFace card={card} game="regicide" />
-            </li>
-          ))}
-        </ul>
-      )}
-    </DrawerContent>
   )
 }
 
@@ -722,14 +611,6 @@ export function effects(
   const text = parts.join(', ')
   return text ? `${capital(text)}.` : t(`Deals ${damage}.`, `Macht ${damage} Schaden.`)
 }
-
-/** What an attack brings besides its damage. */
-const gainsOf = ({ healed, drawn, shield }: RegicideEvent & { type: 'attack' }) =>
-  [
-    healed > 0 && t(`recovered ${healed}`, `${healed} zurückgeholt`),
-    drawn > 0 && t(`drew ${drawn}`, `${drawn} gezogen`),
-    shield > 0 && t(`blocked ${shield}`, `${shield} abgewehrt`),
-  ].filter((part) => part !== false)
 
 /** What the cards of somebody else do, while they lie large in the middle. */
 export function captionOf(
