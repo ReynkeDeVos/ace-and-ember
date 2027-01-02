@@ -104,10 +104,9 @@ function Bubble({
       const { offsetWidth: width, offsetHeight: height } = own
       // At the top it covers the title of the game. Further down it hangs below the name.
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-      // On a play mat the seats lie right above the hand, which must stay free.
-      const overHand =
-        !!matNow() && !!own.closest('[data-mat]') && seat.bottom > window.innerHeight * 0.4
-      const high = overHand || (seat.top < 8.5 * rem && seat.top - height - 8 >= 4)
+      // On a play mat there is always something to see below a seat, such as the hand or a royal.
+      const onMat = !!matNow() && !!own.closest('[data-mat]')
+      const high = (onMat || seat.top < 8.5 * rem) && seat.top - height - 8 >= 4
       const right = (frame?.right ?? window.innerWidth) - width - 8
       const left = Math.max(8, Math.min(seat.left + (narrow ? 0 : 4), right))
       own.style.left = `${left}px`

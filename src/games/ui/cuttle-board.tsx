@@ -575,7 +575,6 @@ function Realm({
   const open = seat !== view.me && player.hand
   /** Two enemies share the width. */
   const small = foe && view.seats > 2
-  const twoRows = view.seats === 2
   const cards = [...player.points, ...player.royals]
   const placed = (place: CuttlePlace) => (
     <Place
@@ -593,8 +592,10 @@ function Realm({
       aria-label={t(`${name} holds`, `${name}: Handkarten`)}
       className={cn(
         'ml-auto flex min-w-0 pl-3 mat:ml-0 mat:min-h-0 mat:flex-1 mat:pl-0',
-        // Two rows, so that every suit stays in sight.
-        twoRows && 'mat:flex-wrap mat:content-start mat:gap-1',
+        // Every suit stays in sight, in two rows or, where more of you share the mat, as flat cards.
+        view.seats === 2
+          ? 'mat:flex-wrap mat:content-start mat:gap-1'
+          : 'mat:grid mat:auto-rows-[minmax(0,1.75rem)] mat:grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] mat:gap-1',
       )}
     >
       {sorted(player.hand ?? []).map((card) => (
@@ -603,14 +604,16 @@ function Realm({
           aria-label={nameOfCard(card)}
           className={cn(
             'aspect-[5/7] h-full max-h-14 min-w-3 shrink self-end last:shrink-0 mat:max-h-32',
-            twoRows && 'mat:h-[calc(50%-0.125rem)] mat:shrink-0',
+            view.seats === 2
+              ? 'mat:h-[calc(50%-0.125rem)] mat:shrink-0'
+              : 'mat:aspect-auto mat:min-w-0 mat:self-stretch',
           )}
         >
           <span
             // Cards that a Four has turned up already lie below.
             data-card={isShown(card) ? undefined : card.id}
             style={isShown(card) ? undefined : travels(card.id)}
-            className="block aspect-[5/7] h-full"
+            className={cn('block aspect-[5/7] h-full', view.seats > 2 && 'mat:aspect-auto')}
           >
             <CardFace card={card} game="cuttle" />
           </span>
@@ -683,7 +686,11 @@ function Realm({
           >
             <PlacesRow count={player.royals.length}>{player.royals.map(placed)}</PlacesRow>
           </Field>
-          {open && <Field title={t('Open hand', 'Offene Hand')}>{hand}</Field>}
+          {open && (
+            <Field title={view.seats > 2 ? t('Hand', 'Hand') : t('Open hand', 'Offene Hand')}>
+              {hand}
+            </Field>
+          )}
         </div>
       ) : (
         <div

@@ -381,11 +381,11 @@ export function CrownBoard({
 const WIDE =
   'flex-[2.5] grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_12.5rem_minmax(0,1fr)_minmax(0,1.35fr)_8rem] grid-rows-2 [grid-template-areas:"fa_fc_fr_fs_fd_side""md_ms_mr_mc_ma_side"]'
 const TALL =
-  'flex-[3.6] grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)_minmax(0,1fr)] grid-rows-[minmax(0,1.2fr)_minmax(0,2.7fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,2.7fr)_minmax(0,1.2fr)] [grid-template-areas:"fa_fc_fd""fa_fr_fd""fa_fs_fd""md_ms_ma""md_mr_ma""md_mc_ma"]'
+  'flex-[3.8] grid-cols-6 grid-rows-[minmax(0,1.5fr)_minmax(0,3fr)_minmax(0,3fr)_minmax(0,1.5fr)] [grid-template-areas:"fc_fc_fc_fs_fs_fs""fa_fa_fr_fr_fd_fd""md_md_mr_mr_ma_ma""ms_ms_ms_mc_mc_mc"]'
 /** Every attack lies across from the defence that it meets, so each half of the mat is one fight. */
 const FIGHT = {
   wide: ['col-[1/3] row-[1/-1]', 'col-[4/6] row-[1/-1]'],
-  tall: ['col-1 row-[1/-1]', 'col-3 row-[1/-1]'],
+  tall: ['col-[1/3] row-[2/4]', 'col-[5/7] row-[2/4]'],
 }
 const AREA: Record<'mine' | 'theirs', Record<Zone, string>> = {
   mine: {
@@ -1055,7 +1055,7 @@ function Clash({
         className,
       )}
     >
-      <h3 className="flex items-baseline justify-between text-xl short:text-lg short:leading-tight">
+      <h3 className="flex items-baseline justify-between text-xl short:text-lg short:leading-tight tall:flex-col tall:gap-1">
         {title}
         <span className={cn(hit ? (bad ? 'text-glow-hearts' : 'text-light') : 'text-paper-dim')}>
           {hit

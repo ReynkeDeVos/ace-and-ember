@@ -312,7 +312,7 @@ On a desktop or a tablet on its side (`wide`: 900 × 600px and 5:4 or wider) a t
 Six games have so much on the table that a larger phone is not enough: Regicide, Inferno, Crown Duels, 52 Duels, Duel 52 and Cuttle. They get a **play mat** (`lib/mat.ts`, `mat-parts.tsx`) across (`wide`) and on an upright tablet (`tall`). Like the mat of a bought set it has a printed place for everything, where the rulebook puts it, and every place keeps its name while it is empty:
 
 - **Regicide, Inferno:** the castle on the left, the enemy in the middle with the played cards below, tavern and discard pile on the right, the players under them. Upright, the castle is a row below the enemy.
-- **Crown Duels:** each royal in the middle, attack and defence outside, spell and corruption between them, mirrored for the other side.
+- **Crown Duels:** each royal in the middle with attack and defence outside, so an attack faces the defence it meets. Spell and corruption lie between them, upright in a row behind the royal. All of it is mirrored for the other side.
 - **52 Duels:** a hero with life, hand, defence and deck beside four abilities that say every step in words instead of signs.
 - **Duel 52:** the three lanes as large places, all thirteen powers always in sight, where the chosen card lights up its line, and the deck beside the fallen cards.
 - **Cuttle:** points and lasting cards in places of their own for each player, and the card in play above deck and scrap pile. In teams your side lies below.
