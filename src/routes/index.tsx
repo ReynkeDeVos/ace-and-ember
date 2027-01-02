@@ -284,7 +284,7 @@ function Stage({
       aria-label={info.name}
       className={cn(
         'relative isolate overflow-x-clip bg-ground',
-        front ? 'col-span-full' : '-mt-3.5 grid items-end pt-5',
+        front ? 'col-span-full' : '-mt-3.5 grid items-end pt-5 sm:bg-night',
       )}
     >
       {/* Wide screens show the backdrop of the table beside the stage. Phones never load it. */}
@@ -294,13 +294,13 @@ function Stage({
         loading="lazy"
         className={cn(
           'absolute inset-0 -z-20 hidden size-full object-cover sm:block',
-          front ? 'object-top' : 'object-[50%_6%]',
+          front ? 'object-top' : 'mask-x-from-80% object-[50%_6%]',
         )}
       />
       {!front && (
         <>
-          <PaperEdge className="absolute inset-x-0 top-0 -scale-x-100 text-mid" />
-          <PaperEdge className="absolute inset-x-0 top-1.5 text-ground" />
+          <PaperEdge cut="behind" className="absolute inset-x-0 top-0 text-mid" />
+          <PaperEdge cut="even" className="absolute inset-x-0 top-1.5 text-ground sm:text-night" />
         </>
       )}
       <div

@@ -73,7 +73,7 @@ export function waysToPlay(game: GameId, count: number | null): Way[] {
   return [...solo, 'computer', ...(isOpenGame(game) ? (['device'] as const) : []), 'friends']
 }
 
-/** How hard a game is to learn and to win, from 1 to 3. */
+/** How complex the rules of a game are, from 1 to 3. How hard it is to win does not count. */
 export const LEVELS = [1, 2, 3] as const
 export const levelName = (level: (typeof LEVELS)[number]) =>
   ({ 1: t('Easy', 'Leicht'), 2: t('Medium', 'Mittel'), 3: t('Hard', 'Schwer') })[level]
@@ -98,7 +98,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
       )
     },
     players: [1, 2, 3, 4],
-    level: 3,
+    level: 2,
     minutes: 20,
   },
   inferno: {
@@ -134,7 +134,7 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
       )
     },
     players: [1],
-    level: 2,
+    level: 1,
     minutes: 10,
   },
   gin: {
@@ -230,8 +230,8 @@ export const GAME_INFO: Record<GameId, GameInfo> = {
       )
     },
     players: [1],
-    level: 2,
-    minutes: 15,
+    level: 3,
+    minutes: 20,
   },
   dead: {
     name: 'Dead Center',
