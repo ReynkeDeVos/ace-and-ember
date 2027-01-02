@@ -17,5 +17,46 @@
     "shadcn/no-unknown-classes": "error",
     "shadcn/require-static-classes": "error",
     "shadcn/no-restyle": ["error", { "allow": ["layout", "typography"] }]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/games/*.ts", "src/bots/*.ts"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          "document",
+          "window",
+          "localStorage",
+          {
+            "name": "Date",
+            "message": "A game must be repeatable: the caller passes the time."
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "A game must be repeatable: draw from its seed."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/routes/index.tsx", "src/routes/__root.tsx", "src/components/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/games/ui/**"],
+                "message": "The start page would wait for every board. Move what you need out of games/ui."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

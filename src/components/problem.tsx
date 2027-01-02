@@ -32,7 +32,7 @@ export const NotFound = () => (
   </Scene>
 )
 
-export function Problem({ error, reset }: { error: Error; reset: () => void }) {
+export function Problem({ error, reset }: { error: unknown; reset: () => void }) {
   useEffect(() => {
     console.error(error)
   }, [error])
