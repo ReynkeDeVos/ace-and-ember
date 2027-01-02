@@ -310,6 +310,10 @@ export class RegicideTable extends DurableObject<Env> {
             'This game needs a password. Enter it on the start page under “Play”.',
             'Dieses Spiel braucht ein Passwort. Gib es auf der Startseite unter „Spielen“ ein.',
           )
+        // Whoever waits at the password has no seat. Their phone opens a new socket and sits down.
+        if (isLocked(gameOf(table)) && !isLocked(message.game))
+          for (const other of this.ctx.getWebSockets())
+            if (tokenOf(other) === null) other.close(1000, 'This game is open.')
         table.gameId = message.game
         table.options = TABLES[message.game].sharedOptions(message.options)
         seatComputers(table, table.seats.filter(({ computer }) => computer).length)
@@ -346,18 +350,18 @@ export class RegicideTable extends DurableObject<Env> {
         return null
       case 'start': {
         if (running) return t('A game is running.', 'Es läuft schon ein Spiel.')
+        // After a game the next player in line begins.
+        const line = game ? [...table.seats.slice(1), ...table.seats.slice(0, 1)] : table.seats
         // Someone who left without a word would block every turn.
         const online = this.#online(table)
-        const [first, ...others] = table.seats.filter((s) => s.computer || online.has(s.token))
-        const count = others.length + 1
-        if (!first || !rules.seats.includes(count))
+        const seats = line.filter((s) => s.computer || online.has(s.token))
+        if (!rules.seats.includes(seats.length))
           return t(
             `This game is for ${numbers(rules.seats)} players.`,
             `Dieses Spiel ist für ${numbers(rules.seats)} Spieler.`,
           )
-        // After a game the next player in line begins.
-        table.seats = game ? [...others, first] : [first, ...others]
-        table.game = rules.create(newSeed(), count, table.options)
+        table.seats = seats
+        table.game = rules.create(newSeed(), seats.length, table.options)
         table.rev += 1
         delete table.since
         // In 52 Duels the heroes are chosen before anybody gets a card.
